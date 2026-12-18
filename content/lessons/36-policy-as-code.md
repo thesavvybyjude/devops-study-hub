@@ -6,6 +6,7 @@ order: 36
 level: intermediate → advanced
 time: 9h
 summary: Write your security rules as code and let machines enforce them on Terraform, on the plan, at the Kubernetes door and across a live cloud account.
+clear: true
 ---
 ## Overview
 Policy as code means your security and compliance rules live in files, in Git, next to the infrastructure they protect. Instead of a checklist that says "no SSH from the whole internet" and a tired reviewer who might notice, a tool reads the rule, reads your Terraform or Kubernetes YAML, and answers pass or fail in seconds. The rule is versioned, reviewed, tested and reused, exactly like application code.
@@ -13,6 +14,14 @@ Policy as code means your security and compliance rules live in files, in Git, n
 This lesson covers four enforcement points, from earliest to latest. First, static scanners (Checkov and Trivy config) read Terraform before anything exists. Second, a policy engine (Open Policy Agent with Rego, run through Conftest) judges the Terraform plan, which holds the real resolved values. Third, an admission controller (Kyverno) blocks insecure Pods at the Kubernetes API, so a bad manifest never runs. Fourth, auditors (Cloud Custodian and drift detection) look at what actually exists in the cloud and tell you when reality moved away from the code. Around all four sits a discipline for policy exceptions: every exception has an owner, a reason and an expiry date.
 
 In the pipeline this sits at Deploy and Run: the PR gate before merge, the admission gate at deploy time, and scheduled audits afterwards. After this lesson you will be able to: scan Terraform with Checkov and `trivy config`; write and unit-test a Rego rule that fails a plan; write a Kyverno policy, prove it blocks a privileged Pod in a local kind cluster, and roll it out in audit mode first; write a Cloud Custodian policy that audits S3 buckets; detect drift on a schedule; and manage exceptions that expire on their own. Everything is defensive, free, and runs on Ubuntu with 16 GB RAM. Nothing here needs a paid cloud account except the optional S3 audit.
+
+**You will be able to:**
+- Say why valid does not mean safe.
+- Scan IaC and plans with Checkov, Trivy and Conftest, and write Rego rules.
+- Enforce policy at admission with Kyverno, audit first then enforce.
+- Handle exceptions with expiry and detect drift.
+
+**Before you start:** You know Terraform ([Terraform](#terraform)), Kubernetes security ([Kubernetes Security](#k8s-security)) and DevSecOps scanning ([DevSecOps](#devsecops)).
 
 ## Why it matters
 **Before:** a Terraform file with an SSH rule open to `0.0.0.0/0` passes `terraform validate`, passes `terraform plan`, passes code review ("it works"), and goes live. Scanners on the internet find open SSH within minutes. Rules exist only in a wiki. Each team interprets them differently, exceptions live in chat messages, and nobody remembers who allowed the open port or whether it was meant to be temporary.
@@ -45,6 +54,9 @@ Terraform answers "can I build this?" and never "should I?". `terraform validate
 
 Tiny example: `cidr_blocks = ["0.0.0.0/0"]` on port 22 produces a clean plan. Only a scanner or a policy rule turns it red. Note the order of the normal workflow too: write, `init`, `plan`, `apply`; the scan belongs between plan and apply (and earlier, on the source).
 
+<!-- simple: Terraform can build something unsafe and still be valid. Syntax is not safety. -->
+<!-- deep: <code>terraform validate</code> checks syntax; policy checks whether you should build it. -->
+
 ### Layers of policy enforcement
 Policy runs at several moments, and each moment catches something different. Early checks are fast and cheap but see only text. Late checks see reality but fire after the damage may exist.
 
@@ -57,6 +69,9 @@ Policy runs at several moments, and each moment catches something different. Ear
 
 Use all of them, because each one is the safety net for the one before it.
 
+<!-- simple: Policy checks happen at several moments, each catching different things. -->
+<!-- deep: Editor, commit, CI, plan, admission and runtime layers. -->
+
 ### Static IaC scanning with Checkov and Trivy
 Checkov reads Terraform, CloudFormation, Kubernetes manifests, Dockerfiles and more, and compares them against hundreds of built-in checks with ids such as `CKV_AWS_24` (SSH open to the world). It needs no cloud credentials, because it never talks to a provider. It exits with code 1 when checks fail, which is how a pipeline stops.
 
@@ -66,50 +81,80 @@ Tiny example: `checkov -d terraform/ --quiet --compact` prints only failures, wi
 
 Why run two scanners? Their rule sets overlap but are not identical, so each finds things the other misses. For a small team, pick one as the required gate and the other as an extra report.
 
+<!-- simple: Checkov and Trivy read your IaC and flag risky settings. -->
+<!-- deep: Static scanning of Terraform, Kubernetes, Dockerfiles and more against rule sets. -->
+
 ### Scanning the plan, not just the source
 Source files contain variables, modules and expressions. The plan contains the final resolved values: the real CIDR list, the real bucket name, the real count after `for_each`. `terraform show -json tfplan` writes the plan as JSON, and both Checkov (`--framework terraform_plan`) and Conftest can judge it.
 
 Analogy: reading a recipe versus inspecting the dish. If a module builds its ingress rules from a variable, only the plan shows what the rule finally says. Never commit the plan file or its JSON, because plans can contain secret values.
+
+<!-- simple: Scan the plan too, because it shows the real values. -->
+<!-- deep: Source holds variables; the plan JSON holds resolved values. -->
 
 ### Rego and Conftest
 Open Policy Agent (OPA) is a general policy engine, and Rego is its language. A Rego rule says "this is a violation if all of these statements are true". Conftest is a small command-line wrapper that runs Rego over any structured file: Terraform plan JSON, Kubernetes YAML, Dockerfiles, CI configs. By default it looks for rules named `deny` (fail), `warn` (message only) and `violation`, in the package `main`.
 
 Tiny example: `deny contains msg if { ... }` builds a set of messages. If the set is empty, the file passes. Since OPA 1.0, the newer syntax with `if` and `contains` is the standard, and `import rego.v1` makes it work on older versions too.
 
+<!-- simple: Rego is a language for writing rules that say yes or no. Conftest runs them on files. -->
+<!-- deep: OPA policies with <code>deny</code> rules evaluated against JSON or YAML. -->
+
 ### Testing your policies
 A policy is code, and untested code is a guess. Rego has built-in unit tests: any rule named `test_something` in a `*_test.rego` file runs with `opa test` or `conftest verify`. Write at least one test that must fail (a bad input is denied) and one that must pass (a good input is clean). Kyverno has the same idea with `kyverno test`.
 
 Why it matters: a policy that never fails is as dangerous as no policy, and a policy that always fails gets switched off by an annoyed team.
+
+<!-- simple: Test your policies, because untested rules are guesses. -->
+<!-- deep: Rego unit tests with test_ rule names and sample inputs. -->
 
 ### Admission control and Kyverno
 Kubernetes accepts a Pod with `privileged: true` or an image tagged `latest` without complaint, because the API server checks that an object is well formed, not that it is wise. An admission controller sits in front of the API server: every create or update is sent to it, and it can allow, change or reject the request. Kyverno is a Kubernetes-native one: policies are Kubernetes YAML (`ClusterPolicy`), with no new language to learn.
 
 Analogy: the security desk at a building entrance. It does not care how you got to the door; it checks you at the door. That is why admission control also stops manual `kubectl apply` that skipped the pipeline. Alternatives you will meet: OPA Gatekeeper (Rego), the built-in ValidatingAdmissionPolicy (CEL expressions, stable since Kubernetes 1.30), and Pod Security Admission (namespace labels for the baseline and restricted standards). Newer Kyverno releases also add CEL-based policy kinds; `ClusterPolicy` remains widely used, so check the Kyverno docs for the current recommended kind.
 
+<!-- simple: Kyverno is a bouncer for Kubernetes. It checks or changes requests before they are stored. -->
+<!-- deep: Validate, mutate and generate policies as Kubernetes YAML. -->
+
 ### Audit first, then enforce
 A new policy switched straight to blocking can break production deploys on day one. Kyverno has two modes: `Audit` lets everything through but records violations in policy reports, and `Enforce` rejects. Roll out in this order: write the policy in Audit, read the reports, fix or except the legitimate cases, then flip to Enforce. Conftest has the same idea with `warn` rules before `deny` rules, and scanners have `--soft-fail`.
 
 Rule of thumb: audit mode is a measurement, not a control. Put a date in the calendar to switch it, or it quietly stays in audit forever.
+
+<!-- simple: Start by watching, then block, so you do not break deployments on day one. -->
+<!-- deep: Audit mode first, review violations, then enforce. -->
 
 ### Auditing a live cloud with Cloud Custodian
 Scanners judge code, but real accounts also contain things made by hand, by old scripts, or by other teams. Cloud Custodian is an open-source rules engine that queries a live account and filters resources. A policy names a `resource` (such as `aws.s3`), `filters` to select the bad ones, and optional `actions`. Start with filters only: a read-only audit that writes the list of offenders to a file.
 
 Remediation actions (tag, notify, close a public bucket) come later and only with a human approval path, because a wrong auto-fix on production data is its own incident. Custodian can run pull-style from a laptop or CI, on a schedule, or event-driven from CloudTrail.
 
+<!-- simple: Scanners judge code, but real accounts also hold hand-made things. -->
+<!-- deep: Cloud Custodian audits live cloud resources against policy. -->
+
 ### Drift detection
 Drift is the gap between what your code says and what exists. Someone opens a port in the console during an outage, and Git still says it is closed. Terraform can find drift: `terraform plan -refresh-only -detailed-exitcode` refreshes the state from the real cloud and exits with code 2 if something changed outside Terraform (0 means none, 1 means error).
 
 Run it on a nightly schedule with a read-only role, and open a ticket when the exit code is 2. For Kubernetes, GitOps tools such as Argo CD show the same thing as `OutOfSync`. Note: the standalone driftctl tool is archived, so do not build new work on it.
+
+<!-- simple: Drift is the gap between what code says and what exists. -->
+<!-- deep: Detect with plans and scheduled checks; fix by reapplying or updating code. -->
 
 ### Policy exceptions with expiry
 Real systems need exceptions: a legacy server that must keep SSH for six weeks, a public bucket that serves a website. An exception without an expiry becomes permanent, and a permanent exception is a hole nobody remembers. Every exception should record the rule id, the exact resource, the reason, the owner, the approver, a ticket and an end date, and the pipeline must fail again after that date.
 
 Several tools support this directly: Trivy accepts `exp:` dates in ignore entries, Rego can compare a date to `time.now_ns()`, and Kyverno resources can carry a time-to-live label that auto-deletes them. Checkov skip comments have no date field, so you add a small checker. Exceptions should be narrow (one resource, not a whole rule), reviewed through a pull request, and counted on a dashboard.
 
+<!-- simple: Real systems need exceptions, but they must end. -->
+<!-- deep: Documented exceptions with owner, reason and expiry date. -->
+
 ### AI-assisted policy work and guardrails for agents
 AI is useful here in three defensive ways. It drafts first versions of Rego or Kyverno policies, it explains an unfamiliar scanner finding in plain words, and it groups hundreds of findings by cause and proposes fix pull requests. The rule that keeps this safe: AI output is a draft. A drafted policy still needs tests and a human review, and a drafted fix still passes the same gates as human code.
 
 The other direction matters too: AI coding agents now write Terraform, and they often produce permissive defaults. Treat the policy gate as the guardrail around the agent. The agent may propose a change and run `plan`, but the plan JSON must pass Conftest, and applying stays behind human approval with a narrow, short-lived role. Also treat scanner output, resource descriptions and comments as untrusted data when you feed them to a model, because text inside a repository can contain instructions aimed at the model.
+
+<!-- simple: AI can draft policies, but they must be tested and reviewed. -->
+<!-- deep: Use AI for first drafts and guardrails for agents; verify with tests. -->
 
 ## Commands and examples
 ### Install the toolbox on Ubuntu
@@ -129,6 +174,20 @@ kyverno version
 # Local Kubernetes for the admission lab (Docker must be running): kind from its releases page, kubectl from kubernetes.io
 kind version && kubectl version --client
 ```
+
+**Predict first.** What is the goal of this example: Install the toolbox on Ubuntu? <details><summary>Check your prediction</summary>Install the scanners and engines once; every later example uses them. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>sudo apt update &amp;&amp; sudo apt install -y curl jq git pipx unzip   # b...</code>
+2. Read: <code>pipx ensurepath                                                 # p...</code>
+3. Read: <code>pipx install checkov                                            # I...</code>
+4. Read: <code>pipx install c7n                                                # C...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo apt ___ && sudo apt install -y curl jq git pipx unzip   # base tools
+```
+<details><summary>Check the blanks</summary><code>update</code></details>
 
 ### A deliberately risky Terraform file
 Work in a scratch folder. This file is valid and plans cleanly, but it breaks two good rules. It never deploys: we only scan and plan with fake credentials.
@@ -175,6 +234,20 @@ resource "aws_s3_bucket_public_access_block" "uploads" {
 }
 ```
 
+**Predict first.** What is the goal of this example: A deliberately risky Terraform file? <details><summary>Check your prediction</summary>Work in a scratch folder. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>terraform {</code>
+2. Read: <code>required_providers {</code>
+3. Read: <code>aws = { source = &quot;hashicorp/aws&quot;, version = &quot;&gt;= 5.0&quot; }</code>
+4. Read: <code>provider &quot;aws&quot; {</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+skip_credentials_validation = ___
+```
+<details><summary>Check the blanks</summary><code>true</code></details>
+
 ### Scan Terraform with Checkov
 Run it on a folder. A non-zero exit code is the signal a pipeline uses to stop.
 ```bash
@@ -188,6 +261,20 @@ checkov -d . -o sarif --output-file-path results/      # SARIF for GitHub code s
 checkov -d . --soft-fail                               # report but always exit 0 (use for a trial period only)
 ```
 
+**Predict first.** What is the goal of this example: Scan Terraform with Checkov? <details><summary>Check your prediction</summary>Run it on a folder. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>cd ~/policy-lab</code>
+2. Read: <code>checkov -d . --framework terraform --quiet --compact   # show only ...</code>
+3. Read: <code>echo &quot;exit code: $?&quot;                                   # 1 when any...</code>
+4. Read: <code>checkov -d . --check CKV_AWS_24,CKV2_AWS_6 --compact   # only: SSH ...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+checkov -d . --framework ___ --quiet --compact   # show only failures, short form
+```
+<details><summary>Check the blanks</summary><code>terraform</code></details>
+
 ### Scan Terraform with Trivy config
 Trivy reads the same folder with its own rules. Use `--exit-code 1` so findings fail the job.
 ```bash
@@ -197,6 +284,20 @@ trivy config --severity HIGH,CRITICAL --exit-code 1 .  # same, but exit 1 on any
 trivy config --format json --output trivy.json .       # machine readable, for dashboards or AI triage
 trivy config --format sarif --output trivy.sarif .     # SARIF for GitHub code scanning
 ```
+
+**Predict first.** What is the goal of this example: Scan Terraform with Trivy config? <details><summary>Check your prediction</summary>Trivy reads the same folder with its own rules. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>cd ~/policy-lab</code>
+2. Read: <code>trivy config --severity HIGH,CRITICAL .                # table of f...</code>
+3. Read: <code>trivy config --severity HIGH,CRITICAL --exit-code 1 .  # same, but ...</code>
+4. Read: <code>trivy config --format json --output trivy.json .       # machine re...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+trivy ___ --severity HIGH,CRITICAL .                # table of findings with AVD ids
+```
+<details><summary>Check the blanks</summary><code>config</code></details>
 
 ### The fixed Terraform
 Fix the root cause, not the symptom: narrow the source and turn every public-access block on. `203.0.113.10/32` is a documentation address standing in for your office or bastion.
@@ -228,6 +329,20 @@ resource "aws_s3_bucket_public_access_block" "uploads" {
 }
 ```
 
+**Predict first.** What is the goal of this example: The fixed Terraform? <details><summary>Check your prediction</summary>Fix the root cause, not the symptom: narrow the source and turn every public-access block on. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>resource &quot;aws_security_group&quot; &quot;web&quot; {</code>
+2. Read: <code>name        = &quot;web-sg&quot;</code>
+3. Read: <code>description = &quot;web server&quot;</code>
+4. Read: <code>ingress {</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+cidr_blocks = ["203.0.113.10/32"]   # one ___, not the internet
+```
+<details><summary>Check the blanks</summary><code>address</code></details>
+
 ### Produce a plan JSON without a cloud account
 Policies on the plan see resolved values. Fake credentials are enough because nothing is applied.
 ```bash
@@ -239,6 +354,20 @@ jq '.resource_changes[] | {address, type, actions: .change.actions}' plan.json  
 checkov -f plan.json --framework terraform_plan --quiet --compact               # scan the plan itself
 echo "tfplan" >> .gitignore; echo "plan.json" >> .gitignore                     # plans can hold secrets
 ```
+
+**Predict first.** What is the goal of this example: Produce a plan JSON without a cloud account? <details><summary>Check your prediction</summary>Policies on the plan see resolved values. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>cd ~/policy-lab</code>
+2. Read: <code>terraform init -input=false                       # downloads the A...</code>
+3. Read: <code>terraform plan -input=false -out=tfplan           # writes the bina...</code>
+4. Read: <code>terraform show -json tfplan &gt; plan.json           # JSON form that ...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+terraform ___ -input=false                       # downloads the AWS provider plugin
+```
+<details><summary>Check the blanks</summary><code>init</code></details>
 
 ### A Rego policy for Conftest
 Rules return messages; no messages means pass. This one denies SSH open to the world and S3 buckets without an owner tag, and it supports a dated exception.
@@ -294,6 +423,20 @@ deny contains msg if {
 }
 ```
 
+**Predict first.** What is the goal of this example: A Rego policy for Conftest? <details><summary>Check your prediction</summary>Rules return messages; no messages means pass. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>package main</code>
+2. Read: <code>import rego.v1</code>
+3. Read: <code>exceptions := {&quot;aws_security_group.bastion_test&quot;: &quot;2027-03-01&quot;}</code>
+4. Read: <code>excepted(addr) if {</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+package ___
+```
+<details><summary>Check the blanks</summary><code>main</code></details>
+
 ### Run Conftest and unit-test the policy
 `conftest test` judges a file; `conftest verify` runs the policy's own tests. Use the tests so a rule change cannot silently break the gate.
 ```bash
@@ -332,6 +475,20 @@ test_narrow_ssh_is_allowed if {
 }
 ```
 
+**Predict first.** What is the goal of this example: Run Conftest and unit-test the policy? <details><summary>Check your prediction</summary>`conftest test` judges a file; `conftest verify` runs the policy&#x27;s own tests. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>cd ~/policy-lab</code>
+2. Read: <code>conftest test --policy policy plan.json                # exit 1 if ...</code>
+3. Read: <code>conftest test --policy policy plan.json --output json  # structured...</code>
+4. Read: <code>conftest verify --policy policy                        # runs test_...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+conf___ test --policy policy plan.json                # exit 1 if any deny fires
+```
+<details><summary>Check the blanks</summary><code>test</code></details>
+
 ### Create a kind cluster and install Kyverno
 kind runs Kubernetes inside Docker, so it costs nothing and runs fine on 16 GB. Kyverno installs with Helm; use the Kyverno docs for the current chart options.
 ```bash
@@ -344,6 +501,20 @@ helm repo update
 helm install kyverno kyverno/kyverno -n kyverno --create-namespace   # standalone mode is fine for a lab
 kubectl -n kyverno get pods                            # wait until all pods are Running
 ```
+
+**Predict first.** What is the goal of this example: Create a kind cluster and install Kyverno? <details><summary>Check your prediction</summary>kind runs Kubernetes inside Docker, so it costs nothing and runs fine on 16 GB. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>kind create cluster --name policy-lab                  # one-node c...</code>
+2. Read: <code>kubectl cluster-info --context kind-policy-lab         # confirm it...</code>
+3. Read: <code>helm repo add kyverno https://kyverno.github.io/kyverno/</code>
+4. Read: <code>helm repo update</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kind ___ cluster --name policy-lab                  # one-node cluster in Docker
+```
+<details><summary>Check the blanks</summary><code>create</code></details>
 
 ### A Kyverno policy that blocks insecure Pods
 Three rules: no privileged containers, no `latest` or missing tag, and containers must run as non-root. Per-rule `failureAction` is the current form in Kyverno 1.13 and later; older releases used `spec.validationFailureAction`.
@@ -387,6 +558,20 @@ spec:
                   runAsNonRoot: true
 ```
 
+**Predict first.** What is the goal of this example: A Kyverno policy that blocks insecure Pods? <details><summary>Check your prediction</summary>Three rules: no privileged containers, no `latest` or missing tag, and containers must run as non-root. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>apiVersion: kyverno.io/v1</code>
+2. Read: <code>kind: ClusterPolicy</code>
+3. Read: <code>name: pod-baseline</code>
+4. Read: <code>background: true                    # also report on resources that...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+background: true                    # ___ report on resources that already exist
+```
+<details><summary>Check the blanks</summary><code>also</code></details>
+
 ### Prove the policy works: audit, then enforce
 Apply a bad Pod while in Audit (it is admitted but reported), then switch to Enforce (it is rejected).
 ```bash
@@ -424,6 +609,20 @@ EOF
 kubectl apply -f good-pod.yaml                         # accepted
 ```
 
+**Predict first.** What is the goal of this example: Prove the policy works: audit, then enforce? <details><summary>Check your prediction</summary>Apply a bad Pod while in Audit (it is admitted but reported), then switch to Enforce (it is rejected). Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>kubectl apply -f pod-baseline.yaml</code>
+2. Read: <code>cat &gt; bad-pod.yaml &lt;&lt;&#x27;EOF&#x27;</code>
+3. Read: <code>apiVersion: v1</code>
+4. Read: <code>kind: Pod</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl ___ -f pod-baseline.yaml
+```
+<details><summary>Check the blanks</summary><code>apply</code></details>
+
 ### Test Kyverno policies in CI without a cluster
 The Kyverno CLI evaluates policies against files, so the pipeline can prove a policy blocks the bad Pod before it ever reaches a cluster. Check the Kyverno docs for the current test file schema, since it has changed between releases.
 ```bash
@@ -448,6 +647,20 @@ results:
     resources: [good]
     result: pass
 ```
+
+**Predict first.** What is the goal of this example: Test Kyverno policies in CI without a cluster? <details><summary>Check your prediction</summary>The Kyverno CLI evaluates policies against files, so the pipeline can prove a policy blocks the bad Pod before it ever reaches a cluster. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>kyverno apply pod-baseline.yaml --resource bad-pod.yaml --resource ...</code>
+2. Compare the result with what the lesson says to expect.
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kyverno ___ pod-baseline.yaml --resource bad-pod.yaml --resource good-pod.yaml   # pass and fail counts per resource
+```
+<details><summary>Check the blanks</summary><code>apply</code></details>
 
 ### Audit S3 buckets with Cloud Custodian
 Filters only, so this is a read-only audit. Validation works offline; running needs read-only AWS credentials (the AWS-managed `SecurityAudit` policy is enough). S3 list and read calls cost essentially nothing, but use a sandbox or a read-only role.
@@ -477,6 +690,20 @@ custodian run --dryrun -s out s3-audit.yml               # writes results under 
 jq length out/s3-missing-public-block/resources.json     # how many offenders
 jq -r '.[].Name' out/s3-missing-public-block/resources.json   # their names
 ```
+
+**Predict first.** What is the goal of this example: Audit S3 buckets with Cloud Custodian? <details><summary>Check your prediction</summary>Filters only, so this is a read-only audit. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>- name: s3-missing-public-block</code>
+2. Read: <code>resource: aws.s3</code>
+3. Read: <code>description: Buckets that do not have all four public access blocks...</code>
+4. Read: <code>- type: check-public-block          # with no keys it returns bucke...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+description: Buckets ___ do not have all four public access blocks on.
+```
+<details><summary>Check the blanks</summary><code>that</code></details>
 
 ### Detect drift on a schedule
 `-refresh-only` compares real cloud state with the saved state. Exit code 2 means drift. Use a read-only role through OIDC, not a stored access key.
@@ -517,6 +744,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 ```
 
+**Predict first.** What is the goal of this example: Detect drift on a schedule? <details><summary>Check your prediction</summary>`-refresh-only` compares real cloud state with the saved state. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>name: drift-check</code>
+2. Read: <code>schedule: [{ cron: &quot;17 5 * * *&quot; }]     # every day at 05:17 UTC</code>
+3. Read: <code>workflow_dispatch: {}</code>
+4. Read: <code>id-token: write                        # for OIDC to the cloud</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+id-token: write                        # for ___ to the cloud
+```
+<details><summary>Check the blanks</summary><code>OIDC</code></details>
+
 ### Exceptions with expiry in Trivy and Checkov
 Trivy understands `exp:` dates. Checkov does not, so put the date in the skip reason and let a small script enforce it.
 ```bash
@@ -539,6 +780,20 @@ while IFS= read -r line; do
 done < <(grep -rn 'checkov:skip' --include='*.tf' . || true)
 exit $bad
 ```
+
+**Predict first.** What is the goal of this example: Exceptions with expiry in Trivy and Checkov? <details><summary>Check your prediction</summary>Trivy understands `exp:` dates. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>echo &quot;AVD-AWS-0107 exp:2027-03-01&quot; &gt;&gt; .trivyignore</code>
+2. Compare the result with what the lesson says to expect.
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+Write the first line of "Exceptions with expiry in Trivy and Checkov": ___
+```
+<details><summary>Check the blanks</summary><code>key</code></details>
 
 ### An exception in Kubernetes that deletes itself
 A Kyverno PolicyException exempts one workload from one rule. A time-to-live label asks Kyverno's cleanup controller to delete it on a date. Exceptions must be enabled in your Kyverno install (see the Helm values for policy exceptions), and the cleanup controller needs permission to delete the kind; confirm both in a lab before you rely on it.
@@ -565,6 +820,20 @@ spec:
           namespaces: ["batch"]
           names: ["legacy-batch-*"]                  # only these Pods
 ```
+
+**Predict first.** What is the goal of this example: An exception in Kubernetes that deletes itself? <details><summary>Check your prediction</summary>A Kyverno PolicyException exempts one workload from one rule. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>apiVersion: kyverno.io/v2</code>
+2. Read: <code>kind: PolicyException</code>
+3. Read: <code>name: legacy-batch-root</code>
+4. Read: <code>namespace: batch</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+cleanup.kyverno.io/ttl: "2027-03-01T00:00:00Z"   # deleted ___ after this moment
+```
+<details><summary>Check the blanks</summary><code>automatically</code></details>
 
 ### A pull-request gate that runs everything
 One workflow runs the scanners and the plan policy. Pin tool versions in real use so a new rule release cannot break every pipeline on the same morning.
@@ -595,6 +864,20 @@ jobs:
       - name: Policy tests
         run: docker run --rm -v "$PWD":/project openpolicyagent/conftest verify --policy policy
 ```
+
+**Predict first.** What is the goal of this example: A pull-request gate that runs everything? <details><summary>Check your prediction</summary>One workflow runs the scanners and the plan policy. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>name: iac-policy</code>
+2. Read: <code>on: { pull_request: { paths: [&quot;terraform/**&quot;, &quot;k8s/**&quot;, &quot;policy/**&quot;...</code>
+3. Read: <code>permissions: { contents: read }</code>
+4. Read: <code>runs-on: ubuntu-latest</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+- name: Checkov on ___ and Kubernetes
+```
+<details><summary>Check the blanks</summary><code>Terraform</code></details>
 
 ## Try it
 ### Lab 1: Scan, read and fix Terraform
@@ -791,6 +1074,27 @@ Goal: take the todo app's infrastructure (Terraform for the cloud pieces, Kubern
 - [ ] Deleting all other policies
 - [ ] Switching the gate to soft-fail
 > A plausible policy can still use wrong field names and block nothing, and only a failing test proves it works.
+
+### Recall (Terraform): what does terraform plan show?
+- [x] Proposed changes
+- [ ] Billing
+- [ ] Logs
+- [ ] Users
+> Plan previews changes.
+
+### Recall (Kubernetes Security): what is admission control?
+- [x] Checks requests before they are stored
+- [ ] A node upgrade
+- [ ] A log viewer
+- [ ] A DNS server
+> Admission gates API requests.
+
+### Recall (Supply Chain): why enforce signatures at admission?
+- [x] So unsigned images cannot run
+- [ ] So pods start faster
+- [ ] So logs shrink
+- [ ] So DNS works
+> Enforcement closes the loop.
 
 ## Cheat sheet
 | Command / term | What it does |

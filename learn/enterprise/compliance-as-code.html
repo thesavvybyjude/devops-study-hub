@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">27. Enterprise DevOps, ITIL &amp; Metrics</a></nav>
 <article><h1>Compliance as code and separation of duties</h1>
 <p class="meta">Module 27 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Auditors want proof of separation of duties (the person who writes code is not the only one who approves it into production), traceability and least privilege. DevOps satisfies this with pipeline controls: tickets linked to every commit, mandatory review, CODEOWNERS for risky paths, automated tests and scans, an approval gate on the production environment, read-only and audited developer access to production, and pipeline logs kept as records. From one release you should be able to answer who asked, who changed, who reviewed, what tests ran and when it was deployed. This is compliance as code. Feature flags are technical debt: remove them after rollout.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Auditors want proof that the person who writes code is not the only one who approves it. Compliance as code produces that proof automatically.</p></div>
+<div class="lead"><p>Auditors want proof of separation of duties (the person who writes code is not the only one who approves it into production), traceability and least privilege. DevOps satisfies this with pipeline controls: tickets linked to every commit, mandatory review, CODEOWNERS for risky paths, automated tests and scans, an approval gate on the production environment, read-only and audited developer access to production, and pipeline logs kept as records. From one release you should be able to answer who asked, who changed, who reviewed, what tests ran and when it was deployed. This is compliance as code. Feature flags are technical debt: remove them after rollout.</p>
+<!-- simple: Auditors want proof that the person who writes code is not the only one who approves it. Compliance as code produces that proof automatically. -->
+<!-- deep: Separation of duties through branch protection, CODEOWNERS, required reviewers and recorded approvals. --></div>
 <p>A bank vault needs two keys held by two different people, and a logbook records every opening. No single person can empty it, and every visit is on record. Separation of duties is that idea applied to production.</p>
 <p>Auditors want three things: separation of duties (the person who writes code is not the only one who approves it into production), traceability, and least privilege. DevOps meets them with pipeline controls instead of paperwork.</p>
 <p>The controls are: a ticket linked to every commit, mandatory code review, CODEOWNERS for risky paths, automated tests and scans, an approval gate on the production environment, read-only and audited developer access to production, and pipeline logs kept as records. From one release you should be able to answer who asked, who changed, who reviewed, what tests ran and when it was deployed. That is <strong>compliance as code</strong>: the pipeline produces the evidence.</p>
 <p>Branch protection makes the rules mandatory, and <code>enforce_admins</code> stops administrators from skipping them. CODEOWNERS sends changes to authentication code, infrastructure or workflow files to named teams.</p>
 <p>Feature flags are technical debt too, so remove them after rollout. An old flag reused with a new meaning was part of the Knight Capital loss.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Separation of duties through branch protection, CODEOWNERS, required reviewers and recorded approvals.</p></div>
 <p class="flow"><b>The animation shows:</b> Developer → PR with ticket → Code owner → Tests and scans → Prod approval → Production → Audit log. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Require a ticket ID in every pull request</h3><p>Traceability: every change must point to a ticket (here an issue number such as <code>#42</code> or a Jira key such as <code>OPS-123</code>).</p>
@@ -57,6 +61,16 @@ jobs:
             exit 1
           fi
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Require a ticket ID in every pull request? <details><summary>Check your prediction</summary>Traceability: every change must point to a ticket (here an issue number such as <code>#42</code> or a Jira key such as <code>OPS-123</code>). Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>name: ticket-check</code>
+2. Read: <code>types: [opened, edited, synchronize]</code>
+3. Read: <code>runs-on: ubuntu-latest</code>
+4. Read: <code>- name: PR title must contain a ticket</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">types: [opened, ___, synchronize]
+</code></pre>
+<details><summary>Check the blanks</summary><code>edited</code></details>
 <h3>CODEOWNERS for high-risk paths</h3><p>A named reviewer must approve changes to sensitive files. This is the "separation of duties" control. Pair it with a branch rule that requires code owner review.</p>
 <pre tabindex="0"><code class="language-text"># .github/CODEOWNERS  (last matching pattern wins)
 *                       @my-org/developers
@@ -65,6 +79,16 @@ jobs:
 /src/auth/              @my-org/security
 /db/migrations/         @my-org/dba
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: CODEOWNERS for high-risk paths? <details><summary>Check your prediction</summary>A named reviewer must approve changes to sensitive files. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>*                       @my-org/developers</code>
+2. Read: <code>/infra/                 @my-org/platform-team</code>
+3. Read: <code>/.github/workflows/     @my-org/platform-team @my-org/security</code>
+4. Read: <code>/src/auth/              @my-org/security</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">*                       @my-org/___
+</code></pre>
+<details><summary>Check the blanks</summary><code>developers</code></details>
 <h3>Protect main with the GitHub API</h3><p>Branch protection forces reviews and passing checks. Rulesets are the newer mechanism; this classic API call is short and scriptable. Replace owner and repo.</p>
 <pre tabindex="0"><code class="language-bash">gh api -X PUT repos/OWNER/REPO/branches/main/protection --input - &lt;&lt;'JSON'
 {
@@ -80,6 +104,16 @@ jobs:
 JSON
 # note: on private repos this needs GitHub Team or Enterprise
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Protect main with the GitHub API? <details><summary>Check your prediction</summary>Branch protection forces reviews and passing checks. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>gh api -X PUT repos/OWNER/REPO/branches/main/protection --input - &lt;...</code>
+2. Read: <code>&quot;required_status_checks&quot;: {&quot;strict&quot;: true, &quot;contexts&quot;: [&quot;build-test...</code>
+3. Read: <code>&quot;enforce_admins&quot;: true,</code>
+4. Read: <code>&quot;required_pull_request_reviews&quot;: {</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">Write the first line of &quot;Protect main with the GitHub API&quot;: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>key</code></details>
 <h2>Try it</h2><p>Add a CODEOWNERS file to a test repository with one rule for a folder, then open a pull request that edits a file in it. You will know it worked when GitHub lists the code owner as a requested reviewer.</p>
 <h2>Exercise</h2><p>Make the security team own the authentication folder.</p><pre tabindex="0"><code>/src/auth/    @my-org/___</code></pre><p class="hint">Hint: Think of the team that cares most about login code.</p>
 <p class="cta"><a class="btn" href="../../#enterprise/compliance-as-code">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

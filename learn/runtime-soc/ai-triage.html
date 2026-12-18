@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">37. Runtime Security, Detection &amp; SOC</a></nav>
 <article><h1>AI-assisted triage with human sign-off</h1>
 <p class="meta">Module 37 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>AI can draft a first look at an alert, but a person signs off.</p></div>
 <div class="lead"><p>An AI model can read a Falco alert and draft a useful first pass: what happened in plain words, whether it looks like normal admin work, which ATT&amp;CK technique it resembles, and which two checks to run next. This saves an analyst minutes per alert. It must never be the final decision-maker.</p>
-<p>Rules that keep it safe: the model gets <strong>no tools and no credentials</strong>, so it can only write text; <strong>alert content is untrusted input</strong> (a command line or pod name can contain instructions meant to fool the model, so treat it as data); output must be <strong>structured and validated</strong> (fixed fields, allowed values); the model states a confidence and its reasons; and a <strong>human approves</strong> every verdict and every action, with the decision logged. A local model through Ollama keeps lab data on your machine and costs nothing.</p></div>
+<p>Rules that keep it safe: the model gets <strong>no tools and no credentials</strong>, so it can only write text; <strong>alert content is untrusted input</strong> (a command line or pod name can contain instructions meant to fool the model, so treat it as data); output must be <strong>structured and validated</strong> (fixed fields, allowed values); the model states a confidence and its reasons; and a <strong>human approves</strong> every verdict and every action, with the decision logged. A local model through Ollama keeps lab data on your machine and costs nothing.</p>
+<!-- simple: AI can draft a first look at an alert, but a person signs off. -->
+<!-- deep: Summarise, suggest checks and never auto-act without approval. --></div>
 <p>Think of a junior analyst who reads quickly but has no keys to any room. They write a note for you: what happened, how worried to be, what to check next. You read it and decide. That is the safe way to use AI in a SOC.</p>
 <p>The model drafts a summary, a verdict, a confidence and two read-only next checks. It does not act. Follow these rules:</p>
 <ul>
@@ -41,6 +44,7 @@
 <li>A named <strong>human approves</strong> every verdict and every action, and the decision is logged.</li>
 </ul>
 <p>A local model through Ollama keeps lab data on your machine and costs nothing. Over time compare the model's drafts with the analyst's decisions. That comparison shows where it helps and where it is wrong. Use it to save minutes, never to replace judgement.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Summarise, suggest checks and never auto-act without approval.</p></div>
 <p class="flow"><b>The animation shows:</b> Alert → Allowlist → AI model → Human → Decision log. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Draft an AI triage note with a local model</h3><p>The model only writes a draft. The script strips fields to an allowlist, forces JSON, validates it, and then asks a human.</p>
@@ -76,6 +80,16 @@ answer = input(&quot;Human decision [approve/override/skip]: &quot;).strip().low
 with open(&quot;triage-log.jsonl&quot;, &quot;a&quot;) as f:
     f.write(json.dumps({&quot;alert&quot;: safe, &quot;draft&quot;: draft, &quot;human&quot;: answer}) + &quot;\n&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Draft an AI triage note with a local model? <details><summary>Check your prediction</summary>The model only writes a draft. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import json, sys, requests</code>
+2. Read: <code>ALLOWED = [&quot;rule&quot;, &quot;priority&quot;, &quot;time&quot;, &quot;output_fields&quot;]</code>
+3. Read: <code>FIELDS = [&quot;k8s.ns.name&quot;, &quot;k8s.pod.name&quot;, &quot;container.image.repository&quot;,</code>
+4. Read: <code>&quot;proc.name&quot;, &quot;proc.cmdline&quot;, &quot;user.name&quot;]</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, sys, requests
+</code></pre>
+<details><summary>Check the blanks</summary><code>json</code></details>
 <h2>Try it</h2><p>Run triage.py on one saved alert. Check that the verdict is one of the three allowed values and that triage-log.jsonl gets a new line after you answer.</p>
 <h2>Exercise</h2><p>Ask Ollama to answer with valid JSON only.</p><pre tabindex="0"><code>&quot;format&quot;: &quot;___&quot;</code></pre><p class="hint">Hint: The name of the data format, four letters.</p>
 <p class="cta"><a class="btn" href="../../#runtime-soc/ai-triage">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">36. IaC Security &amp; Policy as Code</a></nav>
 <article><h1>Layers of policy enforcement</h1>
 <p class="meta">Module 36 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Policy checks happen at several moments, each catching different things.</p></div>
 <div class="lead"><p>Policy runs at several moments, and each moment catches something different. Early checks are fast and cheap but see only text. Late checks see reality but fire after the damage may exist.</p>
 <table>
 <thead>
@@ -67,7 +68,9 @@
 </tr>
 </tbody>
 </table>
-<p>Use all of them, because each one is the safety net for the one before it.</p></div>
+<p>Use all of them, because each one is the safety net for the one before it.</p>
+<!-- simple: Policy checks happen at several moments, each catching different things. -->
+<!-- deep: Editor, commit, CI, plan, admission and runtime layers. --></div>
 <p>Imagine a building with four checks: a guard at the car park, a receptionist at the lobby, a badge reader at each door, and a night patrol. No single one is perfect, but together very little gets through. Policy as code works the same way, with each layer catching what the layer before it missed.</p>
 <p>The earliest layer is the editor or pre-commit hook. It is fast and cheap, but it only sees text files. The next is the pull request, where scanners read the source and the plan, and the pipeline can block the merge. The third is admission control: the Kubernetes API server asks a policy engine about every create or update, so even a manual <code>kubectl apply</code> is judged. The last is runtime audit, where a tool looks at what really exists in the cloud and compares it with the rules.</p>
 <p>Why not just pick the best layer? Early layers are cheap but blind to anything created outside Git. Late layers see reality but fire after the damage may already exist. Use all of them, and make sure the same rule ids and wording appear at every layer so developers see one consistent message.</p>
@@ -103,6 +106,7 @@
 </tbody>
 </table>
 <p>The toolbox example installs everything you need for all four layers.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Editor, commit, CI, plan, admission and runtime layers.</p></div>
 
 <h2>Commands and examples</h2>
 <h3>Install the toolbox on Ubuntu</h3><p>Install the scanners and engines once; every later example uses them. All are free.</p>
@@ -120,6 +124,16 @@ kyverno version
 # Local Kubernetes for the admission lab (Docker must be running): kind from its releases page, kubectl from kubernetes.io
 kind version &amp;&amp; kubectl version --client
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Install the toolbox on Ubuntu? <details><summary>Check your prediction</summary>Install the scanners and engines once; every later example uses them. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>sudo apt update &amp;&amp; sudo apt install -y curl jq git pipx unzip   # b...</code>
+2. Read: <code>pipx ensurepath                                                 # p...</code>
+3. Read: <code>pipx install checkov                                            # I...</code>
+4. Read: <code>pipx install c7n                                                # C...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo apt ___ &amp;&amp; sudo apt install -y curl jq git pipx unzip   # base tools
+</code></pre>
+<details><summary>Check the blanks</summary><code>update</code></details>
 <h2>Try it</h2><p>Install the toolbox, then run checkov --version, trivy --version, conftest --version and kyverno version. You know it worked when each command prints a version number instead of command not found.</p>
 <h2>Exercise</h2><p>Name the layer that rejects a bad Pod even when someone runs kubectl apply by hand.</p><pre tabindex="0"><code>___ controller</code></pre><p class="hint">Hint: It lets the API server ask a policy engine for permission.</p>
 <p class="cta"><a class="btn" href="../../#policy-as-code/four-layers">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

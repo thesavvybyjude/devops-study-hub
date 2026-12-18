@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">34. Software Supply Chain Security</a></nav>
 <article><h1>What an SBOM is</h1>
 <p class="meta">Module 34 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>An SBOM is an ingredients label for software.</p></div>
 <div class="lead"><p>An <strong>SBOM</strong> (software bill of materials) is the ingredients label of your software: a machine-readable list of every component, its version, its package URL (purl) and its licence. It does not find vulnerabilities by itself. It lets you answer "are we affected?" by searching a file instead of rebuilding and rescanning everything.</p>
-<p>When a new CVE is announced, you grep your stored SBOMs for the library name and version, get a list of affected services in minutes, and only then scan or patch. Generate the SBOM from the <strong>built image</strong> (not just the lock file), because the image also holds OS packages and anything copied in. Store it next to the image and keep one per release.</p></div>
+<p>When a new CVE is announced, you grep your stored SBOMs for the library name and version, get a list of affected services in minutes, and only then scan or patch. Generate the SBOM from the <strong>built image</strong> (not just the lock file), because the image also holds OS packages and anything copied in. Store it next to the image and keep one per release.</p>
+<!-- simple: An SBOM is an ingredients label for software. -->
+<!-- deep: A machine-readable list of components and versions, used to re-check when new CVEs appear. --></div>
 <p>An <strong>SBOM</strong> (software bill of materials) is the ingredients label on a food packet. It lists every component inside, its version, where it came from and its licence. Without it, you know your own recipe, but not what the flour supplier put in the bag.</p>
 <p>An SBOM does not find vulnerabilities. It is a file of facts. Its power shows up on the day a new CVE makes the news. Without SBOMs you must rebuild or rescan every service to learn whether you use the library. With SBOMs, you search a folder and have the answer in minutes: these three services, these two versions.</p>
 <p>How to get a good one:</p>
@@ -64,6 +67,7 @@
 </tr>
 </tbody>
 </table>
+<div class="layer l3"><b class="t">Under the hood</b><p>A machine-readable list of components and versions, used to re-check when new CVEs appear.</p></div>
 
 <h2>Commands and examples</h2>
 <h3>Answer &quot;are we affected?&quot; from stored SBOMs</h3><p>Use this when a headline CVE lands and you have a folder of SBOMs, one per release.</p>
@@ -74,6 +78,16 @@ done
 # Same idea with plain grep when you only need the file list
 grep -l '&quot;name&quot;: &quot;log4j-core&quot;' sboms/*.cdx.json
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Answer "are we affected?" from stored SBOMs? <details><summary>Check your prediction</summary>Use this when a headline CVE lands and you have a folder of SBOMs, one per release. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>for f in sboms/<em>.cdx.json; do</code>
+2. Read: <code>jq -r --arg f &quot;$f&quot; &#x27;.components[] | select(.name==&quot;openssl&quot;) | &quot;($...</code>
+3. Read: <code>grep -l &#x27;&quot;name&quot;: &quot;log4j-core&quot;&#x27; sboms/</em>.cdx.json</code>
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">for f in sboms/*.cdx.___; do echo &quot;$f&quot;; done
+</code></pre>
+<details><summary>Check the blanks</summary><code>json</code></details>
 <h2>Try it</h2><p>Run syft on any image you have and open the JSON file. Find three components and write down their name and version. You are done when you can point at each one in the file.</p>
 <h2>Exercise</h2><p>Print the name of every component in a CycloneDX SBOM.</p><pre tabindex="0"><code>jq -r &#x27;.components[].___&#x27; sbom.cdx.json</code></pre><p class="hint">Hint: Each component object has a field that says what it is called.</p>
 <p class="cta"><a class="btn" href="../../#supply-chain/sbom-basics">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,10 +30,14 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">33. Secrets Management &amp; Zero Trust</a></nav>
 <article><h1>Rotation after a leak</h1>
 <p class="meta">Module 33 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>When a secret leaks, speed and order matter more than neat history. First revoke or disable the credential so it stops working, then issue a new one and deploy it, then investigate what the old one did, and only then clean up history and write the lessons. Do not delete the commit first and feel safe. Check provider access logs (for example CloudTrail) for the window between leak and revoke. Look for the same secret in other repos, images, CI logs and chat. Afterwards, ask why it leaked: missing hook, missing CI gate, too-powerful key, or no expiry. Example: a leaked token is disabled in a minute, replaced in ten, and the post-incident fix is a short-lived OIDC credential instead of a token.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>When a secret leaks, cut it off first, then clean up.</p></div>
+<div class="lead"><p>When a secret leaks, speed and order matter more than neat history. First revoke or disable the credential so it stops working, then issue a new one and deploy it, then investigate what the old one did, and only then clean up history and write the lessons. Do not delete the commit first and feel safe. Check provider access logs (for example CloudTrail) for the window between leak and revoke. Look for the same secret in other repos, images, CI logs and chat. Afterwards, ask why it leaked: missing hook, missing CI gate, too-powerful key, or no expiry. Example: a leaked token is disabled in a minute, replaced in ten, and the post-incident fix is a short-lived OIDC credential instead of a token.</p>
+<!-- simple: When a secret leaks, cut it off first, then clean up. -->
+<!-- deep: Revoke, rotate, investigate use, then fix history and prevent repeats. --></div>
 <p>When a fire alarm rings, you do not first tidy the desk. You get people out. Leaked secrets need the same order. Speed beats neatness.</p>
 <p>Step one is <strong>disable or revoke</strong> the credential so it stops working. Disabling is better than deleting at first, because you keep the evidence. Step two is <strong>replace</strong>: create a new credential, store it in the secret manager and deploy it. Step three is <strong>investigate</strong>: read the provider's access logs, such as CloudTrail, for the time between the leak and the revoke, and look for the same value in other repositories, images, CI logs and chat. Step four is <strong>clean up</strong>: delete the old key, remove it from history if you wish, and rotate any secret that might have been exposed alongside it. Step five is <strong>learn</strong>: ask which control was missing. A hook? A CI gate? A key with too much power? No expiry?</p>
 <p>Practise before you need it. A written runbook, with names and commands, lets a tired person act in minutes. Dynamic secrets and OIDC make this easier, because there may be nothing long-lived to revoke at all.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Revoke, rotate, investigate use, then fix history and prevent repeats.</p></div>
 <p class="flow"><b>The animation shows:</b> Leak found → Revoke key → New key → Check logs → Clean up. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Run a rotation playbook after a leak</h3><p>Use this order when a key is exposed. Disable first, replace second, investigate third, clean up last. The AWS commands are an example; every provider has an equivalent.</p>
@@ -57,6 +61,16 @@ gitleaks git -v --redact .       # all repos, all history
 aws iam delete-access-key --user-name ci-bot --access-key-id AKIAXXXXXXXXXXXXXXXX
 # git filter-repo --replace-text expressions.txt   (everyone must re-clone afterwards)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Run a rotation playbook after a leak? <details><summary>Check your prediction</summary>Use this order when a key is exposed. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>aws iam update-access-key --user-name ci-bot</code>
+2. Read: <code>aws iam create-access-key --user-name ci-bot</code>
+3. Read: <code>vault kv put secret/ci/aws access_key=... secret_key=...</code>
+4. Read: <code>aws cloudtrail lookup-events</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">gitleaks git -v --redact .       # all ___, all history
+</code></pre>
+<details><summary>Check the blanks</summary><code>repos</code></details>
 <h2>Try it</h2><p>Write a ten-line rotation runbook for one real secret you use, with the disable command, where the new value goes and which logs you would read. You succeed when someone else could follow it without asking you.</p>
 <h2>Exercise</h2><p>Disable an AWS access key without deleting it.</p><pre tabindex="0"><code>aws iam update-access-key --user-name ci-bot --access-key-id AKIAXXXX --status ___</code></pre><p class="hint">Hint: The opposite of Active.</p>
 <p class="cta"><a class="btn" href="../../#secrets-mgmt/rotation">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

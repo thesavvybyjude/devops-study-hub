@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">32. Secure Coding, SAST &amp; SCA</a></nav>
 <article><h1>Supply chain traps in dependency names</h1>
 <p class="meta">Module 32 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Attackers sometimes get you to install their code by name.</p></div>
 <div class="lead"><p>Attackers do not always break your code; sometimes they get yours to install theirs. <strong>Typosquatting</strong> registers a package with a name one letter off a popular one. <strong>Dependency confusion</strong> happens when a build can see both a private and a public package index and a public package with the same name and a higher version wins.</p>
-<p>Defences are cheap. Use a single trusted registry or proxy for installs and avoid <code>--extra-index-url</code> for private names. Reserve your internal package names on public registries. Pin versions and hashes (<code>pip install --require-hashes</code>, lock files, <code>npm ci</code>). Disable install scripts where you can (<code>npm ci --ignore-scripts</code>). Review any new dependency like new code: who maintains it, how old is it, does it do more than its name says?</p></div>
+<p>Defences are cheap. Use a single trusted registry or proxy for installs and avoid <code>--extra-index-url</code> for private names. Reserve your internal package names on public registries. Pin versions and hashes (<code>pip install --require-hashes</code>, lock files, <code>npm ci</code>). Disable install scripts where you can (<code>npm ci --ignore-scripts</code>). Review any new dependency like new code: who maintains it, how old is it, does it do more than its name says?</p>
+<!-- simple: Attackers sometimes get you to install their code by name. -->
+<!-- deep: Typosquatting, dependency confusion; verify names and pin versions. --></div>
 <p>Imagine you ask a courier for a package from Shop A, and a fake shop with almost the same name sends a box of junk. The courier did exactly what you said. The mistake was in the name.</p>
 <p>Two attacks play on names. <strong>Typosquatting</strong> publishes a package whose name is one letter away from a popular one, hoping someone mistypes the install command. <strong>Dependency confusion</strong> happens when a build can see both a private package index and the public one. If a public package has the same name as your internal one but a higher version number, the installer may pick the public copy.</p>
 <p>The defences are cheap and boring, which is why they work:</p>
@@ -43,6 +46,7 @@
 <li>Review a new dependency like new code: who maintains it, how old is it, and does it do more than its name says?</li>
 </ul>
 <p>Run builds in an isolated container with limited network access, so even a surprise cannot reach far.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Typosquatting, dependency confusion; verify names and pin versions.</p></div>
 <p class="flow"><b>The animation shows:</b> Build job → Private index → Public index → Hash pin → Safe install. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Keep dependency installs safe</h3><p>Cheap habits that close the typosquatting and confusion gaps.</p>
@@ -57,6 +61,16 @@ npm ci --ignore-scripts
 pip index versions requests         # shows available versions
 npm view express time.modified maintainers
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Keep dependency installs safe? <details><summary>Check your prediction</summary>Cheap habits that close the typosquatting and confusion gaps. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>pip install pip-tools</code>
+2. Read: <code>pip-compile --generate-hashes -o requirements.txt requirements.in</code>
+3. Read: <code>pip install --require-hashes -r requirements.txt</code>
+4. Read: <code>npm ci --ignore-scripts</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">pip index ___ requests         # shows available versions
+</code></pre>
+<details><summary>Check the blanks</summary><code>versions</code></details>
 <h2>Try it</h2><p>Run pip-compile --generate-hashes on a small requirements.in, then install with --require-hashes. Edit one hash in the file and confirm the install is refused.</p>
 <h2>Exercise</h2><p>Install only packages whose hashes are listed in the file.</p><pre tabindex="0"><code>pip install ___ -r requirements.txt</code></pre><p class="hint">Hint: The flag says that hashes are required.</p>
 <p class="cta"><a class="btn" href="../../#secure-code/supply-chain">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

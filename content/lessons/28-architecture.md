@@ -6,6 +6,7 @@ order: 28
 level: intermediate → advanced
 time: 10h
 summary: How to split an app into small services, put one safe front door in front of them (reverse proxy, Ingress, API gateway), and keep traffic between them encrypted and observable.
+clear: true
 ---
 ## Overview
 A **monolith** is one program that does everything: login, catalogue, orders, payments. **Microservices** split that program into small services, each owning one business capability, its own data, and its own release cycle. They talk to each other over **APIs** (usually HTTP/JSON, sometimes queues). Because there are now many moving parts, you need an **edge**: one controlled entry point (reverse proxy, Ingress, API gateway) that terminates TLS, routes by host and path, and shields the private services behind it.
@@ -13,6 +14,14 @@ A **monolith** is one program that does everything: login, catalogue, orders, pa
 In the DevOps pipeline this lesson sits after containers and CI/CD, and before you scale out. Docker gives you the unit of packaging (one image per service). Compose or Kubernetes runs many of them. The edge decides who may reach what. Observability tells you which service is hurting. Security controls (network isolation, mTLS, API specs scanned by DAST) keep the larger attack surface under control.
 
 After this lesson you will be able to: decide whether microservices are even the right choice; split an app along business seams; run a multi-service app on Docker Compose behind Caddy or Nginx; expose services in Kubernetes with Service, Ingress and Gateway API; explain what an API gateway and a service mesh add; turn on strict mTLS with Istio; scan an API with OWASP ZAP; and take one small app through build, run, route, monitor and load-test.
+
+**You will be able to:**
+- Choose between a monolith and microservices and find service boundaries.
+- Design APIs, events, discovery, an edge proxy and a Gateway.
+- Add resilience: timeouts, retries, circuit breakers, mTLS.
+- Observe a multi-service system.
+
+**Before you start:** You know containers and Compose ([Docker](#docker)), basic Kubernetes ([Kubernetes](#kubernetes)) and HTTP ([Networking](#networking)).
 
 ## Why it matters
 **Before:** one codebase, one database, one deploy. A typo in the invoice code forces a redeploy of the whole shop. Scaling means cloning the entire app even though only checkout is busy. Every team waits for the same release window, and release windows grow because each batch of changes is riskier than the last.
@@ -42,38 +51,74 @@ flowchart LR
 ### Monolith vs microservices
 A monolith is one deployable unit; microservices are many small deployable units, each doing one thing behind an API with its own data store. "Micro" describes scope, not lines of code. Analogy: a food court (each stall cooks one thing, runs on its own) versus one huge kitchen where a fire stops every dish. Choose microservices when independent release speed, independent scaling or team autonomy outweigh the extra operations cost. A pilot is the safest start: one small team takes one service through the full lifecycle several times, then helps other teams copy the pattern.
 
+<!-- simple: A monolith is one big program. Microservices are many small ones. Start simple. -->
+<!-- deep: Monolith: one deploy unit, simple ops. Microservices: independent deploys, more network and operational cost. -->
+
 ### Finding service boundaries
 Cut along business seams, not technical layers. Use domain-driven design: a **bounded context** is an area where words have one meaning ("order" in billing is not "order" in the warehouse). Where the vocabulary changes, you have found a seam. Good first candidates are areas that change very fast, areas that are very stable and reusable, or areas that cause the most pain. Layered architecture slices horizontally (UI / logic / database); microservices slice vertically (each service has its own UI-facing API, logic and store). Never share one database between services, or you have a distributed monolith.
+
+<!-- simple: Cut services along business lines, not technical layers. -->
+<!-- deep: Domain-driven design: bounded contexts, each owning its data. -->
 
 ### APIs and contracts
 An API is a promise: URL, method, request and response shape. REST means stateless HTTP calls (GET read, POST create, PUT replace, DELETE remove) with self-describing messages. Write the promise down in an **OpenAPI** (Swagger) file first. The same file generates docs, mock servers, client code, contract tests and security scans. Put the version in the path (`/v1/orders`) so v1 and v2 can run side by side while clients migrate. Small example: `GET /v1/users/42` returns `{"id":42,"name":"Ada"}`.
 
+<!-- simple: An API is a promise about URLs and message shapes. -->
+<!-- deep: REST, status codes, versioning and an OpenAPI contract that clients can rely on. -->
+
 ### Synchronous calls vs events
 Synchronous HTTP is simple but couples availability: if users is down, orders calls fail. Asynchronous messaging (a queue or event log) decouples them: orders publishes "order placed", a notify worker consumes it later. Queues are 1-to-1 (work distribution); topics and event logs are 1-to-many. Event logs (Kafka, Azure Event Hubs) split data into ordered partitions, and consumer groups read independently. Use a queue for anything slow or retryable (emails, thumbnails, billing) and HTTP for questions that need an answer now.
+
+<!-- simple: A direct call needs the other service up. An event can wait. -->
+<!-- deep: Synchronous calls couple availability; events decouple with queues but add eventual consistency. -->
 
 ### Service discovery and DNS
 Services must find each other without hardcoded IPs. In Docker Compose, on a user-defined network, the service name is a DNS name (`http://users:5000`). Inside a container, `localhost` means that container itself, so the frontend never calls `localhost:5000` for the backend. In Kubernetes a Service gives a stable virtual IP and a DNS name like `users.default.svc`; it finds pods through label selectors, not IPs. Hardcoded URLs are the anti-pattern; config injected by automation is acceptable; a registry or cluster DNS is best.
 
+<!-- simple: Services find each other by name, not by IP. -->
+<!-- deep: Compose DNS, Kubernetes Service DNS, and discovery tools. -->
+
 ### Reverse proxy and the edge
 A **forward proxy** hides clients from the internet (corporate proxy, VPN). A **reverse proxy** hides servers from clients: the internet sees one address, which forwards to private services. It terminates TLS, compresses, routes by host and path, and passes headers like `X-Forwarded-Proto` and `X-Real-IP` so the backend still sees the real client. Caddy does automatic HTTPS (Let's Encrypt issue and renewal) with a three-line config; Nginx is the classic choice with more manual TLS work (certbot). Keep backends off public ports: only the proxy publishes 80 and 443.
+
+<!-- simple: A reverse proxy is the front door for servers. A forward proxy is for clients. -->
+<!-- deep: Reverse proxies terminate TLS, route by host and path, and hide backends. -->
 
 ### Kubernetes Services and Ingress
 Pods are disposable and change IP, so a **Service** gives them one stable name and load-balances. Types: **ClusterIP** (default, inside the cluster), **NodePort** (also on every node's port), **LoadBalancer** (cloud asks for a public LB; stays Pending on local clusters). One LoadBalancer per app gets expensive, so **Ingress** adds one entry point that routes by host and path (layer 7) to many Services. An Ingress object does nothing without an **Ingress controller** (a pod such as ingress-nginx, Traefik, or a cloud ALB controller) that watches the objects and configures itself. Always use `networking.k8s.io/v1` with `pathType` and `ingressClassName`; older `extensions/v1beta1` YAML in books is removed.
 
+<!-- simple: A Service gives changing pods one stable name. Ingress routes outside traffic in. -->
+<!-- deep: Service types, selectors, endpoints and Ingress rules by host and path. -->
+
 ### Gateway API
 Ingress has a thin spec, so vendors bolted features on through annotations that differ per controller. It also mixes platform concerns (which controller) with app concerns (routes) in one object. **Gateway API** fixes this with three roles: **GatewayClass** (which controller, owned by the platform team), **Gateway** (listeners such as port 80, owned by infra), **HTTPRoute** (hosts, paths, rewrites, weights, owned by app teams). Traffic splitting is a first-class field: weights 8 and 2 give a roughly 80/20 split, which is also how you do a canary. Gateway API is the direction of travel; the ingress-nginx project was announced for retirement in 2025, so for new clusters prefer Gateway API or another maintained controller and check current status.
+
+<!-- simple: Gateway API is the newer, cleaner way to describe inbound traffic. -->
+<!-- deep: Role-oriented resources (GatewayClass, Gateway, HTTPRoute) with weights and header matches. -->
 
 ### API gateway
 An API gateway sits in front of APIs and adds the policies a plain proxy lacks: API keys or token validation, rate limits and quotas, request and response transforms, per-caller analytics, versioned routes, and a developer portal. Cloud examples are Azure API Management and AWS API Gateway; open-source ones include Kong and Envoy Gateway. Public and admin APIs of one service are often exposed through different gateway products because their audiences and scale differ. The gateway is not a place for business logic.
 
+<!-- simple: An API gateway adds keys, limits and logging in front of your APIs. -->
+<!-- deep: Authentication, rate limiting, transformation and analytics at one place. -->
+
 ### Resilience patterns
 Networks fail, so every call needs a timeout. Add **retries with backoff** (only for safe, idempotent calls), a **circuit breaker** (stop calling a failing service for a while and fail fast), and **health endpoints** (`/health` for liveness, readiness for "can take traffic"). **Cache-aside** keeps a fast cache beside the database: read cache, on miss read the store and fill the cache; on write update the store and invalidate or refresh the cache, with a TTL per object. Design for failure: kill a service on purpose and watch what happens.
+
+<!-- simple: Assume the network fails: set timeouts, retry sensibly, stop calling a broken service. -->
+<!-- deep: Timeouts, retries with backoff for idempotent calls, circuit breakers, bulkheads. -->
 
 ### Service mesh and mTLS
 In a typical cluster, traffic is HTTPS from the user to the edge, then plain HTTP between pods. One compromised pod can sniff or call the rest, and across availability zones the traffic crosses the network unencrypted. **Mutual TLS (mTLS)** makes both sides present certificates, so each service proves who it is and traffic is encrypted. Writing that, plus retries, metrics and tracing, into every service makes them heavy. A **service mesh** moves it into a **sidecar proxy** (a helper container in each pod, like a side compartment on a motorbike). Istio uses Envoy sidecars as the **data plane** and `istiod` as the **control plane** (discovery, config, certificates). Linkerd and Consul are alternatives. Modes: PERMISSIVE accepts plain and mTLS (for migration), STRICT accepts only mTLS. A pod showing `2/2` ready containers has its sidecar.
 
+<!-- simple: A service mesh encrypts and controls traffic between services without changing the app. -->
+<!-- deep: Sidecars or ambient mesh enforcing mTLS, retries and policy. -->
+
 ### Observability for many services
 With ten services, "is it up" and "why is it slow" are different questions. Uptime Kuma probes from outside (up or down, response time, alerts). Prometheus scrapes numbers (CPU, memory, latency percentiles) and Grafana draws them. Exporters expose them: `node_exporter` for the host, cAdvisor per container, `blackbox_exporter` for outside-in probes. Add logs (Loki) and traces (Tempo or Jaeger) for the three pillars. Load test with k6 to learn latency under many users. Whitebox (inside) and blackbox (outside) checks catch different failures, so run both.
+
+<!-- simple: With many services you need to see across them: uptime, metrics and traces. -->
+<!-- deep: Health checks, Prometheus metrics, traces and load tests. -->
 
 ## Commands and examples
 ### Run a multi-service app with Compose
@@ -116,6 +161,20 @@ secrets:
     file: ./secrets/db_password.txt   # keep this file out of Git
 ```
 
+**Predict first.** What is the goal of this example: Run a multi-service app with Compose? <details><summary>Check your prediction</summary>Use Compose v2 (`docker compose`, no `version:` key) to define services, a private network and a volume in one file. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>build: ./web                  # uses ./web/Dockerfile</code>
+2. Read: <code>restart: unless-stopped</code>
+3. Read: <code>networks: [appnet]</code>
+4. Read: <code>build: ./api</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+DB_HOST: db                 # the service ___ is the DNS name
+```
+<details><summary>Check the blanks</summary><code>name</code></details>
+
 ### Everyday Compose commands
 These cover build, run, inspect and clean up.
 ```bash
@@ -127,6 +186,20 @@ docker compose restart caddy      # restart one service (e.g. after a config cha
 docker compose down               # stop and remove containers and networks
 docker compose down -v            # also delete named volumes (data loss!)
 ```
+
+**Predict first.** What is the goal of this example: Everyday Compose commands? <details><summary>Check your prediction</summary>These cover build, run, inspect and clean up. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>docker compose up --build -d      # build images and start detached</code>
+2. Read: <code>docker compose ps                 # state and health of each service</code>
+3. Read: <code>docker compose logs -f api        # follow one service&#x27;s logs</code>
+4. Read: <code>docker compose exec api sh        # shell inside a running service</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker ___ up --build -d      # build images and start detached
+```
+<details><summary>Check the blanks</summary><code>compose</code></details>
 
 ### Caddy as the edge with automatic HTTPS
 Caddy obtains and renews certificates itself. Needs an A record to your server, ports 80 and 443 open, and nothing else bound to them.
@@ -146,6 +219,20 @@ status.example.com {
 }
 ```
 
+**Predict first.** What is the goal of this example: Caddy as the edge with automatic HTTPS? <details><summary>Check your prediction</summary>Caddy obtains and renews certificates itself. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>app.example.com {</code>
+2. Read: <code>encode gzip                         # compress responses</code>
+3. Read: <code>handle /api/* {</code>
+4. Read: <code>reverse_proxy api:5000          # service name on the shared network</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+encode ___                         # compress responses
+```
+<details><summary>Check the blanks</summary><code>gzip</code></details>
+
 ### Add Caddy to Compose
 Only Caddy publishes host ports; the backends have no `ports:` at all.
 ```yaml
@@ -159,6 +246,20 @@ Only Caddy publishes host ports; the backends have no `ports:` at all.
     networks: [appnet]
 # add under top-level volumes: caddy_data: and caddy_config:
 ```
+
+**Predict first.** What is the goal of this example: Add Caddy to Compose? <details><summary>Check your prediction</summary>Only Caddy publishes host ports; the backends have no `ports:` at all. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>image: caddy:2</code>
+2. Read: <code>ports: [&quot;80:80&quot;, &quot;443:443&quot;]</code>
+3. Read: <code>- ./Caddyfile:/etc/caddy/Caddyfile:ro</code>
+4. Read: <code>- caddy_data:/data               # stores certificates, keep it per...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+- caddy_data:/data               # stores ___, keep it persistent
+```
+<details><summary>Check the blanks</summary><code>certificates</code></details>
 
 ### Nginx reverse proxy
 Use when you already run Nginx. Without the headers the backend only sees Nginx's internal IP.
@@ -184,6 +285,20 @@ http {
 }
 ```
 
+**Predict first.** What is the goal of this example: Nginx reverse proxy? <details><summary>Check your prediction</summary>Use when you already run Nginx. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>events {}</code>
+2. Read: <code>client_max_body_size 10m;</code>
+3. Read: <code>listen 80;</code>
+4. Read: <code>location / {</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+proxy_pass http://web:5173;                    # ___ container
+```
+<details><summary>Check the blanks</summary><code>frontend</code></details>
+
 ### Check routing with curl
 Test the edge without touching DNS by overriding name resolution.
 ```bash
@@ -191,6 +306,20 @@ curl -i https://app.example.com/api/health                     # expect HTTP/2 2
 curl -i --resolve app.example.com:80:127.0.0.1 http://app.example.com/   # fake DNS locally
 curl -sI -H "Host: app.example.com" http://127.0.0.1/ | head -n 1        # send a Host header
 ```
+
+**Predict first.** What is the goal of this example: Check routing with curl? <details><summary>Check your prediction</summary>Test the edge without touching DNS by overriding name resolution. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>curl -i https://app.example.com/api/health                     # ex...</code>
+2. Read: <code>curl -i --resolve app.example.com:80:127.0.0.1 http://app.example.c...</code>
+3. Read: <code>curl -sI -H &quot;Host: app.example.com&quot; http://127.0.0.1/ | head -n 1  ...</code>
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+curl -i https://app.example.com/api/health                     # ___ HTTP/2 200
+```
+<details><summary>Check the blanks</summary><code>expect</code></details>
 
 ### Kubernetes Deployment and Service
 The selector must match the pod labels, and `targetPort` must match `containerPort`.
@@ -224,6 +353,20 @@ spec:
       targetPort: 80                    # what the container listens on
 ```
 
+**Predict first.** What is the goal of this example: Kubernetes Deployment and Service? <details><summary>Check your prediction</summary>The selector must match the pod labels, and `targetPort` must match `containerPort`. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>apiVersion: apps/v1</code>
+2. Read: <code>kind: Deployment</code>
+3. Read: <code>metadata: { name: orders }</code>
+4. Read: <code>replicas: 2</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+image: nginx:1.27             # pin a version, ___ latest
+```
+<details><summary>Check the blanks</summary><code>never</code></details>
+
 ### Ingress with host and path routing
 Needs an Ingress controller installed (on minikube: `minikube addons enable ingress`).
 ```yaml
@@ -251,6 +394,20 @@ spec:
                 port: { number: 8080 }
 ```
 
+**Predict first.** What is the goal of this example: Ingress with host and path routing? <details><summary>Check your prediction</summary>Needs an Ingress controller installed (on minikube: `minikube addons enable ingress`). Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>apiVersion: networking.k8s.io/v1</code>
+2. Read: <code>kind: Ingress</code>
+3. Read: <code>name: shop</code>
+4. Read: <code>ingressClassName: nginx               # must match your controller&#x27;...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+ingressClassName: nginx               # ___ match your controller's class
+```
+<details><summary>Check the blanks</summary><code>must</code></details>
+
 ### Test Ingress locally
 Local clusters have no DNS for your fake host, so map it.
 ```bash
@@ -259,6 +416,20 @@ kubectl get pods -n ingress-nginx            # wait for Running
 kubectl get ingress                          # ADDRESS filled means it synced
 curl --resolve shop.local:80:$(minikube ip) http://shop.local/orders   # no /etc/hosts edit
 ```
+
+**Predict first.** What is the goal of this example: Test Ingress locally? <details><summary>Check your prediction</summary>Local clusters have no DNS for your fake host, so map it. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>minikube addons enable ingress               # installs ingress-ngi...</code>
+2. Read: <code>kubectl get pods -n ingress-nginx            # wait for Running</code>
+3. Read: <code>kubectl get ingress                          # ADDRESS filled means...</code>
+4. Read: <code>curl --resolve shop.local:80:$(minikube ip) http://shop.local/order...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+minikube ___ enable ingress               # installs ingress-nginx controller
+```
+<details><summary>Check the blanks</summary><code>addons</code></details>
 
 ### Gateway API with a weighted split
 Install a Gateway API controller such as Envoy Gateway first (its docs give the Helm command). A weight of 8 and 2 gives about 80/20.
@@ -278,6 +449,20 @@ spec:
         - { name: orders-v2, port: 8080, weight: 2 }   # canary version
 ```
 
+**Predict first.** What is the goal of this example: Gateway API with a weighted split? <details><summary>Check your prediction</summary>Install a Gateway API controller such as Envoy Gateway first (its docs give the Helm command). Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>apiVersion: gateway.networking.k8s.io/v1</code>
+2. Read: <code>kind: HTTPRoute</code>
+3. Read: <code>metadata: { name: orders-route }</code>
+4. Read: <code>- name: eg                          # the Gateway object, owned by ...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+- name: eg                          # the Gateway ___, owned by the platform team
+```
+<details><summary>Check the blanks</summary><code>object</code></details>
+
 ### Inspect Kubernetes networking
 When traffic does not arrive, walk the chain: Ingress, Service, Endpoints, Pod.
 ```bash
@@ -288,6 +473,20 @@ kubectl port-forward svc/orders 8080:8080    # bypass Ingress, test the Service 
 kubectl run tmp --rm -it --image=busybox:1.36 --restart=Never -- wget -qO- http://orders:8080
 ```
 
+**Predict first.** What is the goal of this example: Inspect Kubernetes networking? <details><summary>Check your prediction</summary>When traffic does not arrive, walk the chain: Ingress, Service, Endpoints, Pod. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>kubectl get svc,ingress,endpoints            # does the Service hav...</code>
+2. Read: <code>kubectl describe svc orders                  # check selector and p...</code>
+3. Read: <code>kubectl get pods --show-labels               # do labels match the ...</code>
+4. Read: <code>kubectl port-forward svc/orders 8080:8080    # bypass Ingress, test...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl get svc,___,endpoints            # does the Service have endpoints?
+```
+<details><summary>Check the blanks</summary><code>ingress</code></details>
+
 ### Canary with shared labels
 Two Deployments with the same pod label put both behind one Service; replica counts set the traffic share.
 ```bash
@@ -296,6 +495,20 @@ kubectl scale deploy orders --replicas=3          # ... plus 3 stable = about 25
 kubectl rollout status deploy/orders-canary
 kubectl scale deploy orders-canary --replicas=0   # instant rollback if errors rise
 ```
+
+**Predict first.** What is the goal of this example: Canary with shared labels? <details><summary>Check your prediction</summary>Two Deployments with the same pod label put both behind one Service; replica counts set the traffic share. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>kubectl scale deploy orders-canary --replicas=1   # 1 canary pod ...</code>
+2. Read: <code>kubectl scale deploy orders --replicas=3          # ... plus 3 stab...</code>
+3. Read: <code>kubectl rollout status deploy/orders-canary</code>
+4. Read: <code>kubectl scale deploy orders-canary --replicas=0   # instant rollbac...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl ___ deploy orders-canary --replicas=1   # 1 canary pod ...
+```
+<details><summary>Check the blanks</summary><code>scale</code></details>
 
 ### Default-deny NetworkPolicy
 Once a policy selects a pod, everything else is denied. Works only if your CNI enforces policies (Calico or Cilium). Kind and minikube default CNIs may not, so check.
@@ -321,6 +534,20 @@ spec:
       ports: [{ port: 8080 }]
 ```
 
+**Predict first.** What is the goal of this example: Default-deny NetworkPolicy? <details><summary>Check your prediction</summary>Once a policy selects a pod, everything else is denied. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>apiVersion: networking.k8s.io/v1</code>
+2. Read: <code>kind: NetworkPolicy</code>
+3. Read: <code>metadata: { name: default-deny-ingress }</code>
+4. Read: <code>podSelector: {}               # empty selector means every pod in t...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+apiVersion: ___.k8s.io/v1
+```
+<details><summary>Check the blanks</summary><code>networking</code></details>
+
 ### Pod Security Admission, safely
 PodSecurityPolicy was removed in Kubernetes 1.25; use namespace labels. Dry-run first so running pods are not surprised.
 ```bash
@@ -331,6 +558,20 @@ kubectl label --overwrite ns shop pod-security.kubernetes.io/enforce=baseline
 # trial the stricter level in warn mode only
 kubectl label --overwrite ns shop pod-security.kubernetes.io/warn=restricted
 ```
+
+**Predict first.** What is the goal of this example: Pod Security Admission, safely? <details><summary>Check your prediction</summary>PodSecurityPolicy was removed in Kubernetes 1.25; use namespace labels. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>kubectl label --dry-run=server --overwrite ns shop pod-security.kub...</code>
+2. Read: <code>kubectl label --overwrite ns shop pod-security.kubernetes.io/enforc...</code>
+3. Read: <code>kubectl label --overwrite ns shop pod-security.kubernetes.io/warn=r...</code>
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl ___ --dry-run=server --overwrite ns shop pod-security.kubernetes.io/enforce=baseline
+```
+<details><summary>Check the blanks</summary><code>label</code></details>
 
 ### Istio sidecars and strict mTLS
 Needs a cluster with Istio installed (`istio-system` namespace). Injection happens at pod creation, so restart workloads after labelling.
@@ -355,6 +596,20 @@ kubectl apply -f strict-mtls.yaml
 kubectl describe peerauthentication default
 ```
 
+**Predict first.** What is the goal of this example: Istio sidecars and strict mTLS? <details><summary>Check your prediction</summary>Needs a cluster with Istio installed (`istio-system` namespace). Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>kubectl label namespace default istio-injection=enabled   # auto-in...</code>
+2. Read: <code>kubectl rollout restart deploy -n default                 # recreat...</code>
+3. Read: <code>kubectl get pods                                          # READY 2...</code>
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl ___ namespace default istio-injection=enabled   # auto-inject sidecars
+```
+<details><summary>Check the blanks</summary><code>label</code></details>
+
 ### Scan an API with OWASP ZAP in Docker
 Import the OpenAPI spec so ZAP knows every endpoint. Scan only systems you own or have written permission to test, and prefer staging. The old `owasp/zap2docker-stable` image is deprecated; use the maintained image.
 ```bash
@@ -367,12 +622,40 @@ docker run --rm -v "$PWD:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
   zap-api-scan.py -t openapi.yaml -f openapi -r api-report.html
 ```
 
+**Predict first.** What is the goal of this example: Scan an API with OWASP ZAP in Docker? <details><summary>Check your prediction</summary>Import the OpenAPI spec so ZAP knows every endpoint. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>mkdir -p zap-reports &amp;&amp; chmod 777 zap-reports       # the container...</code>
+2. Read: <code>docker run --rm -v &quot;$PWD/zap-reports:/zap/wrk:rw&quot; ghcr.io/zaproxy/z...</code>
+3. Read: <code>zap-baseline.py -t http://host.docker.internal:8080 -r baseline.html</code>
+4. Read: <code>docker run --rm -v &quot;$PWD:/zap/wrk:rw&quot; ghcr.io/zaproxy/zaproxy:stable</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+mkdir -p zap-reports && ___ 777 zap-reports       # the container user must write here
+```
+<details><summary>Check the blanks</summary><code>chmod</code></details>
+
 ### Mock an API before the backend exists
 Teams can build in parallel against a virtual service, then reuse the same spec as a contract test.
 ```bash
 npx @stoplight/prism-cli mock openapi.yaml      # serves fake responses on http://127.0.0.1:4010
 curl -s http://127.0.0.1:4010/v1/users/42       # example response comes from the spec
 ```
+
+**Predict first.** What is the goal of this example: Mock an API before the backend exists? <details><summary>Check your prediction</summary>Teams can build in parallel against a virtual service, then reuse the same spec as a contract test. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>npx @stoplight/prism-cli mock openapi.yaml      # serves fake respo...</code>
+2. Read: <code>curl -s http://127.0.0.1:4010/v1/users/42       # example response ...</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+npx @stoplight/prism-cli mock openapi.yaml      # ___ fake responses on http://127.0.0.1:4010
+```
+<details><summary>Check the blanks</summary><code>serves</code></details>
 
 ### Prometheus scrape config and PromQL
 Prometheus pulls `/metrics` from each target every `scrape_interval`.
@@ -401,6 +684,20 @@ probe_duration_seconds              # probe latency
 100 - avg by(instance)(rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100   # host CPU percent
 ```
 
+**Predict first.** What is the goal of this example: Prometheus scrape config and PromQL? <details><summary>Check your prediction</summary>Prometheus pulls `/metrics` from each target every `scrape_interval`. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>global: { scrape_interval: 15s }</code>
+2. Read: <code>- job_name: prometheus</code>
+3. Read: <code>static_configs: [{ targets: [&#x27;prometheus:9090&#x27;] }]</code>
+4. Read: <code>- job_name: cadvisor                 # per-container CPU and memory</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+- job_name: cadvisor                 # per-container CPU and ___
+```
+<details><summary>Check the blanks</summary><code>memory</code></details>
+
 ### Load test with k6
 Checks latency percentiles and error rate under many virtual users; it does not explain why something is slow.
 ```javascript
@@ -428,6 +725,20 @@ export default function () {
 ```bash
 docker run --rm -i --network host -e BASE_URL=http://localhost:8080 grafana/k6 run - < loadtest.js
 ```
+
+**Predict first.** What is the goal of this example: Load test with k6? <details><summary>Check your prediction</summary>Checks latency percentiles and error rate under many virtual users; it does not explain why something is slow. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>import http from &#x27;k6/http&#x27;;</code>
+2. Read: <code>import { check, sleep } from &#x27;k6&#x27;;</code>
+3. Read: <code>const BASE = __ENV.BASE_URL || &#x27;http://localhost:8080&#x27;;   // no tra...</code>
+4. Read: <code>export const options = {</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ from 'k6/http';
+```
+<details><summary>Check the blanks</summary><code>http</code></details>
 
 ## Try it
 ### Lab 1: Two services behind Caddy on localhost
@@ -653,6 +964,27 @@ Goal: take the running project app (a small three-part status board: web, API, d
 - [ ] Automatic HTTPS certificates
 - [ ] A replacement for Docker volumes
 > Kuma tells you if it is alive from outside; Prometheus shows resource trends and latency behind the symptom.
+
+### Recall (Docker): how do Compose services reach each other?
+- [x] By service name on a shared network
+- [ ] By guessing IPs
+- [ ] By email
+- [ ] By SSH only
+> Compose gives service-name DNS.
+
+### Recall (Kubernetes): what gives pods one stable address?
+- [x] A Service
+- [ ] A ConfigMap
+- [ ] A Namespace
+- [ ] A Node
+> A Service fronts changing pods.
+
+### Recall (Observability): which pillar follows one request across services?
+- [x] Traces
+- [ ] Counters
+- [ ] Gauges
+- [ ] Dashboards
+> Traces follow requests.
 
 ## Cheat sheet
 | Command / term | What it does |

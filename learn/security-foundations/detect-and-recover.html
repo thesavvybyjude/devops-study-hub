@@ -30,10 +30,13 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">30. Security Foundations (Security+)</a></nav>
 <article><h1>Resilience, monitoring and incident response</h1>
 <p class="meta">Module 30 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Plan for failure: keep backups, monitor, and know how to respond.</p></div>
 <div class="lead"><p><strong>Availability engineering</strong>: high availability limits downtime. The "nines": 99.9% is about 8.8 hours of downtime a year, 99.99% about 52 minutes, 99.999% about 5 minutes; each extra nine costs far more. (Correction: the course said "8 minutes" for three nines; that is wrong.) Use load balancers (round robin, weighted, least connections), clustering (active-active or active-passive), no single point of failure, and redundancy levels <strong>N+1</strong>, <strong>2N</strong>. <strong>RAID</strong> is not a backup: RAID 0 stripes with no redundancy, RAID 1 mirrors, RAID 5 survives one disk loss, RAID 6 survives two, RAID 10 mirrors and stripes.</p>
 <p><strong>Backups</strong> are the real answer to ransomware ("I will restore, not pay"). Follow <strong>3-2-1</strong>: three copies, two media types, one off-site, ideally with one immutable or offline copy, and test restores. A <strong>full</strong> backup copies everything, an <strong>incremental</strong> copies changes since the last backup of any kind (smallest, slowest restore), and a <strong>differential</strong> copies changes since the last full (bigger, faster restore). Terms: <strong>RTO</strong> (how long you can be down), <strong>RPO</strong> (how much data you can lose, which sets backup frequency), <strong>MTTR</strong> and <strong>MTBF</strong>. Recovery sites: <strong>hot</strong> (ready, near real-time), <strong>warm</strong> (hardware there, needs setup and data) and <strong>cold</strong> (empty shell). <strong>DRP</strong> restores IT; <strong>BCP</strong> keeps the whole business running; a <strong>BIA</strong> (business impact analysis) finds what matters most.</p>
 <p><strong>Monitoring</strong>: collect logs from hosts, network and applications into a <strong>SIEM</strong> (central collection, normalisation, correlation, alerting, retention; Splunk is licensed per GB, Elastic and Wazuh are free to self-host). Collect with agents or agentless (syslog, SNMP, API); keep clocks in sync with NTP so timelines line up. Too many alerts cause <strong>alert fatigue</strong>, so tune rules and use baselines (UEBA). <strong>SOAR</strong> automates playbooks (look up a hash, disable an account, open a ticket). <strong>EDR</strong> watches endpoints, and <strong>XDR</strong> correlates across endpoint, network, email and cloud. Flow data (NetFlow, sFlow, IPFIX) proves who talked to whom even when there are no application logs. <strong>Threat intelligence</strong> (OSINT, commercial feeds, ISACs; STIX is the format and TAXII the transport) feeds detection rules.</p>
-<p><strong>Incident response</strong> has seven steps on the exam: <strong>preparation</strong> (plan, team, tools, drills), <strong>detection</strong>, <strong>analysis</strong>, <strong>containment</strong> (short term: isolate host, disable account, block IP), <strong>eradication</strong> (remove the root cause, rebuild), <strong>recovery</strong> (restore, validate, watch closely) and <strong>lessons learned</strong> (post-incident review, update controls). NIST SP 800-61 merges detection and analysis into four phases; the exam accepts both models, so learn the order. Practise with <strong>tabletop exercises</strong> and keep <strong>playbooks</strong> for common cases. <strong>Digital forensics</strong> needs care: preserve evidence in order of volatility (CPU registers and cache, then RAM, then swap and temp files, then disk, then remote logs, then backups and archives), image disks bit for bit with a write blocker, hash the original and the copy with SHA-256, analyse only the copy, and keep a <strong>chain of custody</strong> record of everyone who handled the evidence. Do not just pull the power plug, because memory is lost; isolate from the network instead and follow your policy. A <strong>legal hold</strong> stops deletion of relevant data.</p></div>
+<p><strong>Incident response</strong> has seven steps on the exam: <strong>preparation</strong> (plan, team, tools, drills), <strong>detection</strong>, <strong>analysis</strong>, <strong>containment</strong> (short term: isolate host, disable account, block IP), <strong>eradication</strong> (remove the root cause, rebuild), <strong>recovery</strong> (restore, validate, watch closely) and <strong>lessons learned</strong> (post-incident review, update controls). NIST SP 800-61 merges detection and analysis into four phases; the exam accepts both models, so learn the order. Practise with <strong>tabletop exercises</strong> and keep <strong>playbooks</strong> for common cases. <strong>Digital forensics</strong> needs care: preserve evidence in order of volatility (CPU registers and cache, then RAM, then swap and temp files, then disk, then remote logs, then backups and archives), image disks bit for bit with a write blocker, hash the original and the copy with SHA-256, analyse only the copy, and keep a <strong>chain of custody</strong> record of everyone who handled the evidence. Do not just pull the power plug, because memory is lost; isolate from the network instead and follow your policy. A <strong>legal hold</strong> stops deletion of relevant data.</p>
+<!-- simple: Plan for failure: keep backups, monitor, and know how to respond. -->
+<!-- deep: High availability, backups, logging, incident response phases. --></div>
 <p>Think of a fire drill in a school. There are smoke alarms to notice the fire, a plan so everyone knows their job, and a spare building if the main one burns. Resilience and incident response are the same three things for IT: notice quickly, act in order, and recover fast.</p>
 <p>A <strong>SIEM</strong> collects logs from hosts, network and apps into one place and raises alerts. Keep clocks in sync with NTP so timelines line up. Tune rules, because too many alerts cause fatigue.</p>
 <p>Incident response has seven steps: <strong>preparation, detection, analysis, containment, eradication, recovery and lessons learned</strong>. Contain first by isolating the host or disabling the account. Do not just pull the plug, because memory is lost.</p>
@@ -65,6 +68,7 @@
 </tbody>
 </table>
 <p>In forensics, hash the original and the copy with SHA-256, analyse only the copy, and keep a chain of custody.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>High availability, backups, logging, incident response phases.</p></div>
 <p class="flow"><b>The animation shows:</b> Web host → SIEM → Responder → Tested backup. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Read failed logins from the logs (a tiny detective control)</h3><p>Auth failures are an indicator of malicious activity: a spike means brute force or password spraying.</p>
@@ -74,6 +78,16 @@ sudo journalctl -u ssh --since &quot;1 hour ago&quot; | grep &quot;Failed passwo
 logger -p auth.notice &quot;security-lab: test event&quot;   # write a test event to syslog
 sudo journalctl -t security-lab -n 1               # confirm it arrived (this is what a SIEM agent forwards)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Read failed logins from the logs (a tiny detective control)? <details><summary>Check your prediction</summary>Auth failures are an indicator of malicious activity: a spike means brute force or password spraying. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>sudo journalctl -u ssh --since &quot;1 hour ago&quot; | grep &quot;Failed password&quot;</code>
+2. Read: <code>| awk &#x27;{for(i=1;i&lt;=NF;i++) if($i==&quot;from&quot;) print $(i+1)}&#x27; | sort | u...</code>
+3. Read: <code>logger -p auth.notice &quot;security-lab: test event&quot;   # write a test e...</code>
+4. Read: <code>sudo journalctl -t security-lab -n 1               # confirm it arr...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo ___ -u ssh --since &quot;1 hour ago&quot; | grep &quot;Failed password&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>journalctl</code></details>
 <h3>3-2-1 backups with restic, and a timed restore</h3><p>A backup you have never restored is a hope, not a control. Measure the restore: that is your real RTO.</p>
 <pre tabindex="0"><code class="language-bash">sudo apt install -y restic
 export RESTIC_PASSWORD='use-a-long-passphrase'            # lab only; use a secret manager in real life
@@ -84,6 +98,16 @@ time restic -r /mnt/backupdisk/repo restore latest --target /tmp/restore-test   
 diff -r ~/project /tmp/restore-test/home/$USER/project &amp;&amp; echo &quot;restore verified&quot;
 # copy 3: off-site, for example to a free-tier object store, with: restic copy or rclone
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: 3-2-1 backups with restic, and a timed restore? <details><summary>Check your prediction</summary>A backup you have never restored is a hope, not a control. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>sudo apt install -y restic</code>
+2. Read: <code>export RESTIC_PASSWORD=&#x27;use-a-long-passphrase&#x27;            # lab onl...</code>
+3. Read: <code>restic init -r /mnt/backupdisk/repo                       # copy 2 ...</code>
+4. Read: <code>restic -r /mnt/backupdisk/repo backup ~/project           # takes a...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo apt ___ -y restic
+</code></pre>
+<details><summary>Check the blanks</summary><code>install</code></details>
 <h3>Hash evidence before and after copying</h3><p>Forensics basics on a file image: the two digests must match, and analysis uses the copy. Take real images with a write blocker.</p>
 <pre tabindex="0"><code class="language-bash">sha256sum evidence.img | tee evidence.img.sha256          # record the digest at collection time
 cp evidence.img working-copy.img                          # analyse the copy, never the original
@@ -92,6 +116,16 @@ sha256sum -c evidence.img.sha256                          # later proof the orig
 chmod 444 evidence.img                                    # make the original read-only
 # for a real device image (only on a disk you own): sudo dd if=/dev/sdX of=evidence.img bs=4M status=progress conv=noerror,sync
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Hash evidence before and after copying? <details><summary>Check your prediction</summary>Forensics basics on a file image: the two digests must match, and analysis uses the copy. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>sha256sum evidence.img | tee evidence.img.sha256          # record ...</code>
+2. Read: <code>cp evidence.img working-copy.img                          # analyse...</code>
+3. Read: <code>sha256sum evidence.img working-copy.img                   # both li...</code>
+4. Read: <code>sha256sum -c evidence.img.sha256                          # later p...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sha256sum evidence.img | tee evidence.img.sha256          # ___ the digest at collection time
+</code></pre>
+<details><summary>Check the blanks</summary><code>record</code></details>
 <h2>Try it</h2><p>Run the restic example on a small folder, then restore it with time restic restore and diff the result. It worked if diff prints nothing and you know your restore time in seconds.</p>
 <h2>Exercise</h2><p>Finish the backup rule: three copies, two media types and how many off-site?</p><pre tabindex="0"><code>3 copies, 2 media types, ___ off-site</code></pre><p class="hint">Hint: The last digit in 3-2-1.</p>
 <p class="cta"><a class="btn" href="../../#security-foundations/detect-and-recover">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

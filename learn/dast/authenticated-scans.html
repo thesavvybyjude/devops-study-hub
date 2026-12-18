@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">35. DAST &amp; API Security</a></nav>
 <article><h1>Authenticated scans</h1>
 <p class="meta">Module 35 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A scanner without a login only sees the front door.</p></div>
 <div class="lead"><p>By default the scanner is a stranger with no password, so it never sees anything behind login. An authenticated scan teaches ZAP how to log in, then keeps it logged in. You define a context, an authentication method (form, JSON login, browser-based, script, or a fixed header carrying a token), at least one scan user with a dedicated test account, and indicators.</p>
-<p><strong>Logged-in and logged-out indicators</strong> are patterns in responses (a "Log out" link means logged in; a "Sign in" form means logged out) that let ZAP notice when its session died and log in again. Exclude the logout URL from the context, or the scanner will click it and end its own session. Define at least one user, or ZAP silently skips authentication. Use a low-privilege test account and a second one for a different role, never a real admin or real customer account, and keep the password in a CI secret.</p></div>
+<p><strong>Logged-in and logged-out indicators</strong> are patterns in responses (a "Log out" link means logged in; a "Sign in" form means logged out) that let ZAP notice when its session died and log in again. Exclude the logout URL from the context, or the scanner will click it and end its own session. Define at least one user, or ZAP silently skips authentication. Use a low-privilege test account and a second one for a different role, never a real admin or real customer account, and keep the password in a CI secret.</p>
+<!-- simple: A scanner without a login only sees the front door. -->
+<!-- deep: Authenticated scans need a test account, session handling and a safe environment. --></div>
 <p>A scanner starts as a stranger at the front desk with no ID. It sees the lobby and nothing more. An authenticated scan hands it a visitor badge for a test account so it can walk the upper floors, without giving it a master key.</p>
 <p>To set one up you define a context, an authentication method and a scan user. Methods include form login, JSON login, browser-based login, a script, or simply a fixed Authorization header carrying a token. For an API, the header approach is often all you need.</p>
 <p>Then you add indicators. A logged-in indicator is a pattern only a signed-in page shows, such as a "Log out" link. A logged-out indicator is the opposite, such as a "Sign in" form. They let ZAP notice when its session has died and log in again.</p>
 <p>Three details trip people up. Exclude the logout URL, or the crawler visits it and ends its own session. Define at least one user, or ZAP silently skips authentication. And use a dedicated low-privilege test account, ideally two with different roles, never a real admin or customer. Keep the password in a CI secret, never in the repository.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Authenticated scans need a test account, session handling and a safe environment.</p></div>
 <p class="flow"><b>The animation shows:</b> ZAP → Login endpoint → Protected pages → Logout URL. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Authenticated scan with a bearer token header</h3><p>The simplest way to scan an API behind login: obtain a token from your own test account and have ZAP send it on every request.</p>
@@ -51,6 +55,16 @@ docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot; ghcr.io/z
       -config replacer.full_list(0).regex=false \
       -config replacer.full_list(0).replacement='Bearer $TOKEN'&quot;   # replaces the header on every request
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Authenticated scan with a bearer token header? <details><summary>Check your prediction</summary>The simplest way to scan an API behind login: obtain a token from your own test account and have ZAP send it on every request. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>TOKEN=$(curl -s -X POST http://127.0.0.1:8000/login -H &#x27;Content-Typ...</code>
+2. Read: <code>-d &quot;{\&quot;username\&quot;:\&quot;alice\&quot;,\&quot;password\&quot;:\&quot;$ALICE_PW\&quot;}&quot; | jq -r .t...</code>
+3. Read: <code>docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot; ghcr.i...</code>
+4. Read: <code>zap-api-scan.py -t http://127.0.0.1:8000/openapi.json -f openapi -S...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker run --rm --network ___ -v &quot;$PWD/zap-out:/zap/wrk:rw&quot; ghcr.io/zaproxy/zaproxy:stable
+</code></pre>
+<details><summary>Check the blanks</summary><code>host</code></details>
 <h3>Authenticated scan with a context, user and indicators</h3><p>For a web app with a login form: define the login, the user, what logged-in looks like, and what to leave alone. Field names follow the Automation Framework docs; check them for your ZAP version.</p>
 <pre tabindex="0"><code class="language-yaml">env:
   contexts:
@@ -79,6 +93,16 @@ jobs:
   - type: report
     parameters: { template: traditional-html, reportDir: /zap/wrk, reportFile: auth-report.html }
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Authenticated scan with a context, user and indicators? <details><summary>Check your prediction</summary>For a web app with a login form: define the login, the user, what logged-in looks like, and what to leave alone. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>- name: shop</code>
+2. Read: <code>urls: [&quot;http://127.0.0.1:8080&quot;]</code>
+3. Read: <code>includePaths: [&quot;http://127.0.0.1:8080.<em>&quot;]</code>
+4. Read: <code>excludePaths: [&quot;http://127.0.0.1:8080/logout.</em>&quot;]   # never let the ...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">excludePaths: [&quot;http://127.0.0.1:8080/logout.*&quot;]   # never let the ___ log itself out
+</code></pre>
+<details><summary>Check the blanks</summary><code>scanner</code></details>
 <h2>Try it</h2><p>Run the bearer-token API scan example with a token for alice. Check the report lists the /orders paths, which an anonymous scan cannot reach.</p>
 <h2>Exercise</h2><p>Name the regular expression role that proves a response is from a signed-in session.</p><pre tabindex="0"><code>loggedIn___: &quot;\\QLog out\\E&quot;</code></pre><p class="hint">Hint: The key ends with the word for a text pattern.</p>
 <p class="cta"><a class="btn" href="../../#dast/authenticated-scans">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

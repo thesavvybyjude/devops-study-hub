@@ -30,14 +30,18 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">32. Secure Coding, SAST &amp; SCA</a></nav>
 <article><h1>SonarQube and quality gates</h1>
 <p class="meta">Module 32 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A quality gate is the pass or fail rule for a project.</p></div>
 <div class="lead"><p><strong>SonarQube</strong> is a server that stores analysis history for each project and rates it: security, reliability and maintainability from A (best) to E, plus coverage and duplication. Community Build is free and self-hosted, a good fit for a 16 GB laptop in Docker.</p>
 <p>A <strong>quality gate</strong> is a set of pass or fail conditions evaluated after each analysis, for example "security rating on new code is A" and "all new hotspots reviewed". The default "Sonar way" gate judges <strong>new code</strong> only, so old problems do not block today's work but nothing new gets worse. That is the "clean as you code" idea.</p>
-<p>The gate is a decision, not a dashboard. It only protects you when something downstream reads the result.</p></div>
+<p>The gate is a decision, not a dashboard. It only protects you when something downstream reads the result.</p>
+<!-- simple: A quality gate is the pass or fail rule for a project. -->
+<!-- deep: Conditions on new code: no new vulnerabilities, coverage, duplication. --></div>
 <p>A school report card turns a pile of marks into a few grades and a pass or fail. SonarQube does the same for code quality. It stores every analysis for a project, then rates security, reliability and maintainability from A (best) to E, along with coverage and duplication.</p>
 <p>The Community Build is free and runs in Docker on your laptop, which makes it perfect for learning. Scanners such as <code>sonar-scanner</code> send results to it, and it keeps the history.</p>
 <p>A <strong>quality gate</strong> is a short list of pass or fail conditions checked after each analysis. Examples: security rating on new code is A, all new security hotspots are reviewed, coverage on new code is at least 80%. If any condition fails, the gate status is <strong>ERROR</strong>.</p>
 <p>The default gate, "Sonar way", judges <strong>new code</strong> only. That idea is called <strong>clean as you code</strong>: old problems do not block today's work, but nothing new is allowed to make things worse. For a security-focused team, create a stricter custom gate and assign it to the project.</p>
 <p>A gate is only a decision. It protects you when a pipeline reads the result and acts on it, which is the next page.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Conditions on new code: no new vulnerabilities, coverage, duplication.</p></div>
 <p class="flow"><b>The animation shows:</b> Scanner → SonarQube → Ratings → Quality gate → Status. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Run SonarQube locally in Docker</h3><p>Start the free Community Build on your machine; it needs a kernel setting and about 2 to 4 GB of RAM.</p>
@@ -52,6 +56,16 @@ docker run -d --name sonarqube -p 9000:9000 \
 curl -s http://localhost:9000/api/system/status   # {&quot;status&quot;:&quot;UP&quot;,...}
 # Open http://localhost:9000  login admin / admin, then change the password
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Run SonarQube locally in Docker? <details><summary>Check your prediction</summary>Start the free Community Build on your machine; it needs a kernel setting and about 2 to 4 GB of RAM. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>sudo sysctl -w vm.max_map_count=524288</code>
+2. Read: <code>docker run -d --name sonarqube -p 9000:9000</code>
+3. Read: <code>-v sonar_data:/opt/sonarqube/data</code>
+4. Read: <code>-v sonar_logs:/opt/sonarqube/logs</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo ___ -w vm.max_map_count=524288
+</code></pre>
+<details><summary>Check the blanks</summary><code>sysctl</code></details>
 <h3>Scan a project with SonarQube</h3><p>Create a project and a token in the UI (My Account, Security), keep the token in an env var, then scan with the official scanner image.</p>
 <pre tabindex="0"><code class="language-ini"># sonar-project.properties  (exact filename, in the project root)
 sonar.projectKey=vuln-api
@@ -69,6 +83,16 @@ docker run --rm --network host \
   sonarsource/sonar-scanner-cli
 # Results appear at http://localhost:9000/dashboard?id=vuln-api
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Scan a project with SonarQube? <details><summary>Check your prediction</summary>Create a project and a token in the UI (My Account, Security), keep the token in an env var, then scan with the official scanner image. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>sonar.projectKey=vuln-api</code>
+2. Read: <code>sonar.projectName=Vulnerable API</code>
+3. Read: <code>sonar.sources=.</code>
+4. Read: <code>sonar.exclusions=.venv/<strong>,tests/</strong></code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">sonar.projectKey=___-api
+</code></pre>
+<details><summary>Check the blanks</summary><code>vuln</code></details>
 <h2>Try it</h2><p>Start SonarQube with Docker and wait until the status check returns UP. Then open localhost:9000 in your browser and log in.</p>
 <h2>Exercise</h2><p>Publish SonarQube&#x27;s web port 9000 to the host.</p><pre tabindex="0"><code>docker run -d --name sonarqube ___ 9000:9000 sonarqube:community</code></pre><p class="hint">Hint: The same flag you use to publish any container port.</p>
 <p class="cta"><a class="btn" href="../../#secure-code/sonarqube-gates">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

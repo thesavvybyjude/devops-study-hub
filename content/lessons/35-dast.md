@@ -6,6 +6,7 @@ order: 35
 level: intermediate
 time: 8h
 summary: Scan your own running web app and API with OWASP ZAP, read and triage the findings, fix the real ones, and make the scan a gate in CI.
+clear: true
 ---
 ## Overview
 DAST means Dynamic Application Security Testing. A DAST tool talks to your application while it is running, from the outside, the way a stranger on the internet would. It has no access to your source code. It crawls pages, sends requests, watches responses, and reports weak spots such as missing security headers, risky cookies, loose CORS rules and error pages that leak details. The free and open-source tool for this is OWASP ZAP (Zed Attack Proxy), and it runs happily in Docker on a 16 GB Ubuntu laptop.
@@ -13,6 +14,14 @@ DAST means Dynamic Application Security Testing. A DAST tool talks to your appli
 In the pipeline, DAST sits after the build and the deploy to a test environment. SAST reads code, SCA reads dependencies, container scanners read images, and DAST is the only one that sees the running system: the real headers, the real cookies, the real routes behind the proxy. That is why it catches mistakes the other tools cannot, like a reverse proxy that strips your headers or a staging server with debug mode on.
 
 After this lesson you will be able to run ZAP baseline, full and API scans in Docker against an app you own (OWASP Juice Shop is the practice target), scan an API from its OpenAPI file, scan behind a login, read a report, separate false positives from real findings, fix header, cookie, CORS and authentication problems, and wire the scan into GitHub Actions so a bad build fails. The OWASP Top 10 and the API Security Top 10 are treated as lists of things to defend against. Everything here is defensive: you scan only systems you own or have written permission to test, and there are no attack walkthroughs.
+
+**You will be able to:**
+- Explain DAST and where it fits beside SAST and SCA.
+- Scan only systems you own and run ZAP baseline, full and API scans.
+- Read, triage and fix findings, including OWASP Top 10 themes.
+- Run authenticated scans and use DAST as a CI gate.
+
+**Before you start:** You know the scanner families ([DevSecOps](#devsecops)), HTTP basics ([Networking](#networking)) and containers ([Docker](#docker)).
 
 ## Why it matters
 **Before:** the team ships on Friday. Unit tests pass, SAST is clean, the image has no critical CVEs. On Monday someone notices the staging proxy adds `Access-Control-Allow-Origin: *` together with credentials, cookies have no `Secure` flag, and an `/admin` route answers without login. None of the earlier tools could see any of this, because the problem lived in how the pieces behaved together at runtime.
@@ -43,15 +52,24 @@ Think of a building inspector who walks around the outside of a finished house, 
 
 DAST finds problems that only exist at runtime: missing headers, insecure cookies, exposed server versions, open directory listings, misconfigured CORS, error pages with stack traces. It works for any language because it only sees HTTP. Its limits are real too: it can only test what it can reach, it cannot point to the line of code, it struggles with logic that needs a specific story to trigger, and a full scan is slow. Use it together with SAST, SCA, code review and manual testing, never instead of them. In the secure SDLC, SAST sits near "code" and DAST near "test".
 
+<!-- simple: DAST is an inspector who tests a finished house from outside. -->
+<!-- deep: Dynamic testing of a running application without source access. -->
+
 ### Scan only what you own
 Golden rule: you scan only your own systems, or systems where you hold written permission that names the target and the time window. Scanning other people's sites is illegal in most countries (Nigeria's Cybercrimes Act is one example) and can get your IP blocked or worse. This lesson uses a Juice Shop container on your own laptop and a small API you write yourself.
 
 Active scans send many unusual requests. They can create junk records, trigger emails, fill logs, slow the server and sometimes delete data. So you run them against a disposable copy with fake data, never production, and you keep a way to reset it (a container you can recreate). Bind practice apps to `127.0.0.1` so nobody else on your Wi-Fi can reach them. Write down the scope before you start: which URLs, which accounts, which hours.
 
+<!-- simple: Only scan what you own or have written permission to test. -->
+<!-- deep: Unauthorised scanning is illegal and can break systems; scan a copy in a lab. -->
+
 ### How ZAP works
 ZAP is an intercepting proxy with automation on top. A **spider** follows links to map pages and parameters. The **AJAX spider** drives a real headless browser so it also finds links that JavaScript builds, which matters for single-page apps. **Passive scanning** reads every response that passes through and flags problems without sending anything extra (headers, cookies, comments). **Active scanning** sends crafted requests to test for weaknesses, so it is slower and more intrusive.
 
 A **context** groups the URLs that belong to your app so ZAP stays in scope. A **scan policy** decides which test categories run and how sensitive they are. Each category has a threshold (how little evidence triggers an alert; lower gives more findings and more noise) and a strength (how many variations are tried). Turn off categories that cannot apply, for example database tests on an app with no database.
+
+<!-- simple: ZAP sits between you and the app, follows links and tries attacks. -->
+<!-- deep: An intercepting proxy with spider, passive scan and active scan. -->
 
 ### Baseline, full and API scans
 ZAP's Docker image ships three ready-made scripts. Pick by speed and depth.
@@ -64,45 +82,72 @@ ZAP's Docker image ships three ready-made scripts. Pick by speed and depth.
 
 Baseline is safe and fast because it sends nothing attack-like. Full is thorough and slow and needs a test environment. API scan reads the definition file, because an API cannot be crawled: endpoints do not link to each other and parameters are not visible without a spec. Older guides use the image `owasp/zap2docker-stable`; that name is deprecated. In 2026 use `ghcr.io/zaproxy/zaproxy:stable`.
 
+<!-- simple: Pick a baseline, full or API scan by how deep and how long you need. -->
+<!-- deep: Baseline is passive and fast, full is active and slow, API imports a spec. -->
+
 ### Reading a ZAP report
 Every alert has a **risk** (High, Medium, Low, Informational) and a **confidence** (High, Medium, Low, User Confirmed, False Positive). Risk says how bad it would be if true. Confidence says how sure the tool is. A High-risk, Low-confidence alert is a lead to investigate, not a verdict.
 
 Each alert lists the rule ID (for example 10038 for "Content Security Policy Header Not Set"), the URLs affected, the evidence (the part of the response that triggered it), and a solution hint. Always read the evidence. The command-line scripts also print a summary like `FAIL-NEW: 0 WARN-NEW: 8 PASS: 58`, which is what your gate reads. Reports come as HTML for people, JSON for scripts, and Markdown for pull-request comments.
+
+<!-- simple: Each alert has a risk and a confidence. Read both. -->
+<!-- deep: Risk (High to Info) and confidence tell you what to look at first. -->
 
 ### The OWASP Top 10 as a defence checklist
 The OWASP Top 10 is a consensus list of the most common web application risks. Treat it as a list of things to defend against, not a to-do list for attackers. The widely referenced 2021 list is: Broken Access Control, Cryptographic Failures, Injection, Insecure Design, Security Misconfiguration, Vulnerable and Outdated Components, Identification and Authentication Failures, Software and Data Integrity Failures, Logging and Monitoring Failures, and Server-Side Request Forgery. OWASP published a newer edition in late 2025 that reorders some items and adds supply-chain failures and exceptional-condition handling; check owasp.org for the current text.
 
 DAST maps best to Security Misconfiguration (headers, CORS, verbose errors, default pages), parts of Authentication Failures (cookie flags, session handling) and some Injection classes. It maps poorly to Broken Access Control and Insecure Design, which need human tests and good architecture. Knowing this tells you what the green report does not prove.
 
+<!-- simple: The OWASP Top 10 is a checklist of the most common web risks. -->
+<!-- deep: Use it to map findings to categories and fixes. -->
+
 ### API Security Top 10 and spec-driven scanning
 APIs have their own OWASP list (2023): Broken Object Level Authorization, Broken Authentication, Broken Object Property Level Authorization, Unrestricted Resource Consumption, Broken Function Level Authorization, Unrestricted Access to Sensitive Business Flows, Server-Side Request Forgery, Security Misconfiguration, Improper Inventory Management, and Unsafe Consumption of APIs.
 
 Defences you can build: check ownership on every object lookup (the most common API flaw is user A reading user B's record by changing an ID), check the user's role on every function, return only the fields a client needs, rate-limit, keep an inventory of every version and endpoint including old ones, and validate data from third-party APIs. Scanners are weak at ownership flaws because they hold one identity and cannot know whose object it is. So you add your own authorization tests (see the examples) and feed ZAP your OpenAPI file so every documented endpoint is covered. Production APIs often hide their spec; ask the developers for it.
+
+<!-- simple: APIs have their own top ten, and a spec makes scanning better. -->
+<!-- deep: Broken object level authorisation and others; import OpenAPI to cover every endpoint. -->
 
 ### Authenticated scans
 By default the scanner is a stranger with no password, so it never sees anything behind login. An authenticated scan teaches ZAP how to log in, then keeps it logged in. You define a context, an authentication method (form, JSON login, browser-based, script, or a fixed header carrying a token), at least one scan user with a dedicated test account, and indicators.
 
 **Logged-in and logged-out indicators** are patterns in responses (a "Log out" link means logged in; a "Sign in" form means logged out) that let ZAP notice when its session died and log in again. Exclude the logout URL from the context, or the scanner will click it and end its own session. Define at least one user, or ZAP silently skips authentication. Use a low-privilege test account and a second one for a different role, never a real admin or real customer account, and keep the password in a CI secret.
 
+<!-- simple: A scanner without a login only sees the front door. -->
+<!-- deep: Authenticated scans need a test account, session handling and a safe environment. -->
+
 ### Triage and false positives
 Triage is the human step between scan and fix. For each alert ask four questions: is it real (reproduce it with curl and read the evidence), is it reachable by an actual user, how much damage would follow, and what is the cheapest correct fix. Then choose one of four outcomes: fix, accept with a written reason and an expiry date, mark as false positive, or defer with a ticket.
 
 Typical false positives: a "path traversal" alert where the server returned HTTP 200 with an empty body, a timestamp alert on a number that is not a time, a cookie alert on a cookie that is not a session. Never suppress by severity alone, and never delete a rule silently. Record the rule ID, the URL pattern and the reason in your config file so the next engineer understands. Triage once, store the decision, and the scan stays quiet for the right reasons.
+
+<!-- simple: Triage is a human step: is it real, how bad, who fixes it. -->
+<!-- deep: Reproduce, rate, assign and record false positives with reasons. -->
 
 ### Fixing headers, cookies, CORS and authentication
 Most baseline findings have small, reliable fixes. **Security headers**: `Content-Security-Policy` limits where scripts and frames may load from, `X-Content-Type-Options: nosniff` stops MIME guessing, `frame-ancestors` (or `X-Frame-Options`) blocks clickjacking, `Strict-Transport-Security` forces HTTPS, `Referrer-Policy` limits leaked URLs. **Cookies**: set `HttpOnly`, `Secure` and `SameSite`. **CORS**: allow a named list of origins; never combine a wildcard origin with credentials; do not reflect whatever `Origin` arrives. **Server banners**: hide `Server` and `X-Powered-By` versions. **Auth**: tokens expire, passwords are hashed, login is rate-limited, every route checks who the caller is.
 
 Fix in one place (reverse proxy or framework middleware) so every route benefits, then re-scan to prove it. CSP is the hardest header: start in `Content-Security-Policy-Report-Only` mode, read the violations, then enforce.
 
+<!-- simple: Most findings have small, reliable fixes. -->
+<!-- deep: Security headers, cookie flags, CORS rules and proper authentication. -->
+
 ### DAST in CI as a gate
 A gate is a check whose failure stops the pipeline. ZAP scripts return exit code 0 (nothing to report), 1 (at least one FAIL rule), 2 (at least one WARN), or 3 (the scan itself broke). By default rules WARN. A **rules config file** (tab-separated: rule ID, IGNORE/WARN/FAIL, name) turns chosen rules into FAIL so the build breaks only for things you decided are must-fix. Adding `-I` stops WARN alone from failing the job.
 
 Design the trigger by cost: baseline on every pull request, full scan on a schedule, API scan whenever the spec changes. Always start the app, wait until it answers a health check, then scan; scanning a half-started app produces a clean-looking, useless report. Upload the report as an artifact even when the scan fails (`if: always()`).
 
+<!-- simple: In CI, a gate is a check whose failure stops the pipeline. -->
+<!-- deep: ZAP exit codes and thresholds fail builds on selected risk levels. -->
+
 ### AI-native DAST: triage and remediation with a human in the loop
 An AI-native DevSecOps engineer uses AI where it saves time and keeps a human where judgement matters. Good uses: grouping a 200-line report into root causes ("these 40 alerts are one missing header in one proxy"), drafting a proposed fix and the test that proves it, explaining an unfamiliar rule, and writing the triage note. Bad uses: letting an agent merge fixes or edit suppression files by itself, or pasting reports containing tokens, cookies or customer data into an external service.
 
 Safe pattern: export the JSON report, strip secrets (cookies, Authorization values, personal data), ask the model to classify each alert as likely real, likely false positive or needs a human, and to propose a patch as a pull request. A person reviews every patch, and the re-scan decides whether it worked. Treat the model's answer as a suggestion that must be proven by evidence. Also remember the reverse side: LLM apps and agents have their own endpoints, and DAST on them covers only the HTTP surface; prompt-level risks need separate tests.
+
+<!-- simple: AI can help sort findings, but a person decides. -->
+<!-- deep: Use AI to summarise and draft fixes, then verify before merging. -->
 
 ## Commands and examples
 ### Start a practice target on localhost
@@ -114,6 +159,20 @@ docker run -d --name juice --rm -p 127.0.0.1:3000:3000 bkimminich/juice-shop
 until curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3000 | grep -q 200; do sleep 2; done
 echo "target ready"
 ```
+
+**Predict first.** What is the goal of this example: Start a practice target on localhost? <details><summary>Check your prediction</summary>Run OWASP Juice Shop, an intentionally vulnerable app built for safe practice, bound to your own machine only. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>docker run -d --name juice --rm -p 127.0.0.1:3000:3000 bkimminich/j...</code>
+2. Read: <code>until curl -s -o /dev/null -w &quot;%{http_code}\n&quot; http://127.0.0.1:300...</code>
+3. Read: <code>echo &quot;target ready&quot;</code>
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker run -d --name ___ --rm -p 127.0.0.1:3000:3000 bkimminich/juice-shop
+```
+<details><summary>Check the blanks</summary><code>juice</code></details>
 
 ### Run a ZAP baseline scan
 The fast passive scan: spider for about a minute, report what the responses reveal.
@@ -128,6 +187,20 @@ echo "exit code: $?"                            # 0 clean, 1 FAIL, 2 WARN, 3 sca
 xdg-open zap-out/report.html                    # open the report in your browser
 ```
 
+**Predict first.** What is the goal of this example: Run a ZAP baseline scan? <details><summary>Check your prediction</summary>The fast passive scan: spider for about a minute, report what the responses reveal. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>mkdir -p zap-out &amp;&amp; chmod 777 zap-out        # the container user m...</code>
+2. Read: <code>docker run --rm --network host</code>
+3. Read: <code>-v &quot;$PWD/zap-out:/zap/wrk:rw&quot;</code>
+4. Read: <code>ghcr.io/zaproxy/zaproxy:stable</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+mkdir -p zap-out && ___ 777 zap-out        # the container user must be able to write here
+```
+<details><summary>Check the blanks</summary><code>chmod</code></details>
+
 ### Add the AJAX spider and a longer crawl
 Single-page apps build links in JavaScript; the AJAX spider finds them.
 ```bash
@@ -137,6 +210,20 @@ docker run --rm --network host -v "$PWD/zap-out:/zap/wrk:rw" \
   -j -m 3 -r report-ajax.html
 # -j adds the AJAX spider (headless browser); -m 3 spiders up to 3 minutes instead of 1
 ```
+
+**Predict first.** What is the goal of this example: Add the AJAX spider and a longer crawl? <details><summary>Check your prediction</summary>Single-page apps build links in JavaScript; the AJAX spider finds them. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot;</code>
+2. Read: <code>ghcr.io/zaproxy/zaproxy:stable</code>
+3. Read: <code>zap-baseline.py -t http://127.0.0.1:3000</code>
+4. Read: <code>-j -m 3 -r report-ajax.html</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker run --rm --network ___ -v "$PWD/zap-out:/zap/wrk:rw"
+```
+<details><summary>Check the blanks</summary><code>host</code></details>
 
 ### Run a time-limited full scan
 Spider plus active scan against a disposable copy. Slow: plan for 20 minutes or more.
@@ -149,6 +236,20 @@ docker run --rm --network host -v "$PWD/zap-out:/zap/wrk:rw" \
 # active scans send many odd requests: only on your own throwaway copy
 ```
 
+**Predict first.** What is the goal of this example: Run a time-limited full scan? <details><summary>Check your prediction</summary>Spider plus active scan against a disposable copy. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot;</code>
+2. Read: <code>ghcr.io/zaproxy/zaproxy:stable</code>
+3. Read: <code>zap-full-scan.py -t http://127.0.0.1:3000</code>
+4. Read: <code>-m 5 -T 30 -r full.html -J full.json</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker run --rm --network ___ -v "$PWD/zap-out:/zap/wrk:rw"
+```
+<details><summary>Check the blanks</summary><code>host</code></details>
+
 ### Scan an API from its OpenAPI definition
 APIs are scanned from the spec, not by crawling.
 ```bash
@@ -159,6 +260,20 @@ docker run --rm --network host -v "$PWD/zap-out:/zap/wrk:rw" \
 # -f sets the format (openapi, soap or graphql); -S is safe mode, skipping active attack rules
 # drop -S only against a disposable test copy
 ```
+
+**Predict first.** What is the goal of this example: Scan an API from its OpenAPI definition? <details><summary>Check your prediction</summary>APIs are scanned from the spec, not by crawling. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot;</code>
+2. Read: <code>ghcr.io/zaproxy/zaproxy:stable</code>
+3. Read: <code>zap-api-scan.py -t http://127.0.0.1:8000/openapi.json</code>
+4. Read: <code>-f openapi -S -r api.html -J api.json</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker run --rm --network ___ -v "$PWD/zap-out:/zap/wrk:rw"
+```
+<details><summary>Check the blanks</summary><code>host</code></details>
 
 ### A small API you own to practise on
 A FastAPI app with login, per-user orders, an ownership check, a CORS allowlist and API headers. It serves its own `/openapi.json`.
@@ -222,6 +337,20 @@ def read(oid: int, user: str = Depends(current_user)):
     return {"id": oid, "item": o["item"]}
 ```
 
+**Predict first.** What is the goal of this example: A small API you own to practise on? <details><summary>Check your prediction</summary>A FastAPI app with login, per-user orders, an ownership check, a CORS allowlist and API headers. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import os, secrets</code>
+2. Read: <code>from fastapi import FastAPI, Depends, HTTPException, Header, Request</code>
+3. Read: <code>from fastapi.middleware.cors import CORSMiddleware</code>
+4. Read: <code>from pydantic import BaseModel</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import os, ___
+```
+<details><summary>Check the blanks</summary><code>secrets</code></details>
+
 ### Generate and edit a rules config file
 Decide which rules fail the build, which warn and which are ignored, with a reason in the file.
 ```bash
@@ -236,6 +365,20 @@ printf '%s\t%s\t%s\n' \
   10096 IGNORE "Timestamp Disclosure (reviewed: build ids, not times)" > zap-out/zap-rules.conf
 # use it with:  zap-baseline.py -t URL -c zap-rules.conf
 ```
+
+**Predict first.** What is the goal of this example: Generate and edit a rules config file? <details><summary>Check your prediction</summary>Decide which rules fail the build, which warn and which are ignored, with a reason in the file. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>docker run --rm -v &quot;$PWD/zap-out:/zap/wrk:rw&quot; ghcr.io/zaproxy/zapro...</code>
+2. Read: <code>zap-baseline.py -t http://127.0.0.1:3000 -g gen.conf</code>
+3. Read: <code>printf &#x27;%s\t%s\t%s\n&#x27;</code>
+4. Read: <code>10038 FAIL &quot;Content Security Policy Header Not Set&quot;</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker run --rm -v "$PWD/zap-out:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:___
+```
+<details><summary>Check the blanks</summary><code>stable</code></details>
 
 ### Turn the exit code into a gate in a shell script
 The same logic a CI job uses, runnable locally.
@@ -252,6 +395,20 @@ case $code in
 esac
 ```
 
+**Predict first.** What is the goal of this example: Turn the exit code into a gate in a shell script? <details><summary>Check your prediction</summary>The same logic a CI job uses, runnable locally. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>set -uo pipefail</code>
+2. Read: <code>docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot; ghcr.i...</code>
+3. Read: <code>zap-baseline.py -t &quot;${TARGET:-http://127.0.0.1:3000}&quot; -c zap-rules....</code>
+4. Read: <code>code=$?                       # -I makes WARN alone exit 0, FAIL ru...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker run --rm --network ___ -v "$PWD/zap-out:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable
+```
+<details><summary>Check the blanks</summary><code>host</code></details>
+
 ### Summarise findings from the JSON report
 Count alerts by risk and list rule IDs so you can triage quickly.
 ```bash
@@ -260,6 +417,20 @@ jq -r '.site[].alerts[] | [.riskdesc, .pluginid, .name, (.instances|length)] | @
 # totals per risk level
 jq -r '.site[].alerts[].riskdesc' zap-out/report.json | sed 's/ (.*//' | sort | uniq -c
 ```
+
+**Predict first.** What is the goal of this example: Summarise findings from the JSON report? <details><summary>Check your prediction</summary>Count alerts by risk and list rule IDs so you can triage quickly. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>jq -r &#x27;.site[].alerts[] | [.riskdesc, .pluginid, .name, (.instances...</code>
+2. Read: <code>jq -r &#x27;.site[].alerts[].riskdesc&#x27; zap-out/report.json | sed &#x27;s/ (.*...</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+jq -r '.site[].alerts[].riskdesc' zap-out/report.json | sed 's/ (.*//' | sort | ___ -c
+```
+<details><summary>Check the blanks</summary><code>uniq</code></details>
 
 ### Run a scan plan with the Automation Framework
 A YAML plan describes the whole scan so it can live in Git and be reviewed.
@@ -282,6 +453,20 @@ jobs:
     parameters: { template: traditional-html, reportDir: /zap/wrk, reportFile: plan-report.html }
 ```
 
+**Predict first.** What is the goal of this example: Run a scan plan with the Automation Framework? <details><summary>Check your prediction</summary>A YAML plan describes the whole scan so it can live in Git and be reviewed. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>- name: juice</code>
+2. Read: <code>urls: [&quot;http://127.0.0.1:3000&quot;]</code>
+3. Read: <code>includePaths: [&quot;http://127.0.0.1:3000.*&quot;]      # stay inside your o...</code>
+4. Read: <code>failOnError: true</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+includePaths: ["http://127.0.0.1:3000.*"]      # stay ___ your own app
+```
+<details><summary>Check the blanks</summary><code>inside</code></details>
+
 ### Authenticated scan with a bearer token header
 The simplest way to scan an API behind login: obtain a token from your own test account and have ZAP send it on every request.
 ```bash
@@ -297,6 +482,20 @@ docker run --rm --network host -v "$PWD/zap-out:/zap/wrk:rw" ghcr.io/zaproxy/zap
       -config replacer.full_list(0).regex=false \
       -config replacer.full_list(0).replacement='Bearer $TOKEN'"   # replaces the header on every request
 ```
+
+**Predict first.** What is the goal of this example: Authenticated scan with a bearer token header? <details><summary>Check your prediction</summary>The simplest way to scan an API behind login: obtain a token from your own test account and have ZAP send it on every request. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>TOKEN=$(curl -s -X POST http://127.0.0.1:8000/login -H &#x27;Content-Typ...</code>
+2. Read: <code>-d &quot;{\&quot;username\&quot;:\&quot;alice\&quot;,\&quot;password\&quot;:\&quot;$ALICE_PW\&quot;}&quot; | jq -r .t...</code>
+3. Read: <code>docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot; ghcr.i...</code>
+4. Read: <code>zap-api-scan.py -t http://127.0.0.1:8000/openapi.json -f openapi -S...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker run --rm --network ___ -v "$PWD/zap-out:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable
+```
+<details><summary>Check the blanks</summary><code>host</code></details>
 
 ### Authenticated scan with a context, user and indicators
 For a web app with a login form: define the login, the user, what logged-in looks like, and what to leave alone. Field names follow the Automation Framework docs; check them for your ZAP version.
@@ -329,6 +528,20 @@ jobs:
     parameters: { template: traditional-html, reportDir: /zap/wrk, reportFile: auth-report.html }
 ```
 
+**Predict first.** What is the goal of this example: Authenticated scan with a context, user and indicators? <details><summary>Check your prediction</summary>For a web app with a login form: define the login, the user, what logged-in looks like, and what to leave alone. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>- name: shop</code>
+2. Read: <code>urls: [&quot;http://127.0.0.1:8080&quot;]</code>
+3. Read: <code>includePaths: [&quot;http://127.0.0.1:8080.*&quot;]</code>
+4. Read: <code>excludePaths: [&quot;http://127.0.0.1:8080/logout.*&quot;]   # never let the ...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+excludePaths: ["http://127.0.0.1:8080/logout.*"]   # never let the ___ log itself out
+```
+<details><summary>Check the blanks</summary><code>scanner</code></details>
+
 ### Add security headers and hide the banner in nginx
 One reverse-proxy change fixes the header findings for every route behind it.
 ```nginx
@@ -350,6 +563,20 @@ server {
 }
 ```
 
+**Predict first.** What is the goal of this example: Add security headers and hide the banner in nginx? <details><summary>Check your prediction</summary>One reverse-proxy change fixes the header findings for every route behind it. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>listen 8080;</code>
+2. Read: <code>server_tokens off;                                           # hide...</code>
+3. Read: <code>proxy_hide_header X-Powered-By;                              # drop...</code>
+4. Read: <code>add_header X-Content-Type-Options &quot;nosniff&quot; always;          # &quot;alw...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+server_tokens off;                                           # ___ the nginx version
+```
+<details><summary>Check the blanks</summary><code>hide</code></details>
+
 ### Add helmet, a CORS allowlist and safe cookies in Express
 The same fixes at framework level for a Node app.
 ```javascript
@@ -370,6 +597,20 @@ app.get('/login-demo', (req, res) => {
 app.listen(3001, '127.0.0.1');
 ```
 
+**Predict first.** What is the goal of this example: Add helmet, a CORS allowlist and safe cookies in Express? <details><summary>Check your prediction</summary>The same fixes at framework level for a Node app. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>const express = require(&#x27;express&#x27;), helmet = require(&#x27;helmet&#x27;), cor...</code>
+2. Read: <code>const app = express();</code>
+3. Read: <code>app.disable(&#x27;x-powered-by&#x27;);                       // no framework ...</code>
+4. Read: <code>app.use(helmet());                                 // sensible defa...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+const ___ = require('express'), helmet = require('helmet'), cors = require('cors');
+```
+<details><summary>Check the blanks</summary><code>express</code></details>
+
 ### Verify the fixes with curl
 Before you re-run the scanner, prove the headers and CORS behaviour by hand.
 ```bash
@@ -380,6 +621,20 @@ curl -sI http://127.0.0.1:8000/orders/1 -H 'Origin: https://not-allowed.example'
 # cookie flags: look for HttpOnly; Secure; SameSite
 curl -sI http://127.0.0.1:3001/login-demo | grep -i set-cookie
 ```
+
+**Predict first.** What is the goal of this example: Verify the fixes with curl? <details><summary>Check your prediction</summary>Before you re-run the scanner, prove the headers and CORS behaviour by hand. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>curl -sI http://127.0.0.1:8080 | grep -i -E &#x27;content-security|x-con...</code>
+2. Read: <code>curl -sI http://127.0.0.1:8000/orders/1 -H &#x27;Origin: https://not-all...</code>
+3. Read: <code>curl -sI http://127.0.0.1:3001/login-demo | grep -i set-cookie</code>
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+curl -sI http://127.0.0.1:8080 | ___ -i -E 'content-security|x-content-type|x-frame|referrer|server|x-powered'
+```
+<details><summary>Check the blanks</summary><code>grep</code></details>
 
 ### Test authorization yourself with pytest
 Scanners cannot know whose object is whose, so write the ownership test once and run it on every build.
@@ -403,6 +658,20 @@ def test_no_token_is_rejected():
     assert requests.get(f"{BASE}/orders/1", timeout=5).status_code == 401
 ```
 
+**Predict first.** What is the goal of this example: Test authorization yourself with pytest? <details><summary>Check your prediction</summary>Scanners cannot know whose object is whose, so write the ownership test once and run it on every build. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import os, requests</code>
+2. Read: <code>BASE = os.getenv(&quot;BASE&quot;, &quot;http://127.0.0.1:8000&quot;)</code>
+3. Read: <code>r = requests.post(f&quot;{BASE}/login&quot;, json={&quot;username&quot;: user, &quot;passwor...</code>
+4. Read: <code>r.raise_for_status()</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import os, ___
+```
+<details><summary>Check the blanks</summary><code>requests</code></details>
+
 ### Run app and scan together with Docker Compose
 One command starts the app, waits for health, then runs the scan; the scan container reaches the app by service name.
 ```yaml
@@ -422,6 +691,20 @@ services:
     volumes: ["./zap-out:/zap/wrk:rw"]
     command: zap-baseline.py -t http://app:3000 -I -r report.html -J report.json
 ```
+
+**Predict first.** What is the goal of this example: Run app and scan together with Docker Compose? <details><summary>Check your prediction</summary>One command starts the app, waits for health, then runs the scan; the scan container reaches the app by service name. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>image: bkimminich/juice-shop</code>
+2. Read: <code>test: [&quot;CMD&quot;, &quot;node&quot;, &quot;-e&quot;, &quot;fetch(&#x27;http://localhost:3000&#x27;).then(r=...</code>
+3. Read: <code>interval: 5s</code>
+4. Read: <code>retries: 20</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+user: root                                 # ___ the demo write the mounted report folder
+```
+<details><summary>Check the blanks</summary><code>lets</code></details>
 
 ### GitHub Actions workflow with a DAST gate
 Baseline scan on every pull request, deeper scan on a schedule, report always uploaded.
@@ -453,6 +736,20 @@ jobs:
         with: { name: zap-report, path: zap-out/ }
 ```
 
+**Predict first.** What is the goal of this example: GitHub Actions workflow with a DAST gate? <details><summary>Check your prediction</summary>Baseline scan on every pull request, deeper scan on a schedule, report always uploaded. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>name: dast</code>
+2. Read: <code>schedule: [{ cron: &quot;0 2 * * 1&quot; }]            # weekly, Monday 02:00...</code>
+3. Read: <code>contents: read                                # least privilege for...</code>
+4. Read: <code>runs-on: ubuntu-latest</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+contents: read                                # ___ privilege for the token
+```
+<details><summary>Check the blanks</summary><code>least</code></details>
+
 ### Prepare a report for AI triage without leaking secrets
 Strip risky fields, then hand only the alert summaries to a model. A person still reviews every suggestion.
 ```bash
@@ -464,6 +761,20 @@ grep -i -E 'authorization|bearer|set-cookie|password|token' zap-out/for-triage.j
 # prompt idea: "Group these alerts by root cause. Mark each likely real, likely false positive, or needs human.
 # Propose the smallest fix as a diff and the test that proves it. Do not suggest anything outside our own app."
 ```
+
+**Predict first.** What is the goal of this example: Prepare a report for AI triage without leaking secrets? <details><summary>Check your prediction</summary>Strip risky fields, then hand only the alert summaries to a model. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>jq &#x27;[.site[].alerts[] | {pluginid, name, riskdesc, solution, urls: ...</code>
+2. Read: <code>zap-out/report.json &gt; zap-out/for-triage.json</code>
+3. Read: <code>grep -i -E &#x27;authorization|bearer|set-cookie|password|token&#x27; zap-out...</code>
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+grep -i -E 'authorization|bearer|set-cookie|password|token' zap-out/for-triage.json && ___ "REVIEW BEFORE SHARING" || echo "looks clean"
+```
+<details><summary>Check the blanks</summary><code>echo</code></details>
 
 ## Try it
 ### Lab 1: Baseline scan of Juice Shop
@@ -661,6 +972,27 @@ Goal: connect DAST to the running project idea, one app taken through build, sca
 - [x] ghcr.io/zaproxy/zaproxy:stable
 - [ ] zaproxy/baseline-only
 > The older zap2docker image names are deprecated; the project publishes on GHCR.
+
+### Recall (DevSecOps): what does DAST test?
+- [x] A running application
+- [ ] Source code only
+- [ ] Dependencies only
+- [ ] Commit messages
+> DAST tests a live app.
+
+### Recall (Docker): how can ZAP be run without installation?
+- [x] As a container image
+- [ ] By email
+- [ ] On paper
+- [ ] Only on Windows
+> ZAP ships a Docker image.
+
+### Recall (Secure Code): which scanner reads source without running it?
+- [x] SAST
+- [ ] DAST
+- [ ] Ping
+- [ ] DNS
+> SAST reads code.
 
 ## Cheat sheet
 | Command / term | What it does |

@@ -6,6 +6,7 @@ order: 39
 level: advanced
 time: 14h
 summary: Build one small app and wrap it in a secure pipeline with a threat model, secret and code scanning, an SBOM, image signing, DAST on your own container, policy as code and an AI review step, then write it up for your portfolio.
+clear: true
 ---
 ## Overview
 This is the capstone of the DevSecOps track. Instead of learning one more tool, you take one small app from an empty folder to a signed container that a local Kubernetes cluster will accept, and every stage of the way a control can say no. You have met each piece in earlier lessons: threat modeling, secure coding, secrets, supply chain, DAST, policy as code and AI-assisted review. Here you wire them together and prove they work together.
@@ -13,6 +14,14 @@ This is the capstone of the DevSecOps track. Instead of learning one more tool, 
 The app is deliberately tiny, a notes API in Flask with three routes. That is on purpose. A small app lets you see the whole pipeline in your head, and the pipeline is the thing you are learning. The security work is the same one a real team does: decide what could go wrong (threat model), stop mistakes early (secret scan, SAST, dependency scan), build once and describe what you built (SBOM), check the image (vulnerability gate), prove who built it (signature), test the running app from outside (DAST), refuse bad configuration (policy as code), and ask an AI assistant to review the evidence while a human keeps the final decision.
 
 Everything here is defensive and local. You scan only the app you wrote, running on your own laptop or in your own CI runner, and every secret in the examples is fake or randomly generated on the spot. By the end you can run the pipeline locally and in GitHub Actions, make each gate fail on purpose and then pass again, deploy to a local kind cluster with a hardened pod spec, and finish with a portfolio write-up that shows evidence instead of claims.
+
+**You will be able to:**
+- Scope a small capstone app and threat model it.
+- Gate commits and builds with secret, SAST and SCA scans.
+- Build once, create an SBOM, scan, sign and verify by digest.
+- Run DAST and policy gates, add AI review with a human decision, and produce evidence.
+
+**Before you start:** You have done the DevSecOps modules: [Secure Code](#secure-code), [Secrets Management](#secrets-mgmt), [Supply Chain](#supply-chain), [DAST](#dast) and [Policy as Code](#policy-as-code).
 
 ## Why it matters
 **Before:** a developer finishes a small API, builds a Docker image on their laptop, pushes it to a registry and deploys. Nobody wrote down what could go wrong. A test token sits in an old commit. The image runs as root on an old base image, nothing records which libraries are inside, and nobody can prove the running image is the one the pipeline built. Security shows up at the end, as a review that finds fifty things at once.
@@ -47,12 +56,18 @@ Decide the finish line before you start. A good definition of done is a list of 
 
 Keep the repository layout boring and predictable: `app/` for code, `tests/`, `policy/` for Rego files, `k8s/` for manifests, `tools/` for helper scripts, `.github/workflows/` for the pipeline and `docs/` for the threat model and write-up.
 
+<!-- simple: Build a small model house first: just enough to test your pipeline. -->
+<!-- deep: A tiny app with one login, one data store and one deployment target. -->
+
 ### Threat model first
 A threat model is a short, honest answer to four questions: what are we building, what can go wrong, what are we doing about it, and did we do a good enough job. Think of a house plan with the doors and windows marked, where you walk around asking "who could get in here?" Do it before you code, because it tells every later tool why it exists.
 
 For the capstone, draw one data flow: client, API container, SQLite file, and the CI pipeline with its registry. Walk the **STRIDE** letters (spoofing, tampering, repudiation, information disclosure, denial of service, elevation of privilege) over each arrow and box and write one row per threat. Each row names a control and the stage that checks it. For example, "tampered image in the registry" maps to image signing plus a signature check at deploy. Rows with no control are your honest backlog.
 
 Keep it to one page. A table in `docs/THREAT_MODEL.md` that you keep updating beats a beautiful diagram nobody reopens. An AI assistant can suggest extra threats from your table, but you decide which ones are real.
+
+<!-- simple: A threat model answers four questions in a short page. -->
+<!-- deep: What we build, what can go wrong, what we do about it and how we check. -->
 
 ### Secrets gate on commit
 A **secret** is anything that grants access: an API key, a token, a private key, a database password. The rule is simple: secrets never enter Git, because Git remembers everything, including a file you delete in the next commit. The capstone uses **Gitleaks** twice. A pre-commit hook blocks a bad commit on your laptop, and a CI job scans the whole history so nothing slips past someone who skipped the hook.
@@ -61,12 +76,18 @@ Your app still needs a key to run. It reads `NOTES_API_KEY` from the environment
 
 Two habits matter more than the tool. Keep a `.gitignore` that lists `.env` and key files, and rehearse what you will do after a leak: revoke first, rotate, then clean history.
 
+<!-- simple: A secret is anything that grants access. Stop it before it enters Git. -->
+<!-- deep: Pre-commit and CI secret scans with failing exit codes. -->
+
 ### SAST and SCA gates
 Two scanners read your project without running it. **SAST** (static application security testing) reads your own code for dangerous patterns, such as SQL built from strings. **SCA** (software composition analysis) reads your dependency list and compares versions with public vulnerability data. In this capstone, Semgrep is the SAST tool and `pip-audit` is the SCA tool, because both are free, run in seconds and need no server.
 
 Each tool is only a gate when its exit code can fail the job. `semgrep scan --error` exits non-zero when there is a finding, and `pip-audit` exits non-zero when a vulnerable package is found. A finding is a question, not a verdict: read it, decide if it is real, fix it, or record a reasoned exception with an owner and an expiry date.
 
 Run them locally before you push, and again in CI. Local runs give fast feedback. CI runs are the version nobody can skip.
+
+<!-- simple: SAST reads your code and SCA reads your libraries, both without running anything. -->
+<!-- deep: Semgrep or similar for code, Grype or Trivy for dependencies, with thresholds. -->
 
 ### Build once, then SBOM and scan
 Build the image one time and use that exact artifact for every later step. If scanning builds one image and deploying builds another, the scan told you nothing about what shipped. Reference the image by its **digest** (`sha256:...`), which is a fingerprint of its content, not by a tag like `latest` that can be moved.
@@ -75,12 +96,18 @@ An **SBOM** (software bill of materials) is the ingredient list of that image: e
 
 A hardened Dockerfile removes many findings before a scanner ever runs: a slim pinned base, a multi-stage build, a non-root user and no build tools in the final image.
 
+<!-- simple: Build the image once and use that exact one for everything after. -->
+<!-- deep: One build, an SBOM from it, scanned and promoted by digest. -->
+
 ### Sign and verify by digest
 A signature answers a question a scan cannot: did this image come from my pipeline, and has it changed since? **Cosign** signs the image digest. In CI, **keyless** signing uses the short-lived identity GitHub gives the workflow, so there is no long-lived private key to steal. On your laptop, a local key pair is enough to learn the flow.
 
 Signing alone protects nothing. The value comes from **verification**: a person, a script or the cluster checks the signature, and checks who signed, before running the image. In the capstone you verify with `cosign verify` in the pipeline and see the same idea at the cluster door through a policy.
 
 Always sign the digest the build produced, never a tag you typed by hand. Tags move, digests do not.
+
+<!-- simple: A signature answers whether the image came from your pipeline. -->
+<!-- deep: Cosign signing and verification against a named identity. -->
 
 ### DAST on your own running app
 **DAST** (dynamic application security testing) tests a running app from outside, the way a visitor would. **OWASP ZAP** has a baseline mode that crawls a target and applies passive checks only, which means it does not send attack payloads. It catches things such as missing security headers, risky cookies and information leaks in responses.
@@ -89,12 +116,18 @@ The golden rule: scan only what you own. In the capstone the target is your own 
 
 ZAP returns exit code 0 for clean, 1 for failures and 2 for warnings. Decide which of those fail your build and write the rule down. Keep a rules file for findings you reviewed and accepted, with a reason beside each.
 
+<!-- simple: DAST tests your running app from outside, but only your own. -->
+<!-- deep: ZAP baseline against a local copy with a pass or fail gate. -->
+
 ### Policy as code gates
 Policy as code writes your rules as files that a machine checks, for example "every Dockerfile must set a non-root `USER`" or "no Deployment may run as root". **Conftest** runs **Rego** policies, the language of Open Policy Agent, against any structured file: a Dockerfile, a Kubernetes manifest, a Terraform plan.
 
 The advantage is repeatability. A reviewer can forget a rule on a Friday afternoon; a policy never does. A policy also teaches the team: the failure message states the rule and how to fix it.
 
 Test your policies like code: one input that must pass and one that must fail. In a cluster, the same idea runs at admission time with Kyverno or Gatekeeper, so a bad Deployment is refused before it ever starts.
+
+<!-- simple: Policy as code writes your rules as files a machine checks. -->
+<!-- deep: Conftest or Kyverno rules for IaC and manifests. -->
 
 ### AI-assisted review with a human decision
 AI is useful at the end of a scan pipeline, where there is a pile of text to read: findings, SBOM diffs, policy results. A model can summarise, group duplicates, suggest which finding to fix first, and draft a patch. It can also be wrong, invent a package name, or calm a scanner without removing the risk.
@@ -103,12 +136,18 @@ So the capstone treats the AI step as **advisory**. A script collects the scan r
 
 The working rule: the model proposes, the scanners re-check, the tests prove behaviour, a human approves.
 
+<!-- simple: AI can summarise scan results, but you decide. -->
+<!-- deep: Use AI for triage drafts; record your decision and reasoning. -->
+
 ### Evidence and the portfolio write-up
 A hiring manager cannot see inside your head, only inside your repository. Evidence turns "I know DevSecOps" into "here is the failing run and here is the passing one". For each gate, keep one screenshot or log of it failing on purpose and one of it passing after the fix.
 
 Collect the artifacts the pipeline already makes: SBOM file, Grype report, ZAP report, signature verification output, policy results and the AI review note. A small script can gather them into one `evidence/` folder.
 
 Then write the story in about two pages. State the goal, show the architecture diagram, list the controls mapped to your threat model, show one failure and its fix, say what you would improve next, and be honest about limits. "I only ran passive DAST" is a strength when stated plainly.
+
+<!-- simple: A hiring manager reads your repo, not your mind. -->
+<!-- deep: Evidence: passing and failing runs, reports, decisions and a clear write-up. -->
 
 ## Commands and examples
 ### Create the project skeleton
@@ -126,6 +165,20 @@ printf 'Flask==3.1.2\ngunicorn==23.0.0\n' > requirements.txt   # pin to current 
 printf 'pytest\n' > requirements-dev.txt
 pip install -r requirements.txt -r requirements-dev.txt
 ```
+
+**Predict first.** What is the goal of this example: Create the project skeleton? <details><summary>Check your prediction</summary>Start with an empty repository and the folder layout the rest of the lesson uses. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>mkdir -p ~/notes-secure &amp;&amp; cd ~/notes-secure</code>
+2. Read: <code>git init -b main</code>
+3. Read: <code>mkdir -p app tests policy k8s tools docs evidence .github/workflows</code>
+4. Read: <code>printf &#x27;%s\n&#x27; &#x27;.env&#x27; &#x27;*.key&#x27; &#x27;cosign.key&#x27; &#x27;*.db&#x27; &#x27;__pycache__/&#x27; &#x27;.v...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+git init -b ___
+```
+<details><summary>Check the blanks</summary><code>main</code></details>
 
 ### A small Flask notes API
 This is the app. It validates input, uses a parameterized query, reads its key from the environment and sets security headers.
@@ -201,6 +254,20 @@ def test_rejects_bad_input():
     assert r.status_code == 400
 ```
 
+**Predict first.** What is the goal of this example: A small Flask notes API? <details><summary>Check your prediction</summary>This is the app. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import hmac, os, sqlite3</code>
+2. Read: <code>from flask import Flask, jsonify, request, abort</code>
+3. Read: <code>app = Flask(__name__)</code>
+4. Read: <code>DB = os.environ.get(&quot;NOTES_DB&quot;, &quot;/tmp/notes.db&quot;)      # writable pa...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, os, sqlite3
+```
+<details><summary>Check the blanks</summary><code>hmac</code></details>
+
 ### Write a STRIDE threat model file
 Keep the threat model as a table in the repo so it changes with the code.
 ```markdown
@@ -222,6 +289,20 @@ Data flow: client -> API container -> SQLite file. Pipeline -> registry -> clust
 | T9 | Elevation | Untrusted AI patch merged | AI is advisory, human approves | review rule |
 ```
 
+**Predict first.** What is the goal of this example: Write a STRIDE threat model file? <details><summary>Check your prediction</summary>Keep the threat model as a table in the repo so it changes with the code. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>&lt;!-- docs/THREAT_MODEL.md --&gt;</code>
+2. Read: <code>Assets: note text, API key, the signed image, the CI identity.</code>
+3. Read: <code>Data flow: client -&gt; API container -&gt; SQLite file. Pipeline -&gt; regi...</code>
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+Assets: note ___, API key, the signed image, the CI identity.
+```
+<details><summary>Check the blanks</summary><code>text</code></details>
+
 ### Block secrets with a Gitleaks pre-commit hook
 The hook stops a leaked token before it becomes a commit. Check the Gitleaks docs for the current tag.
 ```yaml
@@ -241,6 +322,20 @@ git add leak.txt && git commit -m "test" ; echo "exit: $?"   # expect the hook t
 git rm -f --cached leak.txt; rm leak.txt                       # clean up
 ```
 
+**Predict first.** What is the goal of this example: Block secrets with a Gitleaks pre-commit hook? <details><summary>Check your prediction</summary>The hook stops a leaked token before it becomes a commit. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>- repo: https://github.com/gitleaks/gitleaks</code>
+2. Read: <code>rev: v8.24.0            # check the docs for the latest release tag</code>
+3. Read: <code>- id: gitleaks</code>
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+rev: v8.24.0            # check the ___ for the latest release tag
+```
+<details><summary>Check the blanks</summary><code>docs</code></details>
+
 ### Run Semgrep and pip-audit locally
 Run both before you push; each exits non-zero on findings, so you can chain them in scripts.
 ```bash
@@ -252,6 +347,20 @@ echo "semgrep exit: $?"
 pip-audit -r requirements.txt
 echo "pip-audit exit: $?"
 ```
+
+**Predict first.** What is the goal of this example: Run Semgrep and pip-audit locally? <details><summary>Check your prediction</summary>Run both before you push; each exits non-zero on findings, so you can chain them in scripts. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>pipx install semgrep pip-audit      # isolated installs, no clash w...</code>
+2. Read: <code>semgrep scan --config p/ci --config p/python --error app/</code>
+3. Read: <code>echo &quot;semgrep exit: $?&quot;</code>
+4. Read: <code>pip-audit -r requirements.txt</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+pipx ___ semgrep pip-audit      # isolated installs, no clash with project packages
+```
+<details><summary>Check the blanks</summary><code>install</code></details>
 
 ### A hardened multi-stage Dockerfile
 Small, pinned, non-root. Fewer packages means fewer findings and a smaller attack surface.
@@ -275,6 +384,20 @@ EXPOSE 8000
 CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "app.main:app"]
 ```
 
+**Predict first.** What is the goal of this example: A hardened multi-stage Dockerfile? <details><summary>Check your prediction</summary>Small, pinned, non-root. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>FROM python:3.12-slim AS build</code>
+2. Read: <code>WORKDIR /src</code>
+3. Read: <code>COPY requirements.txt .</code>
+4. Read: <code>RUN pip install --no-cache-dir --prefix=/install -r requirements.txt</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+FROM python:3.12-slim AS ___
+```
+<details><summary>Check the blanks</summary><code>build</code></details>
+
 ### Build, make an SBOM and gate on vulnerabilities
 Build once, describe it, then fail on high findings. Install steps for Syft and Grype are in the supply chain lesson.
 ```bash
@@ -290,6 +413,20 @@ grype sbom:evidence/sbom.cdx.json --only-fixed -o table
 trivy image --severity HIGH,CRITICAL --exit-code 1 notes-api:ci
 ```
 
+**Predict first.** What is the goal of this example: Build, make an SBOM and gate on vulnerabilities? <details><summary>Check your prediction</summary>Build once, describe it, then fail on high findings. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>docker build -t notes-api:ci .</code>
+2. Read: <code>syft notes-api:ci -o cyclonedx-json=evidence/sbom.cdx.json</code>
+3. Read: <code>grype sbom:evidence/sbom.cdx.json --fail-on high -o table</code>
+4. Read: <code>echo &quot;grype exit: $?&quot;</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker ___ -t notes-api:ci .
+```
+<details><summary>Check the blanks</summary><code>build</code></details>
+
 ### Sign and verify with a local key pair
 Learn the flow offline. Real pipelines use keyless signing (see the workflow example). Flags differ between Cosign versions, so check `cosign sign --help`.
 ```bash
@@ -304,6 +441,20 @@ cosign sign --yes --key cosign.key --tlog-upload=false "$DIGEST"      # check th
 cosign verify --key cosign.pub --insecure-ignore-tlog=true "$DIGEST"  # prints JSON and exits 0
 ```
 
+**Predict first.** What is the goal of this example: Sign and verify with a local key pair? <details><summary>Check your prediction</summary>Learn the flow offline. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>docker run -d --name reg -p 5000:5000 registry:2</code>
+2. Read: <code>docker tag notes-api:ci localhost:5000/notes-api:ci</code>
+3. Read: <code>docker push localhost:5000/notes-api:ci</code>
+4. Read: <code>DIGEST=$(docker inspect --format &#x27;{{index .RepoDigests 0}}&#x27; localho...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker ___ localhost:5000/notes-api:ci
+```
+<details><summary>Check the blanks</summary><code>push</code></details>
+
 ### Run a ZAP baseline against your own container
 Start your own app on localhost, scan it passively, then stop it. Only scan targets you own.
 ```bash
@@ -317,6 +468,20 @@ docker run --rm --network host -v "$PWD/evidence:/zap/wrk:rw" \
 echo "zap exit: $?"                                   # 0 clean, 1 failures, 2 warnings
 docker rm -f notes
 ```
+
+**Predict first.** What is the goal of this example: Run a ZAP baseline against your own container? <details><summary>Check your prediction</summary>Start your own app on localhost, scan it passively, then stop it. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>export NOTES_API_KEY=&quot;$(openssl rand -hex 16)&quot;       # random, loca...</code>
+2. Read: <code>docker run -d --name notes -p 8000:8000 -e NOTES_API_KEY notes-api:ci</code>
+3. Read: <code>sleep 3 &amp;&amp; curl -s localhost:8000/health              # {&quot;status&quot;:&quot;...</code>
+4. Read: <code>mkdir -p evidence &amp;&amp; chmod 777 evidence               # the ZAP con...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker run -d --name ___ -p 8000:8000 -e NOTES_API_KEY notes-api:ci
+```
+<details><summary>Check the blanks</summary><code>notes</code></details>
 
 ### Write Rego policies for the Dockerfile and manifest
 Two small policy files, one per input type. Messages say what is wrong and how to fix it. Check the Conftest docs for the Rego syntax your version expects.
@@ -374,6 +539,20 @@ deny contains msg if {
 }
 ```
 
+**Predict first.** What is the goal of this example: Write Rego policies for the Dockerfile and manifest? <details><summary>Check your prediction</summary>Two small policy files, one per input type. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>package main</code>
+2. Read: <code>import rego.v1</code>
+3. Read: <code>not has_user</code>
+4. Read: <code>msg := &quot;Dockerfile has no USER instruction; add a non-root USER&quot;</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+package ___
+```
+<details><summary>Check the blanks</summary><code>main</code></details>
+
 ### A Kubernetes manifest that passes the policies
 Hardened pod settings from the Secure GitOps material: non-root, no escalation, dropped capabilities, read-only root and resource limits.
 ```yaml
@@ -416,6 +595,20 @@ spec:
           emptyDir: {}
 ```
 
+**Predict first.** What is the goal of this example: A Kubernetes manifest that passes the policies? <details><summary>Check your prediction</summary>Hardened pod settings from the Secure GitOps material: non-root, no escalation, dropped capabilities, read-only root and resource limits. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>apiVersion: apps/v1</code>
+2. Read: <code>kind: Deployment</code>
+3. Read: <code>name: notes-api</code>
+4. Read: <code>replicas: 1</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+automountServiceAccountToken: false     # the app ___ calls the Kubernetes API
+```
+<details><summary>Check the blanks</summary><code>never</code></details>
+
 ### Test the policies with Conftest
 Run Conftest from a container so there is nothing to install. Always check that a bad input fails.
 ```bash
@@ -428,6 +621,20 @@ docker run --rm -v "$PWD:/project" openpolicyagent/conftest test --parser docker
 echo "exit: $?"          # expect 1 and the message about USER
 rm Dockerfile.bad
 ```
+
+**Predict first.** What is the goal of this example: Test the policies with Conftest? <details><summary>Check your prediction</summary>Run Conftest from a container so there is nothing to install. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>docker run --rm -v &quot;$PWD:/project&quot; openpolicyagent/conftest test --...</code>
+2. Read: <code>docker run --rm -v &quot;$PWD:/project&quot; openpolicyagent/conftest test --...</code>
+3. Read: <code>grep -v &#x27;^USER&#x27; Dockerfile &gt; Dockerfile.bad</code>
+4. Read: <code>docker run --rm -v &quot;$PWD:/project&quot; openpolicyagent/conftest test --...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker run --rm -v "$PWD:/project" openpolicyagent/conf___ test --parser dockerfile --policy policy Dockerfile
+```
+<details><summary>Check the blanks</summary><code>test</code></details>
 
 ### An AI review helper that stays advisory
 This script gathers scanner output, hides anything secret-shaped, and writes a prompt. Sending it to a local model is optional. Model name and API details: check the Ollama docs.
@@ -470,6 +677,20 @@ def main(grype_json, zap_txt, out="evidence/ai-review-prompt.md"):
 if __name__ == "__main__":
     main(sys.argv[1], sys.argv[2])
 ```
+
+**Predict first.** What is the goal of this example: An AI review helper that stays advisory? <details><summary>Check your prediction</summary>This script gathers scanner output, hides anything secret-shaped, and writes a prompt. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import json, re, sys, pathlib, urllib.request</code>
+2. Read: <code>SECRET_SHAPES = re.compile(r&quot;(ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}...</code>
+3. Read: <code>return SECRET_SHAPES.sub(&quot;[REDACTED]&quot;, text)</code>
+4. Read: <code>data = json.load(open(path))</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, re, sys, pathlib, urllib.request
+```
+<details><summary>Check the blanks</summary><code>json</code></details>
 
 ### The full GitHub Actions pipeline
 One workflow, several jobs, each a gate. Action major versions move on, so check the docs for the newest tags before you copy this.
@@ -553,6 +774,20 @@ jobs:
       - run: cosign sign --yes "ghcr.io/${{ github.repository }}@${{ steps.build.outputs.digest }}"
 ```
 
+**Predict first.** What is the goal of this example: The full GitHub Actions pipeline? <details><summary>Check your prediction</summary>One workflow, several jobs, each a gate. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>name: secure-pipeline</code>
+2. Read: <code>branches: [main]</code>
+3. Read: <code>contents: read                         # default to least privilege</code>
+4. Read: <code>runs-on: ubuntu-latest</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+contents: read                         # ___ to least privilege
+```
+<details><summary>Check the blanks</summary><code>default</code></details>
+
 ### Deploy to a local kind cluster and verify hardening
 Use kind for a free local cluster. The Secret is created from a random value in your shell, not from a file in Git.
 ```bash
@@ -566,6 +801,20 @@ kubectl get pod -l app=notes-api -o jsonpath='{.items[0].spec.containers[0].secu
 kubectl exec deploy/notes-api -- id                           # expect uid=10001
 kubectl exec deploy/notes-api -- sh -c 'touch /app/x' ; echo "exit: $?"   # read-only root fs, expect an error
 ```
+
+**Predict first.** What is the goal of this example: Deploy to a local kind cluster and verify hardening? <details><summary>Check your prediction</summary>Use kind for a free local cluster. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>kind create cluster --name capstone</code>
+2. Read: <code>kind load docker-image notes-api:ci --name capstone          # no r...</code>
+3. Read: <code>kubectl create secret generic notes-key --from-literal=api-key=&quot;$(o...</code>
+4. Read: <code>kubectl apply -f k8s/deployment.yaml</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kind ___ cluster --name capstone
+```
+<details><summary>Check the blanks</summary><code>create</code></details>
 
 ### Require the checks with branch protection
 A pipeline that can be bypassed is a suggestion. Make the jobs required status checks. Works on public repos on the free plan; private repos may need a paid plan. Check the GitHub docs for current fields.
@@ -582,6 +831,20 @@ gh api -X PUT repos/OWNER/notes-secure/branches/main/protection --input protecti
 rm protection.json
 ```
 
+**Predict first.** What is the goal of this example: Require the checks with branch protection? <details><summary>Check your prediction</summary>A pipeline that can be bypassed is a suggestion. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>cat &gt; protection.json &lt;&lt;&#x27;EOF&#x27;</code>
+2. Read: <code>&quot;required_status_checks&quot;: {&quot;strict&quot;: true, &quot;contexts&quot;: [&quot;secrets&quot;, ...</code>
+3. Read: <code>&quot;enforce_admins&quot;: true,</code>
+4. Read: <code>&quot;required_pull_request_reviews&quot;: {&quot;required_approving_review_count&quot;...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+gh api -X PUT repos/OWNER/notes-secure/branches/main/protection --input protection.___
+```
+<details><summary>Check the blanks</summary><code>json</code></details>
+
 ### Collect evidence into one folder
 Gather what the gates produced so the write-up can point at real files.
 ```bash
@@ -593,6 +856,20 @@ grype sbom:evidence/sbom.cdx.json -o json > evidence/grype.json
 sha256sum evidence/* > evidence/SHA256SUMS       # fingerprints so the files can be checked later
 ls -l evidence
 ```
+
+**Predict first.** What is the goal of this example: Collect evidence into one folder? <details><summary>Check your prediction</summary>Gather what the gates produced so the write-up can point at real files. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>mkdir -p evidence</code>
+2. Read: <code>cosign verify --key cosign.pub --insecure-ignore-tlog=true &quot;$DIGEST...</code>
+3. Read: <code>docker run --rm -v &quot;$PWD:/project&quot; openpolicyagent/conftest test --...</code>
+4. Read: <code>docker run --rm -v &quot;$PWD:/project&quot; openpolicyagent/conftest test --...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+mkdir -p ___
+```
+<details><summary>Check the blanks</summary><code>evidence</code></details>
 
 ### Portfolio write-up template
 Two pages, evidence first. Fill each heading with a short paragraph, a diagram or a log excerpt.
@@ -615,6 +892,20 @@ One example of a good suggestion and one you rejected.
 ## Limits and next steps
 Honest list: passive DAST only, one app, one cluster. Next: admission policy, SLSA provenance.
 ```
+
+**Predict first.** What is the goal of this example: Portfolio write-up template? <details><summary>Check your prediction</summary>Two pages, evidence first. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Compare the result with what the lesson says to expect.
+2. Compare the result with what the lesson says to expect.
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+Write the first line of "Portfolio write-up template": ___
+```
+<details><summary>Check the blanks</summary><code>key</code></details>
 
 ## Try it
 ### Lab 1: Skeleton, app and threat model
@@ -811,6 +1102,27 @@ Goal: run everything in GitHub Actions, break it on purpose, protect the branch 
 - [x] A Secret created outside Git and referenced with `secretKeyRef`
 - [ ] The Docker image label
 > The key must never be in Git or the image; the manifest only references a Secret that is created separately.
+
+### Recall (Supply Chain): what does an SBOM list?
+- [x] Components in the software
+- [ ] Employees
+- [ ] Servers
+- [ ] Costs
+> It lists components.
+
+### Recall (DAST): which systems may you scan?
+- [x] Only those you own or have permission for
+- [ ] Any public site
+- [ ] Any competitor
+- [ ] Any school
+> Always have permission.
+
+### Recall (Policy as Code): what is audit-first mode?
+- [x] Report violations before blocking
+- [ ] Delete policies
+- [ ] Disable scans
+- [ ] Skip tests
+> Audit then enforce.
 
 ## Cheat sheet
 | Command / term | What it does |

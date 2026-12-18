@@ -30,14 +30,18 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">32. Secure Coding, SAST &amp; SCA</a></nav>
 <article><h1>SCA, CVEs and transitive dependencies</h1>
 <p class="meta">Module 32 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Most of your code is libraries, including libraries of libraries.</p></div>
 <div class="lead"><p>Your app is mostly other people's code. A direct dependency is one you list; a <strong>transitive</strong> one is pulled in by those. A flaw can live three levels down in something you never chose.</p>
 <p>SCA tools build the full dependency tree and match each name and version against vulnerability databases. A <strong>CVE</strong> is the public id of a flaw; <strong>CVSS</strong> scores its severity from 0 to 10; <strong>NVD</strong> is the US database with details. OSV and the GitHub Advisory Database cover open-source ecosystems.</p>
-<p>Not every high score matters equally: ask whether the vulnerable function is reachable in your code, whether a fixed version exists, and whether the app is internet facing. Keep lock files committed so scans and builds see the same versions, and let Dependabot or Renovate open upgrade PRs.</p></div>
+<p>Not every high score matters equally: ask whether the vulnerable function is reachable in your code, whether a fixed version exists, and whether the app is internet facing. Keep lock files committed so scans and builds see the same versions, and let Dependabot or Renovate open upgrade PRs.</p>
+<!-- simple: Most of your code is libraries, including libraries of libraries. -->
+<!-- deep: Direct versus transitive dependencies, CVEs and lockfiles. --></div>
 <p>Building an app is like cooking with packaged ingredients. You list the packets you chose, but each packet has its own ingredients inside, and a recall on any of them affects your dish.</p>
 <p>Your <strong>direct dependencies</strong> are the libraries you list. <strong>Transitive dependencies</strong> are the ones those libraries bring along. A flaw can sit three levels down in a package you never picked. SCA tools build the whole tree and compare each name and version with vulnerability databases.</p>
 <p>Three terms appear in every report. A <strong>CVE</strong> is the public id of a known flaw. <strong>CVSS</strong> is a score from 0 to 10 for how severe it is. The <strong>NVD</strong> is the national database with the details. OSV and the GitHub Advisory Database cover open-source packages.</p>
 <p>A long list is not a to-do list. Ask four questions for each item: how severe is it, does a fixed version exist, is the vulnerable function actually used in your code, and is the service reachable from the internet? Fix the critical, reachable, fixable items first.</p>
 <p>Commit your lock files so every scan and build sees the same versions, and let Dependabot or Renovate open upgrade pull requests so fixes arrive steadily instead of in a panic.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Direct versus transitive dependencies, CVEs and lockfiles.</p></div>
 <p class="flow"><b>The animation shows:</b> Your app → Direct lib → Hidden lib → SCA tool → CVE database → Upgrade PR. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Check dependencies with Snyk, pip-audit and OSV</h3><p>Run at least one SCA tool before every push. Snyk's free account needs a one-time login.</p>
@@ -52,6 +56,16 @@ pip-audit -r requirements.txt           # CVE ids and fixed versions
 # Google OSV scanner reads lock files across ecosystems
 osv-scanner scan --lockfile requirements.txt   # install from github.com/google/osv-scanner
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Check dependencies with Snyk, pip-audit and OSV? <details><summary>Check your prediction</summary>Run at least one SCA tool before every push. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>npm install -g snyk</code>
+2. Read: <code>snyk auth                     # opens a browser to link your account</code>
+3. Read: <code>snyk test                     # dependency vulnerabilities (SCA)</code>
+4. Read: <code>snyk code test                # Snyk&#x27;s own SAST on your source</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">npm install -g ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>snyk</code></details>
 <h2>Try it</h2><p>Create a requirements.txt with an old pinned version of a popular library, then run pip-audit on it. Note the CVE ids and the fixed version it suggests.</p>
 <h2>Exercise</h2><p>Check a Python requirements file for known vulnerabilities.</p><pre tabindex="0"><code>pip-audit ___ requirements.txt</code></pre><p class="hint">Hint: A one-letter flag meaning requirement file.</p>
 <p class="cta"><a class="btn" href="../../#secure-code/sca-and-cves">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

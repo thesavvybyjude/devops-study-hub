@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">35. DAST &amp; API Security</a></nav>
 <article><h1>Triage and false positives</h1>
 <p class="meta">Module 35 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Triage is a human step: is it real, how bad, who fixes it.</p></div>
 <div class="lead"><p>Triage is the human step between scan and fix. For each alert ask four questions: is it real (reproduce it with curl and read the evidence), is it reachable by an actual user, how much damage would follow, and what is the cheapest correct fix. Then choose one of four outcomes: fix, accept with a written reason and an expiry date, mark as false positive, or defer with a ticket.</p>
-<p>Typical false positives: a "path traversal" alert where the server returned HTTP 200 with an empty body, a timestamp alert on a number that is not a time, a cookie alert on a cookie that is not a session. Never suppress by severity alone, and never delete a rule silently. Record the rule ID, the URL pattern and the reason in your config file so the next engineer understands. Triage once, store the decision, and the scan stays quiet for the right reasons.</p></div>
+<p>Typical false positives: a "path traversal" alert where the server returned HTTP 200 with an empty body, a timestamp alert on a number that is not a time, a cookie alert on a cookie that is not a session. Never suppress by severity alone, and never delete a rule silently. Record the rule ID, the URL pattern and the reason in your config file so the next engineer understands. Triage once, store the decision, and the scan stays quiet for the right reasons.</p>
+<!-- simple: Triage is a human step: is it real, how bad, who fixes it. -->
+<!-- deep: Reproduce, rate, assign and record false positives with reasons. --></div>
 <p>Think of a smoke alarm. Most of the time it is burnt toast, and once in a while it is a real fire. You do not remove the battery. You check, then decide. Triage is that checking step between a scan and a fix.</p>
 <p>For each alert ask four questions. Is it real: reproduce it with curl and read the evidence. Is it reachable by an actual user. How much damage would follow. What is the cheapest correct fix.</p>
 <p>Then choose exactly one outcome.</p>
@@ -63,6 +66,7 @@
 </table>
 <p>Typical false positives are a path-traversal alert where the server returned HTTP 200 with an empty body, or a timestamp alert on a number that is not a time. Never suppress by severity alone and never delete a rule silently.</p>
 <p>Record the decision in the rules config: rule ID, URL pattern and the reason in the name column. Rules marked IGNORE stay quiet, FAIL rules break the build, and the next engineer understands why. Triage once, store the decision, and the report stays quiet for the right reasons.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Reproduce, rate, assign and record false positives with reasons.</p></div>
 <p class="flow"><b>The animation shows:</b> Alert → Reproduce → Fix → Accept → False positive. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Generate and edit a rules config file</h3><p>Decide which rules fail the build, which warn and which are ignored, with a reason in the file.</p>
@@ -77,6 +81,16 @@ printf '%s\t%s\t%s\n' \
   10096 IGNORE &quot;Timestamp Disclosure (reviewed: build ids, not times)&quot; &gt; zap-out/zap-rules.conf
 # use it with:  zap-baseline.py -t URL -c zap-rules.conf
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Generate and edit a rules config file? <details><summary>Check your prediction</summary>Decide which rules fail the build, which warn and which are ignored, with a reason in the file. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>docker run --rm -v &quot;$PWD/zap-out:/zap/wrk:rw&quot; ghcr.io/zaproxy/zapro...</code>
+2. Read: <code>zap-baseline.py -t http://127.0.0.1:3000 -g gen.conf</code>
+3. Read: <code>printf &#x27;%s\t%s\t%s\n&#x27;</code>
+4. Read: <code>10038 FAIL &quot;Content Security Policy Header Not Set&quot;</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker run --rm -v &quot;$PWD/zap-out:/zap/wrk:rw&quot; ghcr.io/zaproxy/zaproxy:___
+</code></pre>
+<details><summary>Check the blanks</summary><code>stable</code></details>
 <h2>Try it</h2><p>Generate a config with -g, then change rule 10038 to FAIL and 10096 to IGNORE with a reason in its name. Rerun the baseline with -c and check that the summary changes.</p>
 <h2>Exercise</h2><p>Write the rules-file action that makes a rule break the build.</p><pre tabindex="0"><code>10038	___	Content Security Policy Header Not Set</code></pre><p class="hint">Hint: Not IGNORE and not WARN.</p>
 <p class="cta"><a class="btn" href="../../#dast/triage">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">35. DAST &amp; API Security</a></nav>
 <article><h1>Fixing headers, cookies, CORS and authentication</h1>
 <p class="meta">Module 35 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Most findings have small, reliable fixes.</p></div>
 <div class="lead"><p>Most baseline findings have small, reliable fixes. <strong>Security headers</strong>: <code>Content-Security-Policy</code> limits where scripts and frames may load from, <code>X-Content-Type-Options: nosniff</code> stops MIME guessing, <code>frame-ancestors</code> (or <code>X-Frame-Options</code>) blocks clickjacking, <code>Strict-Transport-Security</code> forces HTTPS, <code>Referrer-Policy</code> limits leaked URLs. <strong>Cookies</strong>: set <code>HttpOnly</code>, <code>Secure</code> and <code>SameSite</code>. <strong>CORS</strong>: allow a named list of origins; never combine a wildcard origin with credentials; do not reflect whatever <code>Origin</code> arrives. <strong>Server banners</strong>: hide <code>Server</code> and <code>X-Powered-By</code> versions. <strong>Auth</strong>: tokens expire, passwords are hashed, login is rate-limited, every route checks who the caller is.</p>
-<p>Fix in one place (reverse proxy or framework middleware) so every route benefits, then re-scan to prove it. CSP is the hardest header: start in <code>Content-Security-Policy-Report-Only</code> mode, read the violations, then enforce.</p></div>
+<p>Fix in one place (reverse proxy or framework middleware) so every route benefits, then re-scan to prove it. CSP is the hardest header: start in <code>Content-Security-Policy-Report-Only</code> mode, read the violations, then enforce.</p>
+<!-- simple: Most findings have small, reliable fixes. -->
+<!-- deep: Security headers, cookie flags, CORS rules and proper authentication. --></div>
 <p>Fixing scanner findings is like fixing a leaky roof at the one place where water enters, not patching every room. Set security headers once, in the reverse proxy or framework middleware, and every route behind it benefits.</p>
 <p>Headers first. Content-Security-Policy limits where scripts and frames may load from. X-Content-Type-Options: nosniff stops browsers guessing file types. frame-ancestors, or X-Frame-Options, blocks clickjacking. Strict-Transport-Security forces HTTPS and belongs only on sites really served over HTTPS. Referrer-Policy limits leaked URLs.</p>
 <p>Cookies need three flags: HttpOnly, Secure and SameSite.</p>
@@ -39,6 +42,7 @@
 <p>Hide banners such as Server and X-Powered-By. For authentication, make tokens expire, hash passwords, rate-limit logins and check the caller on every route.</p>
 <p>CSP is the hardest header. Start with Content-Security-Policy-Report-Only, read the violations, then enforce.</p>
 <p>Always prove the fix: first with curl -sI against the exact URL the scanner used, then with a re-scan. In nginx use add_header with the always keyword, otherwise error responses go out without your headers.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Security headers, cookie flags, CORS rules and proper authentication.</p></div>
 <p class="flow"><b>The animation shows:</b> Browser → nginx proxy → App route A → App route B. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Add security headers and hide the banner in nginx</h3><p>One reverse-proxy change fixes the header findings for every route behind it.</p>
@@ -59,6 +63,16 @@ server {
     }
 }
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Add security headers and hide the banner in nginx? <details><summary>Check your prediction</summary>One reverse-proxy change fixes the header findings for every route behind it. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>listen 8080;</code>
+2. Read: <code>server_tokens off;                                           # hide...</code>
+3. Read: <code>proxy_hide_header X-Powered-By;                              # drop...</code>
+4. Read: <code>add_header X-Content-Type-Options &quot;nosniff&quot; always;          # &quot;alw...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">server_tokens off;                                           # ___ the nginx version
+</code></pre>
+<details><summary>Check the blanks</summary><code>hide</code></details>
 <h3>Add helmet, a CORS allowlist and safe cookies in Express</h3><p>The same fixes at framework level for a Node app.</p>
 <pre tabindex="0"><code class="language-javascript">// npm install express helmet cors
 const express = require('express'), helmet = require('helmet'), cors = require('cors');
@@ -76,6 +90,16 @@ app.get('/login-demo', (req, res) =&gt; {
 });
 app.listen(3001, '127.0.0.1');
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Add helmet, a CORS allowlist and safe cookies in Express? <details><summary>Check your prediction</summary>The same fixes at framework level for a Node app. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>const express = require(&#x27;express&#x27;), helmet = require(&#x27;helmet&#x27;), cor...</code>
+2. Read: <code>const app = express();</code>
+3. Read: <code>app.disable(&#x27;x-powered-by&#x27;);                       // no framework ...</code>
+4. Read: <code>app.use(helmet());                                 // sensible defa...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">const ___ = require('express'), helmet = require('helmet'), cors = require('cors');
+</code></pre>
+<details><summary>Check the blanks</summary><code>express</code></details>
 <h3>Verify the fixes with curl</h3><p>Before you re-run the scanner, prove the headers and CORS behaviour by hand.</p>
 <pre tabindex="0"><code class="language-bash"># response headers only: look for the ones you added
 curl -sI http://127.0.0.1:8080 | grep -i -E 'content-security|x-content-type|x-frame|referrer|server|x-powered'
@@ -84,6 +108,16 @@ curl -sI http://127.0.0.1:8000/orders/1 -H 'Origin: https://not-allowed.example'
 # cookie flags: look for HttpOnly; Secure; SameSite
 curl -sI http://127.0.0.1:3001/login-demo | grep -i set-cookie
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Verify the fixes with curl? <details><summary>Check your prediction</summary>Before you re-run the scanner, prove the headers and CORS behaviour by hand. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>curl -sI http://127.0.0.1:8080 | grep -i -E &#x27;content-security|x-con...</code>
+2. Read: <code>curl -sI http://127.0.0.1:8000/orders/1 -H &#x27;Origin: https://not-all...</code>
+3. Read: <code>curl -sI http://127.0.0.1:3001/login-demo | grep -i set-cookie</code>
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">curl -sI http://127.0.0.1:8080 | ___ -i -E 'content-security|x-content-type|x-frame|referrer|server|x-powered'
+</code></pre>
+<details><summary>Check the blanks</summary><code>grep</code></details>
 <h2>Try it</h2><p>Put the nginx config from the example in front of Juice Shop. Run curl -sI against port 8080 and check your Content-Security-Policy line appears.</p>
 <h2>Exercise</h2><p>Add a header in nginx so it is also sent on error responses.</p><pre tabindex="0"><code>add_header X-Content-Type-Options &quot;nosniff&quot; ___;</code></pre><p class="hint">Hint: One word that means every response, errors included.</p>
 <p class="cta"><a class="btn" href="../../#dast/fixing-findings">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

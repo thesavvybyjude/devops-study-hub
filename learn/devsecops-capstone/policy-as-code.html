@@ -30,14 +30,18 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">39. Capstone: Secure Pipeline to Kubernetes</a></nav>
 <article><h1>Policy as code gates</h1>
 <p class="meta">Module 39 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Policy as code writes your rules as files a machine checks.</p></div>
 <div class="lead"><p>Policy as code writes your rules as files that a machine checks, for example "every Dockerfile must set a non-root <code>USER</code>" or "no Deployment may run as root". <strong>Conftest</strong> runs <strong>Rego</strong> policies, the language of Open Policy Agent, against any structured file: a Dockerfile, a Kubernetes manifest, a Terraform plan.</p>
 <p>The advantage is repeatability. A reviewer can forget a rule on a Friday afternoon; a policy never does. A policy also teaches the team: the failure message states the rule and how to fix it.</p>
-<p>Test your policies like code: one input that must pass and one that must fail. In a cluster, the same idea runs at admission time with Kyverno or Gatekeeper, so a bad Deployment is refused before it ever starts.</p></div>
+<p>Test your policies like code: one input that must pass and one that must fail. In a cluster, the same idea runs at admission time with Kyverno or Gatekeeper, so a bad Deployment is refused before it ever starts.</p>
+<!-- simple: Policy as code writes your rules as files a machine checks. -->
+<!-- deep: Conftest or Kyverno rules for IaC and manifests. --></div>
 <p>A checklist on a wall relies on a person remembering it. A policy file is like a security guard who never gets tired: the rule is written once and checked on every change.</p>
 <p><strong>Conftest</strong> reads structured files and tests them against <strong>Rego</strong> policies, the language of Open Policy Agent. In the capstone, one policy file checks the Dockerfile and another checks the Kubernetes manifest. Rules include: the Dockerfile must have a <code>USER</code> line, <code>FROM</code> must not use <code>:latest</code>, every container must set <code>runAsNonRoot</code> and a memory limit.</p>
 <p>A good policy failure message says what is wrong and how to fix it. <code>Dockerfile has no USER instruction; add a non-root USER</code> is better than <code>denied</code>.</p>
 <p>Test every policy with one input that must pass and one that must fail. If you never see it fail, you do not know it works.</p>
 <p>In CI, Conftest is a gate like the others. In a real cluster, the same idea runs at admission time through Kyverno or Gatekeeper, so a bad Deployment is refused even if someone applies it by hand. The capstone also deploys the hardened manifest to a local kind cluster so you can see the settings working.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Conftest or Kyverno rules for IaC and manifests.</p></div>
 <p class="flow"><b>The animation shows:</b> Dockerfile → Conftest → Rego rules → Result → kind cluster. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Write Rego policies for the Dockerfile and manifest</h3><p>Two small policy files, one per input type. Messages say what is wrong and how to fix it. Check the Conftest docs for the Rego syntax your version expects.</p>
@@ -92,6 +96,16 @@ deny contains msg if {
     msg := sprintf(&quot;container %s uses the latest tag&quot;, [c.name])
 }
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Write Rego policies for the Dockerfile and manifest? <details><summary>Check your prediction</summary>Two small policy files, one per input type. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>package main</code>
+2. Read: <code>import rego.v1</code>
+3. Read: <code>not has_user</code>
+4. Read: <code>msg := &quot;Dockerfile has no USER instruction; add a non-root USER&quot;</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">package ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>main</code></details>
 <h3>A Kubernetes manifest that passes the policies</h3><p>Hardened pod settings from the Secure GitOps material: non-root, no escalation, dropped capabilities, read-only root and resource limits.</p>
 <pre tabindex="0"><code class="language-yaml"># k8s/deployment.yaml
 apiVersion: apps/v1
@@ -131,6 +145,16 @@ spec:
         - name: tmp
           emptyDir: {}
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A Kubernetes manifest that passes the policies? <details><summary>Check your prediction</summary>Hardened pod settings from the Secure GitOps material: non-root, no escalation, dropped capabilities, read-only root and resource limits. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>apiVersion: apps/v1</code>
+2. Read: <code>kind: Deployment</code>
+3. Read: <code>name: notes-api</code>
+4. Read: <code>replicas: 1</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">automountServiceAccountToken: false     # the app ___ calls the Kubernetes API
+</code></pre>
+<details><summary>Check the blanks</summary><code>never</code></details>
 <h3>Test the policies with Conftest</h3><p>Run Conftest from a container so there is nothing to install. Always check that a bad input fails.</p>
 <pre tabindex="0"><code class="language-bash"># Good inputs must pass
 docker run --rm -v &quot;$PWD:/project&quot; openpolicyagent/conftest test --parser dockerfile --policy policy Dockerfile
@@ -141,6 +165,16 @@ docker run --rm -v &quot;$PWD:/project&quot; openpolicyagent/conftest test --par
 echo &quot;exit: $?&quot;          # expect 1 and the message about USER
 rm Dockerfile.bad
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Test the policies with Conftest? <details><summary>Check your prediction</summary>Run Conftest from a container so there is nothing to install. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>docker run --rm -v &quot;$PWD:/project&quot; openpolicyagent/conftest test --...</code>
+2. Read: <code>docker run --rm -v &quot;$PWD:/project&quot; openpolicyagent/conftest test --...</code>
+3. Read: <code>grep -v &#x27;^USER&#x27; Dockerfile &gt; Dockerfile.bad</code>
+4. Read: <code>docker run --rm -v &quot;$PWD:/project&quot; openpolicyagent/conftest test --...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker run --rm -v &quot;$PWD:/project&quot; openpolicyagent/conf___ test --parser dockerfile --policy policy Dockerfile
+</code></pre>
+<details><summary>Check the blanks</summary><code>test</code></details>
 <h3>Deploy to a local kind cluster and verify hardening</h3><p>Use kind for a free local cluster. The Secret is created from a random value in your shell, not from a file in Git.</p>
 <pre tabindex="0"><code class="language-bash">kind create cluster --name capstone
 kind load docker-image notes-api:ci --name capstone          # no registry needed for local practice
@@ -152,6 +186,16 @@ kubectl get pod -l app=notes-api -o jsonpath='{.items[0].spec.containers[0].secu
 kubectl exec deploy/notes-api -- id                           # expect uid=10001
 kubectl exec deploy/notes-api -- sh -c 'touch /app/x' ; echo &quot;exit: $?&quot;   # read-only root fs, expect an error
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Deploy to a local kind cluster and verify hardening? <details><summary>Check your prediction</summary>Use kind for a free local cluster. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>kind create cluster --name capstone</code>
+2. Read: <code>kind load docker-image notes-api:ci --name capstone          # no r...</code>
+3. Read: <code>kubectl create secret generic notes-key --from-literal=api-key=&quot;$(o...</code>
+4. Read: <code>kubectl apply -f k8s/deployment.yaml</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kind ___ cluster --name capstone
+</code></pre>
+<details><summary>Check the blanks</summary><code>create</code></details>
 <h2>Try it</h2><p>Run Conftest on your Dockerfile, then on a copy with the USER line removed. You know it worked when the first prints 0 failures and the second exits 1 with your message.</p>
 <h2>Exercise</h2><p>Make the container refuse to run as root.</p><pre tabindex="0"><code>runAsNonRoot: ___</code></pre><p class="hint">Hint: It is a yes or no switch, and you want yes.</p>
 <p class="cta"><a class="btn" href="../../#devsecops-capstone/policy-as-code">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

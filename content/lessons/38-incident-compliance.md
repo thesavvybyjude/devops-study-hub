@@ -6,6 +6,7 @@ order: 38
 level: advanced
 time: 10h
 summary: How to handle a security incident calmly like a real SOC, then turn audit and privacy duties into automated checks and evidence that your pipeline produces by itself.
+clear: true
 ---
 ## Overview
 Sooner or later something goes wrong: a token leaks, a bucket is opened to the world, a pod starts doing things nobody asked for. **Incident response (IR)** is the practised routine for that moment: confirm what happened, stop the damage, keep the evidence, repair the system and learn from it. This lesson follows the NIST incident lifecycle and shows how a SOC (security operations centre) runs it with roles, severity levels, runbooks and a written timeline.
@@ -13,6 +14,14 @@ Sooner or later something goes wrong: a token leaks, a bucket is opened to the w
 The second half covers **compliance as code**. Auditors for SOC 2 and ISO 27001 ask the same question over and over: "show me proof that the control worked on this date". Collecting screenshots by hand once a year is slow and easy to fake by accident. If the pipeline already scans, reviews, approves and logs every change, it can also save that proof automatically, map it to control IDs and fail the build when a policy is broken. You will also learn the basics of two privacy laws that shape incident work: Nigeria's NDPA 2023 and the EU's GDPR, including the 72-hour breach clock.
 
 In the DevSecOps pipeline this topic sits on the **Run and Learn** side of the loop: detection and logging feed the response, the postmortem feeds new gates back to Plan, Code and Build, and compliance evidence is a by-product of every stage. After this lesson you can run a leaked-token tabletop, build an evidence folder and timeline, contain a problem in AWS and Kubernetes without destroying clues, write a blameless postmortem, write a control map, add a policy check to CI and explain what the NDPA and GDPR ask of you. Everything is defensive and uses free tools on Ubuntu (a local kind cluster, Gitleaks, Trivy, Conftest, GitHub Actions free tier). Cloud commands are shown for reading; run them only in an account you own, and mind the costs.
+
+**You will be able to:**
+- Tell events from incidents and follow the NIST lifecycle.
+- Run an incident with roles, evidence and a timeline, and contain it in cloud and Kubernetes.
+- Eradicate, recover and write a blameless postmortem.
+- Explain SOC 2, ISO 27001, NDPA and GDPR basics and the breach clock.
+
+**Before you start:** You know incident basics ([SRE](#sre)), runtime detection ([Runtime Security and SOC](#runtime-soc)) and secrets rotation ([Secrets Management](#secrets-mgmt)).
 
 ## Why it matters
 **Before:** a secret leaks and nobody knows who is in charge. Five people change things at once, logs get overwritten, the compromised server is rebooted (the memory evidence vanishes), nobody writes down what happened when, and the customer hears about it from Twitter. Months later an auditor asks for proof of access reviews and the team spends three weeks taking screenshots. The same incident then happens again because "we fixed it" was never written down.
@@ -51,38 +60,62 @@ The reference model is NIST SP 800-61. The long-standing version has four phases
 
 Two rules that save careers: phases overlap and loop (you often learn something during recovery that sends you back to containment), and **preparation is the phase you control**. Roles, contact lists, access, logging and drills are all decided before the incident.
 
+<!-- simple: An event is anything that happens. An incident is an event that causes harm or threatens it. -->
+<!-- deep: Severity levels and the NIST phases: prepare, detect and analyse, contain, eradicate and recover, learn. -->
+
 ### Running it like a real SOC
 A SOC works by roles, not heroes. The **incident commander (IC)** decides and keeps order; the **ops lead** does hands-on containment; the **scribe** writes the timeline in real time; the **comms lead** talks to management, customers and regulators; legal or a data protection officer joins when personal data is involved. In a small team one person wears several hats, but the roles are still named out loud ("I am IC, you are scribe").
 
 Practical habits: one ticket and one chat channel per incident, a **runbook** per common alert (what to check, what to do, who approves), a **war-room rule** that only the IC gives orders, handovers every few hours so people sleep, and a "freeze" on unrelated deploys. Metrics a SOC watches: **MTTD** (time to detect) and **MTTR** (time to recover).
+
+<!-- simple: A SOC works by roles, not heroes. -->
+<!-- deep: Incident commander, communications, technical lead and scribe share the work. -->
 
 ### Evidence and the timeline
 Evidence is anything that shows what happened: logs, cloud audit events, a disk or memory image, a CI run, a copy of a malicious file. Collect in order of **volatility**, most fragile first: memory and running processes, then temp files and swap, then disk, then remote logs and monitoring data, then backups. Do not reboot a suspect machine just to "clean it"; you lose memory evidence.
 
 Protect integrity: copy, never work on the original, record a **SHA-256 hash** of each item (MD5 and SHA-1 have known collisions), store copies read-only, and keep a **chain of custody** note of who collected what, when, and where it went. Then build one **timeline in UTC** with the source of every line. A good timeline separates facts ("14:02 token used from a new IP, source: CloudTrail") from guesses ("probably the intern", which does not belong there).
 
+<!-- simple: Evidence is whatever shows what happened. Build a timeline from it. -->
+<!-- deep: Logs, audit events and snapshots, with timestamps in UTC and preserved copies. -->
+
 ### The leaked-token tabletop
 A **tabletop exercise** is a discussion drill: the facilitator reads a scenario in stages and the team says what it would do, without touching production. The classic first scenario is a leaked token: a CI log or artifact contains a production API token. The questions at each stage are the real work.
 
 Stage 1: who confirms it is real and how? Stage 2: what is the **first** action? (Answer: make the token useless: revoke or rotate it. Investigation can happen after, because the token stays dangerous every minute it is valid.) Stage 3: how do you learn whether it was used? (The API's own audit log filtered by that token or key ID.) Stage 4: what else can the token reach? (Blast radius: cloud roles, Kubernetes, other repos.) Stage 5: who must be told, and by when? Stage 6: what control would have prevented it? Writing the answers down turns a drill into a runbook.
+
+<!-- simple: A tabletop is a talk-through drill with a made-up scenario. -->
+<!-- deep: A leaked-token scenario tests decisions, roles and gaps without touching systems. -->
 
 ### Containment in the cloud
 Containment has two goals: stop the damage and **keep the evidence**. Isolate; do not delete. In AWS the usual moves are: deactivate or rotate the exposed access key; block old sessions of a role with a deny policy based on token issue time; replace the security groups of a suspect instance with a "quarantine" group that allows nothing; take a snapshot of its disk; and protect logs (CloudTrail log file validation, a separate logging account with write-once storage). Prefer short-lived credentials so a leaked one expires on its own.
 
 Short-term containment (hours) buys time; long-term containment (days) is the temporary fix while you rebuild properly. Keep a list of every change you made during containment so you can undo or formalise it afterwards.
 
+<!-- simple: Containment stops the damage and keeps the evidence. -->
+<!-- deep: Isolate instead of deleting; disable keys, restrict network and snapshot disks. -->
+
 ### Containment in Kubernetes
 Pods are meant to be disposable, which is exactly why you must be careful: deleting a suspect pod destroys its filesystem and memory. The safer pattern is: **remove it from traffic without killing it**. Change the pod's labels so the Service and ReplicaSet no longer select it (the ReplicaSet starts a clean replacement); apply a **NetworkPolicy** that denies all traffic for the quarantine label; **cordon** the node so nothing new lands on it; save `kubectl logs --previous` and events; then investigate or snapshot. If the credential came from a ServiceAccount, remove or rotate it and check its RBAC with `kubectl auth can-i`.
 
 Remember a NetworkPolicy only works if your cluster network plugin enforces it. Check this before the incident, not during it.
 
+<!-- simple: Pods are disposable, but deleting one destroys evidence. -->
+<!-- deep: Cordon and isolate with network policy, label for quarantine and capture before removal. -->
+
 ### Eradication and recovery
 **Eradication** removes the root cause, not just the symptom: rotate every credential the attacker could have seen, patch or remove the vulnerable component, delete persistence, and rebuild from a trusted image or from code, not from the compromised machine. **Recovery** brings services back in a controlled way: restore from known-good backups, redeploy through the pipeline, then watch closely (extra alerts, a heightened monitoring window) for repeat activity. Recovery is finished when you can prove the system is clean and the original hole is closed, not when the dashboard turns green.
+
+<!-- simple: Eradication removes the cause, not the symptom. Recovery brings service back safely. -->
+<!-- deep: Rotate every credential, rebuild from known-good images and monitor closely. -->
 
 ### Blameless postmortem
 A blameless postmortem asks "how did our system make this easy?" instead of "who did it?". People who fear punishment hide mistakes, and hidden mistakes cannot be fixed. Complex failures are usually a **chain of small shortcuts**, so look for contributing factors, not one root cause.
 
 A good document has: a summary in plain words, impact (who, how long, what data), the UTC timeline, what went well, what went badly, where luck helped, and **action items with an owner and a date**. Include near-misses too. An action item such as "be more careful" is useless; "add a pipeline check that fails on `upload-artifact` of `*.log` files, owner Amina, due Friday" is real.
+
+<!-- simple: A blameless postmortem asks how the system made this easy. -->
+<!-- deep: Timeline, impact, causes, what worked and owned actions. -->
 
 ### Compliance as code and policy checks
 Compliance means proving that you follow rules: a customer contract, a standard such as SOC 2 or ISO 27001, or a law. **Compliance as code** means expressing the controls and the proof as files and automation instead of documents and screenshots. Four ideas: **controls as policy** (a rule in code that blocks bad changes), **evidence by pipeline** (each run saves reports, approvals and logs), **control mapping** (one table linking each technical check to the control IDs it supports), and **audit trails** (tamper-evident logs of who changed what).
@@ -93,20 +126,32 @@ A **policy check** is a small program that reads a config (Terraform plan, Kuber
 
 A **control map** is a plain YAML or CSV file: control ID, what it requires, the technical check, where the evidence is stored. When an auditor asks about CC8.1 you point to one row and a folder of dated files. For an **audit trail**, use cloud audit logs (CloudTrail with log file validation), Git history with required reviews and signed commits, and protected pipeline logs. Store evidence where the people who produce it cannot edit it (a separate account or bucket with object lock), and remember the **separation of duties**: the person who writes a change should not be the only one who approves it.
 
+<!-- simple: Compliance means proving you follow the rules. -->
+<!-- deep: Policy and checks as code that produce evidence automatically. -->
+
 ### SOC 2 and ISO 27001 in plain words
 **SOC 2** is an attestation report by an independent auditor (CPA firm) against the AICPA Trust Services Criteria. Security is required; Availability, Processing Integrity, Confidentiality and Privacy are optional. **Type 1** says controls were designed properly on one date; **Type 2** says they worked over a period (often 3 to 12 months), so it needs continuous evidence. Useful areas for engineers: CC6 (logical access), CC7 (system operations, monitoring and incident response) and CC8 (change management).
 
 **ISO/IEC 27001** is a certifiable standard for an **ISMS** (information security management system). You scope the system, assess risks, pick controls from Annex A (the 2022 edition lists 93 in four themes: organizational, people, physical, technological), record choices in a **Statement of Applicability**, and are audited by a certification body, with yearly surveillance audits. Examples: A.5.24 to A.5.28 incident management and evidence, A.8.15 logging, A.8.32 change management.
+
+<!-- simple: SOC 2 and ISO 27001 are ways to prove your security practice to others. -->
+<!-- deep: SOC 2 is an auditor's attestation report; ISO 27001 certifies an information security management system. -->
 
 ### NDPA, GDPR and the breach clock
 Both laws protect personal data and both need you to be able to detect and report breaches. **Nigeria's Data Protection Act 2023 (NDPA)** is enforced by the Nigeria Data Protection Commission (NDPC). **GDPR** applies to anyone handling data of people in the EU, wherever the company sits. Shared ideas: a **controller** decides why and how data is used, a **processor** handles it on the controller's behalf; you need a lawful basis, data minimisation, security measures, and records; people have rights (access, correction, deletion in certain cases); and risky processing needs an impact assessment (DPIA).
 
 The clock matters for engineers: under both, a controller must tell the regulator about a breach that risks people's rights **within 72 hours of becoming aware**, and tell the affected people without undue delay when the risk is high. A processor must tell the controller promptly. GDPR fines can reach EUR 20 million or 4 percent of worldwide turnover; the NDPA sets its own penalties by company size. Treat this lesson as engineering context, not legal advice: confirm details with the current text and a lawyer or your data protection officer. Practical build habit: know where personal data lives, log access to it, and make "was personal data involved?" the second question in every incident.
 
+<!-- simple: Data protection laws require protecting personal data and reporting breaches quickly. -->
+<!-- deep: NDPA and GDPR have notification duties; check the exact deadlines with a lawyer. -->
+
 ### AI-native incident response
 AI is useful in IR as an assistant, never as the decision maker. Good uses: summarising a long log, drafting the timeline from tagged notes, explaining an alert, suggesting queries, writing the first draft of a postmortem. Rules: **redact secrets and personal data** before pasting anything into a model, keep a human approval step for any action that changes systems (revoke, isolate, delete), log what the AI suggested and what the human chose, and treat model output as a hypothesis to verify against the logs.
 
 You will also meet incidents **in** AI systems: a leaked LLM API key, an agent with too many permissions, or a prompt injection that made a tool call it should not have. The response is the same lifecycle: revoke the key, restrict the tool permissions, keep the conversation and tool-call logs as evidence, and add a guard. Defence means least privilege for agents, human approval for risky tool calls, and monitoring of unusual usage.
+
+<!-- simple: AI can help with summaries and searches during an incident, but a person decides. -->
+<!-- deep: Draft timelines and queries with AI; verify, and never paste secrets or personal data into tools. -->
 
 ## Commands and examples
 ### Incident ticket template
@@ -124,6 +169,20 @@ Create the same ticket every time, so nobody forgets a field while stressed.
 - Next update due (UTC):
 ```
 
+**Predict first.** What is the goal of this example: Incident ticket template? <details><summary>Check your prediction</summary>Create the same ticket every time, so nobody forgets a field while stressed. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>- Severity: SEV2           &lt;!-- see the severity scale in the runbo...</code>
+2. Read: <code>- Status: investigating    &lt;!-- investigating, contained, recoverin...</code>
+3. Read: <code>- Detected (UTC): 2026-12-05T14:02Z</code>
+4. Read: <code>- Commander: Amina     Scribe: Tunde     Comms: Chidi</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+- Severity: SEV2           <!-- see the ___ scale in the runbook -->
+```
+<details><summary>Check the blanks</summary><code>severity</code></details>
+
 ### Create an evidence folder with hashes
 Copy, never alter the original, and hash everything the moment you collect it.
 ```bash
@@ -136,6 +195,20 @@ sha256sum -c ../hashes.sha256                           # later: prints OK for e
 printf '%s collected debug-logs.zip from GitHub UI by Amina\n' "$(date -u +%FT%TZ)" >> ../custody.txt
 ```
 
+**Predict first.** What is the goal of this example: Create an evidence folder with hashes? <details><summary>Check your prediction</summary>Copy, never alter the original, and hash everything the moment you collect it. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>INC=INC-2026-001</code>
+2. Read: <code>mkdir -p ~/ir/$INC/evidence &amp;&amp; cd ~/ir/$INC/evidence    # one folde...</code>
+3. Read: <code>cp ~/Downloads/debug-logs.zip .                         # work on a...</code>
+4. Read: <code>sha256sum * &gt; ../hashes.sha256                          # record th...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+mkdir -p ~/ir/$INC/evidence && cd ~/ir/$INC/evidence    # one ___ per incident
+```
+<details><summary>Check the blanks</summary><code>folder</code></details>
+
 ### Scan git history for a leaked secret
 Find out whether and where a secret was committed, without printing the secret itself.
 ```bash
@@ -145,6 +218,20 @@ echo "exit code: $?"                                   # 1 means leaks were foun
 # List only the facts for the timeline: rule, file, commit, date
 jq -r '.[] | [.RuleID, .File, .Commit[0:8], .Date] | @tsv' /tmp/leaks.json
 ```
+
+**Predict first.** What is the goal of this example: Scan git history for a leaked secret? <details><summary>Check your prediction</summary>Find out whether and where a secret was committed, without printing the secret itself. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>gitleaks detect --source . --redact --report-format json --report-p...</code>
+2. Read: <code>echo &quot;exit code: $?&quot;                                   # 1 means le...</code>
+3. Read: <code>jq -r &#x27;.[] | [.RuleID, .File, .Commit[0:8], .Date] | @tsv&#x27; /tmp/lea...</code>
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+gitleaks ___ --source . --redact --report-format json --report-path /tmp/leaks.json
+```
+<details><summary>Check the blanks</summary><code>detect</code></details>
 
 ### Find and remove a leaked CI artifact
 Containment for the debug-log leak: list artifacts, save the evidence, then delete.
@@ -156,6 +243,20 @@ gh api -X DELETE repos/OWNER/REPO/actions/runs/RUN_ID/logs        # also delete 
 # Remember: deleting is not enough. The token must still be revoked and rotated.
 ```
 
+**Predict first.** What is the goal of this example: Find and remove a leaked CI artifact? <details><summary>Check your prediction</summary>Containment for the debug-log leak: list artifacts, save the evidence, then delete. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>gh api repos/OWNER/REPO/actions/artifacts --jq &#x27;.artifacts[] | [.id...</code>
+2. Read: <code>gh run download RUN_ID -n debug-logs -D ./evidence   # keep a copy ...</code>
+3. Read: <code>gh api -X DELETE repos/OWNER/REPO/actions/artifacts/ARTIFACT_ID   #...</code>
+4. Read: <code>gh api -X DELETE repos/OWNER/REPO/actions/runs/RUN_ID/logs        #...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+gh run download ___ -n debug-logs -D ./evidence   # keep a copy first, as evidence
+```
+<details><summary>Check the blanks</summary><code>RUN_ID</code></details>
+
 ### Build a timeline from workflow runs
 Collect UTC facts from the CI system into a sortable file.
 ```bash
@@ -164,6 +265,20 @@ gh api "repos/OWNER/REPO/actions/runs?per_page=50" \
   | sort > timeline-ci.tsv          # ISO timestamps are in UTC, so sorting as text works
 column -t -s$'\t' timeline-ci.tsv | head   # quick look; merge with other sources into timeline.md
 ```
+
+**Predict first.** What is the goal of this example: Build a timeline from workflow runs? <details><summary>Check your prediction</summary>Collect UTC facts from the CI system into a sortable file. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>gh api &quot;repos/OWNER/REPO/actions/runs?per_page=50&quot;</code>
+2. Read: <code>column -t -s$&#x27;\t&#x27; timeline-ci.tsv | head   # quick look; merge with...</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+column -t -s$'\t' timeline-ci.tsv | ___   # quick look; merge with other sources into timeline.md
+```
+<details><summary>Check the blanks</summary><code>head</code></details>
 
 ### Check where a leaked AWS key was used
 Read-only lookup in the cloud audit log (CloudTrail keeps 90 days of management events).
@@ -175,6 +290,20 @@ aws cloudtrail lookup-events \
   --query 'Events[].[EventTime,EventName,Username]' --output table
 # Look for: unfamiliar source IPs, regions you never use, IAM or CloudTrail changes
 ```
+
+**Predict first.** What is the goal of this example: Check where a leaked AWS key was used? <details><summary>Check your prediction</summary>Read-only lookup in the cloud audit log (CloudTrail keeps 90 days of management events). Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>KEY=AKIAEXAMPLEEXAMPLE1                    # the key ID (not the se...</code>
+2. Read: <code>aws cloudtrail lookup-events</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+KEY=AKIAEXAMPLEEXAMPLE1                    # the key ID (not the secret) ___ the alert
+```
+<details><summary>Check the blanks</summary><code>from</code></details>
 
 ### Disable keys and revoke role sessions
 Stop the leaked credential first; keep it (inactive) for the investigation, delete it later.
@@ -200,6 +329,20 @@ aws iam put-role-policy --role-name ci-deploy-role --policy-name RevokeOlderSess
   --policy-document file:///tmp/revoke.json
 ```
 
+**Predict first.** What is the goal of this example: Disable keys and revoke role sessions? <details><summary>Check your prediction</summary>Stop the leaked credential first; keep it (inactive) for the investigation, delete it later. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>USER=ci-deployer</code>
+2. Read: <code>aws iam update-access-key --user-name $USER --access-key-id $KEY --...</code>
+3. Read: <code>aws iam create-access-key --user-name $USER        # new key; store...</code>
+4. Read: <code>aws iam list-access-keys --user-name $USER         # confirm one In...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+aws iam update-access-key --user-name $USER --access-key-id $KEY --status Inactive   # ___ useless
+```
+<details><summary>Check the blanks</summary><code>instantly</code></details>
+
 ### Quarantine a cloud instance and snapshot it
 Isolate a suspect EC2 instance without powering it off, and keep a copy of its disk.
 ```bash
@@ -212,6 +355,20 @@ aws ec2 create-snapshot --volume-id $VOL --description "INC-2026-001 evidence"  
 aws ec2 create-tags --resources $IID --tags Key=status,Value=quarantined Key=incident,Value=INC-2026-001
 ```
 
+**Predict first.** What is the goal of this example: Quarantine a cloud instance and snapshot it? <details><summary>Check your prediction</summary>Isolate a suspect EC2 instance without powering it off, and keep a copy of its disk. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>IID=i-0123456789abcdef0</code>
+2. Read: <code>aws ec2 modify-instance-attribute --instance-id $IID --groups sg-0q...</code>
+3. Read: <code>VOL=$(aws ec2 describe-instances --instance-ids $IID</code>
+4. Read: <code>aws ec2 create-snapshot --volume-id $VOL --description &quot;INC-2026-00...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+aws ec2 create-snapshot --volume-id $VOL --description "INC-2026-001 evidence"  # disk ___ for analysis
+```
+<details><summary>Check the blanks</summary><code>copy</code></details>
+
 ### Local Kubernetes drill cluster
 Practise containment safely on your own laptop with kind (Docker required).
 ```bash
@@ -221,6 +378,20 @@ kubectl expose deployment web --port=80            # a Service that selects pods
 kubectl get pods -l app=web -o wide                # note the two pod names
 kubectl get endpoints web                          # two pod IPs are behind the Service
 ```
+
+**Predict first.** What is the goal of this example: Local Kubernetes drill cluster? <details><summary>Check your prediction</summary>Practise containment safely on your own laptop with kind (Docker required). Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>kind create cluster --name ir-drill                # a one-node clu...</code>
+2. Read: <code>kubectl create deployment web --image=nginx:1.27 --replicas=2</code>
+3. Read: <code>kubectl expose deployment web --port=80            # a Service that...</code>
+4. Read: <code>kubectl get pods -l app=web -o wide                # note the two p...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kind ___ cluster --name ir-drill                # a one-node cluster, about 1 GB of RAM
+```
+<details><summary>Check the blanks</summary><code>create</code></details>
 
 ### Isolate a suspect pod
 Take one pod out of traffic without deleting it, and let the ReplicaSet start a clean one.
@@ -232,6 +403,20 @@ kubectl get pods -L app,quarantine                            # a replacement po
 kubectl logs $POD --all-containers --previous > evidence/pod.log 2>&1   # save logs before anything else
 kubectl get events --sort-by=.lastTimestamp > evidence/events.txt
 ```
+
+**Predict first.** What is the goal of this example: Isolate a suspect pod? <details><summary>Check your prediction</summary>Take one pod out of traffic without deleting it, and let the ReplicaSet start a clean one. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>POD=$(kubectl get pods -l app=web -o name | head -1)</code>
+2. Read: <code>kubectl label $POD app- quarantine=INC-2026-001 --overwrite   # app...</code>
+3. Read: <code>kubectl get endpoints web                                     # the...</code>
+4. Read: <code>kubectl get pods -L app,quarantine                            # a r...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl ___ $POD app- quarantine=INC-2026-001 --overwrite   # app- removes the label the Service selects
+```
+<details><summary>Check the blanks</summary><code>label</code></details>
 
 ### NetworkPolicy to quarantine by label
 Cut all traffic in and out of any pod carrying the quarantine label (needs a CNI that enforces policies).
@@ -247,6 +432,20 @@ spec:
   policyTypes: [Ingress, Egress]   # listing both types with no rules means: deny everything
 ```
 
+**Predict first.** What is the goal of this example: NetworkPolicy to quarantine by label? <details><summary>Check your prediction</summary>Cut all traffic in and out of any pod carrying the quarantine label (needs a CNI that enforces policies). Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>apiVersion: networking.k8s.io/v1</code>
+2. Read: <code>kind: NetworkPolicy</code>
+3. Read: <code>name: quarantine-deny-all</code>
+4. Read: <code>quarantine: INC-2026-001     # applies only to pods you labelled</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+quarantine: INC-2026-001     # applies ___ to pods you labelled
+```
+<details><summary>Check the blanks</summary><code>only</code></details>
+
 ### Check what a ServiceAccount can do
 Measure the blast radius of a leaked Kubernetes credential, then cut it down.
 ```bash
@@ -256,6 +455,20 @@ kubectl auth can-i get secrets --as=$SA -n default  # the question that matters 
 kubectl get rolebindings,clusterrolebindings -A -o wide | grep cicd-deployer  # who grants the power
 kubectl delete clusterrolebinding cicd-deployer-admin   # remove cluster-wide power; re-add a namespaced Role later
 ```
+
+**Predict first.** What is the goal of this example: Check what a ServiceAccount can do? <details><summary>Check your prediction</summary>Measure the blast radius of a leaked Kubernetes credential, then cut it down. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>SA=system:serviceaccount:default:cicd-deployer</code>
+2. Read: <code>kubectl auth can-i get secrets --as=$SA -n default  # the question ...</code>
+3. Read: <code>kubectl get rolebindings,clusterrolebindings -A -o wide | grep cicd...</code>
+4. Read: <code>kubectl delete clusterrolebinding cicd-deployer-admin   # remove cl...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl ___ can-i get secrets --as=$SA -n default  # the question that matters most: yes or no
+```
+<details><summary>Check the blanks</summary><code>auth</code></details>
 
 ### Postmortem template
 Write it within a few days while memory is fresh; share it widely.
@@ -274,6 +487,20 @@ Write it within a few days while memory is fresh; share it widely.
 |---|--------|-------|-----|------|
 | 1 | Fail CI on upload-artifact of *.log | Amina | 2026-12-12 | prevent |
 ```
+
+**Predict first.** What is the goal of this example: Postmortem template? <details><summary>Check your prediction</summary>Write it within a few days while memory is fresh; share it widely. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Compare the result with what the lesson says to expect.
+2. Compare the result with what the lesson says to expect.
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+Write the first line of "Postmortem template": ___
+```
+<details><summary>Check the blanks</summary><code>key</code></details>
 
 ### Control map as code
 Link each real technical check to the control IDs it supports, in a file you keep in Git.
@@ -652,6 +879,27 @@ Goal: take one small app from commit to audit-ready, adding detection, a policy 
 - [x] Redact secrets first, use the output as a hypothesis, and require human approval for changes
 - [ ] Avoid logging what the AI suggested
 > AI speeds analysis, but sensitive data stays protected and a human owns every system-changing decision.
+
+### Recall (SRE): what is the first goal in an incident?
+- [x] Reduce harm
+- [ ] Find root cause
+- [ ] Refactor
+- [ ] Write docs
+> Mitigate first.
+
+### Recall (Runtime Security and SOC): what does MTTR measure?
+- [x] Mean time to recover
+- [ ] Memory used
+- [ ] Mail transfer rate
+- [ ] Module tests
+> MTTR is mean time to recover.
+
+### Recall (Secrets Management): what is the first step after a secret leaks?
+- [x] Revoke or disable it
+- [ ] Rewrite history
+- [ ] Wait
+- [ ] Rename it
+> Stop it working first.
 
 ## Cheat sheet
 | Command / term | What it does |

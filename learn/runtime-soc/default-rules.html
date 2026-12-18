@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">37. Runtime Security, Detection &amp; SOC</a></nav>
 <article><h1>Default rules and benign triggers</h1>
 <p class="meta">Module 37 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Default rules catch many things, and some alerts are harmless.</p></div>
 <div class="lead"><p>Falco ships a maintained set of rules, for example <strong>Terminal shell in container</strong>, <strong>Read sensitive file untrusted</strong>, <strong>Write below etc</strong>, <strong>Launch Package Management Process in Container</strong> and <strong>Contact K8S API Server From Container</strong>. Read them in the rules repository before you write your own; they encode years of community tuning.</p>
-<p>You can test a rule without attacking anything. The safe, classic trigger is <code>kubectl exec -it</code> into your own test pod to open a shell: a normal admin action that the rule is designed to notice. Another is reading a decoy file you created. A good detection engineer always proves a rule fires with a harmless test, and also proves it stays quiet on normal traffic.</p></div>
+<p>You can test a rule without attacking anything. The safe, classic trigger is <code>kubectl exec -it</code> into your own test pod to open a shell: a normal admin action that the rule is designed to notice. Another is reading a decoy file you created. A good detection engineer always proves a rule fires with a harmless test, and also proves it stays quiet on normal traffic.</p>
+<!-- simple: Default rules catch many things, and some alerts are harmless. -->
+<!-- deep: Terminal shell in container is useful but needs exceptions for known admin work. --></div>
 <p>Falco arrives with a maintained rule set, like a first-aid kit that already holds the common items. It includes Terminal shell in container, Read sensitive file untrusted, Write below etc, Launch Package Management Process in Container and Contact K8S API Server From Container. Read them before you write your own, because they hold years of community tuning.</p>
 <p>You can test them safely. Create a throwaway pod you own and do something harmless that the rule is designed to notice. The classic example is <code>kubectl exec -it</code> to open a shell. It is a normal admin action, and the rule fires because a shell with a terminal inside a container is unusual in production. Another safe test is to create a decoy file and read it, which fires your own custom rule.</p>
 <p>A good detection engineer proves two things. The rule fires on the test, and it stays quiet on normal traffic. Without the second proof, a rule becomes noise. Always test in your own lab namespace, never on systems that belong to someone else.</p>
 <p>Note that the shell rule needs a terminal. A shell without <code>-it</code> does not match the default rule, so add your own rule if you want to catch that case.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Terminal shell in container is useful but needs exceptions for known admin work.</p></div>
 <p class="flow"><b>The animation shows:</b> You → demo pod → Shell → Falco → Alert log. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Trigger the default shell rule safely</h3><p>Open a shell in your own test pod. This is a normal admin action that the default rule is built to notice.</p>
@@ -46,6 +50,16 @@ kubectl -n lab exec -it demo -- sh      # attached terminal; type exit after a s
 kubectl -n falco logs -l app.kubernetes.io/name=falco -c falco --tail=20 | grep -i &quot;terminal shell&quot;
 </code></pre>
 <p>The output line starts with a priority (for example <code>Notice</code>), then "A shell was spawned in a container with an attached terminal", then fields such as user, pod and image. Your exact fields vary by Falco version.</p>
+<p><strong>Predict first.</strong> What is the goal of this example: Trigger the default shell rule safely? <details><summary>Check your prediction</summary>Open a shell in your own test pod. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>kubectl -n lab run demo --image=nginx:1.27 --restart=Never   # a th...</code>
+2. Read: <code>kubectl -n lab wait --for=condition=Ready pod/demo --timeout=90s</code>
+3. Read: <code>kubectl -n lab exec -it demo -- sh      # attached terminal; type e...</code>
+4. Read: <code>kubectl -n falco logs -l app.kubernetes.io/name=falco -c falco --ta...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl -n lab run ___ --image=nginx:1.27 --restart=Never   # a throwaway pod
+</code></pre>
+<details><summary>Check the blanks</summary><code>demo</code></details>
 <h3>Load custom rules through Helm values</h3><p>The chart mounts anything under <code>customRules</code> into the rules directory and Falco loads it after the defaults.</p>
 <pre tabindex="0"><code class="language-yaml"># values-falco.yaml
 driver:
@@ -69,11 +83,31 @@ customRules:
 <pre tabindex="0"><code class="language-bash">helm upgrade falco falcosecurity/falco -n falco -f values-falco.yaml   # restarts Falco with the rule
 kubectl -n falco logs -l app.kubernetes.io/name=falco -c falco | grep -i &quot;loading rules&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Load custom rules through Helm values? <details><summary>Check your prediction</summary>The chart mounts anything under <code>customRules</code> into the rules directory and Falco loads it after the defaults. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>kind: modern_ebpf</code>
+2. Read: <code>tty: true</code>
+3. Read: <code>soc-lab-rules.yaml: |-</code>
+4. Read: <code>- macro: in_lab_ns</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">- rule: Canary ___ read in lab
+</code></pre>
+<details><summary>Check the blanks</summary><code>file</code></details>
 <h3>Trigger the custom rule safely</h3><p>Create the decoy file in your own pod and read it. Nothing is harmed.</p>
 <pre tabindex="0"><code class="language-bash">kubectl -n lab exec demo -- sh -c 'echo &quot;decoy&quot; &gt; /tmp/canary.txt'   # create the decoy
 kubectl -n lab exec demo -- cat /tmp/canary.txt                      # this read should alert
 kubectl -n falco logs -l app.kubernetes.io/name=falco -c falco --tail=30 | grep &quot;Canary read&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Trigger the custom rule safely? <details><summary>Check your prediction</summary>Create the decoy file in your own pod and read it. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>kubectl -n lab exec demo -- sh -c &#x27;echo &quot;decoy&quot; &gt; /tmp/canary.txt&#x27; ...</code>
+2. Read: <code>kubectl -n lab exec demo -- cat /tmp/canary.txt                    ...</code>
+3. Read: <code>kubectl -n falco logs -l app.kubernetes.io/name=falco -c falco --ta...</code>
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl -n lab ___ demo -- sh -c 'echo &quot;decoy&quot; &gt; /tmp/canary.txt'   # create the decoy
+</code></pre>
+<details><summary>Check the blanks</summary><code>exec</code></details>
 <h2>Try it</h2><p>Run the exec command, wait a second, type exit, then grep the Falco logs for terminal shell. The line should name the demo pod.</p>
 <h2>Exercise</h2><p>Open a shell with an attached terminal in pod demo.</p><pre tabindex="0"><code>kubectl -n lab exec ___ demo -- sh</code></pre><p class="hint">Hint: Two short flags, usually typed together.</p>
 <p class="cta"><a class="btn" href="../../#runtime-soc/default-rules">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,10 +30,14 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">33. Secrets Management &amp; Zero Trust</a></nav>
 <article><h1>Gitleaks: pre-commit and CI</h1>
 <p class="meta">Module 33 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Gitleaks is a free open-source scanner that matches patterns and entropy for hundreds of credential types, in files and in Git history. Use it in layers, weakest to strongest. A <code>.gitignore</code> stops known files such as <code>.env</code> and <code>*.pem</code>. A pre-commit hook scans staged changes on the laptop, but it is local and can be skipped with <code>--no-verify</code>. A server-side control (GitHub push protection) catches pushes. A required CI check cannot be skipped and is the real gate. Write a <code>.gitleaks.toml</code> to add company-specific rules or to allow known false positives, never to hide real findings. Example: the same fake token is stopped by the hook, and if the hook is skipped, the pull request check turns red.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Gitleaks scans commits for credentials before and after they reach the server.</p></div>
+<div class="lead"><p>Gitleaks is a free open-source scanner that matches patterns and entropy for hundreds of credential types, in files and in Git history. Use it in layers, weakest to strongest. A <code>.gitignore</code> stops known files such as <code>.env</code> and <code>*.pem</code>. A pre-commit hook scans staged changes on the laptop, but it is local and can be skipped with <code>--no-verify</code>. A server-side control (GitHub push protection) catches pushes. A required CI check cannot be skipped and is the real gate. Write a <code>.gitleaks.toml</code> to add company-specific rules or to allow known false positives, never to hide real findings. Example: the same fake token is stopped by the hook, and if the hook is skipped, the pull request check turns red.</p>
+<!-- simple: Gitleaks scans commits for credentials before and after they reach the server. -->
+<!-- deep: Pre-commit hook plus a CI check for history. --></div>
 <p>Gitleaks is like an airport metal detector with several checkpoints. Each checkpoint catches what the previous one missed. It is a free open-source scanner that looks for credential patterns and high-entropy strings in files and in Git history.</p>
 <p>Use it in layers, weakest to strongest. First, <code>.gitignore</code> keeps known files such as <code>.env</code> and <code>*.pem</code> out of Git. Second, a <strong>pre-commit hook</strong> scans staged changes on the laptop and blocks the commit within seconds. It is quick feedback, but it is local and anyone can skip it with <code>--no-verify</code>. Third, <strong>push protection</strong> on the Git server rejects known token formats. Fourth, a <strong>required CI check</strong> runs on every pull request and cannot be skipped: this is the real gate.</p>
 <p>A <code>.gitleaks.toml</code> file lets you extend the built-in rules with your own token formats and allow specific false positives, such as fake values in test fixtures. Keep allowlists narrow and reviewed. In CI, check out the full history with <code>fetch-depth: 0</code>, otherwise the scan only sees the newest commit. Run a full-history scan across all repositories now and then to catch old leaks.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Pre-commit hook plus a CI check for history.</p></div>
 <p class="flow"><b>The animation shows:</b> Developer → Pre-commit → Push check → CI gitleaks → Main branch. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Install Gitleaks and scan a repo</h3><p>Run this when you want to check a project, including its whole history, for committed secrets. Gitleaks 8.19 and later use <code>git</code> and <code>dir</code> subcommands; the older <code>detect</code> command still works but is deprecated.</p>
@@ -49,6 +53,16 @@ gitleaks dir .               # scan files on disk, ignoring history
 gitleaks git --staged -v .   # scan only what is staged for the next commit
 # Older versions: gitleaks detect -v   and   gitleaks protect --staged
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Install Gitleaks and scan a repo? <details><summary>Check your prediction</summary>Run this when you want to check a project, including its whole history, for committed secrets. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>tar xzf gitleaks_*_linux_x64.tar.gz gitleaks</code>
+2. Read: <code>sudo install -m 0755 gitleaks /usr/local/bin/gitleaks</code>
+3. Read: <code>gitleaks version</code>
+4. Read: <code>cd ~/projects/myapp</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">tar xzf ____*_linux_x64.tar.gz gitleaks
+</code></pre>
+<details><summary>Check the blanks</summary><code>gitleaks</code></details>
 <h3>Block secrets with a pre-commit hook</h3><p>Use the pre-commit framework so the hook is installed the same way for everyone. Hooks in <code>.git/hooks</code> are not shared by cloning, so keep the config file in the repo and make each person run <code>pre-commit install</code>.</p>
 <pre tabindex="0"><code class="language-yaml"># .pre-commit-config.yaml
 repos:
@@ -61,6 +75,16 @@ repos:
 pre-commit install                   # writes .git/hooks/pre-commit
 pre-commit run --all-files           # test it on the whole repo once
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Block secrets with a pre-commit hook? <details><summary>Check your prediction</summary>Use the pre-commit framework so the hook is installed the same way for everyone. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>- repo: https://github.com/gitleaks/gitleaks</code>
+2. Read: <code>rev: v8.24.2          # pin a release tag; refresh with: pre-commit...</code>
+3. Read: <code>- id: gitleaks</code>
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">rev: v8.24.2          # pin a release tag; ___ with: pre-commit autoupdate
+</code></pre>
+<details><summary>Check the blanks</summary><code>refresh</code></details>
 <h3>Tune Gitleaks with a config file</h3><p>Put a <code>.gitleaks.toml</code> at the repo root to extend the default rules, add one of your own, and allow a documented false positive. Keep allowlists narrow and reviewed.</p>
 <pre tabindex="0"><code class="language-toml"># .gitleaks.toml
 title = &quot;team gitleaks config&quot;
@@ -79,6 +103,16 @@ description = &quot;test fixtures that hold fake values&quot;
 paths = ['''tests/fixtures/.*''']
 regexes = ['''svc_FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE''']
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Tune Gitleaks with a config file? <details><summary>Check your prediction</summary>Put a <code>.gitleaks.toml</code> at the repo root to extend the default rules, add one of your own, and allow a documented false positive. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>title = &quot;team gitleaks config&quot;</code>
+2. Read: <code>useDefault = true            # keep all built-in rules</code>
+3. Read: <code>[[rules]]</code>
+4. Read: <code>id = &quot;internal-service-token&quot;</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">useDefault = ___            # keep all built-in rules
+</code></pre>
+<details><summary>Check the blanks</summary><code>true</code></details>
 <h3>Scan secrets in GitHub Actions</h3><p>A required CI check is the gate nobody can skip. The workflow file must live in <code>.github/workflows/</code>. <code>fetch-depth: 0</code> pulls the full history so the scan sees every commit.</p>
 <pre tabindex="0"><code class="language-yaml"># .github/workflows/secrets.yml
 name: secrets-scan
@@ -101,6 +135,16 @@ jobs:
 # No licence? Install the gitleaks binary in a step and run: gitleaks git -v --redact
 # Then mark this job as a required status check in branch protection.
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Scan secrets in GitHub Actions? <details><summary>Check your prediction</summary>A required CI check is the gate nobody can skip. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>name: secrets-scan</code>
+2. Read: <code>branches: [main]</code>
+3. Read: <code>contents: read             # least privilege for the built-in token</code>
+4. Read: <code>runs-on: ubuntu-latest</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">contents: read             # ___ privilege for the built-in token
+</code></pre>
+<details><summary>Check the blanks</summary><code>least</code></details>
 <h2>Try it</h2><p>Install Gitleaks, run <code>gitleaks dir .</code> in any project and read the report. You succeed when the command finishes with either <code>no leaks found</code> or a finding you can trace to a file and line.</p>
 <h2>Exercise</h2><p>Install the Gitleaks hook with the pre-commit framework.</p><pre tabindex="0"><code>- repo: https://github.com/gitleaks/gitleaks
   rev: v8.24.2

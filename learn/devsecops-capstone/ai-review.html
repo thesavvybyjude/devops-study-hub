@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">39. Capstone: Secure Pipeline to Kubernetes</a></nav>
 <article><h1>AI-assisted review with a human decision</h1>
 <p class="meta">Module 39 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>AI can summarise scan results, but you decide.</p></div>
 <div class="lead"><p>AI is useful at the end of a scan pipeline, where there is a pile of text to read: findings, SBOM diffs, policy results. A model can summarise, group duplicates, suggest which finding to fix first, and draft a patch. It can also be wrong, invent a package name, or calm a scanner without removing the risk.</p>
 <p>So the capstone treats the AI step as <strong>advisory</strong>. A script collects the scan results, removes anything that looks like a secret, and writes a prompt. A model, ideally a local one so the code never leaves your machine, answers with a review note. The note is saved as a build artifact. It never approves a merge. A person reads it, re-runs the scanners and the tests, and decides.</p>
-<p>The working rule: the model proposes, the scanners re-check, the tests prove behaviour, a human approves.</p></div>
+<p>The working rule: the model proposes, the scanners re-check, the tests prove behaviour, a human approves.</p>
+<!-- simple: AI can summarise scan results, but you decide. -->
+<!-- deep: Use AI for triage drafts; record your decision and reasoning. --></div>
 <p>Think of an AI assistant as a quick junior colleague who reads a huge pile of scan output in seconds. It is helpful and sometimes confidently wrong, so someone senior still signs the decision.</p>
 <p>Good uses sit at the end of the pipeline, where there is a lot of text: group duplicate findings, rank them by likely risk, say which look like false positives, and draft a small patch with a test. Weak spots are just as real. A model can invent a package name that does not exist, copy an insecure snippet, or propose a change that quiets the scanner without removing the risk.</p>
 <p>So the capstone keeps the step <strong>advisory</strong>. A script collects the Grype and ZAP output, replaces anything shaped like a secret with <code>[REDACTED]</code>, and builds a prompt. A local model, such as one served by Ollama, keeps your code on your own machine. The answer is saved as a build artifact. It never approves a merge.</p>
 <p>The working rule is a loop of four verbs: the model proposes, the scanners re-check, the tests prove behaviour, and a human approves.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Use AI for triage drafts; record your decision and reasoning.</p></div>
 <p class="flow"><b>The animation shows:</b> Scan results → Scrub secrets → Local model → Re-scan, test → Human. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>An AI review helper that stays advisory</h3><p>This script gathers scanner output, hides anything secret-shaped, and writes a prompt. Sending it to a local model is optional. Model name and API details: check the Ollama docs.</p>
@@ -78,6 +82,16 @@ def main(grype_json, zap_txt, out=&quot;evidence/ai-review-prompt.md&quot;):
 if __name__ == &quot;__main__&quot;:
     main(sys.argv[1], sys.argv[2])
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: An AI review helper that stays advisory? <details><summary>Check your prediction</summary>This script gathers scanner output, hides anything secret-shaped, and writes a prompt. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import json, re, sys, pathlib, urllib.request</code>
+2. Read: <code>SECRET_SHAPES = re.compile(r&quot;(ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}...</code>
+3. Read: <code>return SECRET_SHAPES.sub(&quot;[REDACTED]&quot;, text)</code>
+4. Read: <code>data = json.load(open(path))</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, re, sys, pathlib, urllib.request
+</code></pre>
+<details><summary>Check the blanks</summary><code>json</code></details>
 <h2>Try it</h2><p>Run the helper script on your Grype and ZAP output and read the prompt file. You know it worked when no token-shaped text remains and the file lists your findings.</p>
 <h2>Exercise</h2><p>Complete the working rule for AI in the pipeline.</p><pre tabindex="0"><code>the model proposes, the scanners ___, the tests prove behaviour, a human ___</code></pre><p class="hint">Hint: The first blank is done by tools again, the second by a person.</p>
 <p class="cta"><a class="btn" href="../../#devsecops-capstone/ai-review">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

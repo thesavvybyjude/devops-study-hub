@@ -30,10 +30,14 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">33. Secrets Management &amp; Zero Trust</a></nav>
 <article><h1>Vault and OpenBao</h1>
 <p class="meta">Module 33 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>HashiCorp Vault is a secrets server: it stores secrets encrypted, authenticates callers, applies policies, and writes an audit log. OpenBao is an open-source community fork of Vault (hosted by the Linux Foundation) that keeps the same API and workflow, with the CLI named <code>bao</code>; the examples here work with either, so pick the one whose licence suits you. The main objects are <strong>secrets engines</strong> (what produces or stores secrets, such as <code>kv</code> or <code>database</code>), <strong>auth methods</strong> (how callers prove identity: token, JWT/OIDC, Kubernetes), <strong>policies</strong> (which paths a token may read), and <strong>tokens</strong> with a TTL. The <strong>dev server</strong> runs in memory and is pre-unsealed with a known root token: perfect for learning, never for real data. Example: <code>vault kv put secret/app password=...</code> stores, <code>vault kv get</code> reads.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Vault is a locked safe with a logbook and rules about who opens it.</p></div>
+<div class="lead"><p>HashiCorp Vault is a secrets server: it stores secrets encrypted, authenticates callers, applies policies, and writes an audit log. OpenBao is an open-source community fork of Vault (hosted by the Linux Foundation) that keeps the same API and workflow, with the CLI named <code>bao</code>; the examples here work with either, so pick the one whose licence suits you. The main objects are <strong>secrets engines</strong> (what produces or stores secrets, such as <code>kv</code> or <code>database</code>), <strong>auth methods</strong> (how callers prove identity: token, JWT/OIDC, Kubernetes), <strong>policies</strong> (which paths a token may read), and <strong>tokens</strong> with a TTL. The <strong>dev server</strong> runs in memory and is pre-unsealed with a known root token: perfect for learning, never for real data. Example: <code>vault kv put secret/app password=...</code> stores, <code>vault kv get</code> reads.</p>
+<!-- simple: Vault is a locked safe with a logbook and rules about who opens it. -->
+<!-- deep: A secrets server with authentication, policy, encryption and audit; OpenBao is the open fork. --></div>
 <p>Vault is like a bank's safe-deposit room with a strict front desk. You do not walk in and take your box. You show identification, the clerk checks which boxes you may open, and every visit is written in a ledger. HashiCorp Vault is that room for software. OpenBao is a community-run open-source fork with the same API and workflow, and its command-line tool is called <code>bao</code>. The commands in this module work with either.</p>
 <p>Four ideas matter. <strong>Secrets engines</strong> store or generate secrets, for example <code>kv</code> for static values and <code>database</code> for dynamic ones. <strong>Auth methods</strong> let callers prove identity: tokens, JWT/OIDC, Kubernetes service accounts. <strong>Policies</strong> list the paths a token may read or write. <strong>Tokens</strong> carry a policy and a TTL, a time limit.</p>
 <p>The <strong>dev server</strong> is a learning mode. It keeps everything in memory, starts already unsealed, and uses a root token you choose. That makes it perfect for labs and dangerous for anything real, so bind it to localhost and use fake data only. A real server uses TLS, storage, auto-unseal and an audit device, and the root token is put away after setup.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A secrets server with authentication, policy, encryption and audit; OpenBao is the open fork.</p></div>
 <p class="flow"><b>The animation shows:</b> App → Auth method → Policy → KV secrets → Audit log. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Run a Vault or OpenBao dev server</h3><p>Use this to learn locally. The dev server stores everything in memory, is already unsealed, and uses a root token you choose. Bind it to localhost only and never put real secrets in it.</p>
@@ -52,6 +56,16 @@ export VAULT_ADDR=http://127.0.0.1:8200   # where the CLI talks to
 export VAULT_TOKEN=dev-only-token         # the dev root token
 vault status                              # expect Sealed false
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Run a Vault or OpenBao dev server? <details><summary>Check your prediction</summary>Use this to learn locally. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>docker run -d --name vault --cap-add=IPC_LOCK</code>
+2. Read: <code>-p 127.0.0.1:8200:8200</code>
+3. Read: <code>-e VAULT_DEV_ROOT_TOKEN_ID=dev-only-token</code>
+4. Read: <code>hashicorp/vault:latest</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker run -d --name ___ --cap-add=IPC_LOCK
+</code></pre>
+<details><summary>Check the blanks</summary><code>vault</code></details>
 <h3>Store and read secrets with KV v2</h3><p>The key-value engine is the simplest place to keep static secrets. In dev mode it is already enabled at <code>secret/</code>. KV v2 keeps versions, so you can read old values and roll back.</p>
 <pre tabindex="0"><code class="language-bash">vault kv put secret/myapp/db username=appuser password='S3cr3t-for-lab'   # write a version
 vault kv get secret/myapp/db                      # read the latest version
@@ -60,6 +74,16 @@ vault kv put secret/myapp/db username=appuser password='Rotated-for-lab'  # crea
 vault kv get -version=1 secret/myapp/db           # read the older version
 vault kv metadata get secret/myapp/db             # versions and timestamps
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Store and read secrets with KV v2? <details><summary>Check your prediction</summary>The key-value engine is the simplest place to keep static secrets. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>vault kv put secret/myapp/db username=appuser password=&#x27;S3cr3t-for-...</code>
+2. Read: <code>vault kv get secret/myapp/db                      # read the latest...</code>
+3. Read: <code>vault kv get -field=password secret/myapp/db      # print one field...</code>
+4. Read: <code>vault kv put secret/myapp/db username=appuser password=&#x27;Rotated-for...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">vault kv put secret/myapp/db username=appuser password='S3cr3t-for-lab'   # ___ a version
+</code></pre>
+<details><summary>Check the blanks</summary><code>write</code></details>
 <h3>Write a least-privilege policy and token</h3><p>Never hand out the root token. Write a policy for exactly the paths an app needs, then issue a short token with it. Note that KV v2 policies use the <code>data/</code> path.</p>
 <pre tabindex="0"><code class="language-bash">cat &gt; myapp-read.hcl &lt;&lt;'EOF'
 # the app may read its own secrets and nothing else
@@ -75,6 +99,16 @@ APP_TOKEN=$(vault token create -policy=myapp-read -ttl=1h -field=token)
 VAULT_TOKEN=$APP_TOKEN vault kv get secret/myapp/db      # allowed
 VAULT_TOKEN=$APP_TOKEN vault kv get secret/other/thing   # denied: permission denied
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Write a least-privilege policy and token? <details><summary>Check your prediction</summary>Never hand out the root token. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>cat &gt; myapp-read.hcl &lt;&lt;&#x27;EOF&#x27;</code>
+2. Read: <code>path &quot;secret/data/myapp/*&quot; {</code>
+3. Read: <code>capabilities = [&quot;read&quot;]</code>
+4. Read: <code>vault policy write myapp-read myapp-read.hcl      # load the policy</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">vault ___ write myapp-read myapp-read.hcl      # load the policy
+</code></pre>
+<details><summary>Check the blanks</summary><code>policy</code></details>
 <h2>Try it</h2><p>Start the dev server from the examples, run <code>vault kv put secret/hello name=world</code>, then <code>vault kv get secret/hello</code>. You succeed when the second command prints <code>name</code> with <code>world</code> under Data.</p>
 <h2>Exercise</h2><p>Store a password in the KV engine at secret/myapp/db.</p><pre tabindex="0"><code>vault kv ___ secret/myapp/db password=lab</code></pre><p class="hint">Hint: The opposite of get.</p>
 <p class="cta"><a class="btn" href="../../#secrets-mgmt/vault-and-openbao">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

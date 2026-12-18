@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">28. Microservices, APIs &amp; Edge</a></nav>
 <article><h1>Service discovery and DNS</h1>
 <p class="meta">Module 28 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Services must find each other without hardcoded IPs. In Docker Compose, on a user-defined network, the service name is a DNS name (<code>http://users:5000</code>). Inside a container, <code>localhost</code> means that container itself, so the frontend never calls <code>localhost:5000</code> for the backend. In Kubernetes a Service gives a stable virtual IP and a DNS name like <code>users.default.svc</code>; it finds pods through label selectors, not IPs. Hardcoded URLs are the anti-pattern; config injected by automation is acceptable; a registry or cluster DNS is best.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Services find each other by name, not by IP.</p></div>
+<div class="lead"><p>Services must find each other without hardcoded IPs. In Docker Compose, on a user-defined network, the service name is a DNS name (<code>http://users:5000</code>). Inside a container, <code>localhost</code> means that container itself, so the frontend never calls <code>localhost:5000</code> for the backend. In Kubernetes a Service gives a stable virtual IP and a DNS name like <code>users.default.svc</code>; it finds pods through label selectors, not IPs. Hardcoded URLs are the anti-pattern; config injected by automation is acceptable; a registry or cluster DNS is best.</p>
+<!-- simple: Services find each other by name, not by IP. -->
+<!-- deep: Compose DNS, Kubernetes Service DNS, and discovery tools. --></div>
 <p>When you want to phone a friend, you search their name in your contacts. You never memorise their number, because the number can change but the name stays.</p>
 <p>Services work the same way. Container IP addresses change every time a container is replaced, so hardcoding one is an anti-pattern. Instead, services find each other by name.</p>
 <p>In Docker Compose, services on a user-defined network get DNS for free: the service name becomes a host name. If your API service is called <code>api</code> and listens on 5000, the frontend calls <code>http://api:5000</code>. The default bridge network has no name DNS, which is why Compose always creates its own network.</p>
 <p>There is one classic trap. Inside a container, <code>localhost</code> means that container itself. A frontend that calls <code>localhost:5000</code> is calling its own port 5000, not the API. Use the service name, or go through the reverse proxy with a relative <code>/api</code> URL.</p>
 <p>In Kubernetes, a Service gives pods a stable virtual IP and a DNS name such as <code>users.default.svc</code>. It finds its pods through label selectors, not IP addresses.</p>
 <p>Rank your options: hardcoded URLs are the worst, config injected by automation is acceptable, and a registry or cluster DNS is best. Use the name <code>db</code> in <code>DB_HOST: db</code> and let the network resolve it.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Compose DNS, Kubernetes Service DNS, and discovery tools.</p></div>
 <p class="flow"><b>The animation shows:</b> web → Network DNS → api :5000 → db. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Run a multi-service app with Compose</h3><p>Use Compose v2 (<code>docker compose</code>, no <code>version:</code> key) to define services, a private network and a volume in one file.</p>
@@ -76,6 +80,16 @@ secrets:
   db_password:
     file: ./secrets/db_password.txt   # keep this file out of Git
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Run a multi-service app with Compose? <details><summary>Check your prediction</summary>Use Compose v2 (<code>docker compose</code>, no <code>version:</code> key) to define services, a private network and a volume in one file. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>build: ./web                  # uses ./web/Dockerfile</code>
+2. Read: <code>restart: unless-stopped</code>
+3. Read: <code>networks: [appnet]</code>
+4. Read: <code>build: ./api</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">DB_HOST: db                 # the service ___ is the DNS name
+</code></pre>
+<details><summary>Check the blanks</summary><code>name</code></details>
 <h3>Everyday Compose commands</h3><p>These cover build, run, inspect and clean up.</p>
 <pre tabindex="0"><code class="language-bash">docker compose up --build -d      # build images and start detached
 docker compose ps                 # state and health of each service
@@ -85,6 +99,16 @@ docker compose restart caddy      # restart one service (e.g. after a config cha
 docker compose down               # stop and remove containers and networks
 docker compose down -v            # also delete named volumes (data loss!)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Everyday Compose commands? <details><summary>Check your prediction</summary>These cover build, run, inspect and clean up. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>docker compose up --build -d      # build images and start detached</code>
+2. Read: <code>docker compose ps                 # state and health of each service</code>
+3. Read: <code>docker compose logs -f api        # follow one service&#x27;s logs</code>
+4. Read: <code>docker compose exec api sh        # shell inside a running service</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker ___ up --build -d      # build images and start detached
+</code></pre>
+<details><summary>Check the blanks</summary><code>compose</code></details>
 <h2>Try it</h2><p>Create a small compose.yaml with two services, then run <code>docker compose up -d</code> and <code>docker compose exec web ping -c 1 api</code>. It worked if the name api resolves to an address.</p>
 <h2>Exercise</h2><p>Point the API at the database service by its Compose service name.</p><pre tabindex="0"><code>DB_HOST: ___</code></pre><p class="hint">Hint: Use the name of the service in compose.yaml, not an IP.</p>
 <p class="cta"><a class="btn" href="../../#architecture/service-discovery">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

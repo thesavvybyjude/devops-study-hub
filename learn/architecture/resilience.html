@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">28. Microservices, APIs &amp; Edge</a></nav>
 <article><h1>Resilience patterns</h1>
 <p class="meta">Module 28 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Networks fail, so every call needs a timeout. Add <strong>retries with backoff</strong> (only for safe, idempotent calls), a <strong>circuit breaker</strong> (stop calling a failing service for a while and fail fast), and <strong>health endpoints</strong> (<code>/health</code> for liveness, readiness for "can take traffic"). <strong>Cache-aside</strong> keeps a fast cache beside the database: read cache, on miss read the store and fill the cache; on write update the store and invalidate or refresh the cache, with a TTL per object. Design for failure: kill a service on purpose and watch what happens.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Assume the network fails: set timeouts, retry sensibly, stop calling a broken service.</p></div>
+<div class="lead"><p>Networks fail, so every call needs a timeout. Add <strong>retries with backoff</strong> (only for safe, idempotent calls), a <strong>circuit breaker</strong> (stop calling a failing service for a while and fail fast), and <strong>health endpoints</strong> (<code>/health</code> for liveness, readiness for "can take traffic"). <strong>Cache-aside</strong> keeps a fast cache beside the database: read cache, on miss read the store and fill the cache; on write update the store and invalidate or refresh the cache, with a TTL per object. Design for failure: kill a service on purpose and watch what happens.</p>
+<!-- simple: Assume the network fails: set timeouts, retry sensibly, stop calling a broken service. -->
+<!-- deep: Timeouts, retries with backoff for idempotent calls, circuit breakers, bulkheads. --></div>
 <p>A good electrician fits a circuit breaker so a faulty kettle trips one switch instead of burning the house. Networks need the same idea, because every call between services can fail, hang or slow down.</p>
 <p>The patterns work as a team:</p>
 <ul>
@@ -42,6 +45,7 @@
 </ul>
 <p>A breaker has three states: closed (calls pass), open (calls fail immediately), and half-open (a few test calls check whether the service is back).</p>
 <p>Use all of these together on calls between services. Then test them: stop a service on purpose in a safe environment and watch what the others do. A pattern you have never exercised is a hope, not a design.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Timeouts, retries with backoff for idempotent calls, circuit breakers, bulkheads.</p></div>
 <p class="flow"><b>The animation shows:</b> Orders → Circuit breaker → Users → Cache. Open the interactive page to watch it move.</p>
 <h2>Try it</h2><p>Add a <code>/health</code> route to any small app and run <code>curl -i localhost:8080/health</code>. It worked if you see HTTP 200. Then stop the app and see the request fail.</p>
 <h2>Exercise</h2><p>Name the pattern that stops calling a failing service for a while and fails fast.</p><pre tabindex="0"><code>A ___ breaker opens after repeated failures.</code></pre><p class="hint">Hint: Think of the switch in your fuse box.</p>

@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">35. DAST &amp; API Security</a></nav>
 <article><h1>AI-native DAST: triage and remediation with a human in the loop</h1>
 <p class="meta">Module 35 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>AI can help sort findings, but a person decides.</p></div>
 <div class="lead"><p>An AI-native DevSecOps engineer uses AI where it saves time and keeps a human where judgement matters. Good uses: grouping a 200-line report into root causes ("these 40 alerts are one missing header in one proxy"), drafting a proposed fix and the test that proves it, explaining an unfamiliar rule, and writing the triage note. Bad uses: letting an agent merge fixes or edit suppression files by itself, or pasting reports containing tokens, cookies or customer data into an external service.</p>
-<p>Safe pattern: export the JSON report, strip secrets (cookies, Authorization values, personal data), ask the model to classify each alert as likely real, likely false positive or needs a human, and to propose a patch as a pull request. A person reviews every patch, and the re-scan decides whether it worked. Treat the model's answer as a suggestion that must be proven by evidence. Also remember the reverse side: LLM apps and agents have their own endpoints, and DAST on them covers only the HTTP surface; prompt-level risks need separate tests.</p></div>
+<p>Safe pattern: export the JSON report, strip secrets (cookies, Authorization values, personal data), ask the model to classify each alert as likely real, likely false positive or needs a human, and to propose a patch as a pull request. A person reviews every patch, and the re-scan decides whether it worked. Treat the model's answer as a suggestion that must be proven by evidence. Also remember the reverse side: LLM apps and agents have their own endpoints, and DAST on them covers only the HTTP surface; prompt-level risks need separate tests.</p>
+<!-- simple: AI can help sort findings, but a person decides. -->
+<!-- deep: Use AI to summarise and draft fixes, then verify before merging. --></div>
 <p>Think of a junior assistant who reads the whole scan report overnight and leaves sorted notes on your desk. You still decide. An AI-native DevSecOps engineer uses AI where it saves time and keeps a person where judgement matters.</p>
 <p>Good uses: grouping a long report into root causes (forty alerts that are really one missing header in one proxy), explaining an unfamiliar rule, drafting a fix with the test that proves it, and writing the triage note.</p>
 <p>Bad uses: letting an agent merge fixes or edit suppression files by itself, and pasting reports full of tokens, cookies or customer data into an external service.</p>
 <p>A safe pattern has four steps. Export the JSON report. Strip secrets such as cookies, Authorization values and personal data, then grep the result to check. Ask the model to label each alert likely real, likely false positive or needs a human, and to propose the smallest patch as a pull request. A person reviews the patch, and the re-scan plus your tests decide whether it worked.</p>
 <p>Treat every model answer as a suggestion that must be proven by evidence. Also remember that LLM apps and agents have prompt-level risks that an HTTP scanner cannot see, so they need their own tests.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Use AI to summarise and draft fixes, then verify before merging.</p></div>
 <p class="flow"><b>The animation shows:</b> JSON report → Redact secrets → AI triage → You review → Re-scan. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Prepare a report for AI triage without leaking secrets</h3><p>Strip risky fields, then hand only the alert summaries to a model. A person still reviews every suggestion.</p>
@@ -48,6 +52,16 @@ grep -i -E 'authorization|bearer|set-cookie|password|token' zap-out/for-triage.j
 # prompt idea: &quot;Group these alerts by root cause. Mark each likely real, likely false positive, or needs human.
 # Propose the smallest fix as a diff and the test that proves it. Do not suggest anything outside our own app.&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Prepare a report for AI triage without leaking secrets? <details><summary>Check your prediction</summary>Strip risky fields, then hand only the alert summaries to a model. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>jq &#x27;[.site[].alerts[] | {pluginid, name, riskdesc, solution, urls: ...</code>
+2. Read: <code>zap-out/report.json &gt; zap-out/for-triage.json</code>
+3. Read: <code>grep -i -E &#x27;authorization|bearer|set-cookie|password|token&#x27; zap-out...</code>
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">grep -i -E 'authorization|bearer|set-cookie|password|token' zap-out/for-triage.json &amp;&amp; ___ &quot;REVIEW BEFORE SHARING&quot; || echo &quot;looks clean&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>echo</code></details>
 <h2>Try it</h2><p>Run the redaction example on your report, then grep for the words token and cookie in the output. If nothing prints, the file is safe to discuss with an AI tool.</p>
 <h2>Exercise</h2><p>Drop the sensitive fields: keep only the rule ID, name and risk from each alert.</p><pre tabindex="0"><code>jq &#x27;[.site[].alerts[] | {___, name, riskdesc}]&#x27; report.json</code></pre><p class="hint">Hint: The numeric rule ID field.</p>
 <p class="cta"><a class="btn" href="../../#dast/ai-native-dast">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

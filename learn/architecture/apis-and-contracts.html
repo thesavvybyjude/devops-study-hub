@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">28. Microservices, APIs &amp; Edge</a></nav>
 <article><h1>APIs and contracts</h1>
 <p class="meta">Module 28 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>An API is a promise: URL, method, request and response shape. REST means stateless HTTP calls (GET read, POST create, PUT replace, DELETE remove) with self-describing messages. Write the promise down in an <strong>OpenAPI</strong> (Swagger) file first. The same file generates docs, mock servers, client code, contract tests and security scans. Put the version in the path (<code>/v1/orders</code>) so v1 and v2 can run side by side while clients migrate. Small example: <code>GET /v1/users/42</code> returns <code>{"id":42,"name":"Ada"}</code>.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>An API is a promise about URLs and message shapes.</p></div>
+<div class="lead"><p>An API is a promise: URL, method, request and response shape. REST means stateless HTTP calls (GET read, POST create, PUT replace, DELETE remove) with self-describing messages. Write the promise down in an <strong>OpenAPI</strong> (Swagger) file first. The same file generates docs, mock servers, client code, contract tests and security scans. Put the version in the path (<code>/v1/orders</code>) so v1 and v2 can run side by side while clients migrate. Small example: <code>GET /v1/users/42</code> returns <code>{"id":42,"name":"Ada"}</code>.</p>
+<!-- simple: An API is a promise about URLs and message shapes. -->
+<!-- deep: REST, status codes, versioning and an OpenAPI contract that clients can rely on. --></div>
 <p>An API is like a restaurant menu. It tells you what you may ask for, how to ask, and what arrives at the table. The kitchen can change completely as long as the menu stays true.</p>
 <p>In practice an API is a promise: a URL, a method, and the shape of the request and response. REST uses ordinary HTTP calls that do not remember you between requests. GET reads, POST creates, PUT replaces and DELETE removes. For example, <code>GET /v1/users/42</code> returns <code>{"id":42,"name":"Ada"}</code>.</p>
 <p>Write the promise down first, in an <strong>OpenAPI</strong> (Swagger) file. That single file can then generate documentation, a mock server, client code, contract tests and security scans. Teams no longer wait for each other: the front-end team builds against the mock while the back-end team builds the real thing.</p>
@@ -67,6 +70,7 @@
 </tbody>
 </table>
 <p>Use OpenAPI for every service you expose. When you scan an API with a tool such as OWASP ZAP, hand it the spec, because endpoints in an API do not link to each other and a crawler cannot discover them. Scan only systems you own or have permission to test, preferably staging.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>REST, status codes, versioning and an OpenAPI contract that clients can rely on.</p></div>
 
 <h2>Commands and examples</h2>
 <h3>Scan an API with OWASP ZAP in Docker</h3><p>Import the OpenAPI spec so ZAP knows every endpoint. Scan only systems you own or have written permission to test, and prefer staging. The old <code>owasp/zap2docker-stable</code> image is deprecated; use the maintained image.</p>
@@ -78,10 +82,30 @@ docker run --rm -v &quot;$PWD/zap-reports:/zap/wrk:rw&quot; ghcr.io/zaproxy/zapr
 docker run --rm -v &quot;$PWD:/zap/wrk:rw&quot; ghcr.io/zaproxy/zaproxy:stable \
   zap-api-scan.py -t openapi.yaml -f openapi -r api-report.html
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Scan an API with OWASP ZAP in Docker? <details><summary>Check your prediction</summary>Import the OpenAPI spec so ZAP knows every endpoint. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>mkdir -p zap-reports &amp;&amp; chmod 777 zap-reports       # the container...</code>
+2. Read: <code>docker run --rm -v &quot;$PWD/zap-reports:/zap/wrk:rw&quot; ghcr.io/zaproxy/z...</code>
+3. Read: <code>zap-baseline.py -t http://host.docker.internal:8080 -r baseline.html</code>
+4. Read: <code>docker run --rm -v &quot;$PWD:/zap/wrk:rw&quot; ghcr.io/zaproxy/zaproxy:stable</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">mkdir -p zap-reports &amp;&amp; ___ 777 zap-reports       # the container user must write here
+</code></pre>
+<details><summary>Check the blanks</summary><code>chmod</code></details>
 <h3>Mock an API before the backend exists</h3><p>Teams can build in parallel against a virtual service, then reuse the same spec as a contract test.</p>
 <pre tabindex="0"><code class="language-bash">npx @stoplight/prism-cli mock openapi.yaml      # serves fake responses on http://127.0.0.1:4010
 curl -s http://127.0.0.1:4010/v1/users/42       # example response comes from the spec
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Mock an API before the backend exists? <details><summary>Check your prediction</summary>Teams can build in parallel against a virtual service, then reuse the same spec as a contract test. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>npx @stoplight/prism-cli mock openapi.yaml      # serves fake respo...</code>
+2. Read: <code>curl -s http://127.0.0.1:4010/v1/users/42       # example response ...</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">npx @stoplight/prism-cli mock openapi.yaml      # ___ fake responses on http://127.0.0.1:4010
+</code></pre>
+<details><summary>Check the blanks</summary><code>serves</code></details>
 <h2>Try it</h2><p>Run <code>npx @stoplight/prism-cli mock openapi.yaml</code> with a small spec, then <code>curl -s http://127.0.0.1:4010/v1/users/42</code>. It worked if you get an example user back without any backend running.</p>
 <h2>Exercise</h2><p>Fill in the version segment so the first release of the orders API lives at /v1/orders.</p><pre tabindex="0"><code>GET /___/orders</code></pre><p class="hint">Hint: The letter v followed by the number one.</p>
 <p class="cta"><a class="btn" href="../../#architecture/apis-and-contracts">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

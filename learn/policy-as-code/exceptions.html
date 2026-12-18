@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">36. IaC Security &amp; Policy as Code</a></nav>
 <article><h1>Policy exceptions with expiry</h1>
 <p class="meta">Module 36 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Real systems need exceptions, but they must end.</p></div>
 <div class="lead"><p>Real systems need exceptions: a legacy server that must keep SSH for six weeks, a public bucket that serves a website. An exception without an expiry becomes permanent, and a permanent exception is a hole nobody remembers. Every exception should record the rule id, the exact resource, the reason, the owner, the approver, a ticket and an end date, and the pipeline must fail again after that date.</p>
-<p>Several tools support this directly: Trivy accepts <code>exp:</code> dates in ignore entries, Rego can compare a date to <code>time.now_ns()</code>, and Kyverno resources can carry a time-to-live label that auto-deletes them. Checkov skip comments have no date field, so you add a small checker. Exceptions should be narrow (one resource, not a whole rule), reviewed through a pull request, and counted on a dashboard.</p></div>
+<p>Several tools support this directly: Trivy accepts <code>exp:</code> dates in ignore entries, Rego can compare a date to <code>time.now_ns()</code>, and Kyverno resources can carry a time-to-live label that auto-deletes them. Checkov skip comments have no date field, so you add a small checker. Exceptions should be narrow (one resource, not a whole rule), reviewed through a pull request, and counted on a dashboard.</p>
+<!-- simple: Real systems need exceptions, but they must end. -->
+<!-- deep: Documented exceptions with owner, reason and expiry date. --></div>
 <p>A hotel gives a late-checkout pass. It names the guest, the room and the time it ends. A pass that says "stay as long as you like" would soon leave a hotel full of squatters. Policy exceptions need the same discipline.</p>
 <p>Real systems need exceptions: a legacy server that must keep SSH for six weeks, or a public bucket that serves a website. The danger is the exception that never ends. After a few months nobody remembers who allowed it, why, or whether it was meant to be temporary.</p>
 <p>A safe exception records the rule id, the exact resource, the reason, the owner, the approver, a ticket and an end date. It arrives as a pull request, so it is reviewed, and the pipeline enforces the end date itself.</p>
@@ -63,6 +66,7 @@
 </tbody>
 </table>
 <p>Keep each exception narrow: one resource and one rule, never a global skip. Count them on a dashboard and review the list monthly. When an exception expires, the check fails again, and the owner either fixes the problem or asks for a renewal with a fresh approval.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Documented exceptions with owner, reason and expiry date.</p></div>
 <p class="flow"><b>The animation shows:</b> Engineer → Pull request → Exception → Policy gate → Expiry date. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Exceptions with expiry in Trivy and Checkov</h3><p>Trivy understands <code>exp:</code> dates. Checkov does not, so put the date in the skip reason and let a small script enforce it.</p>
@@ -84,6 +88,16 @@ while IFS= read -r line; do
 done &lt; &lt;(grep -rn 'checkov:skip' --include='*.tf' . || true)
 exit $bad
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Exceptions with expiry in Trivy and Checkov? <details><summary>Check your prediction</summary>Trivy understands <code>exp:</code> dates. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>echo &quot;AVD-AWS-0107 exp:2027-03-01&quot; &gt;&gt; .trivyignore</code>
+2. Compare the result with what the lesson says to expect.
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">Write the first line of &quot;Exceptions with expiry in Trivy and Checkov&quot;: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>key</code></details>
 <h3>An exception in Kubernetes that deletes itself</h3><p>A Kyverno PolicyException exempts one workload from one rule. A time-to-live label asks Kyverno's cleanup controller to delete it on a date. Exceptions must be enabled in your Kyverno install (see the Helm values for policy exceptions), and the cleanup controller needs permission to delete the kind; confirm both in a lab before you rely on it.</p>
 <pre tabindex="0"><code class="language-yaml">apiVersion: kyverno.io/v2
 kind: PolicyException
@@ -107,6 +121,16 @@ spec:
           namespaces: [&quot;batch&quot;]
           names: [&quot;legacy-batch-*&quot;]                  # only these Pods
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: An exception in Kubernetes that deletes itself? <details><summary>Check your prediction</summary>A Kyverno PolicyException exempts one workload from one rule. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>apiVersion: kyverno.io/v2</code>
+2. Read: <code>kind: PolicyException</code>
+3. Read: <code>name: legacy-batch-root</code>
+4. Read: <code>namespace: batch</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">cleanup.kyverno.io/ttl: &quot;2027-03-01T00:00:00Z&quot;   # deleted ___ after this moment
+</code></pre>
+<details><summary>Check the blanks</summary><code>automatically</code></details>
 <h2>Try it</h2><p>Add a dated exception for one resource in a scratch repo, then edit the date to yesterday. You know it worked when your check passes before the edit and fails after it.</p>
 <h2>Exercise</h2><p>Complete the Trivy inline ignore so it expires on the given date.</p><pre tabindex="0"><code>#trivy:ignore:AVD-AWS-0107:___:2027-03-01</code></pre><p class="hint">Hint: Short for expires.</p>
 <p class="cta"><a class="btn" href="../../#policy-as-code/exceptions">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

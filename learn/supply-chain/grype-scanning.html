@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">34. Software Supply Chain Security</a></nav>
 <article><h1>Scanning SBOMs with Grype</h1>
 <p class="meta">Module 34 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Grype checks the list of ingredients against known vulnerabilities.</p></div>
 <div class="lead"><p><strong>Grype</strong> takes an image, a folder or an SBOM and matches components against vulnerability databases. Scanning the SBOM means you can re-check old releases against today's database without the image. The pipeline pattern is the same one from the Trivy-gate lesson in the notes: scanning is not enforcement. Use <code>--fail-on high</code> so Grype exits non-zero and the job turns red. A scanner that always exits 0 is security theatre.</p>
-<p>Two habits make the gate livable. First, read findings by <strong>fix availability</strong> (<code>--only-fixed</code>): a CVE with no fix cannot be patched today, so you track it instead of blocking. Second, record exceptions in a <code>.grype.yaml</code> ignore list with a reason and an expiry date in a comment, because "temporary" exceptions tend to live forever. <strong>VEX</strong> (vulnerability exploitability exchange, for example OpenVEX) is the formal way to say "this CVE exists in the component but is not reachable in our product".</p></div>
+<p>Two habits make the gate livable. First, read findings by <strong>fix availability</strong> (<code>--only-fixed</code>): a CVE with no fix cannot be patched today, so you track it instead of blocking. Second, record exceptions in a <code>.grype.yaml</code> ignore list with a reason and an expiry date in a comment, because "temporary" exceptions tend to live forever. <strong>VEX</strong> (vulnerability exploitability exchange, for example OpenVEX) is the formal way to say "this CVE exists in the component but is not reachable in our product".</p>
+<!-- simple: Grype checks the list of ingredients against known vulnerabilities. -->
+<!-- deep: Matches components to vulnerability databases, with severity thresholds for gates. --></div>
 <p>A smoke detector that never makes a sound is decoration. A vulnerability scanner that never fails the build is the same thing. <strong>Scanning is not enforcement</strong>: the exit code decides whether the pipeline is a gate.</p>
 <p><strong>Grype</strong> matches the components in an image or an SBOM against vulnerability databases. Scanning the saved SBOM is powerful because you can re-check an old release against today's data without needing the image at all.</p>
 <p>To turn Grype into a real gate, use <code>--fail-on high</code>. If any finding is HIGH or worse, Grype exits with a non-zero code, the CI job turns red, and the deploy job that needs it never starts.</p>
@@ -42,6 +45,7 @@
 </ul>
 <p>The easiest way to cut findings is also the cheapest. Move to a newer, slimmer base image and rebuild regularly. In one example from the course notes, an old Python image carried about 23 findings, and upgrading the base removed most of them.</p>
 <p><strong>VEX</strong> (for example OpenVEX) is the formal way to say a CVE is present but not reachable in your product.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Matches components to vulnerability databases, with severity thresholds for gates.</p></div>
 <p class="flow"><b>The animation shows:</b> SBOM → Grype → Gate → Deploy job → Fix and rebuild. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Scan an image or SBOM with Grype and fail the build</h3><p>Use this as the gate. A non-zero exit code is what makes a pipeline stop.</p>
@@ -53,6 +57,16 @@ echo &quot;exit code: $?&quot;                          # 0 = pass, non-zero = b
 # Only show issues that already have a fix, so the list is actionable
 grype sbom:sbom.cdx.json --only-fixed -o table
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Scan an image or SBOM with Grype and fail the build? <details><summary>Check your prediction</summary>Use this as the gate. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>grype myapp:test                              # scan the image dire...</code>
+2. Read: <code>grype sbom:sbom.cdx.json                      # scan the saved SBOM...</code>
+3. Read: <code>grype sbom:sbom.cdx.json --fail-on high</code>
+4. Read: <code>echo &quot;exit code: $?&quot;                          # 0 = pass, non-zero ...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">grype myapp:___                              # scan the image directly
+</code></pre>
+<details><summary>Check the blanks</summary><code>test</code></details>
 <h3>Record a justified exception in .grype.yaml</h3><p>Use this sparingly. Always write why, who approved and when it expires.</p>
 <pre tabindex="0"><code class="language-yaml"># .grype.yaml
 ignore:
@@ -62,6 +76,16 @@ ignore:
     package:
       name: example-lib
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Record a justified exception in .grype.yaml? <details><summary>Check your prediction</summary>Use this sparingly. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>- vulnerability: CVE-2099-0001</code>
+2. Read: <code>name: example-lib</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">- ___: CVE-2099-0001
+</code></pre>
+<details><summary>Check the blanks</summary><code>vulnerability</code></details>
 <h2>Try it</h2><p>Scan an image that uses an old base such as python:3.9, then check the exit code with echo $?. Rebuild on a newer base and scan again. It worked if the number of findings drops.</p>
 <h2>Exercise</h2><p>Make Grype exit non-zero when it finds a high severity issue.</p><pre tabindex="0"><code>grype sbom:sbom.cdx.json ___ high</code></pre><p class="hint">Hint: The flag name says what to do on a severity, and it begins with two dashes.</p>
 <p class="cta"><a class="btn" href="../../#supply-chain/grype-scanning">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

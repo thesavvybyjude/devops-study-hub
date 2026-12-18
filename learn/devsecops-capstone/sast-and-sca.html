@@ -30,14 +30,18 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">39. Capstone: Secure Pipeline to Kubernetes</a></nav>
 <article><h1>SAST and SCA gates</h1>
 <p class="meta">Module 39 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>SAST reads your code and SCA reads your libraries, both without running anything.</p></div>
 <div class="lead"><p>Two scanners read your project without running it. <strong>SAST</strong> (static application security testing) reads your own code for dangerous patterns, such as SQL built from strings. <strong>SCA</strong> (software composition analysis) reads your dependency list and compares versions with public vulnerability data. In this capstone, Semgrep is the SAST tool and <code>pip-audit</code> is the SCA tool, because both are free, run in seconds and need no server.</p>
 <p>Each tool is only a gate when its exit code can fail the job. <code>semgrep scan --error</code> exits non-zero when there is a finding, and <code>pip-audit</code> exits non-zero when a vulnerable package is found. A finding is a question, not a verdict: read it, decide if it is real, fix it, or record a reasoned exception with an owner and an expiry date.</p>
-<p>Run them locally before you push, and again in CI. Local runs give fast feedback. CI runs are the version nobody can skip.</p></div>
+<p>Run them locally before you push, and again in CI. Local runs give fast feedback. CI runs are the version nobody can skip.</p>
+<!-- simple: SAST reads your code and SCA reads your libraries, both without running anything. -->
+<!-- deep: Semgrep or similar for code, Grype or Trivy for dependencies, with thresholds. --></div>
 <p>Think of two proofreaders. One reads your own writing for dangerous sentences. The other checks every book you quoted against a recall list. That is SAST and SCA.</p>
 <p><strong>SAST</strong> reads your source code without running it. In the capstone, Semgrep does this with a curated rule pack such as <code>p/ci</code>. It flags patterns like SQL built from strings or a shell command built from input. <strong>SCA</strong> reads your dependency list and compares each name and version with public vulnerability data. In the capstone, <code>pip-audit</code> does that for Python packages.</p>
 <p>A scanner is only a gate when its exit code can fail the job. <code>semgrep scan --error</code> exits non-zero on any finding, and <code>pip-audit</code> exits non-zero when a vulnerable package is found. If you add <code>|| true</code>, you have turned a gate back into a report.</p>
 <p>A finding is a question, not a verdict. Read the rule explanation, decide if it is real, and then fix it or record an exception with an owner, a reason and an expiry date.</p>
 <p>Run both tools on your laptop for fast feedback, and again in CI where nobody can skip them.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Semgrep or similar for code, Grype or Trivy for dependencies, with thresholds.</p></div>
 <p class="flow"><b>The animation shows:</b> Pull request → Semgrep → pip-audit → Exit code → Merge. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Run Semgrep and pip-audit locally</h3><p>Run both before you push; each exits non-zero on findings, so you can chain them in scripts.</p>
@@ -49,6 +53,16 @@ echo &quot;semgrep exit: $?&quot;
 pip-audit -r requirements.txt
 echo &quot;pip-audit exit: $?&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Run Semgrep and pip-audit locally? <details><summary>Check your prediction</summary>Run both before you push; each exits non-zero on findings, so you can chain them in scripts. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>pipx install semgrep pip-audit      # isolated installs, no clash w...</code>
+2. Read: <code>semgrep scan --config p/ci --config p/python --error app/</code>
+3. Read: <code>echo &quot;semgrep exit: $?&quot;</code>
+4. Read: <code>pip-audit -r requirements.txt</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">pipx ___ semgrep pip-audit      # isolated installs, no clash with project packages
+</code></pre>
+<details><summary>Check the blanks</summary><code>install</code></details>
 <h2>Try it</h2><p>On a scratch branch, build one SQL string with an f-string and run Semgrep. You know it worked when <code>echo $?</code> prints 1; revert the change and it prints 0.</p>
 <h2>Exercise</h2><p>Make Semgrep return a non-zero exit code when it finds something.</p><pre tabindex="0"><code>semgrep scan --config p/ci ___ app/</code></pre><p class="hint">Hint: The flag name is the word for what a failing run should produce.</p>
 <p class="cta"><a class="btn" href="../../#devsecops-capstone/sast-and-sca">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

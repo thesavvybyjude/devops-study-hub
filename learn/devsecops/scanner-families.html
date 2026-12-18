@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">29. DevSecOps Pipeline</a></nav>
 <article><h1>The scanner families: SAST, SCA, secrets, IaC, container, DAST</h1>
 <p class="meta">Module 29 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Each scanner looks at something different. None replaces the others.</p></div>
 <div class="lead"><p>Each family looks at a different thing; none replaces another.
 - <strong>SAST</strong> reads your source without running it (white box): Semgrep, CodeQL, SonarQube. Finds injection patterns, unsafe functions, hardcoded keys.
 - <strong>SCA</strong> checks third-party dependencies, direct and transitive, against known CVEs: <code>npm audit</code>, <code>pip-audit</code>, OSV-Scanner, Dependabot, <code>trivy fs</code>.
@@ -37,7 +38,9 @@
 - <strong>IaC scanning</strong> checks Terraform, Kubernetes YAML and Dockerfiles for insecure settings that are syntactically valid: Checkov, Trivy config, hadolint.
 - <strong>Container scanning</strong> checks OS packages and libraries inside the built image: Trivy, Grype.
 - <strong>DAST</strong> attacks a running app from outside (black box): OWASP ZAP. It finds runtime-only issues such as missing security headers or misconfigured servers, and has few false positives for what it detects, but it cannot point at a line of code.
-Rule of thumb for order: cheap and fast first (secrets, lint, deps), image scan after the build, DAST after a deploy to a test environment. SonarQube is code analysis, not container scanning.</p></div>
+Rule of thumb for order: cheap and fast first (secrets, lint, deps), image scan after the build, DAST after a deploy to a test environment. SonarQube is code analysis, not container scanning.</p>
+<!-- simple: Each scanner looks at something different. None replaces the others. -->
+<!-- deep: SAST reads code, SCA checks dependencies, secret scanners hunt credentials, IaC and container scanners check config and images, DAST tests a running app. --></div>
 <p>Think of inspecting a new car. One person reads the blueprint, another checks the supplier's parts list, another looks at the paint and tyres, and one takes it for a test drive. Each inspector finds something the others cannot. Security scanners are the same: each family looks at a different thing, and none replaces another.</p>
 <table>
 <thead>
@@ -82,6 +85,7 @@ Rule of thumb for order: cheap and fast first (secrets, lint, deps), image scan 
 </table>
 <p>Order them by cost and speed. Run the cheap, fast ones first: secrets, lint, dependencies. Scan the image after the build. Run DAST only after you deploy to a test environment, because it needs a live target. DAST cannot point at a line of code, but it sees runtime problems such as missing security headers that no source scanner can see.</p>
 <p>One small trap: SonarQube is code analysis, not container scanning. Pick the family first, then the tool.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>SAST reads code, SCA checks dependencies, secret scanners hunt credentials, IaC and container scanners check config and images, DAST tests a running app.</p></div>
 <p class="flow"><b>The animation shows:</b> Source code → Dependencies → Terraform, YAML → Built image → Running app → Scanner. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Static analysis (SAST) with Semgrep</h3><p>Semgrep needs no server and runs in seconds, a good first SAST gate.</p>
@@ -96,6 +100,16 @@ semgrep scan --config p/owasp-top-ten --sarif -o semgrep.sarif .   # report for 
       - uses: actions/checkout@v4
       - run: semgrep scan --config p/ci --error
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Static analysis (SAST) with Semgrep? <details><summary>Check your prediction</summary>Semgrep needs no server and runs in seconds, a good first SAST gate. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>semgrep scan --config p/ci --error .          # --error: exit 1 whe...</code>
+2. Read: <code>semgrep scan --config p/owasp-top-ten --sarif -o semgrep.sarif .   ...</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">semgrep ___ --config p/ci --error .          # --error: exit 1 when findings exist
+</code></pre>
+<details><summary>Check the blanks</summary><code>scan</code></details>
 <h3>Dependency scanning (SCA) locally</h3><p>Run these before you push. They list CVEs including transitive dependencies.</p>
 <pre tabindex="0"><code class="language-bash">npm audit --audit-level=high          # exits non-zero on high or critical
 npm ci --ignore-scripts               # exact lockfile install, no install hooks
@@ -105,6 +119,16 @@ pip-audit -r requirements.txt         # CVE ids to look up in NVD
 pip install --require-hashes -r requirements.txt   # only hash-pinned packages install
 trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 .   # any language
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Dependency scanning (SCA) locally? <details><summary>Check your prediction</summary>Run these before you push. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>npm audit --audit-level=high          # exits non-zero on high or c...</code>
+2. Read: <code>npm ci --ignore-scripts               # exact lockfile install, no ...</code>
+3. Read: <code>python3 -m venv .venv &amp;&amp; source .venv/bin/activate</code>
+4. Read: <code>pip install pip-audit</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">npm audit --audit-level=high          # ___ non-zero on high or critical
+</code></pre>
+<details><summary>Check the blanks</summary><code>exits</code></details>
 <h3>Scan Terraform and Kubernetes YAML (IaC)</h3><p><code>terraform plan</code> checks syntax and the dependency graph, not security. A scanner catches valid-but-dangerous settings such as SSH open to the world. Note: tfsec has been merged into Trivy; both <code>trivy config</code> and Checkov work today.</p>
 <pre tabindex="0"><code class="language-bash">checkov -d terraform/ --quiet --compact          # exit code 1 if checks fail
 trivy config --severity HIGH,CRITICAL --exit-code 1 .   # Terraform, K8s, Dockerfile
@@ -122,6 +146,16 @@ resource &quot;aws_security_group_rule&quot; &quot;ssh_bad&quot; {
 # BETTER: only your office or bastion address (a /32 is one IP)
 #   cidr_blocks = [&quot;203.0.113.10/32&quot;]   # documentation range, replace with yours
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Scan Terraform and Kubernetes YAML (IaC)? <details><summary>Check your prediction</summary><code>terraform plan</code> checks syntax and the dependency graph, not security. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>checkov -d terraform/ --quiet --compact          # exit code 1 if c...</code>
+2. Read: <code>trivy config --severity HIGH,CRITICAL --exit-code 1 .   # Terraform...</code>
+3. Read: <code>checkov -d k8s/ --framework kubernetes</code>
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">checkov -d terraform/ --quiet --compact          # ___ code 1 if checks fail
+</code></pre>
+<details><summary>Check the blanks</summary><code>exit</code></details>
 <h3>Dynamic scan with OWASP ZAP in Docker</h3><p>Run a baseline scan (passive, about a minute of spidering) against a copy of your app in a test environment, never against production or someone else's site. The official image now lives on GHCR; check the ZAP docs if the name changes.</p>
 <pre tabindex="0"><code class="language-bash">docker run -d --name juice -p 3000:3000 bkimminich/juice-shop   # intentionally vulnerable practice app
 mkdir -p zap-out &amp;&amp; chmod 777 zap-out
@@ -131,6 +165,16 @@ docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot; \
 # full scan (active, slow, periodic): zap-full-scan.py   API: zap-api-scan.py -f openapi
 xdg-open zap-out/report.html
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Dynamic scan with OWASP ZAP in Docker? <details><summary>Check your prediction</summary>Run a baseline scan (passive, about a minute of spidering) against a copy of your app in a test environment, never against production or someone else&#x27;s site. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>docker run -d --name juice -p 3000:3000 bkimminich/juice-shop   # i...</code>
+2. Read: <code>mkdir -p zap-out &amp;&amp; chmod 777 zap-out</code>
+3. Read: <code>docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot;</code>
+4. Read: <code>ghcr.io/zaproxy/zaproxy:stable</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker run -d --name ___ -p 3000:3000 bkimminich/juice-shop   # intentionally vulnerable practice app
+</code></pre>
+<details><summary>Check the blanks</summary><code>juice</code></details>
 <h2>Try it</h2><p>In any project folder, run <code>trivy fs --scanners vuln --severity HIGH,CRITICAL .</code> and read the table it prints. If it lists package names with CVE ids, your first SCA scan worked.</p>
 <h2>Exercise</h2><p>Run Semgrep so that it exits with code 1 when it finds problems.</p><pre tabindex="0"><code>semgrep scan --config p/ci ___ .</code></pre><p class="hint">Hint: It is the flag that turns findings into a failure.</p>
 <p class="cta"><a class="btn" href="../../#devsecops/scanner-families">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

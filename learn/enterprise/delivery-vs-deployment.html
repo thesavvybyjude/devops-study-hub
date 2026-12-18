@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">27. Enterprise DevOps, ITIL &amp; Metrics</a></nav>
 <article><h1>Continuous Delivery versus Continuous Deployment in regulated settings</h1>
 <p class="meta">Module 27 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Delivery means every change is built, tested and ready, and a human or business rule decides when it goes live. Deployment means every change that passes the gates goes live automatically. Regulated finance often chooses delivery for core systems (stateful sessions, regulator sign-off, change windows) and deployment for stateless web or API services. Mixed is normal. The cheat phrase: delivery means you CAN deploy, deployment means you WILL deploy. Example: a product owner approves the production gate on Friday morning; the same pipeline deploys an internal dashboard on every merge.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Delivery means every change is ready to release. Deployment means every change goes live automatically. Regulated firms often stop at delivery plus an approval.</p></div>
+<div class="lead"><p>Delivery means every change is built, tested and ready, and a human or business rule decides when it goes live. Deployment means every change that passes the gates goes live automatically. Regulated finance often chooses delivery for core systems (stateful sessions, regulator sign-off, change windows) and deployment for stateless web or API services. Mixed is normal. The cheat phrase: delivery means you CAN deploy, deployment means you WILL deploy. Example: a product owner approves the production gate on Friday morning; the same pipeline deploys an internal dashboard on every merge.</p>
+<!-- simple: Delivery means every change is ready to release. Deployment means every change goes live automatically. Regulated firms often stop at delivery plus an approval. -->
+<!-- deep: Continuous Delivery keeps releasable software with a manual release decision; Continuous Deployment removes it. Regulation may require the approval step. --></div>
 <p>A pizza shop can have every pizza boxed and ready on the counter (delivery), or it can send each one out the door the moment it is cooked (deployment). Both are fast. The difference is who decides when it leaves.</p>
 <p>Continuous Delivery means every change is built, tested and ready, and a person or business rule decides when it goes live. Continuous Deployment means every change that passes the gates goes live automatically. The cheat phrase is: delivery means you CAN deploy, deployment means you WILL deploy.</p>
 <table>
@@ -61,6 +64,7 @@
 </table>
 <p>Regulated finance often picks delivery for core systems, because of stateful sessions, regulator sign-off and change windows, and deployment for stateless services. Mixed is normal, and one pipeline can do both.</p>
 <p>In GitHub Actions, the approval gate is an <strong>environment</strong> with required reviewers. The job pauses before production, a named person approves, and the approval is logged. A canary release adds a second safety net by sending a small slice of traffic to the new version first.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Continuous Delivery keeps releasable software with a manual release decision; Continuous Deployment removes it. Regulation may require the approval step.</p></div>
 <p class="flow"><b>The animation shows:</b> Merge to main → Build and test → Staging → Approval gate → Production. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Production approval gate (delivery approval)</h3><p>GitHub Environments with required reviewers act as the "delivery approval" step. Create the environment <code>production</code> under Settings, Environments, and add reviewers. The job pauses until a reviewer approves, and the approval is logged.</p>
@@ -93,6 +97,16 @@ jobs:
       - run: ./deploy.sh production
 </code></pre>
 <p>Note: required reviewers on environments for private repositories need a paid plan (Team or Enterprise); on the free plan they work for public repositories.</p>
+<p><strong>Predict first.</strong> What is the goal of this example: Production approval gate (delivery approval)? <details><summary>Check your prediction</summary>GitHub Environments with required reviewers act as the &quot;delivery approval&quot; step. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>name: release</code>
+2. Read: <code>branches: [main]</code>
+3. Read: <code>contents: read</code>
+4. Read: <code>runs-on: ubuntu-latest</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">- run: make ___              # unit tests: any failure stops the line
+</code></pre>
+<details><summary>Check the blanks</summary><code>test</code></details>
 <h3>Canary with Nginx weights</h3><p>Send about 10 percent of traffic to the new version first and watch errors. Blue/green is the alternative: two full stacks and a switch.</p>
 <pre tabindex="0"><code class="language-nginx"># /etc/nginx/conf.d/app.conf
 upstream app {
@@ -107,6 +121,16 @@ server {
 <pre tabindex="0"><code class="language-bash">sudo nginx -t &amp;&amp; sudo systemctl reload nginx              # validate, then reload with no downtime
 for i in $(seq 1 50); do curl -s -o /dev/null -w &quot;%{http_code}\n&quot; localhost; done | sort | uniq -c
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Canary with Nginx weights? <details><summary>Check your prediction</summary>Send about 10 percent of traffic to the new version first and watch errors. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>upstream app {</code>
+2. Read: <code>server app_v1:8080 weight=9;   # stable version, 90% of requests</code>
+3. Read: <code>server app_v2:8080 weight=1;   # canary, 10% of requests</code>
+4. Read: <code>listen 80;</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">server app_v1:8080 weight=9;   # ___ version, 90% of requests
+</code></pre>
+<details><summary>Check the blanks</summary><code>stable</code></details>
 <h2>Try it</h2><p>Create an environment named production in a public test repository and add yourself as a required reviewer, then run the release workflow. You will know it worked when the deploy-prod job shows 'Waiting' until you approve.</p>
 <h2>Exercise</h2><p>Name the GitHub environment whose required reviewers pause the deploy job.</p><pre tabindex="0"><code>environment: ___</code></pre><p class="hint">Hint: It is the environment real customers use.</p>
 <p class="cta"><a class="btn" href="../../#enterprise/delivery-vs-deployment">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

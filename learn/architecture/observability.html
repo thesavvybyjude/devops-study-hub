@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">28. Microservices, APIs &amp; Edge</a></nav>
 <article><h1>Observability for many services</h1>
 <p class="meta">Module 28 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>With ten services, "is it up" and "why is it slow" are different questions. Uptime Kuma probes from outside (up or down, response time, alerts). Prometheus scrapes numbers (CPU, memory, latency percentiles) and Grafana draws them. Exporters expose them: <code>node_exporter</code> for the host, cAdvisor per container, <code>blackbox_exporter</code> for outside-in probes. Add logs (Loki) and traces (Tempo or Jaeger) for the three pillars. Load test with k6 to learn latency under many users. Whitebox (inside) and blackbox (outside) checks catch different failures, so run both.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>With many services you need to see across them: uptime, metrics and traces.</p></div>
+<div class="lead"><p>With ten services, "is it up" and "why is it slow" are different questions. Uptime Kuma probes from outside (up or down, response time, alerts). Prometheus scrapes numbers (CPU, memory, latency percentiles) and Grafana draws them. Exporters expose them: <code>node_exporter</code> for the host, cAdvisor per container, <code>blackbox_exporter</code> for outside-in probes. Add logs (Loki) and traces (Tempo or Jaeger) for the three pillars. Load test with k6 to learn latency under many users. Whitebox (inside) and blackbox (outside) checks catch different failures, so run both.</p>
+<!-- simple: With many services you need to see across them: uptime, metrics and traces. -->
+<!-- deep: Health checks, Prometheus metrics, traces and load tests. --></div>
 <p>A car has a warning light and a full dashboard. The light tells you something is wrong; the dashboard tells you what: speed, temperature, fuel. With many services you need both.</p>
 <p>Two different questions come up. "Is it up?" is answered from outside. <strong>Uptime Kuma</strong> probes your public address, records up or down and response time, and sends alerts. "Why is it slow?" is answered from inside. <strong>Prometheus</strong> pulls numbers from each target's <code>/metrics</code> page every <code>scrape_interval</code>, and <strong>Grafana</strong> draws them as charts.</p>
 <p>Exporters expose those numbers:</p>
@@ -42,6 +45,7 @@
 <p>Checks from inside are <strong>whitebox</strong> and checks from outside are <strong>blackbox</strong>. They catch different failures, so run both. A service can look healthy from inside while the proxy in front of it is broken.</p>
 <p>Add logs (Loki) and traces (Tempo or Jaeger) and you have the three pillars: metrics, logs and traces.</p>
 <p>Finally, learn how the system behaves under crowds with <strong>k6</strong>, a scriptable load test that uses virtual users and pass or fail thresholds. It tells you that latency rose, and Grafana helps you see why. In PromQL, <code>up</code> returns 1 when a scrape worked and <code>probe_success</code> returns 1 when a target is reachable from outside.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Health checks, Prometheus metrics, traces and load tests.</p></div>
 <p class="flow"><b>The animation shows:</b> Uptime Kuma → k6 load test → App /health → cAdvisor → Prometheus → Grafana. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Prometheus scrape config and PromQL</h3><p>Prometheus pulls <code>/metrics</code> from each target every <code>scrape_interval</code>.</p>
@@ -67,6 +71,16 @@ probe_success                       # 1 means reachable from outside
 probe_duration_seconds              # probe latency
 100 - avg by(instance)(rate(node_cpu_seconds_total{mode=&quot;idle&quot;}[5m])) * 100   # host CPU percent
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Prometheus scrape config and PromQL? <details><summary>Check your prediction</summary>Prometheus pulls <code>/metrics</code> from each target every <code>scrape_interval</code>. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>global: { scrape_interval: 15s }</code>
+2. Read: <code>- job_name: prometheus</code>
+3. Read: <code>static_configs: [{ targets: [&#x27;prometheus:9090&#x27;] }]</code>
+4. Read: <code>- job_name: cadvisor                 # per-container CPU and memory</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">- job_name: cadvisor                 # per-container CPU and ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>memory</code></details>
 <h3>Load test with k6</h3><p>Checks latency percentiles and error rate under many virtual users; it does not explain why something is slow.</p>
 <pre tabindex="0"><code class="language-javascript">// loadtest.js
 import http from 'k6/http';
@@ -91,6 +105,16 @@ export default function () {
 </code></pre>
 <pre tabindex="0"><code class="language-bash">docker run --rm -i --network host -e BASE_URL=http://localhost:8080 grafana/k6 run - &lt; loadtest.js
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Load test with k6? <details><summary>Check your prediction</summary>Checks latency percentiles and error rate under many virtual users; it does not explain why something is slow. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import http from &#x27;k6/http&#x27;;</code>
+2. Read: <code>import { check, sleep } from &#x27;k6&#x27;;</code>
+3. Read: <code>const BASE = __ENV.BASE_URL || &#x27;http://localhost:8080&#x27;;   // no tra...</code>
+4. Read: <code>export const options = {</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___ from 'k6/http';
+</code></pre>
+<details><summary>Check the blanks</summary><code>http</code></details>
 <h2>Try it</h2><p>Run Prometheus in Docker with the lesson's scrape config, open http://localhost:9090 and type <code>up</code> in the query box. It worked if each target shows a value of 1.</p>
 <h2>Exercise</h2><p>Write the PromQL name that returns 1 when a scrape worked.</p><pre tabindex="0"><code>___</code></pre><p class="hint">Hint: It is two letters and means the target is alive.</p>
 <p class="cta"><a class="btn" href="../../#architecture/observability">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

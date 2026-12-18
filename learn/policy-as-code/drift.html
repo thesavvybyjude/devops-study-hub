@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">36. IaC Security &amp; Policy as Code</a></nav>
 <article><h1>Drift detection</h1>
 <p class="meta">Module 36 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Drift is the gap between what code says and what exists.</p></div>
 <div class="lead"><p>Drift is the gap between what your code says and what exists. Someone opens a port in the console during an outage, and Git still says it is closed. Terraform can find drift: <code>terraform plan -refresh-only -detailed-exitcode</code> refreshes the state from the real cloud and exits with code 2 if something changed outside Terraform (0 means none, 1 means error).</p>
-<p>Run it on a nightly schedule with a read-only role, and open a ticket when the exit code is 2. For Kubernetes, GitOps tools such as Argo CD show the same thing as <code>OutOfSync</code>. Note: the standalone driftctl tool is archived, so do not build new work on it.</p></div>
+<p>Run it on a nightly schedule with a read-only role, and open a ticket when the exit code is 2. For Kubernetes, GitOps tools such as Argo CD show the same thing as <code>OutOfSync</code>. Note: the standalone driftctl tool is archived, so do not build new work on it.</p>
+<!-- simple: Drift is the gap between what code says and what exists. -->
+<!-- deep: Detect with plans and scheduled checks; fix by reapplying or updating code. --></div>
 <p>Imagine you tidy a shared kitchen and write down where everything goes. A week later someone has moved the knives. The list is now wrong, and you only notice if you walk in and compare. That gap between the list and the real kitchen is drift.</p>
 <p>In infrastructure, Git and the Terraform state are the list. Drift happens when someone opens a port in the console during an outage, or edits a bucket policy by hand, and never goes back to change the code. Your repository still says "closed" while the real account says "open".</p>
 <p>Terraform can compare the two. <code>terraform plan -refresh-only</code> reads the real resources, updates its picture, and reports the differences. Add <code>-detailed-exitcode</code> and the exit code becomes machine readable: 0 means no changes, 1 means an error, and 2 means the real world differs from the state.</p>
 <p>Run it on a schedule, such as every night, with a read-only role through OIDC rather than a stored key, and add <code>-lock=false</code> so the job never blocks a real deploy. When the code is 2, have the job open an issue or ticket. A person then decides to put the change into the code or to put the infrastructure back.</p>
 <p>Kubernetes has the same idea. GitOps tools such as Argo CD show a workload as <code>OutOfSync</code> when the cluster differs from Git. Note that the standalone driftctl tool is archived, so do not start new work on it.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Detect with plans and scheduled checks; fix by reapplying or updating code.</p></div>
 <p class="flow"><b>The animation shows:</b> Terraform code → Real cloud → State file → Nightly job → Issue opened. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Detect drift on a schedule</h3><p><code>-refresh-only</code> compares real cloud state with the saved state. Exit code 2 means drift. Use a read-only role through OIDC, not a stored access key.</p>
@@ -75,6 +79,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Detect drift on a schedule? <details><summary>Check your prediction</summary><code>-refresh-only</code> compares real cloud state with the saved state. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>name: drift-check</code>
+2. Read: <code>schedule: [{ cron: &quot;17 5 * * *&quot; }]     # every day at 05:17 UTC</code>
+3. Read: <code>workflow_dispatch: {}</code>
+4. Read: <code>id-token: write                        # for OIDC to the cloud</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">id-token: write                        # for ___ to the cloud
+</code></pre>
+<details><summary>Check the blanks</summary><code>OIDC</code></details>
 <h2>Try it</h2><p>In a sandbox, run the refresh-only plan, then change a tag in the console and run it again. You know it worked when the first run exits 0 and the second exits 2.</p>
 <h2>Exercise</h2><p>Make a plan only refresh the state from the real cloud and report differences.</p><pre tabindex="0"><code>terraform plan ___ -detailed-exitcode</code></pre><p class="hint">Hint: The flag says exactly what the plan is allowed to do and nothing more.</p>
 <p class="cta"><a class="btn" href="../../#policy-as-code/drift">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

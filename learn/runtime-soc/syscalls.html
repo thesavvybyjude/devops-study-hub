@@ -30,11 +30,15 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">37. Runtime Security, Detection &amp; SOC</a></nav>
 <article><h1>How Falco sees system calls</h1>
 <p class="meta">Module 37 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Falco watches system calls, the questions processes ask the kernel.</p></div>
 <div class="lead"><p>Every container is just a Linux process, and every useful thing a process does (open a file, start a program, make a network connection) goes through the kernel as a <strong>system call</strong>. Falco taps that stream with a kernel driver. The current default is the <strong>modern eBPF probe</strong>, which needs a recent kernel with BTF support (Ubuntu 22.04 and 24.04 have it). Older options are the classic eBPF probe and a kernel module.</p>
-<p>Falco then adds context from the container runtime and the Kubernetes API, so an event is not "pid 4123 ran sh" but "user root ran sh in pod demo, namespace lab, image nginx". Because kind nodes are containers sharing your host kernel, Falco on kind sees syscalls of the whole lab cluster. Falco runs as a privileged DaemonSet, so protect it like the powerful component it is.</p></div>
+<p>Falco then adds context from the container runtime and the Kubernetes API, so an event is not "pid 4123 ran sh" but "user root ran sh in pod demo, namespace lab, image nginx". Because kind nodes are containers sharing your host kernel, Falco on kind sees syscalls of the whole lab cluster. Falco runs as a privileged DaemonSet, so protect it like the powerful component it is.</p>
+<!-- simple: Falco watches system calls, the questions processes ask the kernel. -->
+<!-- deep: Kernel events from containers, filtered by rules, using eBPF or a kernel module. --></div>
 <p>Picture a security guard who cannot see inside rooms, but can hear every door open and close. A container is the same. Inside, a process does its own thing, yet every useful action (open a file, start a program, connect to a network) must ask the Linux kernel through a <strong>system call</strong>.</p>
 <p>Falco taps that stream with a kernel driver. The current default is the <strong>modern eBPF probe</strong>. It needs a fairly recent kernel with BTF data; Ubuntu 22.04 and 24.04 have it. Older choices are the classic eBPF probe and a kernel module. A bare syscall says only that process 4123 opened a file, so Falco adds context from the container runtime and the Kubernetes API. The alert then reads: user root ran sh in pod demo, namespace lab, image nginx.</p>
 <p>On kind, the nodes are containers that share your host kernel. One Falco probe therefore sees the whole lab cluster. Falco runs as a privileged DaemonSet, one pod per node, so guard who can change it. Use this page whenever you need to explain why Falco can see inside any pod without changing the app.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Kernel events from containers, filtered by rules, using eBPF or a kernel module.</p></div>
 <p class="flow"><b>The animation shows:</b> App process → Kernel → eBPF probe → Falco → Pod metadata. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Check that your kernel can run Falco</h3><p>Falco's modern eBPF probe needs BTF data in the kernel. Check before installing.</p>
@@ -42,6 +46,16 @@
 ls /sys/kernel/btf/vmlinux        # file exists means BTF is available
 docker version --format '{{.Server.Version}}'   # Docker must be running for kind
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Check that your kernel can run Falco? <details><summary>Check your prediction</summary>Falco&#x27;s modern eBPF probe needs BTF data in the kernel. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>uname -r                          # kernel version, 5.8 or newer is...</code>
+2. Read: <code>ls /sys/kernel/btf/vmlinux        # file exists means BTF is available</code>
+3. Read: <code>docker version --format &#x27;{{.Server.Version}}&#x27;   # Docker must be ru...</code>
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">uname -r                          # ___ version, 5.8 or newer is needed
+</code></pre>
+<details><summary>Check the blanks</summary><code>kernel</code></details>
 <h3>Install Falco with Helm</h3><p>Use the official chart. The modern eBPF driver is the default in current charts, set here explicitly.</p>
 <pre tabindex="0"><code class="language-bash">helm repo add falcosecurity https://falcosecurity.github.io/charts
 helm repo update                        # always refresh before installing
@@ -51,6 +65,16 @@ helm install falco falcosecurity/falco \
   --set tty=true                        # flush alerts to logs immediately
 kubectl -n falco get pods -w            # wait until the falco pod is Running
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Install Falco with Helm? <details><summary>Check your prediction</summary>Use the official chart. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>helm repo add falcosecurity https://falcosecurity.github.io/charts</code>
+2. Read: <code>helm repo update                        # always refresh before ins...</code>
+3. Read: <code>helm install falco falcosecurity/falco</code>
+4. Read: <code>kubectl -n falco get pods -w            # wait until the falco pod ...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">helm ___ add falcosecurity https://falcosecurity.github.io/charts
+</code></pre>
+<details><summary>Check the blanks</summary><code>repo</code></details>
 <h2>Try it</h2><p>Run ls /sys/kernel/btf/vmlinux. If the file exists, your kernel can run the modern eBPF probe. After the install, kubectl -n falco get pods should show Falco Running.</p>
 <h2>Exercise</h2><p>Install Falco into its own namespace, creating it if needed.</p><pre tabindex="0"><code>helm install falco falcosecurity/falco --namespace falco ___ --set driver.kind=modern_ebpf</code></pre><p class="hint">Hint: The Helm flag that makes the namespace for you.</p>
 <p class="cta"><a class="btn" href="../../#runtime-soc/syscalls">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

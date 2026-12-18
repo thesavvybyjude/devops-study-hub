@@ -6,6 +6,7 @@ order: 29
 level: intermediate
 time: 12h
 summary: How to build security checks into every stage of a delivery pipeline, from the first commit to production, so problems are caught early and automatically.
+clear: true
 ---
 ## Overview
 DevSecOps is DevOps with security treated as everyone's job and built into every activity: Git, scripts, Terraform, containers, Kubernetes and CI/CD. It is not a separate team and it is not "two scanner stages bolted onto Jenkins". The core idea is **shift left**: find a problem when it is cheap to fix (while the developer is still typing, or at the pull request) instead of after it is live. Shift left does not replace the right side; you still harden, monitor and respond in production.
@@ -13,6 +14,14 @@ DevSecOps is DevOps with security treated as everyone's job and built into every
 In the pipeline, DevSecOps is a set of automated gates that sit between the stages you already know. Plan gets a threat model. Code gets secret scanning, branch protection and dependency checks. Build gets image scanning, SBOMs and non-root minimal images. Deploy gets Infrastructure-as-Code scanning, short-lived credentials and policy checks. Run gets least-privilege RBAC, network policies and logging. After deploy, a dynamic scan attacks a running copy of your own app in a test environment.
 
 After this lesson you will be able to: explain SAST, SCA, DAST, secret scanning and IaC scanning and say where each belongs; wire Gitleaks, Semgrep, Trivy, Checkov and OWASP ZAP into GitHub Actions with gates that really fail the build; replace long-lived cloud keys with OIDC; harden a Kubernetes workload with RBAC, securityContext and policy; and run a small threat model with STRIDE. Everything here is defensive and uses free tools that run on Ubuntu with 16 GB RAM.
+
+**You will be able to:**
+- Explain shift left and the DevSecOps loop.
+- Name the scanner families (SAST, SCA, secrets, IaC, container, DAST) and make them enforce.
+- Protect secrets, supply chain and the CI system itself.
+- Apply Kubernetes security controls and plan detection.
+
+**Before you start:** You know CI/CD ([CI/CD](#cicd)), container security ([Container Security](#container-security)) and Kubernetes ([Kubernetes](#kubernetes)).
 
 ## Why it matters
 **Before:** security is a review at the end. A pentester finds a hardcoded key, an old base image with dozens of CVEs and an SSH port open to the world one week before launch. Fixing means rework, the release slips, and developers start to see security as the police.
@@ -44,14 +53,26 @@ flowchart LR
 ### Shift left and the DevSecOps loop
 The DevOps loop is plan, code, build, test, release, deploy, operate, monitor, then back to plan. Shift left means moving security checks toward the start of that loop. Analogy: a spell checker that underlines a typo as you type is cheaper than an editor returning a printed book. Example: a secret caught by a pre-commit hook costs ten seconds; the same secret found in production costs a rotation, an incident review and possibly a breach notice. Shift left is about where you add checks first, not about removing later ones.
 
+<!-- simple: Shift left means finding security problems early, while they are cheap to fix. -->
+<!-- deep: Security checks at every stage of the DevOps loop, not only at the end. -->
+
 ### Culture: shared responsibility, not a gatekeeper
 The usual blockers are cultural. Security silos (one team that says "no" at the end), lack of visibility (nobody knows which risk matters most, so there is blame), and over-strict processes developers cannot follow. The fixes are also cultural: automate checks so they are "just another test", embed security engineers in teams, show a dashboard of findings per service and severity, write short playbooks, and tune tools to what each team actually considers risky so alerts are not noise. A noisy scanner that everyone ignores is worse than no scanner.
+
+<!-- simple: Security is everyone's job, not one team that says no. -->
+<!-- deep: Shared responsibility, guardrails instead of gatekeeping, and blameless learning. -->
 
 ### Threat modeling and STRIDE
 A threat model is a diagram of your system plus a structured list of what could go wrong, made before you write code or scan anything. Draw four element types (actor, process, data store, data flow) and mark **trust boundaries** where data crosses from less trusted to more trusted zones. Then ask STRIDE per element: **S**poofing (pretending to be someone), **T**ampering (changing data), **R**epudiation (denying an action with no log to prove it), **I**nformation disclosure, **D**enial of service, **E**levation of privilege. OWASP Threat Dragon is a free desktop tool that generates STRIDE threats from your diagram and exports a PDF report. Its output is architecture-derived: a listed threat may already be mitigated in code, so mark it mitigated instead of treating it as a proven bug.
 
+<!-- simple: Threat modelling asks what could go wrong before you build. -->
+<!-- deep: Diagram the system and walk STRIDE categories across trust boundaries. -->
+
 ### Vulnerability, exploit, threat, risk
 A **vulnerability** is a weakness (an unpatched library). An **exploit** is the technique that abuses it. A **threat** is the event of someone doing so. **Risk** is likelihood times impact. Prioritise what is likely to be exploited on assets that matter, not every finding. **CVE** is the identifier for a known flaw, **NVD** holds the details, and **CVSS** scores severity: 0.1-3.9 low, 4.0-6.9 medium, 7.0-8.9 high, 9.0-10 critical. Use OWASP Top 10 (web app risks; broken access control ranks first) and CWE Top 25 as shared vocabularies for what to look for.
+
+<!-- simple: A vulnerability is a weakness, an exploit uses it, a threat is who might, and risk is how bad and how likely. -->
+<!-- deep: Risk combines likelihood and impact for a given asset. -->
 
 ### The scanner families: SAST, SCA, secrets, IaC, container, DAST
 Each family looks at a different thing; none replaces another.
@@ -63,27 +84,48 @@ Each family looks at a different thing; none replaces another.
 - **DAST** attacks a running app from outside (black box): OWASP ZAP. It finds runtime-only issues such as missing security headers or misconfigured servers, and has few false positives for what it detects, but it cannot point at a line of code.
 Rule of thumb for order: cheap and fast first (secrets, lint, deps), image scan after the build, DAST after a deploy to a test environment. SonarQube is code analysis, not container scanning.
 
+<!-- simple: Each scanner looks at something different. None replaces the others. -->
+<!-- deep: SAST reads code, SCA checks dependencies, secret scanners hunt credentials, IaC and container scanners check config and images, DAST tests a running app. -->
+
 ### Scanning is not enforcement
 A scanner that exits 0 on findings is a report, not a gate. A gate means a non-zero exit code on a chosen severity, wired into branch protection as a required check so a merge or deploy cannot proceed. Typical causes of "security theater": `exit-code: 0`, severity set to informational, a deploy job with no `needs:` on the scan job, or `continue-on-error: true` left over from a demo. Exceptions (ignored CVEs) must carry an owner and an expiry date or they quietly become permanent. Scan locally too, so feedback is fast and responsibility is shared.
+
+<!-- simple: A scanner that only prints a report is not a gate. A gate fails the build. -->
+<!-- deep: Non-zero exit codes on severity thresholds, plus required checks on protected branches. -->
 
 ### Secrets: layers of defence
 Git never forgets. A secret that was ever committed is compromised, because clones and forks may exist; deleting it in a later commit or rewriting history is cleanup, not a fix. The only real fix is to revoke and rotate. So layer controls from weakest to strongest: `.gitignore` (known file names like `.env`, `*.pem`, `*.tfstate`), a pre-commit hook (patterns inside any file, local only, can be skipped), push protection on the server, and a CI scan that cannot be skipped. Then reduce the value of a leak: scope secrets to environments, and prefer short-lived credentials.
 
 **Short-lived credentials and OIDC.** A long-lived cloud key in a CI secret is visible to many people, rarely rotated and cannot be traced to a person. With **OIDC federation**, the CI provider issues a signed identity token for each job; the cloud (or HashiCorp Vault) checks which repo, branch and environment the token claims and hands back credentials that live for minutes. Nothing durable is stored in the repo settings. In GitHub Actions the job needs `permissions: id-token: write`. Vault's real value is not storage but dynamic secrets: credentials generated on demand with a TTL.
 
+<!-- simple: A secret that touched Git is burned. Use layers: prevent, detect, rotate. -->
+<!-- deep: Pre-commit hooks, CI scans, secret stores and short-lived credentials. -->
+
 ### Supply chain: dependencies, registries, SBOM
 Your app is mostly other people's code. Attacks include typosquatting (a package named almost like a popular one), malicious pull requests, taken-over maintainer accounts, and **dependency confusion**: a public package with the same name as your internal one and a higher version gets installed by a build tool that checks both. Controls: one private proxy registry as the only index (use `--index-url`, not `--extra-index-url`, for private names), scoped packages (`@org/name`), exact pinned versions with lock files and hashes, `npm ci` instead of `npm install`, reserving your internal names publicly, and Dependabot PRs. An **SBOM** (software bill of materials, from Syft or Trivy) lists every component in an image so you can answer "are we affected?" when the next big CVE lands.
 
+<!-- simple: Your app is mostly other people's code. Watch what you pull in. -->
+<!-- deep: Typosquatting, lockfiles, SBOMs and pinned, verified dependencies. -->
+
 ### Hardening the CI/CD system itself
 The build server holds credentials and deploys to production, so it is a prime target. Remove default accounts (never `jenkins:jenkins`), use SSO and MFA, keep controller and plugins patched, keep the UI off the public internet, and run builds on agents rather than the controller. Use separate runners per trust level: a runner shared by dev and prod lets anyone with dev access reach production. Prefer ephemeral runners destroyed after each job, protected branches and environments with required reviewers, and restrict who may edit the workflow file. Never mount the Docker socket into a CI container; it equals root on the host. Restrict who can read artifacts and never upload raw logs.
+
+<!-- simple: The build server can deploy to production, so protect it like production. -->
+<!-- deep: Least-privilege tokens, OIDC instead of stored keys, isolated runners, pinned actions. -->
 
 ### Kubernetes security controls
 Healthy is not secure: pods can be Running while a CI service account holds cluster-admin and a password sits in a manifest. The main controls: **RBAC** (ServiceAccount plus Role plus RoleBinding, namespaced, least privilege, verified with `kubectl auth can-i`), **securityContext** (non-root, no privilege escalation, drop all capabilities, seccomp RuntimeDefault), **NetworkPolicy** (all pods can talk to all pods by default; policies restrict by label and need a CNI that enforces them, such as Calico or Cilium), **Secrets** (only base64, not encrypted unless etcd encryption is on; use External Secrets or Sealed Secrets so Git holds references), **admission policy** (Kyverno or Pod Security Admission rejects bad objects before they run), and resource quotas per namespace.
 
 **GitOps as a security model.** With GitOps, Git is the source of truth and a controller such as Argo CD or Flux reconciles the cluster to it. Security benefits: every change is a reviewed commit, there is an audit trail, rollback is a revert, and CI no longer needs cluster credentials (the controller pulls). The caveat: it only holds if nobody can change things outside Git, so restrict `kubectl` write access, manage Argo CD RBAC, and keep secrets out of the repo.
 
+<!-- simple: A running pod is not a safe pod. Add limits on who and what. -->
+<!-- deep: RBAC, securityContext, network policy and admission control. -->
+
 ### Detect and respond: close the loop
 Prevention fails sometimes, so plan for detection. Ship logs to a central place, alert on authentication failures, new admin users, script-console use and 5xx spikes, and keep an incident runbook with the standard steps: preparation, detection, analysis, containment, eradication, recovery, lessons learned. Define break-glass access in advance, because security controls most often break during outages. Keep tested, off-site backups; they are the real answer to ransomware. Continuous security can also be run like test-driven development: write the security test first (for example "no SSH root login"), watch it fail, add the control until it passes, and keep running it on every change.
+
+<!-- simple: Prevention fails sometimes, so keep logs and alerts to catch it. -->
+<!-- deep: Central logs, alerting on high-signal events and a rehearsed response. -->
 
 ## Commands and examples
 ### Install the free toolbox on Ubuntu
@@ -101,6 +143,20 @@ sudo apt install -y trivy
 gitleaks version && trivy --version && checkov --version
 ```
 
+**Predict first.** What is the goal of this example: Install the free toolbox on Ubuntu? <details><summary>Check your prediction</summary>Use this once to get the scanners used in the rest of the lesson. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>sudo apt update &amp;&amp; sudo apt install -y git curl wget unzip python3-...</code>
+2. Read: <code>pipx ensurepath                      # makes pipx tools available o...</code>
+3. Read: <code>pipx install pre-commit              # runs hooks at commit time</code>
+4. Read: <code>pipx install checkov                 # IaC scanner</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo apt ___ && sudo apt install -y git curl wget unzip python3-venv pipx
+```
+<details><summary>Check the blanks</summary><code>update</code></details>
+
 ### Block secrets before they are committed
 A hook inspects each commit for credential patterns. The framework version is shared through a config file in the repo, unlike a hand-written `.git/hooks` script.
 ```yaml
@@ -117,6 +173,20 @@ echo 'AWS_SECRET_ACCESS_KEY=AKIAIOSFODNN7EXAMPLE' > secrets.env   # a fake, docu
 git add secrets.env && git commit -m "test"   # blocked: the rule and file are named
 gitleaks detect -v                    # scan the whole history, not just staged changes
 ```
+
+**Predict first.** What is the goal of this example: Block secrets before they are committed? <details><summary>Check your prediction</summary>A hook inspects each commit for credential patterns. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>- repo: https://github.com/gitleaks/gitleaks</code>
+2. Read: <code>rev: v8.24.0          # pin a real tag; refresh with: pre-commit au...</code>
+3. Read: <code>- id: gitleaks</code>
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+rev: v8.24.0          # pin a real tag; ___ with: pre-commit autoupdate
+```
+<details><summary>Check the blanks</summary><code>refresh</code></details>
 
 ### Secret scan as a required CI check
 Local hooks can be skipped, so enforce it in CI. `fetch-depth: 0` lets the scanner see history.
@@ -138,6 +208,20 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # built in, nothing to create
 ```
 
+**Predict first.** What is the goal of this example: Secret scan as a required CI check? <details><summary>Check your prediction</summary>Local hooks can be skipped, so enforce it in CI. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>name: secrets-scan</code>
+2. Read: <code>on: [pull_request, push, workflow_dispatch]</code>
+3. Read: <code>contents: read</code>
+4. Read: <code>runs-on: ubuntu-latest</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+on: [pull_request, ___, workflow_dispatch]
+```
+<details><summary>Check the blanks</summary><code>push</code></details>
+
 ### Protect main with a ruleset and code owners
 Branch protection stops direct pushes and makes scans mandatory. Configure it under Settings, Rules, then add a CODEOWNERS file.
 ```bash
@@ -153,6 +237,20 @@ cat > .github/CODEOWNERS <<'EOT'
 /terraform/          @your-user
 EOT
 ```
+
+**Predict first.** What is the goal of this example: Protect main with a ruleset and code owners? <details><summary>Check your prediction</summary>Branch protection stops direct pushes and makes scans mandatory. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>mkdir -p .github</code>
+2. Read: <code>cat &gt; .github/CODEOWNERS &lt;&lt;&#x27;EOT&#x27;</code>
+3. Read: <code>/.github/workflows/  @your-user</code>
+4. Read: <code>/terraform/          @your-user</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+mkdir -p .___
+```
+<details><summary>Check the blanks</summary><code>github</code></details>
 
 ### Dependabot for dependencies and actions
 Dependabot opens a pull request when a dependency has a known CVE or a new version.
@@ -172,6 +270,20 @@ updates:
     schedule: { interval: weekly }
 ```
 
+**Predict first.** What is the goal of this example: Dependabot for dependencies and actions? <details><summary>Check your prediction</summary>Dependabot opens a pull request when a dependency has a known CVE or a new version. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>version: 2</code>
+2. Read: <code>- package-ecosystem: npm            # also: pip, docker, gomod, mav...</code>
+3. Read: <code>directory: &quot;/&quot;</code>
+4. Read: <code>schedule: { interval: daily }</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+- package-ecosystem: npm            # also: pip, docker, ___, maven, terraform
+```
+<details><summary>Check the blanks</summary><code>gomod</code></details>
+
 ### Dependency scanning (SCA) locally
 Run these before you push. They list CVEs including transitive dependencies.
 ```bash
@@ -183,6 +295,20 @@ pip-audit -r requirements.txt         # CVE ids to look up in NVD
 pip install --require-hashes -r requirements.txt   # only hash-pinned packages install
 trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 .   # any language
 ```
+
+**Predict first.** What is the goal of this example: Dependency scanning (SCA) locally? <details><summary>Check your prediction</summary>Run these before you push. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>npm audit --audit-level=high          # exits non-zero on high or c...</code>
+2. Read: <code>npm ci --ignore-scripts               # exact lockfile install, no ...</code>
+3. Read: <code>python3 -m venv .venv &amp;&amp; source .venv/bin/activate</code>
+4. Read: <code>pip install pip-audit</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+npm audit --audit-level=high          # ___ non-zero on high or critical
+```
+<details><summary>Check the blanks</summary><code>exits</code></details>
 
 ### Static analysis (SAST) with Semgrep
 Semgrep needs no server and runs in seconds, a good first SAST gate.
@@ -199,6 +325,20 @@ semgrep scan --config p/owasp-top-ten --sarif -o semgrep.sarif .   # report for 
       - uses: actions/checkout@v4
       - run: semgrep scan --config p/ci --error
 ```
+
+**Predict first.** What is the goal of this example: Static analysis (SAST) with Semgrep? <details><summary>Check your prediction</summary>Semgrep needs no server and runs in seconds, a good first SAST gate. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>semgrep scan --config p/ci --error .          # --error: exit 1 whe...</code>
+2. Read: <code>semgrep scan --config p/owasp-top-ten --sarif -o semgrep.sarif .   ...</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+semgrep ___ --config p/ci --error .          # --error: exit 1 when findings exist
+```
+<details><summary>Check the blanks</summary><code>scan</code></details>
 
 ### Scan an image and make it a real gate
 `exit-code 1` on HIGH and CRITICAL turns Trivy from a report into a blocker. No space after the comma in the severity list.
@@ -220,6 +360,20 @@ trivy image --format json -o trivy.json myapp:test   # report to keep as an arti
           ignore-unfixed: true
 ```
 
+**Predict first.** What is the goal of this example: Scan an image and make it a real gate? <details><summary>Check your prediction</summary>`exit-code 1` on HIGH and CRITICAL turns Trivy from a report into a blocker. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>docker build -t myapp:test .</code>
+2. Read: <code>trivy image --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed...</code>
+3. Read: <code>echo $?                                       # 1 means the gate wo...</code>
+4. Read: <code>trivy image --format json -o trivy.json myapp:test   # report to ke...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker ___ -t myapp:test .
+```
+<details><summary>Check the blanks</summary><code>build</code></details>
+
 ### Generate an SBOM and scan it
 An SBOM records what is inside an image so you can re-check it when a new CVE appears, without rebuilding.
 ```bash
@@ -227,6 +381,20 @@ trivy image --format cyclonedx -o sbom.cdx.json myapp:test   # CycloneDX SBOM
 trivy sbom --severity HIGH,CRITICAL sbom.cdx.json            # scan the SBOM later
 # alternative: syft myapp:test -o spdx-json > sbom.spdx.json
 ```
+
+**Predict first.** What is the goal of this example: Generate an SBOM and scan it? <details><summary>Check your prediction</summary>An SBOM records what is inside an image so you can re-check it when a new CVE appears, without rebuilding. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>trivy image --format cyclonedx -o sbom.cdx.json myapp:test   # Cycl...</code>
+2. Read: <code>trivy sbom --severity HIGH,CRITICAL sbom.cdx.json            # scan...</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+trivy ___ --format cyclonedx -o sbom.cdx.json myapp:test   # CycloneDX SBOM
+```
+<details><summary>Check the blanks</summary><code>image</code></details>
 
 ### Scan Terraform and Kubernetes YAML (IaC)
 `terraform plan` checks syntax and the dependency graph, not security. A scanner catches valid-but-dangerous settings such as SSH open to the world. Note: tfsec has been merged into Trivy; both `trivy config` and Checkov work today.
@@ -249,6 +417,20 @@ resource "aws_security_group_rule" "ssh_bad" {
 #   cidr_blocks = ["203.0.113.10/32"]   # documentation range, replace with yours
 ```
 
+**Predict first.** What is the goal of this example: Scan Terraform and Kubernetes YAML (IaC)? <details><summary>Check your prediction</summary>`terraform plan` checks syntax and the dependency graph, not security. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>checkov -d terraform/ --quiet --compact          # exit code 1 if c...</code>
+2. Read: <code>trivy config --severity HIGH,CRITICAL --exit-code 1 .   # Terraform...</code>
+3. Read: <code>checkov -d k8s/ --framework kubernetes</code>
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+checkov -d terraform/ --quiet --compact          # ___ code 1 if checks fail
+```
+<details><summary>Check the blanks</summary><code>exit</code></details>
+
 ### Passwordless cloud access from CI with OIDC
 The job exchanges GitHub's signed token for temporary AWS credentials, so there is no stored access key. Create the IAM role first with a trust policy limited to your repo and branch.
 ```yaml
@@ -267,6 +449,20 @@ jobs:
       - run: aws sts get-caller-identity     # shows the assumed role, valid for about an hour
 ```
 
+**Predict first.** What is the goal of this example: Passwordless cloud access from CI with OIDC? <details><summary>Check your prediction</summary>The job exchanges GitHub&#x27;s signed token for temporary AWS credentials, so there is no stored access key. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>id-token: write        # allows the job to request the OIDC token</code>
+2. Read: <code>contents: read</code>
+3. Read: <code>runs-on: ubuntu-latest</code>
+4. Read: <code>- uses: actions/checkout@v4</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+id-token: write        # ___ the job to request the OIDC token
+```
+<details><summary>Check the blanks</summary><code>allows</code></details>
+
 ### Dynamic scan with OWASP ZAP in Docker
 Run a baseline scan (passive, about a minute of spidering) against a copy of your app in a test environment, never against production or someone else's site. The official image now lives on GHCR; check the ZAP docs if the name changes.
 ```bash
@@ -278,6 +474,20 @@ docker run --rm --network host -v "$PWD/zap-out:/zap/wrk:rw" \
 # full scan (active, slow, periodic): zap-full-scan.py   API: zap-api-scan.py -f openapi
 xdg-open zap-out/report.html
 ```
+
+**Predict first.** What is the goal of this example: Dynamic scan with OWASP ZAP in Docker? <details><summary>Check your prediction</summary>Run a baseline scan (passive, about a minute of spidering) against a copy of your app in a test environment, never against production or someone else&#x27;s site. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>docker run -d --name juice -p 3000:3000 bkimminich/juice-shop   # i...</code>
+2. Read: <code>mkdir -p zap-out &amp;&amp; chmod 777 zap-out</code>
+3. Read: <code>docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot;</code>
+4. Read: <code>ghcr.io/zaproxy/zaproxy:stable</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker run -d --name ___ -p 3000:3000 bkimminich/juice-shop   # intentionally vulnerable practice app
+```
+<details><summary>Check the blanks</summary><code>juice</code></details>
 
 ### Non-root, read-only container
 Dropping root and capabilities limits what a compromised process can do. Multi-stage keeps compilers out of the final image.
@@ -305,6 +515,20 @@ docker run -d --read-only --tmpfs /tmp --cap-drop ALL \
   -p 3000:3000 myapp:test                   # immutable FS, no extra powers, bounded resources
 ```
 
+**Predict first.** What is the goal of this example: Non-root, read-only container? <details><summary>Check your prediction</summary>Dropping root and capabilities limits what a compromised process can do. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>FROM node:20-alpine AS build</code>
+2. Read: <code>WORKDIR /app</code>
+3. Read: <code>COPY package*.json ./</code>
+4. Read: <code>RUN npm ci                                  # exact versions from t...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+FROM node:20-alpine AS ___
+```
+<details><summary>Check the blanks</summary><code>build</code></details>
+
 ### Least-privilege RBAC for a CI deployer
 A CI identity should do one job in one namespace, not hold cluster-admin.
 ```yaml
@@ -330,6 +554,20 @@ roleRef: { kind: Role, name: deployment-manager, apiGroup: rbac.authorization.k8
 kubectl auth can-i patch deployments -n app --as=system:serviceaccount:app:cicd-deployer   # yes
 kubectl auth can-i get secrets      -n app --as=system:serviceaccount:app:cicd-deployer   # no
 ```
+
+**Predict first.** What is the goal of this example: Least-privilege RBAC for a CI deployer? <details><summary>Check your prediction</summary>A CI identity should do one job in one namespace, not hold cluster-admin. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>apiVersion: v1</code>
+2. Read: <code>kind: ServiceAccount</code>
+3. Read: <code>metadata: { name: cicd-deployer, namespace: app }</code>
+4. Read: <code>apiVersion: rbac.authorization.k8s.io/v1</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+verbs: ["get", "list", "watch", "create", "update", "patch"]   # no delete, no ___
+```
+<details><summary>Check the blanks</summary><code>secrets</code></details>
 
 ### Pod securityContext, secrets and network policy
 These three together are the minimum for a workload. The securityContext matches the "restricted" Pod Security Standard.
@@ -370,6 +608,20 @@ spec:
     - from: [{ podSelector: { matchLabels: { app: api } } }]   # only the API may connect
 ```
 
+**Predict first.** What is the goal of this example: Pod securityContext, secrets and network policy? <details><summary>Check your prediction</summary>These three together are the minimum for a workload. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>apiVersion: apps/v1</code>
+2. Read: <code>kind: Deployment</code>
+3. Read: <code>metadata: { name: api, namespace: app }</code>
+4. Read: <code>replicas: 1</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+automountServiceAccountToken: false      # the app ___ not call the K8s API
+```
+<details><summary>Check the blanks</summary><code>does</code></details>
+
 ### Admission policy with Kyverno
 Kubernetes accepts a plaintext secret or a `latest` tag without complaint. Admission policy rejects them before they run.
 ```yaml
@@ -393,6 +645,20 @@ kubectl run bad --image=nginx:latest   # rejected with the message above
 kubectl run ok  --image=nginx:1.27     # accepted
 ```
 
+**Predict first.** What is the goal of this example: Admission policy with Kyverno? <details><summary>Check your prediction</summary>Kubernetes accepts a plaintext secret or a `latest` tag without complaint. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>apiVersion: kyverno.io/v1</code>
+2. Read: <code>kind: ClusterPolicy</code>
+3. Read: <code>metadata: { name: disallow-latest-tag }</code>
+4. Read: <code>validationFailureAction: Enforce            # Audit first to see wh...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+validationFailureAction: Enforce            # ___ first to see what would break
+```
+<details><summary>Check the blanks</summary><code>Audit</code></details>
+
 ### Safer debugging in CI
 Debug output must never contain credentials, and artifacts are readable by everyone with repo access.
 ```yaml
@@ -405,6 +671,20 @@ Debug output must never contain credentials, and artifacts are readable by every
       # Do NOT run curl -v here and do NOT upload raw debug logs with actions/upload-artifact
 ```
 
+**Predict first.** What is the goal of this example: Safer debugging in CI? <details><summary>Check your prediction</summary>Debug output must never contain credentials, and artifacts are readable by everyone with repo access. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>- name: Call API (safe)</code>
+2. Read: <code>API_TOKEN: ${{ secrets.API_TOKEN }}     # scoped to the &quot;prod&quot; envi...</code>
+3. Read: <code>echo &quot;::add-mask::$API_TOKEN&quot;           # mask even derived values</code>
+4. Read: <code>curl --silent --show-error --fail -H &quot;Authorization: Bearer $API_TO...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+- name: Call API (___)
+```
+<details><summary>Check the blanks</summary><code>safe</code></details>
+
 ### Lock down a Jenkins controller
 Quick checks on the build server, if you run Jenkins (see the Jenkins lesson).
 ```bash
@@ -414,6 +694,20 @@ Quick checks on the build server, if you run Jenkins (see the Jenkins lesson).
 curl -sI http://localhost:8080/script | head -1   # expect 403 for anonymous users
 sudo ss -tlnp | grep 8080                         # bound to localhost or a private IP, not 0.0.0.0
 ```
+
+**Predict first.** What is the goal of this example: Lock down a Jenkins controller? <details><summary>Check your prediction</summary>Quick checks on the build server, if you run Jenkins (see the Jenkins lesson). Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>curl -sI http://localhost:8080/script | head -1   # expect 403 for ...</code>
+2. Read: <code>sudo ss -tlnp | grep 8080                         # bound to localh...</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+curl -sI http://localhost:8080/script | ___ -1   # expect 403 for anonymous users
+```
+<details><summary>Check the blanks</summary><code>head</code></details>
 
 ## Try it
 ### Lab 1: Threat model a two-tier app
@@ -637,6 +931,27 @@ Goal: take a small web app from push to a running local deployment with every se
 - [ ] Encrypt dependencies
 - [ ] Replace dependency scanning entirely
 > An SBOM is an inventory of components you can search and scan when a new CVE appears.
+
+### Recall (CI/CD): what makes a pipeline stage a gate?
+- [x] It fails the pipeline on a bad result
+- [ ] It is slow
+- [ ] It is pretty
+- [ ] It has a name
+> A gate can say no.
+
+### Recall (Container Security): which user should containers avoid?
+- [x] Root
+- [ ] Nobody
+- [ ] App user
+- [ ] Read-only user
+> Run as non-root.
+
+### Recall (Git): why is a committed secret compromised?
+- [x] History and clones keep it
+- [ ] Git encrypts it
+- [ ] Branches hide it
+- [ ] It expires
+> Git keeps history forever.
 
 ## Cheat sheet
 | Command / term | What it does |

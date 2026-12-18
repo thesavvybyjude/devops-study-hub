@@ -30,11 +30,15 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">31. Threat Modeling &amp; Security Requirements</a></nav>
 <article><h1>Data flow diagrams and trust boundaries</h1>
 <p class="meta">Module 31 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A <strong>data flow diagram (DFD)</strong> uses four element types: <strong>external entity</strong> or actor (a user, a partner API), <strong>process</strong> (code that does work), <strong>data store</strong> (database, queue, bucket, file) and <strong>data flow</strong> (an arrow showing data moving, with its protocol). Draw <strong>trust boundaries</strong> as dashed frames where the level of trust changes: internet to your edge, app to database, your cluster to a third-party SaaS, your code to an LLM provider. Most threats live on arrows that cross a boundary, so look there first. Analogy: a building plan with the security desks marked. Keep it small: one diagram per feature or per service, five to fifteen elements. A diagram you cannot explain in two minutes is too big; split it. Label each flow with what travels and how (HTTPS, gRPC, SQL over TLS).</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Draw boxes and arrows, then draw lines where trust changes.</p></div>
+<div class="lead"><p>A <strong>data flow diagram (DFD)</strong> uses four element types: <strong>external entity</strong> or actor (a user, a partner API), <strong>process</strong> (code that does work), <strong>data store</strong> (database, queue, bucket, file) and <strong>data flow</strong> (an arrow showing data moving, with its protocol). Draw <strong>trust boundaries</strong> as dashed frames where the level of trust changes: internet to your edge, app to database, your cluster to a third-party SaaS, your code to an LLM provider. Most threats live on arrows that cross a boundary, so look there first. Analogy: a building plan with the security desks marked. Keep it small: one diagram per feature or per service, five to fifteen elements. A diagram you cannot explain in two minutes is too big; split it. Label each flow with what travels and how (HTTPS, gRPC, SQL over TLS).</p>
+<!-- simple: Draw boxes and arrows, then draw lines where trust changes. -->
+<!-- deep: DFD elements: external entity, process, data store, data flow; trust boundaries mark where threats concentrate. --></div>
 <p>A data flow diagram is like a building plan with the security desks marked. You do not need to draw every wall; you need to show who can walk where and where somebody checks their badge.</p>
 <p>Use four shapes. An <strong>external entity</strong> is someone or something outside your control, such as a customer or a partner API. A <strong>process</strong> is code that does work, such as your API. A <strong>data store</strong> is anywhere data rests: a database, a queue, a bucket, a file. A <strong>data flow</strong> is an arrow that shows data moving, labelled with what travels and how, for example "transfer request over HTTPS".</p>
 <p>Then draw <strong>trust boundaries</strong>: dashed frames around the places where the level of trust changes. Internet to your edge is one. Your app to its database is another. Your code to a third-party service, or to an LLM provider, is a third. Threats cluster on arrows that cross a boundary, so that is where you look first.</p>
 <p>Keep each diagram small: five to fifteen elements for one feature or service. If you cannot explain it in two minutes, split it. Keep the diagram as text, such as Mermaid, in the repo, so it is reviewed and versioned like code. Free tools for drawing include Mermaid in Markdown, OWASP Threat Dragon and pytm.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>DFD elements: external entity, process, data store, data flow; trust boundaries mark where threats concentrate.</p></div>
 <p class="flow"><b>The animation shows:</b> Customer → API → Postgres → SMS provider. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Draw a DFD in Mermaid</h3><p>Mermaid renders on GitHub and in most Markdown viewers, so the diagram lives in the repo. Subgraphs act as trust boundaries.</p>
@@ -54,11 +58,31 @@
     api --&gt;|HTTPS API key| sms
 </code></pre>
 <p>Save that text (without the outer fence) as <code>threat-model/dfd.mmd</code>. Label every arrow with what travels and how.</p>
+<p><strong>Predict first.</strong> What is the goal of this example: Draw a DFD in Mermaid? <details><summary>Check your prediction</summary>Mermaid renders on GitHub and in most Markdown viewers, so the diagram lives in the repo. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>flowchart LR</code>
+2. Read: <code>user[User mobile app]</code>
+3. Read: <code>subgraph Internet_edge [Trust boundary: public internet to edge]</code>
+4. Read: <code>api[API process]</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">user[___ mobile app]
+</code></pre>
+<details><summary>Check the blanks</summary><code>User</code></details>
 <h3>Render the diagram to an image</h3><p>Use the Mermaid CLI when you need a PNG for a document or a pull request.</p>
 <pre tabindex="0"><code class="language-bash">sudo apt update &amp;&amp; sudo apt install -y nodejs npm   # skip if Node is already installed
 npx --yes @mermaid-js/mermaid-cli -i threat-model/dfd.mmd -o threat-model/dfd.png
 # mmdc downloads a headless browser the first time; this can take a minute
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Render the diagram to an image? <details><summary>Check your prediction</summary>Use the Mermaid CLI when you need a PNG for a document or a pull request. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>sudo apt update &amp;&amp; sudo apt install -y nodejs npm   # skip if Node ...</code>
+2. Read: <code>npx --yes @mermaid-js/mermaid-cli -i threat-model/dfd.mmd -o threat...</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo apt ___ &amp;&amp; sudo apt install -y nodejs npm   # skip if Node is already installed
+</code></pre>
+<details><summary>Check the blanks</summary><code>update</code></details>
 <h3>Use OWASP Threat Dragon</h3><p>Threat Dragon is the free desktop or web tool that draws the DFD and suggests STRIDE threats per element.</p>
 <pre tabindex="0"><code class="language-bash"># Download the AppImage from the OWASP Threat Dragon releases page on GitHub, then:
 chmod +x ThreatDragon-*.AppImage              # make it executable
@@ -68,6 +92,16 @@ chmod +x ThreatDragon-*.AppImage              # make it executable
 # Save the .json model into threat-model/ and export the PDF report
 git add threat-model/*.json
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Use OWASP Threat Dragon? <details><summary>Check your prediction</summary>Threat Dragon is the free desktop or web tool that draws the DFD and suggests STRIDE threats per element. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>chmod +x ThreatDragon-<em>.AppImage              # make it executable</code>
+2. Read: <code>./ThreatDragon-</em>.AppImage --no-sandbox &amp;      # only add --no-sandb...</code>
+3. Read: <code>git add threat-model/*.json</code>
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">chmod +x ThreatDragon-*.AppImage              # ___ it executable
+</code></pre>
+<details><summary>Check the blanks</summary><code>make</code></details>
 <h2>Try it</h2><p>Sketch a four-element diagram for any app you use, then draw one dashed trust boundary on it. It worked if you can point to the arrow that crosses the boundary.</p>
 <h2>Exercise</h2><p>Render a pytm model as a PNG, using the Graphviz command.</p><pre tabindex="0"><code>python3 tm.py --dfd | ___ -Tpng -o dfd.png</code></pre><p class="hint">Hint: Graphviz installs a three-letter command with this name.</p>
 <p class="cta"><a class="btn" href="../../#threat-modeling/dfd-and-boundaries">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

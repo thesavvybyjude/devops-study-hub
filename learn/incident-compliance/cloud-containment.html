@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">38. Incident Response &amp; Compliance as Code</a></nav>
 <article><h1>Containment in the cloud</h1>
 <p class="meta">Module 38 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Containment stops the damage and keeps the evidence.</p></div>
 <div class="lead"><p>Containment has two goals: stop the damage and <strong>keep the evidence</strong>. Isolate; do not delete. In AWS the usual moves are: deactivate or rotate the exposed access key; block old sessions of a role with a deny policy based on token issue time; replace the security groups of a suspect instance with a "quarantine" group that allows nothing; take a snapshot of its disk; and protect logs (CloudTrail log file validation, a separate logging account with write-once storage). Prefer short-lived credentials so a leaked one expires on its own.</p>
-<p>Short-term containment (hours) buys time; long-term containment (days) is the temporary fix while you rebuild properly. Keep a list of every change you made during containment so you can undo or formalise it afterwards.</p></div>
+<p>Short-term containment (hours) buys time; long-term containment (days) is the temporary fix while you rebuild properly. Keep a list of every change you made during containment so you can undo or formalise it afterwards.</p>
+<!-- simple: Containment stops the damage and keeps the evidence. -->
+<!-- deep: Isolate instead of deleting; disable keys, restrict network and snapshot disks. --></div>
 <p>If a house is flooding you close the water main, you do not burn the house down. Containment in the cloud has two goals: stop the damage and keep the evidence. Isolate, never delete.</p>
 <p>The usual AWS moves, in order:</p>
 <ul>
@@ -42,6 +45,7 @@
 </ul>
 <p>Short-term containment lasts hours and buys time. Long-term containment is the temporary fix while you rebuild properly. Keep a list of every change you made so you can undo or formalise it afterwards.</p>
 <p>The best prevention is short-lived credentials, such as OIDC from CI to the cloud, so a leaked key expires by itself. Run these commands only in an account you own.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Isolate instead of deleting; disable keys, restrict network and snapshot disks.</p></div>
 <p class="flow"><b>The animation shows:</b> Leaked key → CloudTrail → EC2 instance → Quarantine SG → Snapshot. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Disable keys and revoke role sessions</h3><p>Stop the leaked credential first; keep it (inactive) for the investigation, delete it later.</p>
@@ -63,6 +67,16 @@ EOF
 aws iam put-role-policy --role-name ci-deploy-role --policy-name RevokeOlderSessions \
   --policy-document file:///tmp/revoke.json
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Disable keys and revoke role sessions? <details><summary>Check your prediction</summary>Stop the leaked credential first; keep it (inactive) for the investigation, delete it later. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>USER=ci-deployer</code>
+2. Read: <code>aws iam update-access-key --user-name $USER --access-key-id $KEY --...</code>
+3. Read: <code>aws iam create-access-key --user-name $USER        # new key; store...</code>
+4. Read: <code>aws iam list-access-keys --user-name $USER         # confirm one In...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">aws iam update-access-key --user-name $USER --access-key-id $KEY --status Inactive   # ___ useless
+</code></pre>
+<details><summary>Check the blanks</summary><code>instantly</code></details>
 <h3>Quarantine a cloud instance and snapshot it</h3><p>Isolate a suspect EC2 instance without powering it off, and keep a copy of its disk.</p>
 <pre tabindex="0"><code class="language-bash">IID=i-0123456789abcdef0
 # A pre-built security group with NO inbound and NO outbound rules (create it before incidents)
@@ -72,6 +86,16 @@ VOL=$(aws ec2 describe-instances --instance-ids $IID \
 aws ec2 create-snapshot --volume-id $VOL --description &quot;INC-2026-001 evidence&quot;  # disk copy for analysis
 aws ec2 create-tags --resources $IID --tags Key=status,Value=quarantined Key=incident,Value=INC-2026-001
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Quarantine a cloud instance and snapshot it? <details><summary>Check your prediction</summary>Isolate a suspect EC2 instance without powering it off, and keep a copy of its disk. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>IID=i-0123456789abcdef0</code>
+2. Read: <code>aws ec2 modify-instance-attribute --instance-id $IID --groups sg-0q...</code>
+3. Read: <code>VOL=$(aws ec2 describe-instances --instance-ids $IID</code>
+4. Read: <code>aws ec2 create-snapshot --volume-id $VOL --description &quot;INC-2026-00...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">aws ec2 create-snapshot --volume-id $VOL --description &quot;INC-2026-001 evidence&quot;  # disk ___ for analysis
+</code></pre>
+<details><summary>Check the blanks</summary><code>copy</code></details>
 <h2>Try it</h2><p>In an AWS test account, create an access key for a throwaway user, set it to Inactive, and list the keys. It worked if list-access-keys shows the key as Inactive.</p>
 <h2>Exercise</h2><p>Disable a leaked access key without deleting it.</p><pre tabindex="0"><code>aws iam update-access-key --user-name ci-deployer --access-key-id $KEY --status ___</code></pre><p class="hint">Hint: The opposite of Active.</p>
 <p class="cta"><a class="btn" href="../../#incident-compliance/cloud-containment">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

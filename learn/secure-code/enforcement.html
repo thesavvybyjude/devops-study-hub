@@ -30,14 +30,18 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">32. Secure Coding, SAST &amp; SCA</a></nav>
 <article><h1>Enforcement: the gate must be able to say no</h1>
 <p class="meta">Module 32 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A scanner is only useful if the pipeline obeys it.</p></div>
 <div class="lead"><p>A scanner that reports and a pipeline that ignores the report is theatre. A classic failure: SonarQube finds a hardcoded secret and an unsafe shell call, but the deploy job runs anyway because no step checked the gate.</p>
 <p>Enforcement has three parts. The CI job waits for the gate result and fails on <strong>failed</strong>. The branch ruleset marks that job as a <strong>required status check</strong>, so a failed gate blocks the merge button. And there is a clear way out: a documented exception with an owner and an expiry date, not a quiet <code>continue-on-error: true</code>.</p>
-<p>Tune thresholds to be strict on new code and realistic on old code, or the team will learn to ignore a gate that is always red.</p></div>
+<p>Tune thresholds to be strict on new code and realistic on old code, or the team will learn to ignore a gate that is always red.</p>
+<!-- simple: A scanner is only useful if the pipeline obeys it. -->
+<!-- deep: Fail the build on threshold, protect the branch, forbid ignoring results. --></div>
 <p>A smoke alarm that only blinks quietly in an empty hallway protects nobody. A scanner whose result no one reads is the same: a dashboard, not a defence.</p>
 <p>A known failure looks like this. SonarQube finds a hardcoded secret and an unsafe shell call. The pipeline is green and the app deploys anyway, because no step ever asked what the gate decided.</p>
 <p>Enforcement has three parts. First, the CI job must <strong>wait</strong> for the gate and fail when it is not OK. With the scanner you can do this by setting <code>sonar.qualitygate.wait=true</code>. Second, the branch must require that job as a <strong>required status check</strong>, so the merge button stays locked while it is red. Third, there is a written way out: an exception with an owner and an expiry date, never a quiet <code>continue-on-error: true</code>.</p>
 <p>A pre-commit hook adds a fast local layer. It runs Semgrep and a secret scanner before the commit exists, so most mistakes never leave your laptop.</p>
 <p>Set thresholds to be strict on new code and realistic on old code. A gate that is red every day teaches people to ignore it, and then it stops protecting anything.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Fail the build on threshold, protect the branch, forbid ignoring results.</p></div>
 <p class="flow"><b>The animation shows:</b> Pull request → Scan job → Gate check → Deploy → Branch rule. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Gate the pipeline: SonarQube and Semgrep in GitHub Actions</h3><p>Two required checks on every pull request. <code>sonar.qualitygate.wait=true</code> makes the scan fail when the gate fails.</p>
@@ -69,6 +73,16 @@ jobs:
         with:
           args: -Dsonar.qualitygate.wait=true      # fail this job if the gate fails
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Gate the pipeline: SonarQube and Semgrep in GitHub Actions? <details><summary>Check your prediction</summary>Two required checks on every pull request. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>name: code-security</code>
+2. Read: <code>branches: [main]</code>
+3. Read: <code>contents: read</code>
+4. Read: <code>runs-on: ubuntu-latest</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">container: semgrep/semgrep            # official ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>image</code></details>
 <h3>Read the quality gate result from the API</h3><p>Use this to see why a gate failed, or to script your own check.</p>
 <pre tabindex="0"><code class="language-bash"># Returns status OK or ERROR plus each failing condition
 curl -s -u &quot;$SONAR_TOKEN:&quot; \
@@ -79,6 +93,16 @@ curl -s -u &quot;$SONAR_TOKEN:&quot; \
   &quot;http://localhost:9000/api/qualitygates/project_status?projectKey=vuln-api&quot; \
   | python3 -c &quot;import sys,json;s=json.load(sys.stdin)['projectStatus']['status'];print(s);sys.exit(s!='OK')&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Read the quality gate result from the API? <details><summary>Check your prediction</summary>Use this to see why a gate failed, or to script your own check. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>curl -s -u &quot;$SONAR_TOKEN:&quot;</code>
+2. Read: <code>&quot;http://localhost:9000/api/qualitygates/project_status?projectKey=v...</code>
+3. Read: <code>| python3 -m json.tool</code>
+4. Read: <code>curl -s -u &quot;$SONAR_TOKEN:&quot;</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">echo &quot;{}&quot; | python3 -m json.___
+</code></pre>
+<details><summary>Check the blanks</summary><code>tool</code></details>
 <h3>Block bad code before the commit</h3><p>A local pre-commit hook gives the fastest feedback and costs nothing.</p>
 <pre tabindex="0"><code class="language-yaml"># .pre-commit-config.yaml   (pip install pre-commit; pre-commit install)
 repos:
@@ -92,6 +116,16 @@ repos:
     hooks:
       - id: gitleaks
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Block bad code before the commit? <details><summary>Check your prediction</summary>A local pre-commit hook gives the fastest feedback and costs nothing. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>- repo: https://github.com/semgrep/pre-commit</code>
+2. Read: <code>rev: v1.100.0                  # pin a real release tag; check the ...</code>
+3. Read: <code>- id: semgrep</code>
+4. Read: <code>args: [&quot;--config&quot;, &quot;p/ci&quot;, &quot;--error&quot;, &quot;--skip-unknown-certs&quot;]</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">rev: v1.100.0                  # pin a real ___ tag; check the repo for the latest
+</code></pre>
+<details><summary>Check the blanks</summary><code>release</code></details>
 <h2>Try it</h2><p>In a test repo, add a required check and open a pull request that adds a fake hardcoded token. Confirm the merge button is blocked, then remove the token and see it unlock.</p>
 <h2>Exercise</h2><p>Make the Sonar scan wait for the gate and fail if it fails.</p><pre tabindex="0"><code>-Dsonar.qualitygate.___=true</code></pre><p class="hint">Hint: The scanner should hold on until the result is ready.</p>
 <p class="cta"><a class="btn" href="../../#secure-code/enforcement">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

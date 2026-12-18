@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">38. Incident Response &amp; Compliance as Code</a></nav>
 <article><h1>Evidence and the timeline</h1>
 <p class="meta">Module 38 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Evidence is whatever shows what happened. Build a timeline from it.</p></div>
 <div class="lead"><p>Evidence is anything that shows what happened: logs, cloud audit events, a disk or memory image, a CI run, a copy of a malicious file. Collect in order of <strong>volatility</strong>, most fragile first: memory and running processes, then temp files and swap, then disk, then remote logs and monitoring data, then backups. Do not reboot a suspect machine just to "clean it"; you lose memory evidence.</p>
-<p>Protect integrity: copy, never work on the original, record a <strong>SHA-256 hash</strong> of each item (MD5 and SHA-1 have known collisions), store copies read-only, and keep a <strong>chain of custody</strong> note of who collected what, when, and where it went. Then build one <strong>timeline in UTC</strong> with the source of every line. A good timeline separates facts ("14:02 token used from a new IP, source: CloudTrail") from guesses ("probably the intern", which does not belong there).</p></div>
+<p>Protect integrity: copy, never work on the original, record a <strong>SHA-256 hash</strong> of each item (MD5 and SHA-1 have known collisions), store copies read-only, and keep a <strong>chain of custody</strong> note of who collected what, when, and where it went. Then build one <strong>timeline in UTC</strong> with the source of every line. A good timeline separates facts ("14:02 token used from a new IP, source: CloudTrail") from guesses ("probably the intern", which does not belong there).</p>
+<!-- simple: Evidence is whatever shows what happened. Build a timeline from it. -->
+<!-- deep: Logs, audit events and snapshots, with timestamps in UTC and preserved copies. --></div>
 <p>Think of a crime-scene tape. Before anyone tidies up, investigators photograph everything, because the scene cannot be recreated. Digital evidence is the same: logs, memory, disk images and CI runs are easy to destroy by accident.</p>
 <p>Collect the most fragile evidence first. This is the <strong>order of volatility</strong>: memory and running processes, then swap and temp files, then disk, then remote logs and monitoring data, then backups. That is why you do not reboot a suspect machine to "clean it": memory is gone the moment power is cut.</p>
 <p>Protect integrity with four habits: work on a <strong>copy</strong>, record a <strong>SHA-256 hash</strong> of every item, make the copies read-only, and keep a <strong>chain of custody</strong> note listing who collected what, when, and where it went. SHA-256 is used because MD5 and SHA-1 have known collisions.</p>
 <p>Then build one <strong>timeline in UTC</strong>, merging sources such as CI runs, cloud audit events and commits. Each line carries its source. Keep facts and guesses apart: "14:02 token used from a new IP, source CloudTrail" is a fact; "probably the intern" is not, and it never belongs in the timeline.</p>
 <p>The two examples below create an evidence folder with a hash file you can verify later, and pull CI run times into a sortable file.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Logs, audit events and snapshots, with timestamps in UTC and preserved copies.</p></div>
 <p class="flow"><b>The animation shows:</b> Suspect host → Copy → SHA-256 → Read-only store → UTC timeline. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Create an evidence folder with hashes</h3><p>Copy, never alter the original, and hash everything the moment you collect it.</p>
@@ -48,12 +52,32 @@ chmod a-w * ../hashes.sha256                            # make the copies read-o
 sha256sum -c ../hashes.sha256                           # later: prints OK for each file if unchanged
 printf '%s collected debug-logs.zip from GitHub UI by Amina\n' &quot;$(date -u +%FT%TZ)&quot; &gt;&gt; ../custody.txt
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Create an evidence folder with hashes? <details><summary>Check your prediction</summary>Copy, never alter the original, and hash everything the moment you collect it. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>INC=INC-2026-001</code>
+2. Read: <code>mkdir -p ~/ir/$INC/evidence &amp;&amp; cd ~/ir/$INC/evidence    # one folde...</code>
+3. Read: <code>cp ~/Downloads/debug-logs.zip .                         # work on a...</code>
+4. Read: <code>sha256sum * &gt; ../hashes.sha256                          # record th...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">mkdir -p ~/ir/$INC/evidence &amp;&amp; cd ~/ir/$INC/evidence    # one ___ per incident
+</code></pre>
+<details><summary>Check the blanks</summary><code>folder</code></details>
 <h3>Build a timeline from workflow runs</h3><p>Collect UTC facts from the CI system into a sortable file.</p>
 <pre tabindex="0"><code class="language-bash">gh api &quot;repos/OWNER/REPO/actions/runs?per_page=50&quot; \
   --jq '.workflow_runs[] | [.created_at, &quot;ci-run&quot;, .id, .actor.login, .conclusion, .head_sha[0:8]] | @tsv' \
   | sort &gt; timeline-ci.tsv          # ISO timestamps are in UTC, so sorting as text works
 column -t -s$'\t' timeline-ci.tsv | head   # quick look; merge with other sources into timeline.md
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Build a timeline from workflow runs? <details><summary>Check your prediction</summary>Collect UTC facts from the CI system into a sortable file. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>gh api &quot;repos/OWNER/REPO/actions/runs?per_page=50&quot;</code>
+2. Read: <code>column -t -s$&#x27;\t&#x27; timeline-ci.tsv | head   # quick look; merge with...</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">column -t -s$'\t' timeline-ci.tsv | ___   # quick look; merge with other sources into timeline.md
+</code></pre>
+<details><summary>Check the blanks</summary><code>head</code></details>
 <h2>Try it</h2><p>Hash any file on your laptop with sha256sum, save the result to a file, then change one character in the file and run the check again. It worked if the check says OK first and FAILED after the change.</p>
 <h2>Exercise</h2><p>Verify later that the files still match their recorded hashes.</p><pre tabindex="0"><code>sha256sum -___ ../hashes.sha256</code></pre><p class="hint">Hint: Think of the first letter of the word &quot;check&quot;.</p>
 <p class="cta"><a class="btn" href="../../#incident-compliance/evidence">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

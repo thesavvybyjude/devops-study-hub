@@ -6,6 +6,7 @@ order: 27
 level: intermediate
 time: 8h
 summary: How DevOps works inside big, regulated organisations: change control and ITIL without the bureaucracy, audit trails from the pipeline, and the metrics that tell you whether delivery is really improving.
+clear: true
 ---
 ## Overview
 Enterprise DevOps is what happens when the ideas from the rest of this course (Git, CI/CD, containers, IaC, monitoring) meet a bank, a telco, a hospital or a government agency. Those places have auditors, regulators, change boards, service desks, vendor contracts, mainframes next to microservices, and thousands of people. You cannot just say "deploy ten times a day" there. You have to show that every change is reviewed, tested, approved by the right person, traceable to a ticket and reversible. The skill is making the pipeline itself produce that evidence so that control and speed stop fighting each other.
@@ -15,6 +16,14 @@ ITIL (Information Technology Infrastructure Library) is the best-known vocabular
 Metrics close the loop. The four (now five) DORA metrics, value stream mapping and a simple maturity model let you answer "are we getting better, and what should we fix next?" with numbers instead of opinions. This lesson sits at the top of the pipeline: it wraps everything you built in lessons 06 to 21 in governance, roles and measurement.
 
 After this lesson you will be able to explain CALMS, DORA and the ITIL core practices; design a change flow with standard, normal and emergency changes; build a pipeline with approval gates and an audit trail; compute the DORA metrics from GitHub data; assess an organisation's maturity and pick the next two improvements; and talk about all of it confidently in interviews.
+
+**You will be able to:**
+- Explain CALMS, the three ways and the four types of work.
+- Run delivery and change processes that auditors accept: approvals, separation of duties, traceability.
+- Measure delivery with DORA metrics and value stream maps.
+- Use ITIL vocabulary (incident, problem, change, CMDB) alongside DevOps practice.
+
+**Before you start:** You know CI/CD ([CI/CD](#cicd)), releases ([Releases and GitOps](#releases-gitops)) and the SRE basics ([SRE](#sre)).
 
 ## Why it matters
 **Before:** Releases are rare, big and scary. A change request is a Word form emailed to a weekly Change Advisory Board (CAB). Developers throw a zip file over the wall to operations. Nobody can say who approved last month's outage, tests are run by hand, and auditors ask for screenshots. Work piles up behind one hero engineer, and unplanned firefighting eats the plan.
@@ -47,41 +56,74 @@ CALMS is a checklist for whether an organisation really does DevOps: Culture (sh
 
 **The wall of confusion.** Developers are rewarded for change, operations for stability, so each side blocks the other. DevOps puts both in one team around one product with shared goals ("you build it, you run it"). A common anti-pattern is creating a separate "DevOps team" of tool people, which just adds a third silo. In large enterprises a small platform or enablement team is fine if it builds self-service tools for product teams, but the DevOps skills must live inside every product team. Example: a platform team provides a reusable deploy workflow; product teams own their own pipelines and their own pager.
 
+<!-- simple: CALMS asks five questions: culture, automation, lean, measurement, sharing. It tells you whether a company really does DevOps or just owns the tools. -->
+<!-- deep: CALMS is a checklist; the three ways are flow, feedback and learning. The wall of confusion is the handoff gap between Dev and Ops. -->
+
 ### Four types of work and the constraint
 The Phoenix Project says IT work is of four kinds: business projects, internal IT projects, changes, and unplanned work (firefighting). Unplanned work is the most destructive because it displaces everything else. Rules from Lean and the Theory of Constraints: make work visible (a board), limit work in progress (WIP), find the bottleneck (often one hero person or one slow approval) and improve that first. Hero culture is a smell: every time the hero fixes something nobody can repeat, the system gets dumber. Example: if only one person knows how to deploy, write that down as a script and a runbook.
+
+<!-- simple: IT work is business projects, internal projects, changes and unplanned work. Unplanned work eats the rest, so find the constraint. -->
+<!-- deep: Per The Phoenix Project: protect the bottleneck, limit work in progress and cut unplanned work. -->
 
 ### Adoption path and multi-speed IT
 Puppet's State of DevOps 2018 describes a staged path. Start where Dev and Ops collide, which is application deployment; reuse deployment patterns; standardise (one OS, one monitoring interface, version control for all); then let people work without outside manual approval; then automate infrastructure; finally offer self-service. Simplify before you automate, otherwise you automate chaos. Success in one team ripples outward, while top-down "DevOps initiatives" without team wins usually fail. Executives usually see adoption more rosily than teams, so use measured data. Example: give every repo the same `deploy.sh <env>` entry point before buying any platform.
 
 **Multi-speed IT.** Large companies run a stable core (core banking, ERP, mainframe) next to a fast edge (mobile apps, APIs). Classify applications by business risk and intent, not by fashion, and let each run at the speed it safely can. Slow cores that expose APIs slow the edge too, so optimise both. Every transformation also causes a productivity dip before gains: plan for it, take baseline numbers first, and keep executive cover for pilots. Example: a bank keeps core ledger changes on Continuous Delivery with CAB-approved windows, while the mobile app deploys daily.
 
+<!-- simple: Start where Dev and Ops collide, prove value, then spread. Different systems can move at different speeds. -->
+<!-- deep: Staged adoption: begin with one team and pain point, then standardise. Multi-speed IT lets fast and slow systems coexist with clear interfaces. -->
+
 ### Continuous Delivery versus Continuous Deployment in regulated settings
 Delivery means every change is built, tested and ready, and a human or business rule decides when it goes live. Deployment means every change that passes the gates goes live automatically. Regulated finance often chooses delivery for core systems (stateful sessions, regulator sign-off, change windows) and deployment for stateless web or API services. Mixed is normal. The cheat phrase: delivery means you CAN deploy, deployment means you WILL deploy. Example: a product owner approves the production gate on Friday morning; the same pipeline deploys an internal dashboard on every merge.
+
+<!-- simple: Delivery means every change is ready to release. Deployment means every change goes live automatically. Regulated firms often stop at delivery plus an approval. -->
+<!-- deep: Continuous Delivery keeps releasable software with a manual release decision; Continuous Deployment removes it. Regulation may require the approval step. -->
 
 ### Environments and branching to match
 The classic five environments are DEV, QA, pre-production (same configuration as prod), PROD and DR (disaster recovery, same configuration as prod). Five clusters is expensive, so small teams use two: a lower cluster for dev and test and a prod cluster, with release candidates (RC1, RC2) cut from dev. Gitflow maps branches to environments (develop to dev, release to staging, main to prod, hotfix from main) and fits explicitly versioned software. For continuously delivered web apps, trunk-based development with short-lived branches and feature flags is now generally preferred; the Gitflow author himself says so. Hotfixes branch from the production tag, never from develop, and are merged back to develop afterwards.
 
+<!-- simple: Environments are rehearsal stages before production, and branching should match them. -->
+<!-- deep: DEV, QA, pre-production and production, with branch strategy and promotion rules mirroring them. -->
+
 ### ITIL in one page: service, value, lifecycle and ITIL 4
 A service delivers value to a customer without the customer owning the specific costs and risks. Value has utility (fit for purpose, what it does) and warranty (fit for use: performance, availability, security). ITIL v3 organised work in a lifecycle: Strategy, Design, Transition, Operation, with Continual Service Improvement around it. ITIL 4 replaces this with a Service Value System, four dimensions (organisations and people, information and technology, partners and suppliers, value streams and processes), the Guiding Principles (start where you are, progress iteratively with feedback, collaborate, think and work holistically, keep it simple, optimise and automate) and 34 practices. Terms you meet in interviews map across versions: v3 "change management" is v4 "change enablement". Analogy: building and running a shopping mall, where ITIL is the mall management.
+
+<!-- simple: ITIL is a vocabulary for running services: a service gives value without the customer owning the cost and risk. -->
+<!-- deep: Service value system, lifecycle and ITIL 4 practices. Use its terms to speak to operations and auditors. -->
 
 ### Incident, problem, request and service levels
 An incident is an unplanned interruption or degradation: restore service fast, a workaround is fine. A problem is the underlying cause of one or more incidents: find and prevent. A known error is a problem with a known cause and a workaround but no permanent fix yet, kept in a Known Error Database (KEDB). A service request is a standard ask (access, a laptop), not a failure. Priority is impact times urgency. Support levels are L1 service desk (scripted), L2 shared specialists (configuration), L3 the product team (code fixes). Keep L2 outside the product team or developers drown in config tickets. Root-cause tools: 5 Whys, Ishikawa (fishbone), Kepner-Tregoe, Pareto. Blameless post-incident reviews look for contributing factors, not one culprit.
 
 **Service levels.** An SLA is an agreement with a customer, an OLA is an agreement between internal teams, an underpinning contract (UC) is with a supplier. SRE vocabulary adds SLI (what you measure), SLO (the target) and error budget. Each extra nine of availability multiplies cost, so do not over-promise: 99.9 percent allows about 43 minutes of downtime per month, 99.99 percent about 4 minutes. Put availability targets on your toolchain (CI server, artifact repo) and test environments too, because when they are down nobody can ship.
 
+<!-- simple: An incident is a break to fix fast. A problem is the cause to remove. A request is a routine ask. SLAs are the promises. -->
+<!-- deep: Incident, problem, service request and service level management are separate processes with different goals. -->
+
 ### Change enablement: standard, normal and emergency
 A change is adding, removing or modifying anything that could affect a service. Standard changes are pre-approved, low-risk and repeatable (OS patch, certificate renewal, log rotation); you follow a documented procedure and no meeting is needed. Normal changes need assessment and approval by a change authority. Emergency changes fix a live crisis; approval is quick and paperwork follows. An RFC (request for change) records trigger, description, affected items, justification, risk, test plan, back-out plan and window. The old CAB is a weekly meeting; research in Accelerate found that external approval boards do not improve stability and slow delivery, so ITIL 4 recommends a change authority matched to risk, with peer review and the pipeline doing most of the work. A useful pattern for continuous deployment: the board approves the pipeline and its quality gates once, then pre-authorises deployments for a period, withdrawing it if the change failure rate rises.
 
+<!-- simple: A change is anything that could affect a service. Standard changes are pre-approved, normal ones need review, emergency ones are fast with review afterwards. -->
+<!-- deep: Change enablement matches approval effort to risk, with templates for standard changes and an RFC for risky ones. -->
+
 ### Configuration management: CMDB versus source repo
 In ITIL, configuration management means knowing your assets: a CMDB stores configuration items (servers, apps, databases, documents) and their relationships ("runs on", "depends on"). A CMS is all CMDBs plus incident, problem and change records. In developer language, "configuration management" means source control and tools like Ansible. These two meanings clash in meetings. Comprehensive configuration management joins three: the CMDB, the source repo (human-readable: code, scripts, config) and the artifact repo (binaries, with a snapshot partition for every build and a release partition for promoted builds). Rollback is redeploying the previous release binary. Drift (live differs from recorded) is found by comparing live state to the record automatically.
+
+<!-- simple: A CMDB is a list of assets and how they relate. In a DevOps team your repo and IaC often hold the same truth. -->
+<!-- deep: Compare a separate CMDB with desired state in source control, and detect drift between them. -->
 
 ### DORA metrics, value stream mapping and maturity
 DORA (DevOps Research and Assessment, now part of Google Cloud) studies thousands of teams. Throughput metrics: deployment frequency and change lead time (commit to production). Stability metrics: change failure rate and failed deployment recovery time (formerly MTTR). Since 2024 DORA also tracks rework rate. The key finding is that speed and stability go together; they are not a trade-off. A value stream map lists each step from idea to customer with working time and waiting time; efficiency is value-adding time divided by total lead time (for example 10.5 days of work in 52.5 days is 20 percent). Most delay is waiting in queues for approvals and environments. Metrics measure systems, not people: never use commit counts to reward or punish, and beware Goodhart's law (a measure that becomes a target stops being a good measure).
 
 **Maturity models.** A maturity model scores practices (source control, branching, CI, tests, infrastructure, deployment, logging, monitoring, alerting) from none to advanced and turns the lowest scores into a roadmap. The Booz Allen questionnaire scores each indicator 0, 1, 3, 5 or 7 and maps totals to Base, Beginner, Intermediate, Advanced and Extreme. Use any simple version: score yourself, choose the two lowest practices for the next sprint, re-score monthly. Pair it with a business case, baseline KPIs, a coach, and a pilot team with permission to fail. Scale with a Center of Competency (a volunteer MVP first), reusable templates, and shared standards. Measure culture too, for example with a short survey.
 
+<!-- simple: DORA metrics measure delivery: how often, how fast, how often it fails and how quickly you recover. A value stream map shows where work waits. -->
+<!-- deep: Deployment frequency, lead time, change failure rate and time to restore. Maturity models guide improvement; do not use metrics to rank people. -->
+
 ### Compliance as code and separation of duties
 Auditors want proof of separation of duties (the person who writes code is not the only one who approves it into production), traceability and least privilege. DevOps satisfies this with pipeline controls: tickets linked to every commit, mandatory review, CODEOWNERS for risky paths, automated tests and scans, an approval gate on the production environment, read-only and audited developer access to production, and pipeline logs kept as records. From one release you should be able to answer who asked, who changed, who reviewed, what tests ran and when it was deployed. This is compliance as code. Feature flags are technical debt: remove them after rollout.
+
+<!-- simple: Auditors want proof that the person who writes code is not the only one who approves it. Compliance as code produces that proof automatically. -->
+<!-- deep: Separation of duties through branch protection, CODEOWNERS, required reviewers and recorded approvals. -->
 
 ## Commands and examples
 ### Count deployments per week with the GitHub CLI
@@ -96,6 +138,20 @@ jq -r '.[] | .createdAt[0:10]' runs.json \
   | xargs -I{} date -d {} +%G-W%V \
   | sort | uniq -c
 ```
+
+**Predict first.** What is the goal of this example: Count deployments per week with the GitHub CLI? <details><summary>Check your prediction</summary>Use this for deployment frequency when your deploy workflow is named `deploy.yml`. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>gh run list --workflow deploy.yml --branch main --status success</code>
+2. Read: <code>jq -r &#x27;.[] | .createdAt[0:10]&#x27; runs.json</code>
+3. Read: <code>| xargs -I{} date -d {} +%G-W%V</code>
+4. Read: <code>| sort | uniq -c</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+gh run list --workflow deploy.yml --branch ___ --status success
+```
+<details><summary>Check the blanks</summary><code>main</code></details>
 
 ### Compute change lead time from Git
 Lead time for changes = time from commit to production. This approximates it using the commit time versus the release tag time.
@@ -115,6 +171,20 @@ for tag in $(git tag --sort=creatordate); do
 done
 ```
 
+**Predict first.** What is the goal of this example: Compute change lead time from Git? <details><summary>Check your prediction</summary>Lead time for changes = time from commit to production. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>set -euo pipefail</code>
+2. Read: <code>for tag in $(git tag --sort=creatordate); do</code>
+3. Read: <code>tag_ts=$(git log -1 --format=%ct &quot;$tag&quot;)           # tag commit tim...</code>
+4. Read: <code>range=${prev:+$prev..}$tag                         # commits new in...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+set -euo ___
+```
+<details><summary>Check the blanks</summary><code>pipefail</code></details>
+
 ### Change failure rate and recovery time from labelled issues
 Label every failed release or hotfix issue `change-failure` and every outage `incident`. Then count.
 ```bash
@@ -130,6 +200,20 @@ python3 -c "print(f'CFR = {$fail/$deploys:.0%}')"   # needs deploys > 0
 gh issue list --label incident --state closed --limit 100 --json createdAt,closedAt \
   --jq '.[] | ((.closedAt|fromdate) - (.createdAt|fromdate)) / 3600'
 ```
+
+**Predict first.** What is the goal of this example: Change failure rate and recovery time from labelled issues? <details><summary>Check your prediction</summary>Label every failed release or hotfix issue `change-failure` and every outage `incident`. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>fail=$(gh issue list --label change-failure --state all --limit 500...</code>
+2. Read: <code>deploys=$(gh run list --workflow deploy.yml --status success --limi...</code>
+3. Read: <code>echo &quot;failures=$fail deploys=$deploys&quot;</code>
+4. Read: <code>python3 -c &quot;print(f&#x27;CFR = {$fail/$deploys:.0%}&#x27;)&quot;   # needs deploys...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+gh issue ___ --label incident --state closed --limit 100 --json createdAt,closedAt
+```
+<details><summary>Check the blanks</summary><code>list</code></details>
 
 ### Production approval gate (delivery approval)
 GitHub Environments with required reviewers act as the "delivery approval" step. Create the environment `production` under Settings, Environments, and add reviewers. The job pauses until a reviewer approves, and the approval is logged.
@@ -164,6 +248,20 @@ jobs:
 ```
 Note: required reviewers on environments for private repositories need a paid plan (Team or Enterprise); on the free plan they work for public repositories.
 
+**Predict first.** What is the goal of this example: Production approval gate (delivery approval)? <details><summary>Check your prediction</summary>GitHub Environments with required reviewers act as the &quot;delivery approval&quot; step. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>name: release</code>
+2. Read: <code>branches: [main]</code>
+3. Read: <code>contents: read</code>
+4. Read: <code>runs-on: ubuntu-latest</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+- run: make ___              # unit tests: any failure stops the line
+```
+<details><summary>Check the blanks</summary><code>test</code></details>
+
 ### Require a ticket ID in every pull request
 Traceability: every change must point to a ticket (here an issue number such as `#42` or a Jira key such as `OPS-123`).
 ```yaml
@@ -186,6 +284,20 @@ jobs:
           fi
 ```
 
+**Predict first.** What is the goal of this example: Require a ticket ID in every pull request? <details><summary>Check your prediction</summary>Traceability: every change must point to a ticket (here an issue number such as `#42` or a Jira key such as `OPS-123`). Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>name: ticket-check</code>
+2. Read: <code>types: [opened, edited, synchronize]</code>
+3. Read: <code>runs-on: ubuntu-latest</code>
+4. Read: <code>- name: PR title must contain a ticket</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+types: [opened, ___, synchronize]
+```
+<details><summary>Check the blanks</summary><code>edited</code></details>
+
 ### CODEOWNERS for high-risk paths
 A named reviewer must approve changes to sensitive files. This is the "separation of duties" control. Pair it with a branch rule that requires code owner review.
 ```text
@@ -196,6 +308,20 @@ A named reviewer must approve changes to sensitive files. This is the "separatio
 /src/auth/              @my-org/security
 /db/migrations/         @my-org/dba
 ```
+
+**Predict first.** What is the goal of this example: CODEOWNERS for high-risk paths? <details><summary>Check your prediction</summary>A named reviewer must approve changes to sensitive files. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>*                       @my-org/developers</code>
+2. Read: <code>/infra/                 @my-org/platform-team</code>
+3. Read: <code>/.github/workflows/     @my-org/platform-team @my-org/security</code>
+4. Read: <code>/src/auth/              @my-org/security</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+*                       @my-org/___
+```
+<details><summary>Check the blanks</summary><code>developers</code></details>
 
 ### Protect main with the GitHub API
 Branch protection forces reviews and passing checks. Rulesets are the newer mechanism; this classic API call is short and scriptable. Replace owner and repo.
@@ -214,6 +340,20 @@ gh api -X PUT repos/OWNER/REPO/branches/main/protection --input - <<'JSON'
 JSON
 # note: on private repos this needs GitHub Team or Enterprise
 ```
+
+**Predict first.** What is the goal of this example: Protect main with the GitHub API? <details><summary>Check your prediction</summary>Branch protection forces reviews and passing checks. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>gh api -X PUT repos/OWNER/REPO/branches/main/protection --input - &lt;...</code>
+2. Read: <code>&quot;required_status_checks&quot;: {&quot;strict&quot;: true, &quot;contexts&quot;: [&quot;build-test...</code>
+3. Read: <code>&quot;enforce_admins&quot;: true,</code>
+4. Read: <code>&quot;required_pull_request_reviews&quot;: {</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+Write the first line of "Protect main with the GitHub API": ___
+```
+<details><summary>Check the blanks</summary><code>key</code></details>
 
 ### Standard change as an issue template
 A standard change is pre-approved, so the template makes the trigger, window and steps explicit. This is how a runbook-backed standard change looks in GitHub.
@@ -243,6 +383,20 @@ body:
         3. Check expiry with openssl s_client
         4. Close this issue (closing is mandatory)
 ```
+
+**Predict first.** What is the goal of this example: Standard change as an issue template? <details><summary>Check your prediction</summary>A standard change is pre-approved, so the template makes the trigger, window and steps explicit. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>name: Standard change - TLS certificate renewal</code>
+2. Read: <code>description: Pre-approved, low risk. Use only when the certificate ...</code>
+3. Read: <code>labels: [standard-change]</code>
+4. Read: <code>- type: input</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+name: Standard ___ - TLS certificate renewal
+```
+<details><summary>Check the blanks</summary><code>change</code></details>
 
 ### Normal change request (RFC) template
 For risky changes the RFC captures what an approver needs. Link it from the pull request.
@@ -274,6 +428,20 @@ body:
     attributes: {label: Proposed window (date and time with timezone)}
 ```
 
+**Predict first.** What is the goal of this example: Normal change request (RFC) template? <details><summary>Check your prediction</summary>For risky changes the RFC captures what an approver needs. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>name: RFC - normal change</code>
+2. Read: <code>description: Needs approval from the change authority before produc...</code>
+3. Read: <code>labels: [rfc]</code>
+4. Read: <code>- type: textarea</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+name: RFC - normal ___
+```
+<details><summary>Check the blanks</summary><code>change</code></details>
+
 ### Incident to hotfix flow
 Incidents that need a code fix branch from the production tag, not from develop, then merge back everywhere.
 ```bash
@@ -288,6 +456,20 @@ gh pr create --base main --title "Hotfix 1.3.1 (#57)" --body "Fixes #57"
 git tag -a v1.3.1 -m "Hotfix for #57" && git push --tags
 git switch develop && git merge main            # carry the fix back so it is not lost
 ```
+
+**Predict first.** What is the goal of this example: Incident to hotfix flow? <details><summary>Check your prediction</summary>Incidents that need a code fix branch from the production tag, not from develop, then merge back everywhere. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>git fetch --tags</code>
+2. Read: <code>git switch -c hotfix/1.3.1 v1.3.0              # branch from the pr...</code>
+3. Read: <code>git commit -am &quot;Fix null pointer in checkout (#57)&quot;</code>
+4. Read: <code>git push -u origin hotfix/1.3.1</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+git switch -c hotfix/1.3.1 v1.3.0              # ___ from the production tag
+```
+<details><summary>Check the blanks</summary><code>branch</code></details>
 
 ### Snapshot and release artifact promotion
 Every build goes to a snapshot repository; only approved builds are promoted to release. Rollback means redeploying the previous release tag. This example uses GitHub Container Registry images.
@@ -304,6 +486,20 @@ docker push ghcr.io/OWNER/app:release-1.4.0
 # rollback: redeploy the previous release tag
 docker compose pull && APP_TAG=release-1.3.0 docker compose up -d
 ```
+
+**Predict first.** What is the goal of this example: Snapshot and release artifact promotion? <details><summary>Check your prediction</summary>Every build goes to a snapshot repository; only approved builds are promoted to release. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>SHA=$(git rev-parse --short HEAD)</code>
+2. Read: <code>docker build -t ghcr.io/OWNER/app:snapshot-$SHA .   # every CI build</code>
+3. Read: <code>docker push ghcr.io/OWNER/app:snapshot-$SHA</code>
+4. Read: <code>docker pull ghcr.io/OWNER/app:snapshot-$SHA</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker ___ -t ghcr.io/OWNER/app:snapshot-$SHA .   # every CI build
+```
+<details><summary>Check the blanks</summary><code>build</code></details>
 
 ### Post-deploy version check (the Knight Capital lesson)
 After every deployment, verify that every instance runs the expected version, and fail the pipeline if any does not.
@@ -322,6 +518,20 @@ for host in "$@"; do
 done
 exit $bad     # non-zero turns the pipeline red
 ```
+
+**Predict first.** What is the goal of this example: Post-deploy version check (the Knight Capital lesson)? <details><summary>Check your prediction</summary>After every deployment, verify that every instance runs the expected version, and fail the pipeline if any does not. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>expected=$1; shift</code>
+2. Read: <code>for host in &quot;$@&quot;; do</code>
+3. Read: <code>got=$(curl -fsS &quot;http://$host/__version__&quot; | jq -r .commit)   # app...</code>
+4. Read: <code>if [ &quot;$got&quot; != &quot;$expected&quot; ]; then</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+exit $bad     # non-zero ___ the pipeline red
+```
+<details><summary>Check the blanks</summary><code>turns</code></details>
 
 ### Drift detection against a recorded desired state
 A mini CMDB check with Ansible: the playbook declares the desired state, and check mode reports drift without changing anything.
@@ -347,6 +557,20 @@ ansible-playbook -i inventory.ini drift.yml --check --diff
 ansible-playbook -i inventory.ini drift.yml
 ```
 
+**Predict first.** What is the goal of this example: Drift detection against a recorded desired state? <details><summary>Check your prediction</summary>A mini CMDB check with Ansible: the playbook declares the desired state, and check mode reports drift without changing anything. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>- hosts: web</code>
+2. Read: <code>become: true</code>
+3. Read: <code>- name: nginx installed at the recorded state</code>
+4. Read: <code>name: nginx</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+- name: nginx ___ at the recorded state
+```
+<details><summary>Check the blanks</summary><code>installed</code></details>
+
 ### Canary with Nginx weights
 Send about 10 percent of traffic to the new version first and watch errors. Blue/green is the alternative: two full stacks and a switch.
 ```nginx
@@ -364,6 +588,20 @@ server {
 sudo nginx -t && sudo systemctl reload nginx              # validate, then reload with no downtime
 for i in $(seq 1 50); do curl -s -o /dev/null -w "%{http_code}\n" localhost; done | sort | uniq -c
 ```
+
+**Predict first.** What is the goal of this example: Canary with Nginx weights? <details><summary>Check your prediction</summary>Send about 10 percent of traffic to the new version first and watch errors. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>upstream app {</code>
+2. Read: <code>server app_v1:8080 weight=9;   # stable version, 90% of requests</code>
+3. Read: <code>server app_v2:8080 weight=1;   # canary, 10% of requests</code>
+4. Read: <code>listen 80;</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+server app_v1:8080 weight=9;   # ___ version, 90% of requests
+```
+<details><summary>Check the blanks</summary><code>stable</code></details>
 
 ### Maturity self-assessment script
 Score each practice 0 to 5, print the total and the two weakest practices to put in the next sprint.
@@ -385,6 +623,20 @@ for name, s in sorted(scores.items(), key=lambda kv: kv[1])[:2]:
     print("Improve next:", name, s)
 ```
 
+**Predict first.** What is the goal of this example: Maturity self-assessment script? <details><summary>Check your prediction</summary>Score each practice 0 to 5, print the total and the two weakest practices to put in the next sprint. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>scores = {</code>
+2. Read: <code>&quot;source control for app and infra&quot;: 4,</code>
+3. Read: <code>&quot;branching and review&quot;: 3,</code>
+4. Read: <code>&quot;CI with unit tests&quot;: 4,</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+total, ___ = sum(scores.values()), 5 * len(scores)
+```
+<details><summary>Check the blanks</summary><code>maximum</code></details>
+
 ### Value stream map arithmetic
 Record working time and waiting time per step, then compute efficiency and find the biggest queue.
 ```python
@@ -397,6 +649,20 @@ print(f"lead time {total}h, working {work}h, efficiency {work/total:.0%}")
 print("biggest wait after:", max(steps, key=lambda s: s[2])[0])
 ```
 
+**Predict first.** What is the goal of this example: Value stream map arithmetic? <details><summary>Check your prediction</summary>Record working time and waiting time per step, then compute efficiency and find the biggest queue. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>steps = [(&quot;code&quot;, 16, 8), (&quot;review&quot;, 2, 24), (&quot;test&quot;, 8, 72),</code>
+2. Read: <code>(&quot;approval&quot;, 1, 120), (&quot;deploy&quot;, 2, 0)]</code>
+3. Read: <code>work = sum(w for _, w, _ in steps)</code>
+4. Read: <code>total = sum(w + q for _, w, q in steps)</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+work = sum(w for _, w, _ in ___)
+```
+<details><summary>Check the blanks</summary><code>steps</code></details>
+
 ### Availability and error budget with PromQL
 SLO-style monitoring for a service exposing `http_requests_total` with a `code` label (assumed metric names; match your own).
 ```promql
@@ -406,6 +672,20 @@ sum(rate(http_requests_total{code!~"5.."}[30d])) / sum(rate(http_requests_total[
 # error budget burn: how many times faster than allowed are we failing, for a 99.9% SLO
 (sum(rate(http_requests_total{code=~"5.."}[1h])) / sum(rate(http_requests_total[1h]))) / 0.001
 ```
+
+**Predict first.** What is the goal of this example: Availability and error budget with PromQL? <details><summary>Check your prediction</summary>SLO-style monitoring for a service exposing `http_requests_total` with a `code` label (assumed metric names; match your own). Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>sum(rate(http_requests_total{code!~&quot;5..&quot;}[30d])) / sum(rate(http_re...</code>
+2. Read: <code>(sum(rate(http_requests_total{code=~&quot;5..&quot;}[1h])) / sum(rate(http_re...</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+Write the first line of "Availability and error budget with PromQL": ___
+```
+<details><summary>Check the blanks</summary><code>key</code></details>
 
 ### Reusable deployment workflow
 One standard deploy pipeline for all repos: only the parameters change. This reflects "reuse deployment patterns".
@@ -430,6 +710,20 @@ jobs:
 #       with: {app: shop, environment: production}
 ```
 
+**Predict first.** What is the goal of this example: Reusable deployment workflow? <details><summary>Check your prediction</summary>One standard deploy pipeline for all repos: only the parameters change. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>app: {required: true, type: string}</code>
+2. Read: <code>environment: {required: true, type: string}</code>
+3. Read: <code>runs-on: ubuntu-latest</code>
+4. Read: <code>environment: ${{ inputs.environment }}</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+runs-on: ubuntu-___
+```
+<details><summary>Check the blanks</summary><code>latest</code></details>
+
 ### RACI table for a change
 Exactly one Accountable per activity.
 ```text
@@ -440,6 +734,20 @@ Approve for prod        I     C         A/R   C     C
 Deploy                  C     I         I     A/R   I
 Post-deploy checks      R     I         I     A     I
 ```
+
+**Predict first.** What is the goal of this example: RACI table for a change? <details><summary>Check your prediction</summary>Exactly one Accountable per activity. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>Activity               Dev   Reviewer  PO    Ops   Security</code>
+2. Read: <code>Write the change        A/R   I         I     I     I</code>
+3. Read: <code>Review code             C     A/R       I     I     C</code>
+4. Read: <code>Approve for prod        I     C         A/R   C     C</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+Activity               Dev   ___  PO    Ops   Security
+```
+<details><summary>Check the blanks</summary><code>Reviewer</code></details>
 
 ## Try it
 ### Lab 1: Map a value stream and score maturity
@@ -657,6 +965,27 @@ Goal: take your running project idea (a small web app, for example the bakery st
 - [ ] A shared admin account
 - [ ] Asking developers to remember
 > The pipeline records the approver and timestamp automatically, producing reliable evidence.
+
+### Recall (CI/CD): what does a pipeline gate do?
+- [x] Stops a change until a check passes
+- [ ] Speeds up builds
+- [ ] Deletes old runs
+- [ ] Hides logs
+> A gate blocks progress until its condition is met.
+
+### Recall (Releases and GitOps): what is a rollback?
+- [x] Returning to a previous known-good version
+- [ ] Writing new features
+- [ ] Renaming a branch
+- [ ] Deleting the repo
+> Rollback restores a good version.
+
+### Recall (SRE): what is an error budget?
+- [x] 100 percent minus the SLO
+- [ ] The number of servers
+- [ ] The cost of a pager
+- [ ] A log limit
+> It limits how much unreliability you may spend.
 
 ## Cheat sheet
 | Command / term | What it does |

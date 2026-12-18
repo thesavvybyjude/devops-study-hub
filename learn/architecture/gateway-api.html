@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">28. Microservices, APIs &amp; Edge</a></nav>
 <article><h1>Gateway API</h1>
 <p class="meta">Module 28 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Ingress has a thin spec, so vendors bolted features on through annotations that differ per controller. It also mixes platform concerns (which controller) with app concerns (routes) in one object. <strong>Gateway API</strong> fixes this with three roles: <strong>GatewayClass</strong> (which controller, owned by the platform team), <strong>Gateway</strong> (listeners such as port 80, owned by infra), <strong>HTTPRoute</strong> (hosts, paths, rewrites, weights, owned by app teams). Traffic splitting is a first-class field: weights 8 and 2 give a roughly 80/20 split, which is also how you do a canary. Gateway API is the direction of travel; the ingress-nginx project was announced for retirement in 2025, so for new clusters prefer Gateway API or another maintained controller and check current status.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Gateway API is the newer, cleaner way to describe inbound traffic.</p></div>
+<div class="lead"><p>Ingress has a thin spec, so vendors bolted features on through annotations that differ per controller. It also mixes platform concerns (which controller) with app concerns (routes) in one object. <strong>Gateway API</strong> fixes this with three roles: <strong>GatewayClass</strong> (which controller, owned by the platform team), <strong>Gateway</strong> (listeners such as port 80, owned by infra), <strong>HTTPRoute</strong> (hosts, paths, rewrites, weights, owned by app teams). Traffic splitting is a first-class field: weights 8 and 2 give a roughly 80/20 split, which is also how you do a canary. Gateway API is the direction of travel; the ingress-nginx project was announced for retirement in 2025, so for new clusters prefer Gateway API or another maintained controller and check current status.</p>
+<!-- simple: Gateway API is the newer, cleaner way to describe inbound traffic. -->
+<!-- deep: Role-oriented resources (GatewayClass, Gateway, HTTPRoute) with weights and header matches. --></div>
 <p>Picture an airport. The airport authority decides which kind of runways exist, the terminal operator opens gates on them, and each airline chooses which flights use which gate. Three groups, three jobs, no one stepping on another.</p>
 <p>Ingress mixed all of that into one object and left advanced features to vendor-specific annotations that differ from controller to controller. <strong>Gateway API</strong> splits the work into three roles:</p>
 <table>
@@ -63,6 +66,7 @@
 <p>Watch the canary's error rate and latency. If they stay healthy, raise the new version's weight. If they climb, set it back to 0 for an instant rollback.</p>
 <p>Gateway API is the direction of travel. The ingress-nginx project was announced for retirement in 2025, so for new clusters prefer Gateway API or another maintained controller, and check current status before you choose.</p>
 <p>You can also canary with two Deployments sharing one pod label: replica counts set the share.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Role-oriented resources (GatewayClass, Gateway, HTTPRoute) with weights and header matches.</p></div>
 <p class="flow"><b>The animation shows:</b> Visitors → GatewayClass → Gateway :80 → HTTPRoute → orders v1 → orders v2. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Gateway API with a weighted split</h3><p>Install a Gateway API controller such as Envoy Gateway first (its docs give the Helm command). A weight of 8 and 2 gives about 80/20.</p>
@@ -80,12 +84,32 @@ spec:
         - { name: orders,    port: 8080, weight: 8 }   # stable version
         - { name: orders-v2, port: 8080, weight: 2 }   # canary version
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Gateway API with a weighted split? <details><summary>Check your prediction</summary>Install a Gateway API controller such as Envoy Gateway first (its docs give the Helm command). Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>apiVersion: gateway.networking.k8s.io/v1</code>
+2. Read: <code>kind: HTTPRoute</code>
+3. Read: <code>metadata: { name: orders-route }</code>
+4. Read: <code>- name: eg                          # the Gateway object, owned by ...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">- name: eg                          # the Gateway ___, owned by the platform team
+</code></pre>
+<details><summary>Check the blanks</summary><code>object</code></details>
 <h3>Canary with shared labels</h3><p>Two Deployments with the same pod label put both behind one Service; replica counts set the traffic share.</p>
 <pre tabindex="0"><code class="language-bash">kubectl scale deploy orders-canary --replicas=1   # 1 canary pod ...
 kubectl scale deploy orders --replicas=3          # ... plus 3 stable = about 25% canary
 kubectl rollout status deploy/orders-canary
 kubectl scale deploy orders-canary --replicas=0   # instant rollback if errors rise
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Canary with shared labels? <details><summary>Check your prediction</summary>Two Deployments with the same pod label put both behind one Service; replica counts set the traffic share. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>kubectl scale deploy orders-canary --replicas=1   # 1 canary pod ...</code>
+2. Read: <code>kubectl scale deploy orders --replicas=3          # ... plus 3 stab...</code>
+3. Read: <code>kubectl rollout status deploy/orders-canary</code>
+4. Read: <code>kubectl scale deploy orders-canary --replicas=0   # instant rollbac...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl ___ deploy orders-canary --replicas=1   # 1 canary pod ...
+</code></pre>
+<details><summary>Check the blanks</summary><code>scale</code></details>
 <h2>Try it</h2><p>On a test cluster run <code>kubectl scale deploy orders-canary --replicas=1</code> and <code>kubectl scale deploy orders --replicas=3</code>, then curl the Service several times. It worked if about one reply in four comes from the canary.</p>
 <h2>Exercise</h2><p>Name the HTTPRoute backend field that decides the traffic share.</p><pre tabindex="0"><code>{ name: orders-v2, port: 8080, ___: 2 }</code></pre><p class="hint">Hint: A heavier one gets more traffic.</p>
 <p class="cta"><a class="btn" href="../../#architecture/gateway-api">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">37. Runtime Security, Detection &amp; SOC</a></nav>
 <article><h1>Anatomy of a Falco rule</h1>
 <p class="meta">Module 37 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A Falco rule says what to look for, when and how to describe it.</p></div>
 <div class="lead"><p>A rule is a small YAML object: a <code>rule</code> name, a <code>desc</code>, a <code>condition</code> (a boolean expression over event fields), an <code>output</code> message with placeholders, a <code>priority</code> and <code>tags</code>. Conditions use fields such as <code>evt.type</code>, <code>proc.name</code>, <code>proc.cmdline</code>, <code>fd.name</code>, <code>container.image.repository</code>, <code>k8s.ns.name</code> and <code>user.name</code>.</p>
-<p>Two helpers keep rules readable. A <strong>macro</strong> is a named reusable condition (<code>spawned_process</code>, <code>container</code>). A <strong>list</strong> is a named set of values (<code>shell_binaries</code>). Rule files load in order: the default rules first, then yours, so your rules can reuse default macros. Priorities run from DEBUG to EMERGENCY; most security rules use NOTICE, WARNING or CRITICAL.</p></div>
+<p>Two helpers keep rules readable. A <strong>macro</strong> is a named reusable condition (<code>spawned_process</code>, <code>container</code>). A <strong>list</strong> is a named set of values (<code>shell_binaries</code>). Rule files load in order: the default rules first, then yours, so your rules can reuse default macros. Priorities run from DEBUG to EMERGENCY; most security rules use NOTICE, WARNING or CRITICAL.</p>
+<!-- simple: A Falco rule says what to look for, when and how to describe it. -->
+<!-- deep: rule, desc, condition, output and priority fields with macros and lists. --></div>
 <p>A rule is like a recipe card for suspicion. It has a title, a test, a message and an urgency. Falco reads the card for every event and only speaks when the test passes.</p>
 <p>A Falco rule is a small YAML object with these keys: <code>rule</code> (the name), <code>desc</code> (plain words for humans), <code>condition</code> (a true or false test over event fields), <code>output</code> (the message template), <code>priority</code> and <code>tags</code>. Conditions use fields such as <code>evt.type</code>, <code>proc.name</code>, <code>proc.cmdline</code>, <code>fd.name</code>, <code>container.image.repository</code>, <code>k8s.ns.name</code> and <code>user.name</code>.</p>
 <p>Two helpers keep rules tidy. A <strong>macro</strong> is a named reusable condition, such as <code>spawned_process</code> or <code>container</code>. A <strong>list</strong> is a named set of values, such as shell names. Files load in order: the default rules first, then yours. That order lets your rules reuse the default macros.</p>
 <p>Priorities run from DEBUG up to EMERGENCY. Security rules usually use NOTICE, WARNING or CRITICAL. Keep a rule narrow: scope it to a namespace or an image so it stays precise. Write a clear <code>desc</code> and useful tags, because the person reading the alert at night will need them.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>rule, desc, condition, output and priority fields with macros and lists.</p></div>
 <p class="flow"><b>The animation shows:</b> Event → Condition → Output → Priority → Tags. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Write a custom rule file</h3><p>A rule that fires when anything reads a decoy "canary" file, or starts a shell without a terminal, in the <code>lab</code> namespace only.</p>
@@ -65,6 +69,16 @@
   priority: NOTICE
   tags: [lab, container, shell, mitre_execution, T1059.004]
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Write a custom rule file? <details><summary>Check your prediction</summary>A rule that fires when anything reads a decoy &quot;canary&quot; file, or starts a shell without a terminal, in the <code>lab</code> namespace only. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>- list: lab_shells                # reusable list of shell program ...</code>
+2. Read: <code>items: [sh, bash, ash, dash]</code>
+3. Read: <code>- macro: in_lab_ns                # reusable condition: only our te...</code>
+4. Read: <code>condition: k8s.ns.name = &quot;lab&quot;</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">- list: lab_shells                # ___ list of shell program names
+</code></pre>
+<details><summary>Check the blanks</summary><code>reusable</code></details>
 <h2>Try it</h2><p>Copy the custom rule file from the lesson and change the priority to WARNING. Check that the YAML loads by reading the Falco logs after the Helm upgrade.</p>
 <h2>Exercise</h2><p>Name the rule key that holds the true or false test.</p><pre tabindex="0"><code>- rule: Shell in lab
   desc: A shell started in lab

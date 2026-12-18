@@ -6,6 +6,7 @@ order: 32
 level: intermediate
 time: 9h
 summary: Find and fix security bugs in your own code and your dependencies, from the editor to the pipeline gate, and use AI to speed up triage while a human approves every fix.
+clear: true
 ---
 ## Overview
 Secure coding means writing code so that bad input, a stolen token or a careless teammate cannot turn a small bug into a breach. Most real breaches are not clever. They are a hardcoded key, a string glued into an SQL query, a debug flag left on, or a library with a known flaw that nobody upgraded. Static tools can find most of these before the code ever runs.
@@ -15,6 +16,14 @@ This lesson covers the tools that read your code and your dependency list. **SAS
 In the pipeline, this sits at the "code" and "build" stages: the editor catches bugs while you type, the pull request runs Semgrep and a dependency scan, and the main branch is protected by a quality gate. You will take a deliberately vulnerable Flask API, scan it, and fix it one issue at a time, with a test for each fix. You will also see where AI genuinely helps (explaining findings, ranking them, drafting a patch) and where it must not be trusted without review. Everything here is defensive: you fix code you own.
 
 After this lesson you can run SAST, SCA and secret checks locally and in CI, read a finding and decide if it is real, make a quality gate block a bad merge, and review an AI-suggested fix like a careful engineer.
+
+**You will be able to:**
+- Treat all input as untrusted and fix the classic flaws.
+- Tell SAST, DAST and SCA apart and read their findings.
+- Write Semgrep rules and set quality gates that can fail the build.
+- Spot dependency-name traps and use AI as an assistant, not a judge.
+
+**Before you start:** You know Git and CI ([CI/CD](#cicd)), basic Python or web APIs ([Backend Engineering](#backend-engineering)) and the scanner families ([DevSecOps](#devsecops)).
 
 ## Why it matters
 **Before:** a developer ships a login endpoint that builds SQL with string concatenation, keeps the signing key in the source, and runs Flask with `debug=True`. Security finds out from a penetration test two months later. Fixing it now means reopening a feature everyone thought was finished, and the key has been in Git history the whole time.
@@ -50,6 +59,9 @@ Four habits cover most of the ground. **Validate** input against what you expect
 
 Tiny example: `WHERE id = ?` with the value passed separately is safe; `"... WHERE id = " + user_value` is not. The rest of this lesson is tooling that spots places where you forgot these four habits.
 
+<!-- simple: Treat every delivery to the kitchen as unchecked until you check it. Input is the same. -->
+<!-- deep: Validate, encode and parameterise; never build commands or queries from raw input. -->
+
 ### SAST vs DAST vs SCA
 Three scanners, three different questions. **SAST** reads source code without running it and asks "does this code contain a dangerous pattern?" **SCA** reads your dependency manifests and lock files and asks "does any library I use have a known CVE?" **DAST** sends requests to a running app and asks "does it misbehave when poked from outside?"
 
@@ -63,12 +75,18 @@ An analogy: SAST is a proofreader reading your manuscript, SCA is checking every
 
 No single scanner is enough. Use all three at different stages.
 
+<!-- simple: SAST reads code, DAST pokes the running app, SCA checks libraries. -->
+<!-- deep: Each answers a different question at a different time. -->
+
 ### Feedback in the editor with SonarLint and Snyk
 The cheapest bug is the one fixed before the commit. **SonarLint** is a free plugin for VS Code and JetBrains IDEs that analyses the file you are editing and underlines issues with an explanation and a fix hint. It works offline for many languages. In connected mode it pulls the same rules and quality profile as your team's SonarQube server, so the editor and the pipeline agree.
 
 The **Snyk** extension does a similar job for dependencies and code: it flags a vulnerable package in `package.json` or `requirements.txt` and can suggest a safe version. The free tier covers individuals and small teams, with monthly test limits.
 
 Editor tools are advice, not enforcement, because a developer can ignore them. They shorten the loop; the pipeline is still the gate.
+
+<!-- simple: Editor plugins find mistakes before you commit. -->
+<!-- deep: SonarLint and Snyk give instant feedback in the IDE. -->
 
 ### Reading a finding: bug, vulnerability, hotspot, smell
 Scanners speak a few words that sound alike. In SonarQube a **bug** is code likely to behave wrongly. A **vulnerability** is code an attacker can likely abuse. A **security hotspot** is security-sensitive code that needs a human to look, because it may or may not be a problem. A **code smell** hurts maintainability.
@@ -77,12 +95,18 @@ Hotspots are the interesting one. Using `random.random()` to make a session toke
 
 Every finding has a rule id, a severity, a file and line, and a "why is this a problem" page. Always read the explanation. A false positive is a finding that is not real in your context; mark it with a reason so nobody argues about it twice.
 
+<!-- simple: Scanner words sound alike but mean different things. -->
+<!-- deep: Bug, vulnerability, security hotspot and smell differ in severity and action. -->
+
 ### Semgrep: rules that look like your code
 Semgrep matches code patterns instead of text. A rule is a short YAML file whose pattern looks like the code it hunts, with `$X` as a wildcard. It needs no server, scans in seconds, and ships with large community rule packs (`p/ci`, `p/owasp-top-ten`, language packs).
 
 Analogy: grep that understands syntax. Searching for `execute("..." + x)` with grep misses a line break or a renamed variable; Semgrep still sees the same structure.
 
 Typical use: run a curated pack in CI with `--error` so any finding fails the job, then add your own rule when you find a mistake your team keeps making, such as calling a banned helper function. Treat custom rules as code: review them and add test cases.
+
+<!-- simple: Semgrep rules look like the code they find. -->
+<!-- deep: Pattern YAML with metavariables and messages, run locally or in CI. -->
 
 ### SCA, CVEs and transitive dependencies
 Your app is mostly other people's code. A direct dependency is one you list; a **transitive** one is pulled in by those. A flaw can live three levels down in something you never chose.
@@ -91,12 +115,18 @@ SCA tools build the full dependency tree and match each name and version against
 
 Not every high score matters equally: ask whether the vulnerable function is reachable in your code, whether a fixed version exists, and whether the app is internet facing. Keep lock files committed so scans and builds see the same versions, and let Dependabot or Renovate open upgrade PRs.
 
+<!-- simple: Most of your code is libraries, including libraries of libraries. -->
+<!-- deep: Direct versus transitive dependencies, CVEs and lockfiles. -->
+
 ### SonarQube and quality gates
 **SonarQube** is a server that stores analysis history for each project and rates it: security, reliability and maintainability from A (best) to E, plus coverage and duplication. Community Build is free and self-hosted, a good fit for a 16 GB laptop in Docker.
 
 A **quality gate** is a set of pass or fail conditions evaluated after each analysis, for example "security rating on new code is A" and "all new hotspots reviewed". The default "Sonar way" gate judges **new code** only, so old problems do not block today's work but nothing new gets worse. That is the "clean as you code" idea.
 
 The gate is a decision, not a dashboard. It only protects you when something downstream reads the result.
+
+<!-- simple: A quality gate is the pass or fail rule for a project. -->
+<!-- deep: Conditions on new code: no new vulnerabilities, coverage, duplication. -->
 
 ### Enforcement: the gate must be able to say no
 A scanner that reports and a pipeline that ignores the report is theatre. A classic failure: SonarQube finds a hardcoded secret and an unsafe shell call, but the deploy job runs anyway because no step checked the gate.
@@ -105,6 +135,9 @@ Enforcement has three parts. The CI job waits for the gate result and fails on *
 
 Tune thresholds to be strict on new code and realistic on old code, or the team will learn to ignore a gate that is always red.
 
+<!-- simple: A scanner is only useful if the pipeline obeys it. -->
+<!-- deep: Fail the build on threshold, protect the branch, forbid ignoring results. -->
+
 ### Fixing a vulnerable API step by step
 Learning to fix beats learning to find. Take a small Flask API with these classic flaws: SQL built from strings, a shell command from user input, a secret key in the source, plain-text passwords, debug mode on, and an endpoint that returns any user's record to any caller.
 
@@ -112,10 +145,16 @@ Fix one flaw per commit, in this order: (1) parameterize the query, (2) replace 
 
 Small commits make review easy and make it obvious which change cleared which finding.
 
+<!-- simple: Fixing teaches more than finding. -->
+<!-- deep: Parameterised queries, input validation, safe defaults and tests for each flaw. -->
+
 ### Supply chain traps in dependency names
 Attackers do not always break your code; sometimes they get yours to install theirs. **Typosquatting** registers a package with a name one letter off a popular one. **Dependency confusion** happens when a build can see both a private and a public package index and a public package with the same name and a higher version wins.
 
 Defences are cheap. Use a single trusted registry or proxy for installs and avoid `--extra-index-url` for private names. Reserve your internal package names on public registries. Pin versions and hashes (`pip install --require-hashes`, lock files, `npm ci`). Disable install scripts where you can (`npm ci --ignore-scripts`). Review any new dependency like new code: who maintains it, how old is it, does it do more than its name says?
+
+<!-- simple: Attackers sometimes get you to install their code by name. -->
+<!-- deep: Typosquatting, dependency confusion; verify names and pin versions. -->
 
 ### Where AI helps, and where it needs a human
 AI is a strong assistant in this workflow and a poor judge. Good uses: **explain** a finding in plain language, **triage** a pile of results by exploitability and context, **draft** a patch and a regression test, and **write** a custom Semgrep rule from an example. Vendors ship this built in: SonarQube AI CodeFix, Snyk's AI fix suggestions, GitHub Copilot Autofix and Semgrep Assistant all propose a patch that a person approves.
@@ -123,6 +162,9 @@ AI is a strong assistant in this workflow and a poor judge. Good uses: **explain
 Limits matter. AI-written code often copies insecure snippets from public repos or suggests outdated libraries, so the code AI produces needs the same scanning as any other. A suggested fix can silence the scanner without removing the risk. It may also invent a package name that does not exist, an opening for typosquatters.
 
 The rule of the AI-native engineer: the model proposes, the scanner re-checks, the test proves behaviour, and a human approves. Never paste secrets or private source into a tool your organisation has not approved.
+
+<!-- simple: AI is a good assistant for explaining findings and a poor judge of them. -->
+<!-- deep: Use it to explain and draft fixes; review and test every change yourself. -->
 
 ## Commands and examples
 ### Run SonarQube locally in Docker
@@ -139,6 +181,20 @@ docker run -d --name sonarqube -p 9000:9000 \
 curl -s http://localhost:9000/api/system/status   # {"status":"UP",...}
 # Open http://localhost:9000  login admin / admin, then change the password
 ```
+
+**Predict first.** What is the goal of this example: Run SonarQube locally in Docker? <details><summary>Check your prediction</summary>Start the free Community Build on your machine; it needs a kernel setting and about 2 to 4 GB of RAM. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>sudo sysctl -w vm.max_map_count=524288</code>
+2. Read: <code>docker run -d --name sonarqube -p 9000:9000</code>
+3. Read: <code>-v sonar_data:/opt/sonarqube/data</code>
+4. Read: <code>-v sonar_logs:/opt/sonarqube/logs</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo ___ -w vm.max_map_count=524288
+```
+<details><summary>Check the blanks</summary><code>sysctl</code></details>
 
 ### A deliberately vulnerable Flask API
 This is the training target for the lab. Run it only on your own machine, never expose it. Every flaw here is one a scanner should flag.
@@ -179,6 +235,20 @@ if __name__ == "__main__":
     app.run(host="0.0.0.0", debug=True)              # flaw 5: debug on, open to the network
 ```
 
+**Predict first.** What is the goal of this example: A deliberately vulnerable Flask API? <details><summary>Check your prediction</summary>This is the training target for the lab. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import sqlite3, subprocess</code>
+2. Read: <code>from flask import Flask, request, jsonify</code>
+3. Read: <code>app = Flask(__name__)</code>
+4. Read: <code>app.config[&quot;SECRET_KEY&quot;] = &quot;super-secret-123&quot;        # flaw 1: secr...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, subprocess
+```
+<details><summary>Check the blanks</summary><code>sqlite3</code></details>
+
 ### Scan a project with SonarQube
 Create a project and a token in the UI (My Account, Security), keep the token in an env var, then scan with the official scanner image.
 ```ini
@@ -200,6 +270,20 @@ docker run --rm --network host \
 # Results appear at http://localhost:9000/dashboard?id=vuln-api
 ```
 
+**Predict first.** What is the goal of this example: Scan a project with SonarQube? <details><summary>Check your prediction</summary>Create a project and a token in the UI (My Account, Security), keep the token in an env var, then scan with the official scanner image. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>sonar.projectKey=vuln-api</code>
+2. Read: <code>sonar.projectName=Vulnerable API</code>
+3. Read: <code>sonar.sources=.</code>
+4. Read: <code>sonar.exclusions=.venv/**,tests/**</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+sonar.projectKey=___-api
+```
+<details><summary>Check the blanks</summary><code>vuln</code></details>
+
 ### Install SonarLint and Snyk in VS Code
 Get feedback while typing. Both are free for individual use.
 ```bash
@@ -210,6 +294,20 @@ code --install-extension snyk-security.snyk-vulnerability-scanner
 # Optional: SonarLint connected mode - Command Palette, "SonarLint: Add SonarQube Connection",
 # paste the server URL and a user token so the editor uses your team's rules.
 ```
+
+**Predict first.** What is the goal of this example: Install SonarLint and Snyk in VS Code? <details><summary>Check your prediction</summary>Get feedback while typing. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>code --install-extension SonarSource.sonarlint-vscode</code>
+2. Read: <code>code --install-extension snyk-security.snyk-vulnerability-scanner</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+code --install-extension SonarSource.sonarlint-___
+```
+<details><summary>Check the blanks</summary><code>vscode</code></details>
 
 ### Scan code with Semgrep
 Semgrep installs with pip and runs without a server.
@@ -223,6 +321,20 @@ semgrep scan --config p/python --config p/flask --json -o semgrep.json .
 # Count findings per rule id
 python3 -c "import json,collections;d=json.load(open('semgrep.json'));print(collections.Counter(r['check_id'] for r in d['results']))"
 ```
+
+**Predict first.** What is the goal of this example: Scan code with Semgrep? <details><summary>Check your prediction</summary>Semgrep installs with pip and runs without a server. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>python3 -m venv .venv &amp;&amp; source .venv/bin/activate</code>
+2. Read: <code>pip install semgrep</code>
+3. Read: <code>semgrep scan --config p/ci --error .</code>
+4. Read: <code>semgrep scan --config p/python --config p/flask --json -o semgrep.j...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+python3 -m ___ .venv && source .venv/bin/activate
+```
+<details><summary>Check the blanks</summary><code>venv</code></details>
 
 ### Write a custom Semgrep rule
 When your team repeats a mistake, encode it once. This rule flags SQL built with string concatenation inside `execute`.
@@ -241,6 +353,20 @@ semgrep scan --config rules/no-sql-concat.yml app_bad.py   # flags the vulnerabl
 semgrep scan --config rules/no-sql-concat.yml app_good.py  # after the fix: 0 findings
 ```
 
+**Predict first.** What is the goal of this example: Write a custom Semgrep rule? <details><summary>Check your prediction</summary>When your team repeats a mistake, encode it once. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>- id: team.no-sql-concat</code>
+2. Read: <code>languages: [python]</code>
+3. Read: <code>severity: ERROR</code>
+4. Read: <code>message: Build SQL with placeholders (?), never by joining strings.</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+message: Build SQL ___ placeholders (?), never by joining strings.
+```
+<details><summary>Check the blanks</summary><code>with</code></details>
+
 ### Check dependencies with Snyk, pip-audit and OSV
 Run at least one SCA tool before every push. Snyk's free account needs a one-time login.
 ```bash
@@ -255,6 +381,20 @@ pip-audit -r requirements.txt           # CVE ids and fixed versions
 # Google OSV scanner reads lock files across ecosystems
 osv-scanner scan --lockfile requirements.txt   # install from github.com/google/osv-scanner
 ```
+
+**Predict first.** What is the goal of this example: Check dependencies with Snyk, pip-audit and OSV? <details><summary>Check your prediction</summary>Run at least one SCA tool before every push. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>npm install -g snyk</code>
+2. Read: <code>snyk auth                     # opens a browser to link your account</code>
+3. Read: <code>snyk test                     # dependency vulnerabilities (SCA)</code>
+4. Read: <code>snyk code test                # Snyk&#x27;s own SAST on your source</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+npm install -g ___
+```
+<details><summary>Check the blanks</summary><code>snyk</code></details>
 
 ### Fix 1 and 2: parameterize SQL and drop the shell
 The two most important code fixes: let the database library handle values, and never hand user text to a shell.
@@ -285,6 +425,20 @@ def ping():
     return out.stdout
 ```
 
+**Predict first.** What is the goal of this example: Fix 1 and 2: parameterize SQL and drop the shell? <details><summary>Check your prediction</summary>The two most important code fixes: let the database library handle values, and never hand user text to a shell. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import ipaddress, subprocess, sqlite3</code>
+2. Read: <code>from flask import Flask, request, jsonify, abort</code>
+3. Read: <code>@app.route(&quot;/user&quot;)</code>
+4. Read: <code>uid = request.args.get(&quot;id&quot;, &quot;&quot;)</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, subprocess, sqlite3
+```
+<details><summary>Check the blanks</summary><code>ipaddress</code></details>
+
 ### Fix 3 and 4: secrets from the environment, passwords hashed
 Move keys out of source and store only salted, slow hashes of passwords.
 ```python
@@ -314,6 +468,20 @@ export APP_SECRET_KEY="$(python3 -c 'import secrets;print(secrets.token_urlsafe(
 echo ".env" >> .gitignore
 ```
 
+**Predict first.** What is the goal of this example: Fix 3 and 4: secrets from the environment, passwords hashed? <details><summary>Check your prediction</summary>Move keys out of source and store only salted, slow hashes of passwords. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import os</code>
+2. Read: <code>from werkzeug.security import generate_password_hash, check_passwor...</code>
+3. Read: <code>app.config[&quot;SECRET_KEY&quot;] = os.environ[&quot;APP_SECRET_KEY&quot;]</code>
+4. Read: <code>@app.route(&quot;/register&quot;, methods=[&quot;POST&quot;])</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+from werkzeug.security ___ generate_password_hash, check_password_hash
+```
+<details><summary>Check the blanks</summary><code>import</code></details>
+
 ### Fix 5 and 6: safe defaults and an ownership check
 Turn debug off, bind to localhost in development, and make sure callers can only read their own data.
 ```python
@@ -338,6 +506,20 @@ if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000, debug=False)
 ```
 
+**Predict first.** What is the goal of this example: Fix 5 and 6: safe defaults and an ownership check? <details><summary>Check your prediction</summary>Turn debug off, bind to localhost in development, and make sure callers can only read their own data. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>from flask import g</code>
+2. Read: <code>@app.errorhandler(Exception)</code>
+3. Read: <code>app.logger.exception(&quot;request failed&quot;)          # details go to log...</code>
+4. Read: <code>return jsonify(error=&quot;internal error&quot;), 500     # the client sees n...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+from ___ import g
+```
+<details><summary>Check the blanks</summary><code>flask</code></details>
+
 ### Prove each fix with tests
 A test that failed before the fix is your proof the fix works, and it stops the bug returning.
 ```python
@@ -360,6 +542,20 @@ def test_no_stack_trace_in_errors(client):
     r = client.get("/does-not-exist")
     assert b"Traceback" not in r.data                        # generic errors only
 ```
+
+**Predict first.** What is the goal of this example: Prove each fix with tests? <details><summary>Check your prediction</summary>A test that failed before the fix is your proof the fix works, and it stops the bug returning. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import pytest</code>
+2. Read: <code>from app_good import app</code>
+3. Read: <code>@pytest.fixture</code>
+4. Read: <code>app.config[&quot;TESTING&quot;] = True</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>pytest</code></details>
 
 ### Gate the pipeline: SonarQube and Semgrep in GitHub Actions
 Two required checks on every pull request. `sonar.qualitygate.wait=true` makes the scan fail when the gate fails.
@@ -393,6 +589,20 @@ jobs:
           args: -Dsonar.qualitygate.wait=true      # fail this job if the gate fails
 ```
 
+**Predict first.** What is the goal of this example: Gate the pipeline: SonarQube and Semgrep in GitHub Actions? <details><summary>Check your prediction</summary>Two required checks on every pull request. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>name: code-security</code>
+2. Read: <code>branches: [main]</code>
+3. Read: <code>contents: read</code>
+4. Read: <code>runs-on: ubuntu-latest</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+container: semgrep/semgrep            # official ___
+```
+<details><summary>Check the blanks</summary><code>image</code></details>
+
 ### Read the quality gate result from the API
 Use this to see why a gate failed, or to script your own check.
 ```bash
@@ -405,6 +615,20 @@ curl -s -u "$SONAR_TOKEN:" \
   "http://localhost:9000/api/qualitygates/project_status?projectKey=vuln-api" \
   | python3 -c "import sys,json;s=json.load(sys.stdin)['projectStatus']['status'];print(s);sys.exit(s!='OK')"
 ```
+
+**Predict first.** What is the goal of this example: Read the quality gate result from the API? <details><summary>Check your prediction</summary>Use this to see why a gate failed, or to script your own check. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>curl -s -u &quot;$SONAR_TOKEN:&quot;</code>
+2. Read: <code>&quot;http://localhost:9000/api/qualitygates/project_status?projectKey=v...</code>
+3. Read: <code>| python3 -m json.tool</code>
+4. Read: <code>curl -s -u &quot;$SONAR_TOKEN:&quot;</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+echo "{}" | python3 -m json.___
+```
+<details><summary>Check the blanks</summary><code>tool</code></details>
 
 ### Block bad code before the commit
 A local pre-commit hook gives the fastest feedback and costs nothing.
@@ -422,6 +646,20 @@ repos:
       - id: gitleaks
 ```
 
+**Predict first.** What is the goal of this example: Block bad code before the commit? <details><summary>Check your prediction</summary>A local pre-commit hook gives the fastest feedback and costs nothing. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>- repo: https://github.com/semgrep/pre-commit</code>
+2. Read: <code>rev: v1.100.0                  # pin a real release tag; check the ...</code>
+3. Read: <code>- id: semgrep</code>
+4. Read: <code>args: [&quot;--config&quot;, &quot;p/ci&quot;, &quot;--error&quot;, &quot;--skip-unknown-certs&quot;]</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+rev: v1.100.0                  # pin a real ___ tag; check the repo for the latest
+```
+<details><summary>Check the blanks</summary><code>release</code></details>
+
 ### Keep dependency installs safe
 Cheap habits that close the typosquatting and confusion gaps.
 ```bash
@@ -436,6 +674,20 @@ npm ci --ignore-scripts
 pip index versions requests         # shows available versions
 npm view express time.modified maintainers
 ```
+
+**Predict first.** What is the goal of this example: Keep dependency installs safe? <details><summary>Check your prediction</summary>Cheap habits that close the typosquatting and confusion gaps. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>pip install pip-tools</code>
+2. Read: <code>pip-compile --generate-hashes -o requirements.txt requirements.in</code>
+3. Read: <code>pip install --require-hashes -r requirements.txt</code>
+4. Read: <code>npm ci --ignore-scripts</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+pip index ___ requests         # shows available versions
+```
+<details><summary>Check the blanks</summary><code>versions</code></details>
 
 ### AI-assisted triage with a human decision
 Export findings, hand an approved assistant only the findings and code snippets (no secrets), and ask for a ranked, explained list. A person decides.
@@ -456,6 +708,20 @@ EOF
 # 3. Review the answer yourself, apply the fix in a branch, then re-run:
 semgrep scan --config p/ci --error . && pytest -q   # scanner AND tests must pass
 ```
+
+**Predict first.** What is the goal of this example: AI-assisted triage with a human decision? <details><summary>Check your prediction</summary>Export findings, hand an approved assistant only the findings and code snippets (no secrets), and ask for a ranked, explained list. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>python3 - &lt;&lt;&#x27;PY&#x27; &gt; triage_input.txt</code>
+2. Read: <code>import json</code>
+3. Read: <code>print(f&quot;{r[&#x27;check_id&#x27;]} {r[&#x27;path&#x27;]}:{r[&#x27;start&#x27;][&#x27;line&#x27;]} {r[&#x27;extra&#x27;...</code>
+4. Read: <code>cat &gt; triage_prompt.md &lt;&lt;&#x27;EOF&#x27;</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+import ___
+```
+<details><summary>Check the blanks</summary><code>json</code></details>
 
 ## Try it
 ### Lab 1: Scan the vulnerable API with Semgrep
@@ -663,6 +929,27 @@ Goal: connect this lesson to your running project: take one small API from edito
 - [x] Rotate the key, because it remains in Git history
 - [ ] Add a comment explaining the change
 > Old commits keep the secret, so the only safe response is to revoke and replace it.
+
+### Recall (DevSecOps): what makes a scan a gate?
+- [x] It can fail the build
+- [ ] It prints colours
+- [ ] It runs weekly
+- [ ] It emails the team
+> Gates stop bad changes.
+
+### Recall (CI/CD): where should checks run to be enforced?
+- [x] In CI as a required check
+- [ ] Only on laptops
+- [ ] Never
+- [ ] In chat
+> CI is enforceable.
+
+### Recall (Git): what is a transitive dependency?
+- [x] A dependency of a dependency
+- [ ] A deleted file
+- [ ] A branch
+- [ ] A tag
+> It arrives through another package.
 
 ## Cheat sheet
 | Command / term | What it does |

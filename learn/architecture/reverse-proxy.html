@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">28. Microservices, APIs &amp; Edge</a></nav>
 <article><h1>Reverse proxy and the edge</h1>
 <p class="meta">Module 28 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A <strong>forward proxy</strong> hides clients from the internet (corporate proxy, VPN). A <strong>reverse proxy</strong> hides servers from clients: the internet sees one address, which forwards to private services. It terminates TLS, compresses, routes by host and path, and passes headers like <code>X-Forwarded-Proto</code> and <code>X-Real-IP</code> so the backend still sees the real client. Caddy does automatic HTTPS (Let's Encrypt issue and renewal) with a three-line config; Nginx is the classic choice with more manual TLS work (certbot). Keep backends off public ports: only the proxy publishes 80 and 443.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A reverse proxy is the front door for servers. A forward proxy is for clients.</p></div>
+<div class="lead"><p>A <strong>forward proxy</strong> hides clients from the internet (corporate proxy, VPN). A <strong>reverse proxy</strong> hides servers from clients: the internet sees one address, which forwards to private services. It terminates TLS, compresses, routes by host and path, and passes headers like <code>X-Forwarded-Proto</code> and <code>X-Real-IP</code> so the backend still sees the real client. Caddy does automatic HTTPS (Let's Encrypt issue and renewal) with a three-line config; Nginx is the classic choice with more manual TLS work (certbot). Keep backends off public ports: only the proxy publishes 80 and 443.</p>
+<!-- simple: A reverse proxy is the front door for servers. A forward proxy is for clients. -->
+<!-- deep: Reverse proxies terminate TLS, route by host and path, and hide backends. --></div>
 <p>A hotel reception desk is a good picture. Guests talk to one desk and never wander into the kitchen or the manager's office. The desk knows which room or department handles each request.</p>
 <p>A <strong>forward proxy</strong> protects clients: it hides users from the internet, like a company proxy or a VPN. A <strong>reverse proxy</strong> protects servers: the internet sees one address, and the proxy forwards to private services. That one entry point is called the <strong>edge</strong>.</p>
 <p>At the edge the proxy terminates TLS (it handles HTTPS so backends do not have to), compresses responses, and routes by host and path. For example, <code>/api/*</code> goes to the API and everything else goes to the frontend. It also passes headers such as <code>X-Real-IP</code> and <code>X-Forwarded-Proto</code> so the backend still learns the real client address and whether the request was HTTPS.</p>
@@ -57,6 +60,7 @@
 </table>
 <p>Choose Caddy when you want automatic HTTPS: it requests and renews Let's Encrypt certificates itself, with a short config. Choose Nginx when you already run it, accepting more manual TLS work with certbot.</p>
 <p>The security rule is simple: only the proxy publishes ports 80 and 443. Databases and internal services have no <code>ports:</code> entry at all. Test the edge with <code>curl --resolve</code> so you need no DNS changes.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Reverse proxies terminate TLS, route by host and path, and hide backends.</p></div>
 <p class="flow"><b>The animation shows:</b> Browser → Caddy :443 → web :5173 → api :5000. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Caddy as the edge with automatic HTTPS</h3><p>Caddy obtains and renews certificates itself. Needs an A record to your server, ports 80 and 443 open, and nothing else bound to them.</p>
@@ -74,6 +78,16 @@ status.example.com {
     reverse_proxy uptime-kuma:3001
 }
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Caddy as the edge with automatic HTTPS? <details><summary>Check your prediction</summary>Caddy obtains and renews certificates itself. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>app.example.com {</code>
+2. Read: <code>encode gzip                         # compress responses</code>
+3. Read: <code>handle /api/* {</code>
+4. Read: <code>reverse_proxy api:5000          # service name on the shared network</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">encode ___                         # compress responses
+</code></pre>
+<details><summary>Check the blanks</summary><code>gzip</code></details>
 <h3>Add Caddy to Compose</h3><p>Only Caddy publishes host ports; the backends have no <code>ports:</code> at all.</p>
 <pre tabindex="0"><code class="language-yaml">  caddy:
     image: caddy:2
@@ -85,6 +99,16 @@ status.example.com {
     networks: [appnet]
 # add under top-level volumes: caddy_data: and caddy_config:
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Add Caddy to Compose? <details><summary>Check your prediction</summary>Only Caddy publishes host ports; the backends have no <code>ports:</code> at all. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>image: caddy:2</code>
+2. Read: <code>ports: [&quot;80:80&quot;, &quot;443:443&quot;]</code>
+3. Read: <code>- ./Caddyfile:/etc/caddy/Caddyfile:ro</code>
+4. Read: <code>- caddy_data:/data               # stores certificates, keep it per...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">- caddy_data:/data               # stores ___, keep it persistent
+</code></pre>
+<details><summary>Check the blanks</summary><code>certificates</code></details>
 <h3>Nginx reverse proxy</h3><p>Use when you already run Nginx. Without the headers the backend only sees Nginx's internal IP.</p>
 <pre tabindex="0"><code class="language-nginx">events {}
 http {
@@ -106,11 +130,31 @@ http {
   }
 }
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Nginx reverse proxy? <details><summary>Check your prediction</summary>Use when you already run Nginx. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>events {}</code>
+2. Read: <code>client_max_body_size 10m;</code>
+3. Read: <code>listen 80;</code>
+4. Read: <code>location / {</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">proxy_pass http://web:5173;                    # ___ container
+</code></pre>
+<details><summary>Check the blanks</summary><code>frontend</code></details>
 <h3>Check routing with curl</h3><p>Test the edge without touching DNS by overriding name resolution.</p>
 <pre tabindex="0"><code class="language-bash">curl -i https://app.example.com/api/health                     # expect HTTP/2 200
 curl -i --resolve app.example.com:80:127.0.0.1 http://app.example.com/   # fake DNS locally
 curl -sI -H &quot;Host: app.example.com&quot; http://127.0.0.1/ | head -n 1        # send a Host header
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Check routing with curl? <details><summary>Check your prediction</summary>Test the edge without touching DNS by overriding name resolution. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>curl -i https://app.example.com/api/health                     # ex...</code>
+2. Read: <code>curl -i --resolve app.example.com:80:127.0.0.1 http://app.example.c...</code>
+3. Read: <code>curl -sI -H &quot;Host: app.example.com&quot; http://127.0.0.1/ | head -n 1  ...</code>
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">curl -i https://app.example.com/api/health                     # ___ HTTP/2 200
+</code></pre>
+<details><summary>Check the blanks</summary><code>expect</code></details>
 <h2>Try it</h2><p>Run the lab: three services in Compose with only Caddy publishing 8080:80. Then run <code>curl localhost:8080/api/x</code> and <code>curl -m 3 localhost:5000</code>. It worked if the first shows the api reply and the second fails.</p>
 <h2>Exercise</h2><p>In the Caddyfile, forward the /api/* requests to the api service on port 5000.</p><pre tabindex="0"><code>reverse_proxy ___</code></pre><p class="hint">Hint: Service name, a colon, then the port.</p>
 <p class="cta"><a class="btn" href="../../#architecture/reverse-proxy">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

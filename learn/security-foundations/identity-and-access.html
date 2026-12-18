@@ -30,10 +30,13 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">30. Security Foundations (Security+)</a></nav>
 <article><h1>Identity and access management</h1>
 <p class="meta">Module 30 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Identity is proved with something you know, have or are, then limited by roles.</p></div>
 <div class="lead"><p><strong>Authentication factors</strong>: something you <strong>know</strong> (password), <strong>have</strong> (hardware key, authenticator app, phone), <strong>are</strong> (biometrics), plus <strong>somewhere you are</strong> and <strong>something you do</strong>. Multifactor means different categories; a password plus a security question is still one factor. Prefer <strong>TOTP</strong> (time-based codes), push approval or FIDO2/WebAuthn <strong>passkeys</strong> over SMS, which can be hijacked by number porting. Biometric errors: <strong>FAR</strong> (false acceptance, the dangerous one) and <strong>FRR</strong> (false rejection, the annoying one); the <strong>CER</strong> is where they are equal. NIST password guidance today: favour length (long passphrases) over complexity, do not force routine rotation unless there is a breach, block known-breached passwords, use a password manager and MFA everywhere.</p>
 <p><strong>SSO</strong> lets one login reach many apps. <strong>Federation</strong> extends trust between organisations, with an <strong>IdP</strong> (identity provider) vouching to a service provider. <strong>SAML</strong> is XML-based enterprise SSO. <strong>OAuth 2.0</strong> is for authorisation (what an app may access on your behalf, via scopes). <strong>OpenID Connect (OIDC)</strong> sits on top of OAuth and does authentication, returning a <strong>JWT</strong> (JSON Web Token) ID token. GitHub Actions uses OIDC to get short-lived cloud credentials without stored keys, which is the DevOps application of this.</p>
 <p><strong>Access control models</strong>: <strong>DAC</strong> (the owner decides: Linux file permissions), <strong>MAC</strong> (a central authority decides from labels such as secret or top secret: SELinux), <strong>RBAC</strong> (permissions follow job roles: Kubernetes Roles, AWS IAM groups), <strong>rule-based</strong> (fixed rules such as firewall ACLs) and <strong>ABAC</strong> (decisions use attributes such as user, device, location and time, the natural fit for zero trust). <strong>PAM</strong> (privileged access management) vaults admin credentials, grants <strong>just-in-time</strong> access and records sessions; prefer <strong>ephemeral</strong> credentials that expire in minutes.</p>
-<p>Protocols to recognise: <strong>Kerberos</strong> (ticket-based SSO from a KDC with an Authentication Server and Ticket Granting Service; you get a TGT, then service tickets; mutual authentication). <strong>LDAP</strong> queries a directory; plain LDAP is unencrypted, use <strong>LDAPS</strong>. Correction: the course audio says odd port numbers; LDAP is 389 and LDAPS is 636. <strong>RADIUS</strong> (UDP 1812) is AAA for user network access and encrypts only the password. <strong>TACACS+</strong> (TCP) encrypts the whole payload and separates authentication from authorisation, so it is preferred for administering network devices. <strong>802.1X</strong> is port-based access control with a supplicant (client), authenticator (switch or access point) and authentication server (RADIUS); <strong>EAP-TLS</strong> with certificates is the strongest method.</p></div>
+<p>Protocols to recognise: <strong>Kerberos</strong> (ticket-based SSO from a KDC with an Authentication Server and Ticket Granting Service; you get a TGT, then service tickets; mutual authentication). <strong>LDAP</strong> queries a directory; plain LDAP is unencrypted, use <strong>LDAPS</strong>. Correction: the course audio says odd port numbers; LDAP is 389 and LDAPS is 636. <strong>RADIUS</strong> (UDP 1812) is AAA for user network access and encrypts only the password. <strong>TACACS+</strong> (TCP) encrypts the whole payload and separates authentication from authorisation, so it is preferred for administering network devices. <strong>802.1X</strong> is port-based access control with a supplicant (client), authenticator (switch or access point) and authentication server (RADIUS); <strong>EAP-TLS</strong> with certificates is the strongest method.</p>
+<!-- simple: Identity is proved with something you know, have or are, then limited by roles. -->
+<!-- deep: MFA, SSO, RBAC and lifecycle management of accounts. --></div>
 <p>Think of entering an office. The guard checks your ID card (something you have), asks for a PIN (something you know), and maybe scans a fingerprint (something you are). Using two or more different kinds is <strong>multifactor authentication</strong>. A password plus a security question is still one kind.</p>
 <p>Prefer authenticator codes (TOTP) or FIDO2 passkeys to SMS. Today's password advice is long passphrases, a password manager, no forced rotation without a breach, and a block on breached passwords.</p>
 <p><strong>SSO</strong> lets one login open many apps. A <strong>federation</strong> extends trust between organisations through an identity provider. <strong>SAML</strong> is XML single sign-on for enterprises. <strong>OAuth 2.0</strong> decides what an app may access for you, and <strong>OpenID Connect</strong> sits on top of it to prove who you are, using a <strong>JWT</strong>.</p>
@@ -69,6 +72,7 @@
 </tbody>
 </table>
 <p>In DevOps, OIDC removes stored cloud keys. The job proves its identity, receives credentials that expire in minutes, and nothing long-lived is left to steal.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>MFA, SSO, RBAC and lifecycle management of accounts.</p></div>
 <p class="flow"><b>The animation shows:</b> CI job → GitHub OIDC → Cloud role → Deploy target. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Generate and check a TOTP code</h3><p>This shows how authenticator apps work: a shared secret plus the current time.</p>
@@ -77,6 +81,16 @@ SECRET=$(head -c 20 /dev/urandom | base32)   # a random shared secret, what a QR
 oathtool --totp -b &quot;$SECRET&quot;                 # 6-digit code that changes every 30 seconds
 sleep 31; oathtool --totp -b &quot;$SECRET&quot;       # a different code after the window rolls
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Generate and check a TOTP code? <details><summary>Check your prediction</summary>This shows how authenticator apps work: a shared secret plus the current time. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>sudo apt install -y oathtool</code>
+2. Read: <code>SECRET=$(head -c 20 /dev/urandom | base32)   # a random shared secr...</code>
+3. Read: <code>oathtool --totp -b &quot;$SECRET&quot;                 # 6-digit code that ch...</code>
+4. Read: <code>sleep 31; oathtool --totp -b &quot;$SECRET&quot;       # a different code aft...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo apt ___ -y oathtool
+</code></pre>
+<details><summary>Check the blanks</summary><code>install</code></details>
 <h3>Short-lived cloud credentials with GitHub OIDC</h3><p>No long-lived AWS keys in secrets: the workflow proves its identity and receives a token that expires.</p>
 <pre tabindex="0"><code class="language-yaml">permissions:
   id-token: write      # allow the job to request an OIDC token
@@ -88,6 +102,16 @@ steps:
       aws-region: eu-west-1
   - run: aws sts get-caller-identity   # shows the temporary assumed-role identity
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Short-lived cloud credentials with GitHub OIDC? <details><summary>Check your prediction</summary>No long-lived AWS keys in secrets: the workflow proves its identity and receives a token that expires. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>id-token: write      # allow the job to request an OIDC token</code>
+2. Read: <code>contents: read</code>
+3. Read: <code>- uses: aws-actions/configure-aws-credentials@v4</code>
+4. Read: <code>role-to-assume: arn:aws:iam::123456789012:role/gha-deploy   # role ...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">id-token: write      # ___ the job to request an OIDC token
+</code></pre>
+<details><summary>Check the blanks</summary><code>allow</code></details>
 <h2>Try it</h2><p>Generate a TOTP secret with oathtool and print a code twice, 31 seconds apart. It worked if the two six-digit codes differ.</p>
 <h2>Exercise</h2><p>Let the workflow job request an OIDC token.</p><pre tabindex="0"><code>permissions:
   ___: write</code></pre><p class="hint">Hint: The permission is named after the token it allows.</p>

@@ -30,14 +30,18 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">30. Security Foundations (Security+)</a></nav>
 <article><h1>Application vulnerabilities and their defences</h1>
 <p class="meta">Module 30 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Most web attacks happen when input is treated as instructions.</p></div>
 <div class="lead"><p>Most web attacks come from one mistake: the program treats untrusted input as instructions. Know each one at the level of how it works and what stops it. <strong>Injection</strong> (SQL, NoSQL, OS command, LDAP) changes a query or command because input was concatenated into it; the fix is parameterised queries, validation by allow-list, and a database account that can only do what the app needs. <strong>Cross-site scripting (XSS)</strong> runs attacker script in a victim's browser, either stored, reflected or DOM-based; the fix is output encoding, a Content Security Policy and HttpOnly cookies. <strong>CSRF</strong> tricks a logged-in browser into sending a forged request; the fix is anti-CSRF tokens and SameSite cookies. The trust-direction trick for the exam: XSS abuses the user's trust in a site; CSRF abuses the site's trust in the user.</p>
 <p>Others: <strong>directory traversal</strong> and file inclusion (reading files outside the intended folder; fix with path canonicalisation and allow-lists), <strong>buffer overflow</strong> (writing past a memory block; common in C and C++; memory-safe languages and bounds checking help), <strong>race condition or TOCTOU</strong> (time of check versus time of use; use atomic operations and locks), <strong>broken access control</strong> (a user reaches another user's object by changing an ID; check authorisation on every request on the server), <strong>insecure deserialisation</strong>, <strong>SSRF</strong>, <strong>security misconfiguration</strong> (default passwords, debug mode in production, open buckets) and <strong>vulnerable and outdated components</strong>. For APIs use the OWASP API Top 10: broken object-level authorisation, broken authentication, excessive data exposure, mass assignment and improper asset management.</p>
-<p>Defences work together: validate input on the server (client-side checks are only convenience), encode output, parameterise queries, use least privilege, set secure cookie flags, add security headers, run <strong>SAST</strong> (static analysis of source while you code), <strong>SCA</strong> (dependency scanning), <strong>DAST</strong> (testing the running app, such as OWASP ZAP) and <strong>fuzzing</strong>, review code by hand, and put a <strong>WAF</strong> in front for defence in depth, never as the only fix. The OWASP Top 10 is the standard checklist; the course used the 2021 edition, so check the current published list when you study, because its order and names are refreshed periodically (recent updates put misconfiguration and supply-chain failures higher).</p></div>
+<p>Defences work together: validate input on the server (client-side checks are only convenience), encode output, parameterise queries, use least privilege, set secure cookie flags, add security headers, run <strong>SAST</strong> (static analysis of source while you code), <strong>SCA</strong> (dependency scanning), <strong>DAST</strong> (testing the running app, such as OWASP ZAP) and <strong>fuzzing</strong>, review code by hand, and put a <strong>WAF</strong> in front for defence in depth, never as the only fix. The OWASP Top 10 is the standard checklist; the course used the 2021 edition, so check the current published list when you study, because its order and names are refreshed periodically (recent updates put misconfiguration and supply-chain failures higher).</p>
+<!-- simple: Most web attacks happen when input is treated as instructions. -->
+<!-- deep: Injection, XSS, broken access control and their defences. --></div>
 <p>Imagine a waiter who copies a customer's note straight onto the kitchen order. If the note says "and give me everything free", a careless kitchen may treat it as part of the order. Most web attacks share this root: the program treats <strong>untrusted input as instructions</strong>.</p>
 <p>The pairs to remember are attack and fix. <strong>Injection</strong> mixes data into a query, so use parameterised queries. <strong>XSS</strong> runs script in someone's browser, so encode output and set a Content Security Policy. <strong>CSRF</strong> forges a request from a logged-in browser, so use anti-CSRF tokens and SameSite cookies. <strong>Broken access control</strong> lets a user change an ID and read another's record, so check authorisation on the server for every request.</p>
 <p>A parameterised query sends the SQL and the value separately. The database never confuses the value for syntax, even when it looks hostile.</p>
 <p>Build layers: validate on the server, encode output, give the database account minimum rights, set secure cookie flags, and add security headers. Test with <strong>SAST</strong> (source), <strong>SCA</strong> (dependencies), <strong>DAST</strong> (running app) and fuzzing, and keep a <strong>WAF</strong> as an extra layer, never the only fix.</p>
 <p>Shift these checks left with a pre-commit secret scan and a pipeline gate, so mistakes are blocked before production.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Injection, XSS, broken access control and their defences.</p></div>
 <p class="flow"><b>The animation shows:</b> User input → WAF (extra) → App code → Database. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Query data safely (parameterised SQL)</h3><p>The fix for injection is to keep data and query separate. Never build SQL by joining strings with user input.</p>
@@ -51,6 +55,16 @@ user_input = &quot;ada' OR '1'='1&quot;                         # hostile-lookin
 rows = con.execute(&quot;SELECT name, role FROM users WHERE name = ?&quot;, (user_input,)).fetchall()
 print(rows)                                           # [] : the input is treated as a plain name
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Query data safely (parameterised SQL)? <details><summary>Check your prediction</summary>The fix for injection is to keep data and query separate. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import sqlite3</code>
+2. Read: <code>con = sqlite3.connect(&quot;:memory:&quot;)</code>
+3. Read: <code>con.execute(&quot;CREATE TABLE users (name TEXT, role TEXT)&quot;)</code>
+4. Read: <code>con.execute(&quot;INSERT INTO users VALUES (&#x27;jude&#x27;, &#x27;admin&#x27;), (&#x27;ada&#x27;, &#x27;u...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>sqlite3</code></details>
 <h3>Stop secrets reaching Git with a pre-commit hook</h3><p>Shift left: block the secret before it enters history. If one does leak, rotate it; deleting the commit is not enough.</p>
 <pre tabindex="0"><code class="language-yaml"># .pre-commit-config.yaml (install with: pip install pre-commit &amp;&amp; pre-commit install)
 repos:
@@ -66,6 +80,16 @@ repos:
 </code></pre>
 <pre tabindex="0"><code class="language-bash">pre-commit run --all-files    # also scan everything already in the repo
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Stop secrets reaching Git with a pre-commit hook? <details><summary>Check your prediction</summary>Shift left: block the secret before it enters history. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>- repo: https://github.com/gitleaks/gitleaks</code>
+2. Read: <code>rev: v8.21.2          # pin to a current release tag</code>
+3. Read: <code>- id: gitleaks      # scans staged changes for keys and tokens</code>
+4. Read: <code>- repo: https://github.com/pre-commit/pre-commit-hooks</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">rev: v8.21.2          # pin to a current ___ tag
+</code></pre>
+<details><summary>Check the blanks</summary><code>release</code></details>
 <h3>A security gate in GitHub Actions</h3><p>Least-privilege token, secret scan, dependency scan, SAST and an image scan; the pipeline fails closed.</p>
 <pre tabindex="0"><code class="language-yaml"># .github/workflows/security.yml
 name: security
@@ -95,6 +119,16 @@ jobs:
           exit-code: '1'          # 0 would only report, and the build would stay green
           ignore-unfixed: true
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A security gate in GitHub Actions? <details><summary>Check your prediction</summary>Least-privilege token, secret scan, dependency scan, SAST and an image scan; the pipeline fails closed. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>name: security</code>
+2. Read: <code>on: [push, pull_request]</code>
+3. Read: <code>contents: read                 # least privilege for GITHUB_TOKEN</code>
+4. Read: <code>runs-on: ubuntu-latest</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">on: [push, ___]
+</code></pre>
+<details><summary>Check the blanks</summary><code>pull_request</code></details>
 <h2>Try it</h2><p>Run the parameterised SQL example with the input ada' OR '1'='1. It worked if it prints an empty list, not both users.</p>
 <h2>Exercise</h2><p>Write the placeholder that keeps user data out of the SQL text in SQLite.</p><pre tabindex="0"><code>SELECT name FROM users WHERE name = ___</code></pre><p class="hint">Hint: It is a single punctuation mark that asks a question.</p>
 <p class="cta"><a class="btn" href="../../#security-foundations/app-vulnerabilities">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">37. Runtime Security, Detection &amp; SOC</a></nav>
 <article><h1>A small SOC: Loki, Grafana and Elastic</h1>
 <p class="meta">Module 37 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A SOC needs somewhere to store events, a way to search and a way to act.</p></div>
 <div class="lead"><p>A SOC needs three things: a place that stores events, a way to search and chart them, and a way to alert people. <strong>Loki plus Grafana</strong> does this cheaply because Loki indexes only labels and stores log lines compressed, so it runs happily on a laptop. You query with LogQL, for example counting "Terminal shell" alerts per five minutes.</p>
-<p><strong>Elastic (Elasticsearch plus Kibana)</strong> indexes full text and has built-in security analytics, but it wants several GB of RAM, which makes it a heavier first choice. Both are valid; Falcosidekick can feed either. Start with Loki, move to Elastic when you need its detection engine or have a team and servers. Do not expose either to the internet.</p></div>
+<p><strong>Elastic (Elasticsearch plus Kibana)</strong> indexes full text and has built-in security analytics, but it wants several GB of RAM, which makes it a heavier first choice. Both are valid; Falcosidekick can feed either. Start with Loki, move to Elastic when you need its detection engine or have a team and servers. Do not expose either to the internet.</p>
+<!-- simple: A SOC needs somewhere to store events, a way to search and a way to act. -->
+<!-- deep: Loki, Grafana and Elastic provide storage and search for security events. --></div>
 <p>A SOC is a control room. It needs a place to keep events, a screen to search and chart them, and a way to alert people. Your laptop version has all three.</p>
 <p><strong>Loki</strong> stores the alerts. It indexes only labels and keeps log lines compressed, so it is cheap to run. <strong>Grafana</strong> is the screen. In its Explore view you write <strong>LogQL</strong> queries, for example counting Terminal shell alerts in five minutes. <strong>Falcosidekick</strong> is the feed between Falco and Loki.</p>
 <table>
@@ -57,6 +60,7 @@
 </table>
 <p>Start with Loki and move to Elastic when you need its analytics or you have a team and servers. Falcosidekick can send to either one.</p>
 <p>Be careful with exposure. Loki and Grafana hold sensitive information about your systems. Keep them on localhost, behind a VPN or an authenticated proxy, and never open them to the internet. Create the Grafana admin password as a Secret instead of writing it in a manifest.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Loki, Grafana and Elastic provide storage and search for security events.</p></div>
 <p class="flow"><b>The animation shows:</b> Falcosidekick → Loki → Grafana → Analyst → Elastic. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Deploy Loki and Grafana inside the cluster</h3><p>A tiny single-instance Loki and Grafana for the lab. Filesystem storage is fine for a laptop; do not use this for production.</p>
@@ -131,11 +135,31 @@ kubectl -n soc get pods                                   # both Running
 kubectl -n soc get secret grafana-admin -o jsonpath='{.data.password}' | base64 -d; echo
 kubectl -n soc port-forward svc/grafana 3000:3000         # open http://localhost:3000, user admin
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Deploy Loki and Grafana inside the cluster? <details><summary>Check your prediction</summary>A tiny single-instance Loki and Grafana for the lab. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>apiVersion: v1</code>
+2. Read: <code>kind: ConfigMap</code>
+3. Read: <code>metadata: { name: grafana-ds, namespace: soc }</code>
+4. Read: <code>datasources.yaml: |</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">___: grafana/loki:3.3.2       # default image config uses local filesystem storage
+</code></pre>
+<details><summary>Check the blanks</summary><code>image</code></details>
 <h3>Query alerts in Grafana with LogQL</h3><p>In Grafana, open Explore, choose the Loki data source, and run these. They use a plain line filter so they work whatever label layout your version uses.</p>
 <pre tabindex="0"><code class="language-logql">{source=&quot;syscall&quot;} |= &quot;Terminal shell in container&quot;
 sum(count_over_time({source=&quot;syscall&quot;} |= &quot;Canary read&quot; [5m]))
 sum by (priority) (count_over_time({source=&quot;syscall&quot;} [1h]))
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Query alerts in Grafana with LogQL? <details><summary>Check your prediction</summary>In Grafana, open Explore, choose the Loki data source, and run these. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>{source=&quot;syscall&quot;} |= &quot;Terminal shell in container&quot;</code>
+2. Read: <code>sum(count_over_time({source=&quot;syscall&quot;} |= &quot;Canary read&quot; [5m]))</code>
+3. Read: <code>sum by (priority) (count_over_time({source=&quot;syscall&quot;} [1h]))</code>
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">Write the first line of &quot;Query alerts in Grafana with LogQL&quot;: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>key</code></details>
 <h2>Try it</h2><p>Port-forward Grafana, open Explore, run the filter query after triggering the canary rule, and check that a log line with pod=demo shows up.</p>
 <h2>Exercise</h2><p>Filter Loki lines that contain the text Canary read.</p><pre tabindex="0"><code>{source=&quot;syscall&quot;} ___ &quot;Canary read&quot;</code></pre><p class="hint">Hint: It is a line filter operator in LogQL, two characters.</p>
 <p class="cta"><a class="btn" href="../../#runtime-soc/mini-soc">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

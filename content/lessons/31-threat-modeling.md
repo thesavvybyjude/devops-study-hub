@@ -6,6 +6,7 @@ order: 31
 level: intermediate
 time: 8h
 summary: How to draw a system, list what could go wrong, rank it, and turn the result into security requirements, tickets and tests, with AI as a fast but untrusted assistant.
+clear: true
 ---
 ## Overview
 Threat modeling is the habit of asking "what can go wrong with this design?" before the code exists, and writing the answer down in a form the whole team can act on. You draw the system (who talks to what, and where data is stored), mark the places where trust changes, and walk through the picture with a checklist such as STRIDE. The output is a short list of threats, each with a decision: remove it, reduce it, hand it to someone else, or accept it on purpose.
@@ -15,6 +16,14 @@ In the DevOps loop this sits at **Plan**, the leftmost point of shift left. A th
 This lesson is defensive only. You will learn the four-question method, data flow diagrams and trust boundaries, STRIDE, risk ranking, security requirements that can be tested, how to keep the model alive in Git, Jira or GitHub Issues and CI, and how to use AI in two directions: as a **drafting assistant** for threat models (helpful, but never trusted without review) and as the **subject** of a threat model (LLM apps, agents and MCP tools). This is the "AI-native DevSecOps engineer" skill set: secure the lifecycle, use AI inside it, and secure the AI systems themselves.
 
 After this lesson you will be able to draw a data flow diagram with trust boundaries, run STRIDE over it, rank threats by likelihood and impact, write testable security requirements, track them as tickets, enforce "model updated" in a pull request, and review an AI-drafted threat list without being fooled by it.
+
+**You will be able to:**
+- Run a threat model with the four questions.
+- Draw a data flow diagram with trust boundaries.
+- Apply STRIDE, rank and respond to threats, and write security requirements.
+- Keep models in the repo and handle AI systems with care.
+
+**Before you start:** You know security vocabulary ([Security Foundations](#security-foundations)) and basic architecture ([Architecture](#architecture)).
 
 ## Why it matters
 **Before:** a team builds a wallet feature, passes every scan, and ships. Later a customer finds that changing the account number in the URL shows someone else's transactions, and there is no log to prove who looked. Every scanner was green because each line of code was valid; the *design* never asked "who is allowed to see this record, and how do we know?"
@@ -43,38 +52,74 @@ flowchart LR
 ### The four questions
 Shostack's method, used by most teams, fits on a sticky note: **What are we working on? What can go wrong? What are we going to do about it? Did we do a good job?** Think of a pre-flight checklist: the pilot does not wait for an engine fire to ask what happens next. Question 1 is the diagram. Question 2 is STRIDE and brainstorming. Question 3 is the response (mitigate, remove, transfer, accept) and the requirements. Question 4 is validation: tests, scans and a review after incidents. The 2020 Threat Modeling Manifesto adds the attitude: the best threat model is the one that is done, shared and kept up to date, not a perfect one nobody reads. Example: for a login page, "what are we working on" is a diagram of browser, API and user database; "what can go wrong" includes guessable passwords and missing lockout; "what will we do" is rate limiting and MFA; "did we do well" is a test that proves the sixth failed attempt is blocked.
 
+<!-- simple: Ask four things: what are we building, what can go wrong, what will we do, did we do enough? -->
+<!-- deep: Shostack's four-question frame fits any size of system. -->
+
 ### Assets, threats, vulnerabilities, risk
 Use five words precisely. An **asset** is something of value (customer data, uptime, a signing key). A **threat** is something that could harm an asset (an attacker, a flood, an honest mistake). A **vulnerability** is a weakness (an unauthenticated endpoint, an unpatched library). An **exploit** is the technique that abuses a weakness. **Risk** is roughly likelihood times impact and exists only where a threat meets a vulnerability on something that matters. Analogy: a house is the asset, a burglar is the threat, an unlocked back door is the vulnerability. You cannot stop burglars existing, so you spend effort on doors. Threat modeling starts from assets and design, not from a list of attackers' tricks, which is why it stays defensive.
+
+<!-- simple: Assets are what you protect, threats are what could happen, vulnerabilities are weaknesses, risk is how bad. -->
+<!-- deep: Use these five words exactly so teams agree. -->
 
 ### Data flow diagrams and trust boundaries
 A **data flow diagram (DFD)** uses four element types: **external entity** or actor (a user, a partner API), **process** (code that does work), **data store** (database, queue, bucket, file) and **data flow** (an arrow showing data moving, with its protocol). Draw **trust boundaries** as dashed frames where the level of trust changes: internet to your edge, app to database, your cluster to a third-party SaaS, your code to an LLM provider. Most threats live on arrows that cross a boundary, so look there first. Analogy: a building plan with the security desks marked. Keep it small: one diagram per feature or per service, five to fifteen elements. A diagram you cannot explain in two minutes is too big; split it. Label each flow with what travels and how (HTTPS, gRPC, SQL over TLS).
 
+<!-- simple: Draw boxes and arrows, then draw lines where trust changes. -->
+<!-- deep: DFD elements: external entity, process, data store, data flow; trust boundaries mark where threats concentrate. -->
+
 ### STRIDE
 STRIDE is a memory aid from Microsoft (Kohnfelder and Garg) with six threat categories, each breaking a property you want: **S**poofing breaks authenticity (pretending to be a user or service), **T**ampering breaks integrity (changing data or code), **R**epudiation breaks non-repudiation (denying an action when there is no trustworthy log), **I**nformation disclosure breaks confidentiality, **D**enial of service breaks availability, **E**levation of privilege breaks authorization (doing more than allowed). Apply it **per element and per flow**, not to the system as a whole: a data store is mostly exposed to T, R, I and D; an external entity only to S and R; a process to all six. Analogy: six questions you ask at every door. Example: flow "mobile app to API" asks S (is the token genuine?), T (is the body signed or validated?), I (is it encrypted?), D (is there rate limiting?).
+
+<!-- simple: STRIDE is six kinds of threat to check at each boundary. -->
+<!-- deep: Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege. -->
 
 ### Ranking risk
 You will find more threats than you can fix, so rank them. The simple, honest method is **likelihood x impact** on a 1-5 scale each, giving 1-25, then sort. Add one line of reasoning per score so a reviewer can disagree with the reason, not just the number. DREAD (a five-factor score once used at Microsoft) is retired because teams scored it inconsistently; **CVSS** scores a known *vulnerability* in a product, not a design threat, so use it for scanner findings and likelihood x impact for design threats. Rank by exposure and the data at stake: an unauthenticated flow to the money table beats a missing header on a status page. Record who ranked, because risk is a business decision, not only an engineering one.
 
+<!-- simple: You cannot fix everything, so rank by likelihood times impact. -->
+<!-- deep: A 1 to 5 scale for each, with a simple score to order the list. -->
+
 ### Responding to a threat
 Every threat needs a decision, written next to it. **Eliminate** it by removing the feature or data (the best option: do not store card numbers, and they cannot leak). **Mitigate** it by adding a control (authorization check, encryption, rate limit, logging). **Transfer** it by shifting it to a party better placed to handle it (use a payment processor, buy insurance, rely on a managed identity provider), remembering you still own the integration. **Accept** it knowingly, with an owner, a reason and a review date. "We will be careful" is not a response. Example: threat "admin changes payout bank details silently" is mitigated by a second-person approval and an alert; threat "SMS provider outage blocks login" is accepted for now with an email fallback planned for next quarter.
+
+<!-- simple: Every threat gets a decision: remove it, reduce it, move it or accept it. -->
+<!-- deep: Eliminate, mitigate, transfer or accept, written next to each threat. -->
 
 ### Security requirements
 A threat becomes useful when it turns into a **security requirement**: a sentence that states a required behaviour and can be tested. Bad: "The app must be secure." Good: "SR-12: after five failed logins in ten minutes, further attempts for that account are rejected for fifteen minutes and an audit event is written." Good requirements name the actor, the condition, the behaviour and the evidence. Use a catalogue instead of inventing everything: **OWASP ASVS** (Application Security Verification Standard, version 5 as of 2025) lists verifiable requirements by area and level, and NIST SSDF and your regulator's rules add more. Link each requirement back to the threat ID it reduces, and forward to the test or scanner rule that proves it. That chain (threat to requirement to ticket to test) is what auditors call traceability.
 
+<!-- simple: A threat becomes useful when it turns into a testable requirement. -->
+<!-- deep: Phrase as a required behaviour with a test, such as 'tokens expire after 15 minutes'. -->
+
 ### Other methods and when to use them
 STRIDE is the default, not the only tool. **Attack trees** put a goal at the root ("move money without the owner's consent") and break it into the conditions that must hold; use them to find the cheapest condition to defend. **PASTA** is a seven-stage, risk- and business-centred process for larger programmes. **LINDDUN** is STRIDE's privacy cousin (linkability, identifiability, non-repudiation, detectability, disclosure, unawareness, non-compliance); use it when personal data is the main concern, for example under the Nigeria Data Protection Act. **MITRE ATT&CK** and **ATLAS** are catalogues of real adversary behaviour against systems and against AI systems; use them to check your detections, not to plan attacks. For a small team, STRIDE on a DFD plus ASVS requirements covers most of the value.
+
+<!-- simple: STRIDE is the default, but other methods exist. -->
+<!-- deep: Attack trees, PASTA, LINDDUN for privacy, and misuse cases. -->
 
 ### Threat modeling as code in the pipeline
 A model in a slide deck dies in a month. Keep it **in the repository** next to the code it describes: a Mermaid or Threat Dragon diagram, a threat table, and requirements with IDs. Review it in pull requests like code, give the folder a `CODEOWNERS` entry so a security reviewer is asked automatically, and add a **PR gate** that fails when risky paths change without the model being touched or explicitly waived. Turn each accepted mitigation into a **ticket** (Jira or GitHub Issues) carrying the threat ID, STRIDE letter and severity, and into a **test**. Tools like **pytm** let you describe the DFD in Python and regenerate the diagram and threat list on every commit, so the picture cannot drift from the truth. Revisit the model on triggers: new data type, new external integration, new trust boundary, or an incident.
 
+<!-- simple: Keep the model in the repository so it stays alive. -->
+<!-- deep: Threat model as code beside the system, reviewed on change. -->
+
 ### AI-assisted threat modeling: where it helps and where it must not be trusted
 An LLM is a fast junior colleague who has read every STRIDE article and has never seen your system. It **helps** with breadth (a first pass of threats per element), with wording (turning a threat into a requirement and acceptance criteria), with checklists (OWASP and ASVS mapping), with summarising a long design document into a DFD description, and with asking "what did we forget?" questions. It **must not be trusted** to know your real architecture (it invents components and controls), to rank risk (it sounds equally confident about trivial and critical items), to say a threat is mitigated (it cannot see your code or cloud), or to decide acceptance. Rules that work: give it your DFD as text, demand structured output that names real element IDs, validate that output with a script, treat every item as **ai-draft** until a human confirms it against the system, never paste secrets or customer data, and prefer a local model (for example through Ollama) for sensitive designs. A human owns the risk ranking and every "accept" decision. If an AI tool can open tickets or change policy on its own, that is itself a threat to model.
+
+<!-- simple: AI can draft threats fast but cannot judge them. -->
+<!-- deep: Use LLMs to brainstorm, then verify with people; never trust it as the only reviewer. -->
 
 ### Threat modeling AI systems: LLM apps, agents and MCP tools
 When your product contains a model, the DFD gains new elements and new trust boundaries. Draw the **model** as a process whose inputs are partly untrusted (user text, web pages, documents, tool output), and draw the **tools** it can call, the **vector store** it reads, and the **system prompt**. The key insight: for an LLM, instructions and data share one channel, so any text it reads may try to steer it (prompt injection, including *indirect* injection hidden in retrieved content). Defence is architectural: treat model output as untrusted input to the next step, give the model and each tool the **least privilege** needed, keep secrets out of prompts, require **human approval** for side effects (sending, paying, deleting, deploying), limit egress, log every tool call, and test with an evaluation set. Map your list to the **OWASP Top 10 for LLM Applications** (2025: prompt injection, sensitive information disclosure, supply chain, data and model poisoning, improper output handling, excessive agency, system prompt leakage, vector and embedding weaknesses, misinformation, unbounded consumption). For agents, ask per tool: what is the worst thing this tool can do if the model is fooled? An MCP server is a third-party process with your agent's authority, so pin versions, review what it exposes, and run it with a narrow token.
 
+<!-- simple: Models add new parts: prompts, tools and memory, each with new boundaries. -->
+<!-- deep: Prompt injection, tool abuse and data leakage in LLM apps, agents and MCP tools. -->
+
 ### Worked case: a fintech wallet with Jira
 Take "PayWallet", a small wallet app: mobile app, API, Postgres, an SMS provider and a bank-transfer partner. The DFD has two boundaries (internet to API, API to partner). STRIDE on the flow "mobile to API: transfer request" yields: S, stolen or replayed token; T, amount changed in transit or by the client; R, user denies a transfer; I, transaction history leaked through weak authorization; D, flood of requests; E, a normal user calling an admin endpoint. Ranking puts "transfer replay" and "broken authorization on history" on top. Responses: idempotency keys, ownership check on every read, signed audit log, per-user rate limits, role checks tested in CI. In Jira, create an epic "Threat model: transfer flow", one ticket per accepted mitigation with fields threat ID, STRIDE letter, severity and linked test, and a **security gate** in the workflow: a ticket cannot move to Done without a linked passing test or a signed-off risk acceptance. The sprint board then shows security work next to features, not in a separate spreadsheet.
+
+<!-- simple: A wallet app shows the whole method on a small system. -->
+<!-- deep: Walk through assets, flows, STRIDE, ranking, responses and Jira tickets. -->
 
 ## Commands and examples
 ### Create the threat-model folder
@@ -88,6 +133,20 @@ echo "/threat-model/ @your-org/security-reviewers" >> .github/CODEOWNERS
 git add threat-model .github/CODEOWNERS
 git commit -m "docs: start threat model"    # the model now has history and reviewers
 ```
+
+**Predict first.** What is the goal of this example: Create the threat-model folder? <details><summary>Check your prediction</summary>Start every model as plain files in the repo, so it is versioned and reviewed like code. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>mkdir -p threat-model                       # one folder per servic...</code>
+2. Read: <code>touch threat-model/dfd.mmd threat-model/threats.csv threat-model/RE...</code>
+3. Read: <code>mkdir -p .github</code>
+4. Read: <code>echo &quot;/threat-model/ @your-org/security-reviewers&quot; &gt;&gt; .github/CODEO...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+mkdir -p threat-model                       # one ___ per service or per repo
+```
+<details><summary>Check the blanks</summary><code>folder</code></details>
 
 ### Draw a DFD in Mermaid
 Mermaid renders on GitHub and in most Markdown viewers, so the diagram lives in the repo. Subgraphs act as trust boundaries.
@@ -109,6 +168,20 @@ flowchart LR
 ```
 Save that text (without the outer fence) as `threat-model/dfd.mmd`. Label every arrow with what travels and how.
 
+**Predict first.** What is the goal of this example: Draw a DFD in Mermaid? <details><summary>Check your prediction</summary>Mermaid renders on GitHub and in most Markdown viewers, so the diagram lives in the repo. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>flowchart LR</code>
+2. Read: <code>user[User mobile app]</code>
+3. Read: <code>subgraph Internet_edge [Trust boundary: public internet to edge]</code>
+4. Read: <code>api[API process]</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+user[___ mobile app]
+```
+<details><summary>Check the blanks</summary><code>User</code></details>
+
 ### Render the diagram to an image
 Use the Mermaid CLI when you need a PNG for a document or a pull request.
 ```bash
@@ -116,6 +189,20 @@ sudo apt update && sudo apt install -y nodejs npm   # skip if Node is already in
 npx --yes @mermaid-js/mermaid-cli -i threat-model/dfd.mmd -o threat-model/dfd.png
 # mmdc downloads a headless browser the first time; this can take a minute
 ```
+
+**Predict first.** What is the goal of this example: Render the diagram to an image? <details><summary>Check your prediction</summary>Use the Mermaid CLI when you need a PNG for a document or a pull request. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>sudo apt update &amp;&amp; sudo apt install -y nodejs npm   # skip if Node ...</code>
+2. Read: <code>npx --yes @mermaid-js/mermaid-cli -i threat-model/dfd.mmd -o threat...</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo apt ___ && sudo apt install -y nodejs npm   # skip if Node is already installed
+```
+<details><summary>Check the blanks</summary><code>update</code></details>
 
 ### Run STRIDE per element with a table
 A plain CSV is enough to start. One row per threat, with an ID you can reference everywhere.
@@ -132,6 +219,20 @@ T-07,sms provider,D,SMS outage blocks login codes,3,3,accept,Owner Tunde; email 
 EOF
 column -s, -t threat-model/threats.csv | head -3    # quick look at the first rows
 ```
+
+**Predict first.** What is the goal of this example: Run STRIDE per element with a table? <details><summary>Check your prediction</summary>A plain CSV is enough to start. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>cat &gt; threat-model/threats.csv &lt;&lt;&#x27;EOF&#x27;</code>
+2. Read: <code>id,element,stride,threat,likelihood,impact,response,control</code>
+3. Read: <code>T-01,flow user-&gt;api,S,Stolen or replayed token used to call transfe...</code>
+4. Read: <code>T-02,flow user-&gt;api,T,Amount altered by the client before it is pro...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+id,element,___,threat,likelihood,impact,response,control
+```
+<details><summary>Check the blanks</summary><code>stride</code></details>
 
 ### Rank threats with likelihood times impact
 Sorting by score gives the order of work. Keep the script tiny so anyone can audit it.
@@ -152,6 +253,20 @@ bad = [r["id"] for r in rows if r["response"] == "accept" and "owner" not in r["
 if bad:
     sys.exit(f"accepted without an owner: {bad}")      # non-zero exit fails CI
 ```
+
+**Predict first.** What is the goal of this example: Rank threats with likelihood times impact? <details><summary>Check your prediction</summary>Sorting by score gives the order of work. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import csv, sys</code>
+2. Read: <code>rows = list(csv.DictReader(open(sys.argv[1])))</code>
+3. Read: <code>r[&quot;score&quot;] = int(r[&quot;likelihood&quot;]) * int(r[&quot;impact&quot;])   # 1-25</code>
+4. Read: <code>flag = &quot;FIX&quot; if r[&quot;score&quot;] &gt;= 12 and r[&quot;response&quot;] != &quot;accept&quot; else...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+rows = ___(csv.DictReader(open(sys.argv[1])))
+```
+<details><summary>Check the blanks</summary><code>list</code></details>
 
 ### Model with pytm and generate the diagram
 pytm lets you describe the system in Python and regenerate the diagram on each commit. Check the project README for attribute names in your installed version.
@@ -182,6 +297,20 @@ python3 tm.py --dfd | dot -Tpng -o threat-model/dfd-pytm.png   # diagram from co
 python3 tm.py --list                              # list the threat rules pytm knows
 ```
 
+**Predict first.** What is the goal of this example: Model with pytm and generate the diagram? <details><summary>Check your prediction</summary>pytm lets you describe the system in Python and regenerate the diagram on each commit. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>sudo apt install -y graphviz                      # provides the do...</code>
+2. Read: <code>python3 -m venv .venv &amp;&amp; source .venv/bin/activate</code>
+3. Read: <code>pip install pytm                                  # OWASP pytm</code>
+4. Read: <code>cat &gt; tm.py &lt;&lt;&#x27;EOF&#x27;</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo apt ___ -y graphviz                      # provides the dot command
+```
+<details><summary>Check the blanks</summary><code>install</code></details>
+
 ### Use OWASP Threat Dragon
 Threat Dragon is the free desktop or web tool that draws the DFD and suggests STRIDE threats per element.
 ```bash
@@ -193,6 +322,20 @@ chmod +x ThreatDragon-*.AppImage              # make it executable
 # Save the .json model into threat-model/ and export the PDF report
 git add threat-model/*.json
 ```
+
+**Predict first.** What is the goal of this example: Use OWASP Threat Dragon? <details><summary>Check your prediction</summary>Threat Dragon is the free desktop or web tool that draws the DFD and suggests STRIDE threats per element. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>chmod +x ThreatDragon-*.AppImage              # make it executable</code>
+2. Read: <code>./ThreatDragon-*.AppImage --no-sandbox &amp;      # only add --no-sandb...</code>
+3. Read: <code>git add threat-model/*.json</code>
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+chmod +x ThreatDragon-*.AppImage              # ___ it executable
+```
+<details><summary>Check the blanks</summary><code>make</code></details>
 
 ### Require the model to change with risky code
 A pull request check that fails when auth, payment or infrastructure paths change without a model update or a reviewed waiver label.
@@ -226,6 +369,20 @@ jobs:
           fi
 ```
 
+**Predict first.** What is the goal of this example: Require the model to change with risky code? <details><summary>Check your prediction</summary>A pull request check that fails when auth, payment or infrastructure paths change without a model update or a reviewed waiver label. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>name: threat-model-gate</code>
+2. Read: <code>contents: read                              # least privilege token</code>
+3. Read: <code>runs-on: ubuntu-latest</code>
+4. Read: <code>- uses: actions/checkout@v4</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+contents: read                              # ___ privilege token
+```
+<details><summary>Check the blanks</summary><code>least</code></details>
+
 ### Add a threat-model checklist to every pull request
 A template makes the four questions a habit instead of a meeting.
 ```bash
@@ -238,6 +395,20 @@ cat > .github/pull_request_template.md <<'EOF'
 EOF
 git add .github/pull_request_template.md
 ```
+
+**Predict first.** What is the goal of this example: Add a threat-model checklist to every pull request? <details><summary>Check your prediction</summary>A template makes the four questions a habit instead of a meeting. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Compare the result with what the lesson says to expect.
+2. Compare the result with what the lesson says to expect.
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+Write the first line of "Add a threat-model checklist to every pull request": ___
+```
+<details><summary>Check the blanks</summary><code>key</code></details>
 
 ### Write a security requirement as a test
 A requirement is only real when something fails if it breaks. This pytest proves the lockout rule from requirement SR-12.
@@ -634,6 +805,27 @@ Goal: take the running project from the projects module through a full, reviewed
 - [ ] Container image size
 - [ ] Build speed
 > LINDDUN is a privacy threat modeling method, a cousin of STRIDE.
+
+### Recall (Security Foundations): what does the CIA triad contain?
+- [x] Confidentiality, integrity, availability
+- [ ] Cost, impact, audit
+- [ ] Code, input, access
+- [ ] Cache, index, archive
+> CIA is the three goals.
+
+### Recall (Architecture): what is a trust boundary?
+- [x] Where trust level changes
+- [ ] A firewall brand
+- [ ] A database
+- [ ] A server rack
+> Boundaries separate trust levels.
+
+### Recall (DevSecOps): why model threats early?
+- [x] Fixes are cheaper
+- [ ] It is required by Git
+- [ ] It speeds CPUs
+- [ ] It removes bugs
+> Early fixes cost less.
 
 ## Cheat sheet
 | Command / term | What it does |

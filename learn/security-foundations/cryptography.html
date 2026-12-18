@@ -30,10 +30,13 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">30. Security Foundations (Security+)</a></nav>
 <article><h1>Cryptography essentials</h1>
 <p class="meta">Module 30 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Protect the key, not the algorithm, and never invent your own cipher.</p></div>
 <div class="lead"><p>Protect the key, not the algorithm, and never invent your own cipher. <strong>Symmetric</strong> encryption uses one shared secret key: fast, ideal for bulk data and disks (AES with 128, 192 or 256-bit keys is the standard; DES, 3DES and RC4 are broken or deprecated). Its weakness is distributing the key and having no non-repudiation. <strong>Asymmetric</strong> encryption uses a public/private pair: slower, used for key exchange, signatures and small data (RSA, ECC which gives equal strength with smaller keys, Diffie-Hellman for key exchange, DSA for signatures). In practice you combine them: asymmetric methods agree a <strong>session key</strong>, then symmetric AES encrypts the data. That is what TLS does.</p>
 <p>A <strong>hash</strong> is a one-way, fixed-size fingerprint. Change one bit and the output changes completely. Use it for integrity checks, signatures and password storage. MD5 and SHA-1 have collisions, so use SHA-2 (SHA-256 or SHA-512) or SHA-3. Passwords need extra care: add a random <strong>salt</strong> per password (defeats precomputed rainbow tables and makes equal passwords hash differently) and use <strong>key stretching</strong> with a deliberately slow function (bcrypt, scrypt, PBKDF2, Argon2). A <strong>digital signature</strong> is a hash signed with the sender's private key and verified with the public key, giving authentication, integrity and non-repudiation. Correction to the course: it compared key stretching to 3DES, but 3DES just encrypts three times and is a different idea.</p>
 <p><strong>PKI</strong> (public key infrastructure) is how you trust a public key. A <strong>CA</strong> (certificate authority) signs certificates after an <strong>RA</strong> checks identity; browsers trust a chain from a root CA through intermediates to the <strong>leaf</strong> certificate (X.509 v3: subject, issuer, validity dates, public key, extensions such as the <strong>SAN</strong>, subject alternative name, which lists every hostname the certificate covers). A wildcard certificate <code>*.example.com</code> covers one level of subdomains. You create a <strong>CSR</strong> (certificate signing request) containing your public key and identity details; the private key never leaves your server. Revocation is via a <strong>CRL</strong> (published list) or <strong>OCSP</strong> (live status check; with stapling the server attaches a fresh signed answer). Let's Encrypt and Caddy automate all of this with the ACME protocol. Validation levels DV, OV and EV differ in identity checking, not in encryption strength.</p>
-<p>Other exam items: <strong>TLS 1.3</strong> (2018) is current and SSL is deprecated; <strong>perfect forward secrecy</strong> uses ephemeral per-session keys so a stolen long-term key cannot decrypt past traffic. Data has three states: <strong>at rest</strong> (disk, database, backups), <strong>in transit</strong> (TLS, VPN, SSH) and <strong>in use</strong> (hardest; secure enclaves, with homomorphic encryption still mostly research). Keys live in a <strong>TPM</strong> (chip on the motherboard, used by full-disk encryption), an <strong>HSM</strong> (dedicated hardware appliance for central key handling), a <strong>secure enclave</strong>, or in cloud a <strong>KMS</strong>. <strong>Key escrow</strong> stores a recovery copy with a third party, and <strong>M-of-N</strong> control splits a key so several people are needed to recover it. Data protection techniques: <strong>masking</strong> (hide parts), <strong>tokenisation</strong> (replace with a token held in a vault), anonymisation. <strong>Steganography</strong> hides data inside other files; <strong>obfuscation</strong> makes code hard to read. Correction: the course named HPKP for forcing HTTPS; the correct feature is <strong>HSTS</strong>, and HPKP (key pinning) is deprecated.</p></div>
+<p>Other exam items: <strong>TLS 1.3</strong> (2018) is current and SSL is deprecated; <strong>perfect forward secrecy</strong> uses ephemeral per-session keys so a stolen long-term key cannot decrypt past traffic. Data has three states: <strong>at rest</strong> (disk, database, backups), <strong>in transit</strong> (TLS, VPN, SSH) and <strong>in use</strong> (hardest; secure enclaves, with homomorphic encryption still mostly research). Keys live in a <strong>TPM</strong> (chip on the motherboard, used by full-disk encryption), an <strong>HSM</strong> (dedicated hardware appliance for central key handling), a <strong>secure enclave</strong>, or in cloud a <strong>KMS</strong>. <strong>Key escrow</strong> stores a recovery copy with a third party, and <strong>M-of-N</strong> control splits a key so several people are needed to recover it. Data protection techniques: <strong>masking</strong> (hide parts), <strong>tokenisation</strong> (replace with a token held in a vault), anonymisation. <strong>Steganography</strong> hides data inside other files; <strong>obfuscation</strong> makes code hard to read. Correction: the course named HPKP for forcing HTTPS; the correct feature is <strong>HSTS</strong>, and HPKP (key pinning) is deprecated.</p>
+<!-- simple: Protect the key, not the algorithm, and never invent your own cipher. -->
+<!-- deep: Symmetric, asymmetric, hashing, signatures, TLS and key management. --></div>
 <p>Imagine a padlock that anyone can snap shut, while only you own the key that opens it. That is <strong>asymmetric</strong> encryption: a public key to lock or verify, a private key to unlock or sign. It is slower, so it is used for key exchange and signatures. <strong>Symmetric</strong> encryption (AES) is one shared key. It is fast, so it carries the bulk data.</p>
 <p>TLS joins them: asymmetric maths agree a fresh <strong>session key</strong>, then AES encrypts the traffic.</p>
 <table>
@@ -64,6 +67,7 @@
 </table>
 <p>A <strong>hash</strong> is a one-way fingerprint. For passwords add a random <strong>salt</strong> and a deliberately slow function such as scrypt, bcrypt or Argon2, so stolen hashes are expensive to crack. A <strong>digital signature</strong> is a hash signed with a private key. It proves who sent it, that it was not changed, and that the sender cannot deny it.</p>
 <p><strong>PKI</strong> is how you trust a public key: a CA signs a certificate, and browsers follow the chain from root to leaf. Read the issuer, the dates and the SAN names. Never invent your own cipher, and protect the key, not the algorithm.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Symmetric, asymmetric, hashing, signatures, TLS and key management.</p></div>
 <p class="flow"><b>The animation shows:</b> Browser → Web server → Trusted CA → Session key. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Sign a file and verify the signature</h3><p>A digital signature gives integrity, authenticity and non-repudiation. This uses OpenSSL with an RSA key pair.</p>
@@ -77,6 +81,16 @@ openssl dgst -sha256 -verify pub.pem -signature release.sig release.txt
 echo &quot;tampered&quot; &gt;&gt; release.txt                        # change the file
 openssl dgst -sha256 -verify pub.pem -signature release.sig release.txt   # now &quot;Verification failure&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Sign a file and verify the signature? <details><summary>Check your prediction</summary>A digital signature gives integrity, authenticity and non-repudiation. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>openssl genrsa -out priv.pem 3072                     # private key...</code>
+2. Read: <code>openssl rsa -in priv.pem -pubout -out pub.pem         # public key:...</code>
+3. Read: <code>echo &quot;release v1.0&quot; &gt; release.txt</code>
+4. Read: <code>openssl dgst -sha256 -sign priv.pem -out release.sig release.txt</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">openssl ___ -out priv.pem 3072                     # private key: never share
+</code></pre>
+<details><summary>Check the blanks</summary><code>genrsa</code></details>
 <h3>Generate an SSH key pair (asymmetric crypto in daily use)</h3><p>Ed25519 is the modern default. Always set a passphrase.</p>
 <pre tabindex="0"><code class="language-bash">ssh-keygen -t ed25519 -C &quot;jude@laptop&quot; -f ~/.ssh/id_lab   # asks for a passphrase
 ssh-keygen -lf ~/.ssh/id_lab.pub                          # show the key fingerprint (SHA-256)
@@ -84,6 +98,16 @@ cat ~/.ssh/id_lab.pub                                     # public half: safe to
 chmod 600 ~/.ssh/id_lab                                   # private key must not be group or world readable
 ssh-copy-id -i ~/.ssh/id_lab.pub user@server              # install the public key on a server you own
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Generate an SSH key pair (asymmetric crypto in daily use)? <details><summary>Check your prediction</summary>Ed25519 is the modern default. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>ssh-keygen -t ed25519 -C &quot;jude@laptop&quot; -f ~/.ssh/id_lab   # asks fo...</code>
+2. Read: <code>ssh-keygen -lf ~/.ssh/id_lab.pub                          # show th...</code>
+3. Read: <code>cat ~/.ssh/id_lab.pub                                     # public ...</code>
+4. Read: <code>chmod 600 ~/.ssh/id_lab                                   # private...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">ssh-keygen -t ed25519 -C &quot;jude@laptop&quot; -f ~/.ssh/id_lab   # ___ for a passphrase
+</code></pre>
+<details><summary>Check the blanks</summary><code>asks</code></details>
 <h3>Inspect a TLS certificate and its chain</h3><p>Read issuer, validity dates and SAN names, the same fields the exam asks about.</p>
 <pre tabindex="0"><code class="language-bash"># fetch the leaf certificate and print the interesting fields
 openssl s_client -connect example.com:443 -servername example.com &lt;/dev/null 2&gt;/dev/null \
@@ -93,6 +117,16 @@ openssl s_client -connect example.com:443 -servername example.com -showcerts &lt
 # confirm the server speaks TLS 1.3 (curl prints the negotiated version with -v)
 curl -sv --tlsv1.3 https://example.com -o /dev/null 2&gt;&amp;1 | grep -E 'SSL connection|TLSv1'
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Inspect a TLS certificate and its chain? <details><summary>Check your prediction</summary>Read issuer, validity dates and SAN names, the same fields the exam asks about. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>openssl s_client -connect example.com:443 -servername example.com &lt;...</code>
+2. Read: <code>| openssl x509 -noout -subject -issuer -dates -ext subjectAltName</code>
+3. Read: <code>openssl s_client -connect example.com:443 -servername example.com -...</code>
+4. Read: <code>curl -sv --tlsv1.3 https://example.com -o /dev/null 2&gt;&amp;1 | grep -E ...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">openssl ___ -connect example.com:443 -servername example.com &lt;/dev/null 2&gt;/dev/null
+</code></pre>
+<details><summary>Check the blanks</summary><code>s_client</code></details>
 <h3>Store a password the right way (salt plus key stretching)</h3><p>Never store plaintext or a bare hash. Python's standard library has scrypt, so nothing to install.</p>
 <pre tabindex="0"><code class="language-python">import hashlib, hmac, os
 
@@ -110,6 +144,16 @@ def verify_password(password: str, stored: str) -&gt; bool:
 h = hash_password(&quot;correct horse battery staple&quot;)
 print(verify_password(&quot;correct horse battery staple&quot;, h), verify_password(&quot;wrong&quot;, h))  # True False
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Store a password the right way (salt plus key stretching)? <details><summary>Check your prediction</summary>Never store plaintext or a bare hash. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import hashlib, hmac, os</code>
+2. Read: <code>salt = os.urandom(16)                              # unique random ...</code>
+3. Read: <code>dk = hashlib.scrypt(password.encode(), salt=salt, n=2**14, r=8, p=1...</code>
+4. Read: <code>return salt.hex() + &quot;:&quot; + dk.hex()</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, hmac, os
+</code></pre>
+<details><summary>Check the blanks</summary><code>hashlib</code></details>
 <h2>Try it</h2><p>Run openssl s_client against any HTTPS site you use and read its issuer and expiry date. It worked if you can name the CA and say how many days remain.</p>
 <h2>Exercise</h2><p>Generate a modern Ed25519 SSH key pair.</p><pre tabindex="0"><code>ssh-keygen -t ___ -f ~/.ssh/id_lab</code></pre><p class="hint">Hint: It is named after the Edwards curve, followed by 25519.</p>
 <p class="cta"><a class="btn" href="../../#security-foundations/cryptography">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">32. Secure Coding, SAST &amp; SCA</a></nav>
 <article><h1>Where AI helps, and where it needs a human</h1>
 <p class="meta">Module 32 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>AI is a good assistant for explaining findings and a poor judge of them.</p></div>
 <div class="lead"><p>AI is a strong assistant in this workflow and a poor judge. Good uses: <strong>explain</strong> a finding in plain language, <strong>triage</strong> a pile of results by exploitability and context, <strong>draft</strong> a patch and a regression test, and <strong>write</strong> a custom Semgrep rule from an example. Vendors ship this built in: SonarQube AI CodeFix, Snyk's AI fix suggestions, GitHub Copilot Autofix and Semgrep Assistant all propose a patch that a person approves.</p>
 <p>Limits matter. AI-written code often copies insecure snippets from public repos or suggests outdated libraries, so the code AI produces needs the same scanning as any other. A suggested fix can silence the scanner without removing the risk. It may also invent a package name that does not exist, an opening for typosquatters.</p>
-<p>The rule of the AI-native engineer: the model proposes, the scanner re-checks, the test proves behaviour, and a human approves. Never paste secrets or private source into a tool your organisation has not approved.</p></div>
+<p>The rule of the AI-native engineer: the model proposes, the scanner re-checks, the test proves behaviour, and a human approves. Never paste secrets or private source into a tool your organisation has not approved.</p>
+<!-- simple: AI is a good assistant for explaining findings and a poor judge of them. -->
+<!-- deep: Use it to explain and draft fixes; review and test every change yourself. --></div>
 <p>A new junior colleague who works at lightning speed is a good picture of AI in a security workflow. Fast and helpful, but not allowed to push to production without review.</p>
 <p>AI helps in four places. It can <strong>explain</strong> a finding in plain words, <strong>triage</strong> a long list by context and likely impact, <strong>draft</strong> a patch and a regression test, and <strong>write</strong> a custom Semgrep rule from an example. Several tools build this in: SonarQube AI CodeFix, Snyk's AI fix suggestions, GitHub Copilot Autofix and Semgrep Assistant. All of them propose a change that a person approves.</p>
 <p>AI also has limits you must plan for. AI-written code often copies insecure snippets from public repositories or picks outdated libraries, so it needs the same scanning as any other code. A patch can silence the scanner without removing the risk. A model may invent a package name that does not exist, which is exactly what typosquatters wait for.</p>
 <p>The working rule: the model proposes, the scanner rechecks, the tests prove behaviour and a human approves. Share code only with tools your organisation allows, and never paste secrets or customer data into a prompt.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Use it to explain and draft fixes; review and test every change yourself.</p></div>
 <p class="flow"><b>The animation shows:</b> Scanner → AI helper → Draft patch → Rescan + tests → Reviewer. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>AI-assisted triage with a human decision</h3><p>Export findings, hand an approved assistant only the findings and code snippets (no secrets), and ask for a ranked, explained list. A person decides.</p>
@@ -56,6 +60,16 @@ EOF
 # 3. Review the answer yourself, apply the fix in a branch, then re-run:
 semgrep scan --config p/ci --error . &amp;&amp; pytest -q   # scanner AND tests must pass
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: AI-assisted triage with a human decision? <details><summary>Check your prediction</summary>Export findings, hand an approved assistant only the findings and code snippets (no secrets), and ask for a ranked, explained list. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>python3 - &lt;&lt;&#x27;PY&#x27; &gt; triage_input.txt</code>
+2. Read: <code>import json</code>
+3. Read: <code>print(f&quot;{r[&#x27;check_id&#x27;]} {r[&#x27;path&#x27;]}:{r[&#x27;start&#x27;][&#x27;line&#x27;]} {r[&#x27;extra&#x27;...</code>
+4. Read: <code>cat &gt; triage_prompt.md &lt;&lt;&#x27;EOF&#x27;</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>json</code></details>
 <h2>Try it</h2><p>Take one Semgrep finding, ask an approved assistant to explain it, and write down one claim you verified yourself in the rule text. Then run the tests on any suggested fix.</p>
 <h2>Exercise</h2><p>Name the step that must happen after an AI proposes a patch, before merge.</p><pre tabindex="0"><code>The AI proposes, the scanner and tests recheck, and a ___ approves.</code></pre><p class="hint">Hint: It is not a machine.</p>
 <p class="cta"><a class="btn" href="../../#secure-code/ai-with-review">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

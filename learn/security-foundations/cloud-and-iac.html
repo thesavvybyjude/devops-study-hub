@@ -30,10 +30,13 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">30. Security Foundations (Security+)</a></nav>
 <article><h1>Cloud, virtualisation, containers and IaC</h1>
 <p class="meta">Module 30 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>In the cloud you and the provider each secure part of the stack.</p></div>
 <div class="lead"><p>The <strong>shared responsibility model</strong> is a major exam topic and a daily DevOps fact: the provider secures the cloud itself (facilities, hardware, hypervisor); you secure what you put in it (data, identities, configuration, keys). The split moves with the service model. <strong>IaaS</strong> (VMs; you patch the OS), <strong>PaaS</strong> (provider runs the OS and runtime; you own the app, data and IAM), <strong>SaaS</strong> (provider runs the app; you own data, user access and sharing settings). Think landlord and tenant: if your door is unlocked, the news names you. Deployment models are public, private, community (organisations with a shared mission) and hybrid; a <strong>VPC</strong> is your logically isolated slice of a public cloud with your own subnets, routes and security groups.</p>
 <p>Cloud security tools have confusable acronyms: <strong>CSPM</strong> (finds misconfigurations and drift, such as a public bucket), <strong>CWPP</strong> (protects workloads: VMs, containers, serverless), <strong>CASB</strong> (a policy point between users and SaaS apps), <strong>SWG</strong> (filters users' web traffic) and <strong>SASE</strong> (all of it delivered as one cloud service). <strong>Serverless</strong> (function as a service) still runs on servers, you just do not manage them; you still own the function code, its permissions and its secrets. <strong>Microservices</strong> shrink the unit of deployment and multiply the connections to secure.</p>
 <p><strong>Virtualisation</strong>: a type 1 hypervisor runs on bare metal (ESXi, Proxmox, Hyper-V; enterprise), a type 2 runs on a host OS (VirtualBox; labs). Risks: <strong>VM escape</strong> (a guest breaks into the host; patch and harden the hypervisor) and <strong>VM sprawl</strong> (forgotten, unpatched machines costing money; fix with inventory and lifecycle). <strong>Containers</strong> virtualise the application not the OS, and share the host kernel, so they are lighter than VMs but separated less strongly; see the Container Security lesson for the controls.</p>
-<p><strong>Infrastructure as code (IaC)</strong> removes manual, one-off provisioning: the same reviewed template builds the same hardened environment every time, and drift is detectable. Its security risks are secrets written in code and a single bad setting copied everywhere, so scan templates (Checkov, tfsec or Trivy config) and keep state files private. <strong>Embedded, IoT and ICS/SCADA</strong> devices are hard to patch (low resources, vendor gone, default credentials, availability first), so you isolate them on their own segment, change defaults and monitor them. The same logic applies to any legacy system you cannot upgrade: compensating controls, segmentation and a single allowed peer and port.</p></div>
+<p><strong>Infrastructure as code (IaC)</strong> removes manual, one-off provisioning: the same reviewed template builds the same hardened environment every time, and drift is detectable. Its security risks are secrets written in code and a single bad setting copied everywhere, so scan templates (Checkov, tfsec or Trivy config) and keep state files private. <strong>Embedded, IoT and ICS/SCADA</strong> devices are hard to patch (low resources, vendor gone, default credentials, availability first), so you isolate them on their own segment, change defaults and monitor them. The same logic applies to any legacy system you cannot upgrade: compensating controls, segmentation and a single allowed peer and port.</p>
+<!-- simple: In the cloud you and the provider each secure part of the stack. -->
+<!-- deep: Shared responsibility across IaaS, PaaS and SaaS, plus container and IaC security. --></div>
 <p>Think of renting a flat. The landlord looks after the building, the roof and the main door. You look after your own door lock and who you give keys to. If your door is open, the news names you, not the landlord. That is the <strong>shared responsibility model</strong>: the provider secures the cloud itself, and you secure what you put in it.</p>
 <p>The split moves with the service model:</p>
 <table>
@@ -65,6 +68,7 @@
 <p>Security tools have confusable names. CSPM finds misconfigurations such as a public bucket. CWPP protects workloads. CASB sits between users and SaaS apps.</p>
 <p>Containers share the host kernel, so they are lighter than VMs but separated less strongly. VMs add risks of their own: <strong>VM escape</strong> and <strong>VM sprawl</strong>.</p>
 <p><strong>Infrastructure as code</strong> builds the same reviewed, hardened environment every time and lets you detect drift. Its danger is that one bad setting gets copied everywhere, and secrets sometimes end up in code. So scan templates with Checkov, tfsec or Trivy config before apply, and keep state files private. Embedded, IoT and legacy devices get isolated, with changed defaults and extra monitoring.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Shared responsibility across IaaS, PaaS and SaaS, plus container and IaC security.</p></div>
 <p class="flow"><b>The animation shows:</b> bad.tf → Checkov → Developer → Private bucket. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Scan Terraform for misconfigurations</h3><p>Terraform can plan successfully and still be insecure; a policy scanner catches that.</p>
@@ -83,6 +87,16 @@ resource &quot;aws_s3_bucket_public_access_block&quot; &quot;data&quot; {
 <pre tabindex="0"><code class="language-bash">pip install checkov
 checkov -d . --compact          # lists passed and failed checks by ID; set the four flags to true, rerun, all pass
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Scan Terraform for misconfigurations? <details><summary>Check your prediction</summary>Terraform can plan successfully and still be insecure; a policy scanner catches that. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>resource &quot;aws_s3_bucket&quot; &quot;data&quot; {</code>
+2. Read: <code>bucket = &quot;my-app-data-12345&quot;</code>
+3. Read: <code>resource &quot;aws_s3_bucket_public_access_block&quot; &quot;data&quot; {</code>
+4. Read: <code>bucket                  = aws_s3_bucket.data.id</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">block_public_acls       = ___   # fix: true
+</code></pre>
+<details><summary>Check the blanks</summary><code>false</code></details>
 <h2>Try it</h2><p>Install checkov with pip, save the bad.tf example and run checkov -d . --compact. It worked if it lists failed checks, then ends with Failed checks: 0 after you set the four flags to true.</p>
 <h2>Exercise</h2><p>Turn on one of the four public access block settings.</p><pre tabindex="0"><code>block_public_acls = ___</code></pre><p class="hint">Hint: The setting blocks something, so it is switched on.</p>
 <p class="cta"><a class="btn" href="../../#security-foundations/cloud-and-iac">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

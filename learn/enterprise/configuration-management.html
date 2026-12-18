@@ -30,11 +30,15 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">27. Enterprise DevOps, ITIL &amp; Metrics</a></nav>
 <article><h1>Configuration management: CMDB versus source repo</h1>
 <p class="meta">Module 27 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>In ITIL, configuration management means knowing your assets: a CMDB stores configuration items (servers, apps, databases, documents) and their relationships ("runs on", "depends on"). A CMS is all CMDBs plus incident, problem and change records. In developer language, "configuration management" means source control and tools like Ansible. These two meanings clash in meetings. Comprehensive configuration management joins three: the CMDB, the source repo (human-readable: code, scripts, config) and the artifact repo (binaries, with a snapshot partition for every build and a release partition for promoted builds). Rollback is redeploying the previous release binary. Drift (live differs from recorded) is found by comparing live state to the record automatically.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A CMDB is a list of assets and how they relate. In a DevOps team your repo and IaC often hold the same truth.</p></div>
+<div class="lead"><p>In ITIL, configuration management means knowing your assets: a CMDB stores configuration items (servers, apps, databases, documents) and their relationships ("runs on", "depends on"). A CMS is all CMDBs plus incident, problem and change records. In developer language, "configuration management" means source control and tools like Ansible. These two meanings clash in meetings. Comprehensive configuration management joins three: the CMDB, the source repo (human-readable: code, scripts, config) and the artifact repo (binaries, with a snapshot partition for every build and a release partition for promoted builds). Rollback is redeploying the previous release binary. Drift (live differs from recorded) is found by comparing live state to the record automatically.</p>
+<!-- simple: A CMDB is a list of assets and how they relate. In a DevOps team your repo and IaC often hold the same truth. -->
+<!-- deep: Compare a separate CMDB with desired state in source control, and detect drift between them. --></div>
 <p>A library keeps two things: a catalogue that says what books exist and where, and the shelves with the actual books. If the two disagree, someone has moved a book without telling anyone. Configuration management is the same discipline for IT.</p>
 <p>In ITIL, a <strong>CMDB</strong> stores configuration items (servers, apps, databases, documents) and their relationships, such as 'runs on' and 'depends on'. A CMS is all the CMDBs plus incident, problem and change records. Developers use the same words for something else: source control and tools like Ansible. In a meeting, say which meaning you intend.</p>
 <p>Comprehensive configuration management joins three places: the CMDB, the source repository (code, scripts, config that humans can read) and the artifact repository (binaries). The artifact repository has a snapshot area for every build and a release area for promoted builds. You promote by retagging the same image, never rebuilding it, and rollback means redeploying the previous release.</p>
 <p>Drift is when live systems differ from the record. Find it by comparing live state to the desired state automatically, for example with Ansible check mode. After every deploy, also verify that each server runs the expected version. That check would have saved Knight Capital.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Compare a separate CMDB with desired state in source control, and detect drift between them.</p></div>
 <p class="flow"><b>The animation shows:</b> CI build → snapshot-a1b2c3 → release-1.4.0 → Production → release-1.3.0. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Snapshot and release artifact promotion</h3><p>Every build goes to a snapshot repository; only approved builds are promoted to release. Rollback means redeploying the previous release tag. This example uses GitHub Container Registry images.</p>
@@ -50,6 +54,16 @@ docker push ghcr.io/OWNER/app:release-1.4.0
 # rollback: redeploy the previous release tag
 docker compose pull &amp;&amp; APP_TAG=release-1.3.0 docker compose up -d
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Snapshot and release artifact promotion? <details><summary>Check your prediction</summary>Every build goes to a snapshot repository; only approved builds are promoted to release. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>SHA=$(git rev-parse --short HEAD)</code>
+2. Read: <code>docker build -t ghcr.io/OWNER/app:snapshot-$SHA .   # every CI build</code>
+3. Read: <code>docker push ghcr.io/OWNER/app:snapshot-$SHA</code>
+4. Read: <code>docker pull ghcr.io/OWNER/app:snapshot-$SHA</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker ___ -t ghcr.io/OWNER/app:snapshot-$SHA .   # every CI build
+</code></pre>
+<details><summary>Check the blanks</summary><code>build</code></details>
 <h3>Post-deploy version check (the Knight Capital lesson)</h3><p>After every deployment, verify that every instance runs the expected version, and fail the pipeline if any does not.</p>
 <pre tabindex="0"><code class="language-bash">#!/usr/bin/env bash
 # verify_version.sh &lt;expected-sha&gt; &lt;host&gt;...
@@ -65,6 +79,16 @@ for host in &quot;$@&quot;; do
 done
 exit $bad     # non-zero turns the pipeline red
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Post-deploy version check (the Knight Capital lesson)? <details><summary>Check your prediction</summary>After every deployment, verify that every instance runs the expected version, and fail the pipeline if any does not. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>expected=$1; shift</code>
+2. Read: <code>for host in &quot;$@&quot;; do</code>
+3. Read: <code>got=$(curl -fsS &quot;http://$host/<strong>version</strong>&quot; | jq -r .commit)   # app...</code>
+4. Read: <code>if [ &quot;$got&quot; != &quot;$expected&quot; ]; then</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">exit $bad     # non-zero ___ the pipeline red
+</code></pre>
+<details><summary>Check the blanks</summary><code>turns</code></details>
 <h3>Drift detection against a recorded desired state</h3><p>A mini CMDB check with Ansible: the playbook declares the desired state, and check mode reports drift without changing anything.</p>
 <pre tabindex="0"><code class="language-yaml"># drift.yml - desired state for a web host
 - hosts: web
@@ -85,6 +109,16 @@ ansible-playbook -i inventory.ini drift.yml --check --diff
 # remediate when approved
 ansible-playbook -i inventory.ini drift.yml
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Drift detection against a recorded desired state? <details><summary>Check your prediction</summary>A mini CMDB check with Ansible: the playbook declares the desired state, and check mode reports drift without changing anything. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>- hosts: web</code>
+2. Read: <code>become: true</code>
+3. Read: <code>- name: nginx installed at the recorded state</code>
+4. Read: <code>name: nginx</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">- name: nginx ___ at the recorded state
+</code></pre>
+<details><summary>Check the blanks</summary><code>installed</code></details>
 <h2>Try it</h2><p>Build any small image locally, give it a snapshot tag, then add a release tag with docker tag. You will know it worked when <code>docker images</code> lists both tags with the same image ID.</p>
 <h2>Exercise</h2><p>Promote the snapshot image by giving it a second name instead of rebuilding.</p><pre tabindex="0"><code>docker ___ ghcr.io/OWNER/app:snapshot-1 ghcr.io/OWNER/app:release-1.4.0</code></pre><p class="hint">Hint: It adds another name to an existing image.</p>
 <p class="cta"><a class="btn" href="../../#enterprise/configuration-management">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

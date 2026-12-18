@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">35. DAST &amp; API Security</a></nav>
 <article><h1>Baseline, full and API scans</h1>
 <p class="meta">Module 35 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Pick a baseline, full or API scan by how deep and how long you need.</p></div>
 <div class="lead"><p>ZAP's Docker image ships three ready-made scripts. Pick by speed and depth.</p>
 <table>
 <thead>
@@ -57,7 +58,9 @@
 </tr>
 </tbody>
 </table>
-<p>Baseline is safe and fast because it sends nothing attack-like. Full is thorough and slow and needs a test environment. API scan reads the definition file, because an API cannot be crawled: endpoints do not link to each other and parameters are not visible without a spec. Older guides use the image <code>owasp/zap2docker-stable</code>; that name is deprecated. In 2026 use <code>ghcr.io/zaproxy/zaproxy:stable</code>.</p></div>
+<p>Baseline is safe and fast because it sends nothing attack-like. Full is thorough and slow and needs a test environment. API scan reads the definition file, because an API cannot be crawled: endpoints do not link to each other and parameters are not visible without a spec. Older guides use the image <code>owasp/zap2docker-stable</code>; that name is deprecated. In 2026 use <code>ghcr.io/zaproxy/zaproxy:stable</code>.</p>
+<!-- simple: Pick a baseline, full or API scan by how deep and how long you need. -->
+<!-- deep: Baseline is passive and fast, full is active and slow, API imports a spec. --></div>
 <p>Think of three kinds of health check. A quick temperature check at the door takes seconds. A full medical exam takes hours. A specialist test needs the patient's file. ZAP's Docker image ships three scripts that match.</p>
 <p>zap-baseline.py spiders for about a minute and only checks passively. It sends nothing attack-like, so it is quick and safe for every pull request.</p>
 <p>zap-full-scan.py adds a long spider and an active scan. It is thorough and slow, often twenty minutes or more, so you run it on a disposable test copy on a schedule or before a release.</p>
@@ -89,6 +92,7 @@
 </tbody>
 </table>
 <p>Old guides name the image owasp/zap2docker-stable. That name is deprecated. In 2026 use ghcr.io/zaproxy/zaproxy:stable.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Baseline is passive and fast, full is active and slow, API imports a spec.</p></div>
 <p class="flow"><b>The animation shows:</b> Pull request → Weekly timer → Baseline → Full scan → Report. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Run a ZAP baseline scan</h3><p>The fast passive scan: spider for about a minute, report what the responses reveal.</p>
@@ -101,6 +105,16 @@ docker run --rm --network host \
 echo &quot;exit code: $?&quot;                            # 0 clean, 1 FAIL, 2 WARN, 3 scan error
 xdg-open zap-out/report.html                    # open the report in your browser
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Run a ZAP baseline scan? <details><summary>Check your prediction</summary>The fast passive scan: spider for about a minute, report what the responses reveal. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>mkdir -p zap-out &amp;&amp; chmod 777 zap-out        # the container user m...</code>
+2. Read: <code>docker run --rm --network host</code>
+3. Read: <code>-v &quot;$PWD/zap-out:/zap/wrk:rw&quot;</code>
+4. Read: <code>ghcr.io/zaproxy/zaproxy:stable</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">mkdir -p zap-out &amp;&amp; ___ 777 zap-out        # the container user must be able to write here
+</code></pre>
+<details><summary>Check the blanks</summary><code>chmod</code></details>
 <h3>Run a time-limited full scan</h3><p>Spider plus active scan against a disposable copy. Slow: plan for 20 minutes or more.</p>
 <pre tabindex="0"><code class="language-bash">docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot; \
   ghcr.io/zaproxy/zaproxy:stable \
@@ -109,6 +123,16 @@ xdg-open zap-out/report.html                    # open the report in your browse
 # -m 5 caps the spider at 5 minutes; -T 30 stops the whole scan after 30 minutes
 # active scans send many odd requests: only on your own throwaway copy
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Run a time-limited full scan? <details><summary>Check your prediction</summary>Spider plus active scan against a disposable copy. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot;</code>
+2. Read: <code>ghcr.io/zaproxy/zaproxy:stable</code>
+3. Read: <code>zap-full-scan.py -t http://127.0.0.1:3000</code>
+4. Read: <code>-m 5 -T 30 -r full.html -J full.json</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker run --rm --network ___ -v &quot;$PWD/zap-out:/zap/wrk:rw&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>host</code></details>
 <h3>Scan an API from its OpenAPI definition</h3><p>APIs are scanned from the spec, not by crawling.</p>
 <pre tabindex="0"><code class="language-bash">docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot; \
   ghcr.io/zaproxy/zaproxy:stable \
@@ -117,6 +141,16 @@ xdg-open zap-out/report.html                    # open the report in your browse
 # -f sets the format (openapi, soap or graphql); -S is safe mode, skipping active attack rules
 # drop -S only against a disposable test copy
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Scan an API from its OpenAPI definition? <details><summary>Check your prediction</summary>APIs are scanned from the spec, not by crawling. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot;</code>
+2. Read: <code>ghcr.io/zaproxy/zaproxy:stable</code>
+3. Read: <code>zap-api-scan.py -t http://127.0.0.1:8000/openapi.json</code>
+4. Read: <code>-f openapi -S -r api.html -J api.json</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker run --rm --network ___ -v &quot;$PWD/zap-out:/zap/wrk:rw&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>host</code></details>
 <h3>A small API you own to practise on</h3><p>A FastAPI app with login, per-user orders, an ownership check, a CORS allowlist and API headers. It serves its own <code>/openapi.json</code>.</p>
 <pre tabindex="0"><code class="language-python"># api.py   run: pip install fastapi uvicorn ; uvicorn api:app --host 127.0.0.1 --port 8000
 import os, secrets
@@ -176,6 +210,16 @@ def read(oid: int, user: str = Depends(current_user)):
         raise HTTPException(404, &quot;not found&quot;)
     return {&quot;id&quot;: oid, &quot;item&quot;: o[&quot;item&quot;]}
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A small API you own to practise on? <details><summary>Check your prediction</summary>A FastAPI app with login, per-user orders, an ownership check, a CORS allowlist and API headers. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import os, secrets</code>
+2. Read: <code>from fastapi import FastAPI, Depends, HTTPException, Header, Request</code>
+3. Read: <code>from fastapi.middleware.cors import CORSMiddleware</code>
+4. Read: <code>from pydantic import BaseModel</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import os, ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>secrets</code></details>
 <h2>Try it</h2><p>Run the API scan from the example against your Orders API with -S. A summary line starting with FAIL-NEW or WARN-NEW means it worked.</p>
 <h2>Exercise</h2><p>Scan an API from its OpenAPI file in safe mode.</p><pre tabindex="0"><code>zap-api-scan.py -t http://127.0.0.1:8000/openapi.json -f ___ ___</code></pre><p class="hint">Hint: The format name, then the flag that skips active attacks.</p>
 <p class="cta"><a class="btn" href="../../#dast/three-scan-types">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

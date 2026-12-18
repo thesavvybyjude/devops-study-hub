@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">28. Microservices, APIs &amp; Edge</a></nav>
 <article><h1>Service mesh and mTLS</h1>
 <p class="meta">Module 28 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>In a typical cluster, traffic is HTTPS from the user to the edge, then plain HTTP between pods. One compromised pod can sniff or call the rest, and across availability zones the traffic crosses the network unencrypted. <strong>Mutual TLS (mTLS)</strong> makes both sides present certificates, so each service proves who it is and traffic is encrypted. Writing that, plus retries, metrics and tracing, into every service makes them heavy. A <strong>service mesh</strong> moves it into a <strong>sidecar proxy</strong> (a helper container in each pod, like a side compartment on a motorbike). Istio uses Envoy sidecars as the <strong>data plane</strong> and <code>istiod</code> as the <strong>control plane</strong> (discovery, config, certificates). Linkerd and Consul are alternatives. Modes: PERMISSIVE accepts plain and mTLS (for migration), STRICT accepts only mTLS. A pod showing <code>2/2</code> ready containers has its sidecar.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A service mesh encrypts and controls traffic between services without changing the app.</p></div>
+<div class="lead"><p>In a typical cluster, traffic is HTTPS from the user to the edge, then plain HTTP between pods. One compromised pod can sniff or call the rest, and across availability zones the traffic crosses the network unencrypted. <strong>Mutual TLS (mTLS)</strong> makes both sides present certificates, so each service proves who it is and traffic is encrypted. Writing that, plus retries, metrics and tracing, into every service makes them heavy. A <strong>service mesh</strong> moves it into a <strong>sidecar proxy</strong> (a helper container in each pod, like a side compartment on a motorbike). Istio uses Envoy sidecars as the <strong>data plane</strong> and <code>istiod</code> as the <strong>control plane</strong> (discovery, config, certificates). Linkerd and Consul are alternatives. Modes: PERMISSIVE accepts plain and mTLS (for migration), STRICT accepts only mTLS. A pod showing <code>2/2</code> ready containers has its sidecar.</p>
+<!-- simple: A service mesh encrypts and controls traffic between services without changing the app. -->
+<!-- deep: Sidecars or ambient mesh enforcing mTLS, retries and policy. --></div>
 <p>In many clusters, traffic is HTTPS from the user to the edge, then plain HTTP between pods, like a locked front door and an open-plan office behind it. One compromised pod could listen in on, or call, its neighbours.</p>
 <p><strong>Mutual TLS (mTLS)</strong> fixes this. With ordinary TLS only the server shows a certificate. With mTLS both sides present one, so each service proves who it is and the traffic is encrypted.</p>
 <p>Writing certificates, retries, metrics and tracing into every service makes each one heavy. A <strong>service mesh</strong> moves that work into a <strong>sidecar proxy</strong>, a helper container in each pod, like the side compartment on a motorbike. In Istio the Envoy sidecars are the <strong>data plane</strong> that carries traffic, and <code>istiod</code> is the <strong>control plane</strong> that handles discovery, configuration and certificates. Linkerd and Consul are alternatives.</p>
@@ -54,6 +57,7 @@
 </table>
 <p>Injection happens when a pod is created, so after labelling a namespace you restart the workloads. A pod showing <code>2/2</code> ready containers has its sidecar.</p>
 <p>Move from PERMISSIVE to STRICT service by service. Pair the mesh with a default-deny NetworkPolicy, which only works if your network plugin enforces it, and with Pod Security labels rolled out using dry-run first. Zero trust means network location alone grants nothing.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Sidecars or ambient mesh enforcing mTLS, retries and policy.</p></div>
 <p class="flow"><b>The animation shows:</b> orders app → Sidecar → Sidecar → users app → istiod → Legacy pod. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Default-deny NetworkPolicy</h3><p>Once a policy selects a pod, everything else is denied. Works only if your CNI enforces policies (Calico or Cilium). Kind and minikube default CNIs may not, so check.</p>
@@ -77,6 +81,16 @@ spec:
             matchLabels: { app: orders }   # only orders may call users
       ports: [{ port: 8080 }]
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Default-deny NetworkPolicy? <details><summary>Check your prediction</summary>Once a policy selects a pod, everything else is denied. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>apiVersion: networking.k8s.io/v1</code>
+2. Read: <code>kind: NetworkPolicy</code>
+3. Read: <code>metadata: { name: default-deny-ingress }</code>
+4. Read: <code>podSelector: {}               # empty selector means every pod in t...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">apiVersion: ___.k8s.io/v1
+</code></pre>
+<details><summary>Check the blanks</summary><code>networking</code></details>
 <h3>Pod Security Admission, safely</h3><p>PodSecurityPolicy was removed in Kubernetes 1.25; use namespace labels. Dry-run first so running pods are not surprised.</p>
 <pre tabindex="0"><code class="language-bash"># see what would break, change nothing
 kubectl label --dry-run=server --overwrite ns shop pod-security.kubernetes.io/enforce=baseline
@@ -85,6 +99,16 @@ kubectl label --overwrite ns shop pod-security.kubernetes.io/enforce=baseline
 # trial the stricter level in warn mode only
 kubectl label --overwrite ns shop pod-security.kubernetes.io/warn=restricted
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Pod Security Admission, safely? <details><summary>Check your prediction</summary>PodSecurityPolicy was removed in Kubernetes 1.25; use namespace labels. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>kubectl label --dry-run=server --overwrite ns shop pod-security.kub...</code>
+2. Read: <code>kubectl label --overwrite ns shop pod-security.kubernetes.io/enforc...</code>
+3. Read: <code>kubectl label --overwrite ns shop pod-security.kubernetes.io/warn=r...</code>
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl ___ --dry-run=server --overwrite ns shop pod-security.kubernetes.io/enforce=baseline
+</code></pre>
+<details><summary>Check the blanks</summary><code>label</code></details>
 <h3>Istio sidecars and strict mTLS</h3><p>Needs a cluster with Istio installed (<code>istio-system</code> namespace). Injection happens at pod creation, so restart workloads after labelling.</p>
 <pre tabindex="0"><code class="language-bash">kubectl label namespace default istio-injection=enabled   # auto-inject sidecars
 kubectl rollout restart deploy -n default                 # recreate pods so they get one
@@ -103,6 +127,16 @@ spec:
 <pre tabindex="0"><code class="language-bash">kubectl apply -f strict-mtls.yaml
 kubectl describe peerauthentication default
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Istio sidecars and strict mTLS? <details><summary>Check your prediction</summary>Needs a cluster with Istio installed (<code>istio-system</code> namespace). Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>kubectl label namespace default istio-injection=enabled   # auto-in...</code>
+2. Read: <code>kubectl rollout restart deploy -n default                 # recreat...</code>
+3. Read: <code>kubectl get pods                                          # READY 2...</code>
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl ___ namespace default istio-injection=enabled   # auto-inject sidecars
+</code></pre>
+<details><summary>Check the blanks</summary><code>label</code></details>
 <h2>Try it</h2><p>On a test cluster with Istio, label the default namespace, run <code>kubectl rollout restart deploy -n default</code>, then <code>kubectl get pods</code>. It worked if READY shows 2/2 for each pod.</p>
 <h2>Exercise</h2><p>Set the Istio policy so only mTLS traffic is accepted.</p><pre tabindex="0"><code>mode: ___</code></pre><p class="hint">Hint: The opposite of PERMISSIVE.</p>
 <p class="cta"><a class="btn" href="../../#architecture/mesh-and-mtls">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

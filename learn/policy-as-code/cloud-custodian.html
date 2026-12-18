@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">36. IaC Security &amp; Policy as Code</a></nav>
 <article><h1>Auditing a live cloud with Cloud Custodian</h1>
 <p class="meta">Module 36 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Scanners judge code, but real accounts also hold hand-made things.</p></div>
 <div class="lead"><p>Scanners judge code, but real accounts also contain things made by hand, by old scripts, or by other teams. Cloud Custodian is an open-source rules engine that queries a live account and filters resources. A policy names a <code>resource</code> (such as <code>aws.s3</code>), <code>filters</code> to select the bad ones, and optional <code>actions</code>. Start with filters only: a read-only audit that writes the list of offenders to a file.</p>
-<p>Remediation actions (tag, notify, close a public bucket) come later and only with a human approval path, because a wrong auto-fix on production data is its own incident. Custodian can run pull-style from a laptop or CI, on a schedule, or event-driven from CloudTrail.</p></div>
+<p>Remediation actions (tag, notify, close a public bucket) come later and only with a human approval path, because a wrong auto-fix on production data is its own incident. Custodian can run pull-style from a laptop or CI, on a schedule, or event-driven from CloudTrail.</p>
+<!-- simple: Scanners judge code, but real accounts also hold hand-made things. -->
+<!-- deep: Cloud Custodian audits live cloud resources against policy. --></div>
 <p>A building inspector does not read the architect's plans. They walk through the real building with a clipboard. Cloud Custodian is that inspector for your cloud account.</p>
 <p>Scanners judge code, but a real account also holds things made by hand in the console, by old scripts, or by other teams. Custodian queries the live account, so it finds what no Terraform file ever described.</p>
 <p>A policy is a small YAML file. It names a <code>resource</code> such as <code>aws.s3</code>, a list of <code>filters</code> that select the offenders, and optional <code>actions</code>. The <code>check-public-block</code> filter, with no keys, returns buckets that do not have all four public-access blocks switched on. Another filter, <code>bucket-encryption</code> with <code>state: false</code>, finds buckets without default encryption. A tag filter finds buckets without an <code>owner</code>.</p>
 <p>Begin with filters only. <code>custodian validate</code> checks the file offline, and <code>custodian run --dryrun -s out</code> writes the list of offenders to <code>out/&lt;policy&gt;/resources.json</code> without touching anything. Use a read-only profile such as the AWS-managed <code>SecurityAudit</code> policy. Reading bucket settings costs almost nothing, but use a sandbox account to be safe.</p>
 <p>Actions that tag, notify or close buckets can come later, and only with a human approval path. A wrong automatic fix on production data is its own incident. Custodian can also run on a schedule or react to CloudTrail events.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Cloud Custodian audits live cloud resources against policy.</p></div>
 <p class="flow"><b>The animation shows:</b> Custodian policy → custodian run → AWS account → resources.json → Reviewer. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Audit S3 buckets with Cloud Custodian</h3><p>Filters only, so this is a read-only audit. Validation works offline; running needs read-only AWS credentials (the AWS-managed <code>SecurityAudit</code> policy is enough). S3 list and read calls cost essentially nothing, but use a sandbox or a read-only role.</p>
@@ -64,6 +68,16 @@ custodian run --dryrun -s out s3-audit.yml               # writes results under 
 jq length out/s3-missing-public-block/resources.json     # how many offenders
 jq -r '.[].Name' out/s3-missing-public-block/resources.json   # their names
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Audit S3 buckets with Cloud Custodian? <details><summary>Check your prediction</summary>Filters only, so this is a read-only audit. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>- name: s3-missing-public-block</code>
+2. Read: <code>resource: aws.s3</code>
+3. Read: <code>description: Buckets that do not have all four public access blocks...</code>
+4. Read: <code>- type: check-public-block          # with no keys it returns bucke...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">description: Buckets ___ do not have all four public access blocks on.
+</code></pre>
+<details><summary>Check the blanks</summary><code>that</code></details>
 <h2>Try it</h2><p>Run custodian validate on the audit file, which needs no account. If you have a sandbox profile, run the dry run too, and you know it worked when out/ holds a resources.json for each policy.</p>
 <h2>Exercise</h2><p>Run the Custodian policy without executing any actions.</p><pre tabindex="0"><code>custodian run ___ -s out s3-audit.yml</code></pre><p class="hint">Hint: A flag meaning pretend to do it, with no hyphen between the two words.</p>
 <p class="cta"><a class="btn" href="../../#policy-as-code/cloud-custodian">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -6,6 +6,7 @@ order: 33
 level: intermediate → advanced
 time: 10h
 summary: How to keep passwords, tokens and API keys out of code, stop trusting anything by default, and replace long-lived keys with short-lived ones that expire on their own.
+clear: true
 ---
 ## Overview
 A **secret** is any value that proves identity or unlocks access: a database password, a cloud key, a GitHub token, a TLS private key, an LLM API key. Secrets management is the set of habits and tools that keep those values out of Git, out of images and out of logs, hand them only to the workloads that need them, and make them expire or rotate so that a leak has a short life. **Zero trust** is the mindset behind it: no network location, no pipeline and no person is trusted just because it is "inside". Every request proves who it is and is checked against a policy.
@@ -13,6 +14,14 @@ A **secret** is any value that proves identity or unlocks access: a database pas
 In the pipeline this topic touches every stage. At **code** time a Gitleaks pre-commit hook blocks a credential before it enters history. At **CI** time a required secret scan and OIDC federation replace long-lived keys. At **deploy** time External Secrets Operator pulls values from a vault into Kubernetes so Git only holds references. At **run** time dynamic secrets give each workload its own credential that dies in minutes. After an incident, a rotation playbook turns a leak into a non-event. A newer part of the job is protecting the keys and tokens that AI agents and LLM apps use.
 
 After this lesson you will be able to: explain zero trust and why secrets are the real target; scan a repo and its history with Gitleaks and enforce it locally and in CI; run a free HashiCorp Vault or OpenBao dev server and store, read and scope secrets; generate dynamic database credentials that expire; sync secrets into Kubernetes with External Secrets Operator; authenticate GitHub Actions to a cloud or Vault with OIDC and no stored key; run a clean rotation after a leak; and give an AI agent only the narrow, revocable credentials it needs. Everything here is defensive and runs on Ubuntu with 16 GB RAM using free tools.
+
+**You will be able to:**
+- Say what counts as a secret and why Git remembers it.
+- Block, detect and rotate leaked secrets.
+- Use Vault or OpenBao, dynamic secrets and External Secrets Operator.
+- Use OIDC for keyless CI and protect keys used by AI agents.
+
+**Before you start:** You know Git ([Git](#git)), CI/CD ([CI/CD](#cicd)) and Kubernetes Secrets ([Kubernetes Security](#k8s-security)).
 
 ## Why it matters
 **Before:** a password sits in `.env`, gets pasted into a pull request, and lives forever in Git history. A cloud key was created two years ago, is shared by five people and the pipeline, and nobody knows who last used it. The app is not hacked through a clever exploit; someone simply finds the key. **After:** nothing durable is in the repo. Developers are blocked from committing secrets, the pipeline proves its identity with a signed token and receives credentials that last ten minutes, apps get per-pod database users that vanish, and every access is logged. If something leaks anyway, the blast radius is small and the fix is a button, not a crisis.
@@ -39,35 +48,68 @@ flowchart LR
 ### What counts as a secret
 Think of a secret as a house key, not a fact about the house. Passwords, API keys, cloud access keys, database connection strings with passwords, private keys, signing keys, session cookies, CI tokens and LLM provider keys are all secrets. A hostname or a port number is configuration, not a secret. The test is simple: if someone who found this value could act as you or read your data, it is a secret. Secrets also hide in unexpected places: Terraform state files, Docker image layers, shell history, CI logs, crash dumps, Slack messages and screenshots. Example: `DB_PORT=3306` is config, `DB_PASSWORD=...` is a secret, and a Terraform `.tfstate` that contains the password is also a secret file.
 
+<!-- simple: A secret is like a house key: whoever holds it gets in. -->
+<!-- deep: Passwords, API keys, tokens, certificates and connection strings. -->
+
 ### Zero trust in plain words
 The old model is a castle and moat: once you are inside the network you are trusted. Zero trust says trust is a weakness, so never trust and always verify. Every request is authenticated (who are you), authorised (are you allowed this exact thing), and judged on context (device, location, time). The pieces are a policy engine that decides, an enforcement point that obeys, and micro-segmentation so one breached workload cannot roam. For secrets this means: no shared admin key, no "internal so it is fine" database password, short-lived identity-based credentials, and least privilege everywhere. Example: a pod reaches the database only if its identity is allowed, not because it sits on the same network.
+
+<!-- simple: Zero trust means being inside the network earns no trust. -->
+<!-- deep: Verify every request by identity and context. -->
 
 ### Git never forgets
 Git stores every commit forever, and clones and forks copy it. A secret that was ever committed must be treated as compromised, even if you delete the file in the next commit or rewrite history. Rewriting history is cleanup for tidiness, not a fix, because someone may already hold a copy and scrapers read public pushes within minutes. The only real fix is to revoke and rotate the secret. This is why prevention matters more than cleanup: a block at commit time costs ten seconds, a leak found later costs a rotation, a review and sometimes a notice to customers. Example: committing `AWS_SECRET_ACCESS_KEY` and then running `git revert` leaves the key in the old commit.
 
+<!-- simple: Git keeps every commit, and clones copy it. A committed secret must be treated as stolen. -->
+<!-- deep: Deleting it in a later commit does not remove it from history; rotate it. -->
+
 ### Gitleaks: pre-commit and CI
 Gitleaks is a free open-source scanner that matches patterns and entropy for hundreds of credential types, in files and in Git history. Use it in layers, weakest to strongest. A `.gitignore` stops known files such as `.env` and `*.pem`. A pre-commit hook scans staged changes on the laptop, but it is local and can be skipped with `--no-verify`. A server-side control (GitHub push protection) catches pushes. A required CI check cannot be skipped and is the real gate. Write a `.gitleaks.toml` to add company-specific rules or to allow known false positives, never to hide real findings. Example: the same fake token is stopped by the hook, and if the hook is skipped, the pull request check turns red.
+
+<!-- simple: Gitleaks scans commits for credentials before and after they reach the server. -->
+<!-- deep: Pre-commit hook plus a CI check for history. -->
 
 ### Kubernetes Secrets are only encoded
 A Kubernetes Secret looks protected, but by default its values are only base64 encoded, which is reversible with one command, and stored in etcd. Encoding is not encryption. Anyone with `get secret` rights, or with a copy of the manifest in Git, can read the value. Real protection comes in layers: enable encryption at rest for etcd (a key you hold, or a KMS provider), lock down RBAC so developers cannot `get` or `list` secrets they do not need, mount secrets as files instead of environment variables where you can, and do not store the real value in Git at all. Env vars are fixed when the container starts; mounted files refresh after a delay. Example: `kubectl get secret db -o jsonpath='{.data.password}' | base64 -d` prints the password.
 
+<!-- simple: A Kubernetes Secret is only encoded, not safe by itself. -->
+<!-- deep: Base64 is reversible; add encryption at rest, RBAC and external stores. -->
+
 ### Vault and OpenBao
 HashiCorp Vault is a secrets server: it stores secrets encrypted, authenticates callers, applies policies, and writes an audit log. OpenBao is an open-source community fork of Vault (hosted by the Linux Foundation) that keeps the same API and workflow, with the CLI named `bao`; the examples here work with either, so pick the one whose licence suits you. The main objects are **secrets engines** (what produces or stores secrets, such as `kv` or `database`), **auth methods** (how callers prove identity: token, JWT/OIDC, Kubernetes), **policies** (which paths a token may read), and **tokens** with a TTL. The **dev server** runs in memory and is pre-unsealed with a known root token: perfect for learning, never for real data. Example: `vault kv put secret/app password=...` stores, `vault kv get` reads.
+
+<!-- simple: Vault is a locked safe with a logbook and rules about who opens it. -->
+<!-- deep: A secrets server with authentication, policy, encryption and audit; OpenBao is the open fork. -->
 
 ### Dynamic secrets and short TTLs
 A static secret is a spare key under the doormat: it works until someone changes the lock, usually never. A dynamic secret is a hotel key card made when you check in and dead after checkout. The app asks Vault for database credentials, Vault creates a brand-new database user with a TTL such as five minutes, hands it over, and deletes the user when the lease expires or is revoked. Each workload has its own identity, so logs show who did what, and a leaked credential is useless soon. The same idea works for cloud keys. Rule of thumb: the shorter the life, the smaller the leak. Example: `vault read database/creds/app` returns a username like `v-token-app-xyz` valid for 5 minutes.
 
+<!-- simple: A static secret is a spare key under the mat. A dynamic one is made on demand and expires. -->
+<!-- deep: Short TTLs and per-use credentials limit the damage of a leak. -->
+
 ### External Secrets Operator
 Kubernetes apps want Kubernetes Secrets, but Git must not hold the values. External Secrets Operator (ESO) is a controller that closes the gap. You commit an `ExternalSecret` that says "fetch this key from that store", plus a `SecretStore` that says where the store is and how to log in. ESO reads the value from Vault, AWS Secrets Manager, GCP, Azure and others, and creates and refreshes a normal Secret. Git holds only references, never values, and if someone deletes the Secret, ESO recreates it. Rotation happens at the source and flows in on the next refresh interval. Example: change the password in Vault and, within `refreshInterval`, the pod's Secret has the new value. Pods that read env vars still need a restart.
+
+<!-- simple: ESO fetches secrets from a vault and creates Kubernetes Secrets without storing values in Git. -->
+<!-- deep: ExternalSecret and SecretStore objects that sync on a schedule. -->
 
 ### OIDC keyless CI
 Long-lived cloud keys in CI settings are visible to many people, rarely rotated, and cannot be traced to a person. OIDC removes them. For every job the CI platform, for example GitHub Actions, issues a short-lived signed identity token that says which repository, branch and environment is running. Your cloud (or Vault) has a trust rule: if the token is signed by GitHub and the claims match this repo and branch, hand over temporary credentials. Nothing durable is stored in repo settings. In GitHub Actions the job must request `permissions: id-token: write`. The important detail is the trust rule: narrow it to one repo and branch or environment, never `repo:*`. Example: the deploy role only trusts `repo:me/app:ref:refs/heads/main`.
 
+<!-- simple: OIDC lets CI prove who it is for temporary access, so no long-lived key is stored. -->
+<!-- deep: The cloud trusts the CI provider's signed token and issues short credentials. -->
+
 ### Rotation after a leak
 When a secret leaks, speed and order matter more than neat history. First revoke or disable the credential so it stops working, then issue a new one and deploy it, then investigate what the old one did, and only then clean up history and write the lessons. Do not delete the commit first and feel safe. Check provider access logs (for example CloudTrail) for the window between leak and revoke. Look for the same secret in other repos, images, CI logs and chat. Afterwards, ask why it leaked: missing hook, missing CI gate, too-powerful key, or no expiry. Example: a leaked token is disabled in a minute, replaced in ten, and the post-incident fix is a short-lived OIDC credential instead of a token.
 
+<!-- simple: When a secret leaks, cut it off first, then clean up. -->
+<!-- deep: Revoke, rotate, investigate use, then fix history and prevent repeats. -->
+
 ### Secrets for AI agents and API keys
 AI agents are new places for old mistakes. An LLM API key pasted into a prompt, an MCP server config committed to Git, or a tool that echoes environment variables into the model's context all leak secrets. Treat the agent as an untrusted, helpful intern. Give it its own key (never your personal one), scoped to the least it needs, with a spending cap and an expiry. Load keys from a secret manager or environment at runtime, never from the repo or the prompt. Keep secrets out of model context and logs, redact them in tool output, and put a human approval step in front of risky actions. Remember that text the agent reads can try to steer it, so its permissions must be small enough that being steered is not a disaster. Example: a coding agent gets a read-only token for one repo that expires in an hour.
+
+<!-- simple: AI agents leak keys the same way people do, only faster. -->
+<!-- deep: Never paste keys into prompts or commit MCP configs with tokens; use scoped, short-lived keys. -->
 
 ## Commands and examples
 ### Install Gitleaks and scan a repo
@@ -86,6 +128,20 @@ gitleaks git --staged -v .   # scan only what is staged for the next commit
 # Older versions: gitleaks detect -v   and   gitleaks protect --staged
 ```
 
+**Predict first.** What is the goal of this example: Install Gitleaks and scan a repo? <details><summary>Check your prediction</summary>Run this when you want to check a project, including its whole history, for committed secrets. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>tar xzf gitleaks_*_linux_x64.tar.gz gitleaks</code>
+2. Read: <code>sudo install -m 0755 gitleaks /usr/local/bin/gitleaks</code>
+3. Read: <code>gitleaks version</code>
+4. Read: <code>cd ~/projects/myapp</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+tar xzf ____*_linux_x64.tar.gz gitleaks
+```
+<details><summary>Check the blanks</summary><code>gitleaks</code></details>
+
 ### Block secrets with a pre-commit hook
 Use the pre-commit framework so the hook is installed the same way for everyone. Hooks in `.git/hooks` are not shared by cloning, so keep the config file in the repo and make each person run `pre-commit install`.
 ```yaml
@@ -101,6 +157,20 @@ pip install --user pre-commit        # or: pipx install pre-commit
 pre-commit install                   # writes .git/hooks/pre-commit
 pre-commit run --all-files           # test it on the whole repo once
 ```
+
+**Predict first.** What is the goal of this example: Block secrets with a pre-commit hook? <details><summary>Check your prediction</summary>Use the pre-commit framework so the hook is installed the same way for everyone. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>- repo: https://github.com/gitleaks/gitleaks</code>
+2. Read: <code>rev: v8.24.2          # pin a release tag; refresh with: pre-commit...</code>
+3. Read: <code>- id: gitleaks</code>
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+rev: v8.24.2          # pin a release tag; ___ with: pre-commit autoupdate
+```
+<details><summary>Check the blanks</summary><code>refresh</code></details>
 
 ### Tune Gitleaks with a config file
 Put a `.gitleaks.toml` at the repo root to extend the default rules, add one of your own, and allow a documented false positive. Keep allowlists narrow and reviewed.
@@ -122,6 +192,20 @@ description = "test fixtures that hold fake values"
 paths = ['''tests/fixtures/.*''']
 regexes = ['''svc_FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE''']
 ```
+
+**Predict first.** What is the goal of this example: Tune Gitleaks with a config file? <details><summary>Check your prediction</summary>Put a `.gitleaks.toml` at the repo root to extend the default rules, add one of your own, and allow a documented false positive. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>title = &quot;team gitleaks config&quot;</code>
+2. Read: <code>useDefault = true            # keep all built-in rules</code>
+3. Read: <code>[[rules]]</code>
+4. Read: <code>id = &quot;internal-service-token&quot;</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+useDefault = ___            # keep all built-in rules
+```
+<details><summary>Check the blanks</summary><code>true</code></details>
 
 ### Scan secrets in GitHub Actions
 A required CI check is the gate nobody can skip. The workflow file must live in `.github/workflows/`. `fetch-depth: 0` pulls the full history so the scan sees every commit.
@@ -148,6 +232,20 @@ jobs:
 # Then mark this job as a required status check in branch protection.
 ```
 
+**Predict first.** What is the goal of this example: Scan secrets in GitHub Actions? <details><summary>Check your prediction</summary>A required CI check is the gate nobody can skip. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>name: secrets-scan</code>
+2. Read: <code>branches: [main]</code>
+3. Read: <code>contents: read             # least privilege for the built-in token</code>
+4. Read: <code>runs-on: ubuntu-latest</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+contents: read             # ___ privilege for the built-in token
+```
+<details><summary>Check the blanks</summary><code>least</code></details>
+
 ### Run a Vault or OpenBao dev server
 Use this to learn locally. The dev server stores everything in memory, is already unsealed, and uses a root token you choose. Bind it to localhost only and never put real secrets in it.
 ```bash
@@ -167,6 +265,20 @@ export VAULT_TOKEN=dev-only-token         # the dev root token
 vault status                              # expect Sealed false
 ```
 
+**Predict first.** What is the goal of this example: Run a Vault or OpenBao dev server? <details><summary>Check your prediction</summary>Use this to learn locally. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>docker run -d --name vault --cap-add=IPC_LOCK</code>
+2. Read: <code>-p 127.0.0.1:8200:8200</code>
+3. Read: <code>-e VAULT_DEV_ROOT_TOKEN_ID=dev-only-token</code>
+4. Read: <code>hashicorp/vault:latest</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker run -d --name ___ --cap-add=IPC_LOCK
+```
+<details><summary>Check the blanks</summary><code>vault</code></details>
+
 ### Store and read secrets with KV v2
 The key-value engine is the simplest place to keep static secrets. In dev mode it is already enabled at `secret/`. KV v2 keeps versions, so you can read old values and roll back.
 ```bash
@@ -177,6 +289,20 @@ vault kv put secret/myapp/db username=appuser password='Rotated-for-lab'  # crea
 vault kv get -version=1 secret/myapp/db           # read the older version
 vault kv metadata get secret/myapp/db             # versions and timestamps
 ```
+
+**Predict first.** What is the goal of this example: Store and read secrets with KV v2? <details><summary>Check your prediction</summary>The key-value engine is the simplest place to keep static secrets. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>vault kv put secret/myapp/db username=appuser password=&#x27;S3cr3t-for-...</code>
+2. Read: <code>vault kv get secret/myapp/db                      # read the latest...</code>
+3. Read: <code>vault kv get -field=password secret/myapp/db      # print one field...</code>
+4. Read: <code>vault kv put secret/myapp/db username=appuser password=&#x27;Rotated-for...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+vault kv put secret/myapp/db username=appuser password='S3cr3t-for-lab'   # ___ a version
+```
+<details><summary>Check the blanks</summary><code>write</code></details>
 
 ### Write a least-privilege policy and token
 Never hand out the root token. Write a policy for exactly the paths an app needs, then issue a short token with it. Note that KV v2 policies use the `data/` path.
@@ -196,6 +322,20 @@ VAULT_TOKEN=$APP_TOKEN vault kv get secret/myapp/db      # allowed
 VAULT_TOKEN=$APP_TOKEN vault kv get secret/other/thing   # denied: permission denied
 ```
 
+**Predict first.** What is the goal of this example: Write a least-privilege policy and token? <details><summary>Check your prediction</summary>Never hand out the root token. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>cat &gt; myapp-read.hcl &lt;&lt;&#x27;EOF&#x27;</code>
+2. Read: <code>path &quot;secret/data/myapp/*&quot; {</code>
+3. Read: <code>capabilities = [&quot;read&quot;]</code>
+4. Read: <code>vault policy write myapp-read myapp-read.hcl      # load the policy</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+vault ___ write myapp-read myapp-read.hcl      # load the policy
+```
+<details><summary>Check the blanks</summary><code>policy</code></details>
+
 ### Generate dynamic database credentials
 Use the database secrets engine so Vault creates and deletes real users with a TTL. This needs a PostgreSQL container on the same Docker network, shown in Lab 3. Vault needs one admin-level connection; the app never sees it.
 ```bash
@@ -214,6 +354,20 @@ vault write database/roles/app \
 
 vault read database/creds/app                     # a fresh user and password each time
 ```
+
+**Predict first.** What is the goal of this example: Generate dynamic database credentials? <details><summary>Check your prediction</summary>Use the database secrets engine so Vault creates and deletes real users with a TTL. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>vault secrets enable database                     # note: secrets, ...</code>
+2. Read: <code>vault write database/config/pg</code>
+3. Read: <code>plugin_name=postgresql-database-plugin</code>
+4. Read: <code>allowed_roles=app</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+vault ___ enable database                     # note: secrets, plural
+```
+<details><summary>Check the blanks</summary><code>secrets</code></details>
 
 ### Trust GitHub Actions with Vault using JWT
 This lets a workflow log in to Vault with its OIDC token and fetch secrets, with no stored Vault token. The bound claims restrict it to one repository and branch. Your Vault must be reachable from the runner, so this is for a real, secured Vault, not a laptop dev server.
@@ -250,6 +404,20 @@ steps:
         secret/data/myapp/db password | DB_PASSWORD ;
 ```
 
+**Predict first.** What is the goal of this example: Trust GitHub Actions with Vault using JWT? <details><summary>Check your prediction</summary>This lets a workflow log in to Vault with its OIDC token and fetch secrets, with no stored Vault token. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>vault auth enable jwt</code>
+2. Read: <code>vault write auth/jwt/config</code>
+3. Read: <code>oidc_discovery_url=&quot;https://token.actions.githubusercontent.com&quot;</code>
+4. Read: <code>bound_issuer=&quot;https://token.actions.githubusercontent.com&quot;   # GitH...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+vault ___ enable jwt
+```
+<details><summary>Check the blanks</summary><code>auth</code></details>
+
 ### Use OIDC to reach AWS without keys
 For AWS the same idea needs no Vault at all. The workflow assumes an IAM role through the OIDC identity provider and receives credentials valid for the session only. The trust policy is the control that matters: pin the subject to your repo and branch.
 ```yaml
@@ -279,6 +447,20 @@ jobs:
   }
 }
 ```
+
+**Predict first.** What is the goal of this example: Use OIDC to reach AWS without keys? <details><summary>Check your prediction</summary>For AWS the same idea needs no Vault at all. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>id-token: write</code>
+2. Read: <code>contents: read</code>
+3. Read: <code>runs-on: ubuntu-latest</code>
+4. Read: <code>- uses: aws-actions/configure-aws-credentials@v4</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+role-to-assume: arn:aws:iam::123456789012:role/gha-deploy   # no access ___ anywhere
+```
+<details><summary>Check the blanks</summary><code>keys</code></details>
 
 ### Inspect and harden a Kubernetes Secret
 Use this to see why base64 is not protection, then apply the first two controls: RBAC and encryption at rest. Test the RBAC rule with `auth can-i`.
@@ -310,6 +492,20 @@ resources:
 # API server flag: --encryption-provider-config=/etc/kubernetes/enc/encryption-config.yaml
 ```
 
+**Predict first.** What is the goal of this example: Inspect and harden a Kubernetes Secret? <details><summary>Check your prediction</summary>Use this to see why base64 is not protection, then apply the first two controls: RBAC and encryption at rest. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>kubectl create secret generic db --from-literal=password=&#x27;lab-only-...</code>
+2. Read: <code>kubectl get secret db -o jsonpath=&#x27;{.data.password}&#x27; | base64 -d   ...</code>
+3. Read: <code>kubectl create namespace app</code>
+4. Read: <code>kubectl -n app create serviceaccount deployer</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl ___ secret generic db --from-literal=password='lab-only-pass'
+```
+<details><summary>Check the blanks</summary><code>create</code></details>
+
 ### Mount a secret as a file, not an env var
 Files are easier to rotate than env vars and do not leak through `env` output or crash dumps. Env vars never change in a running container; mounted secrets update after the kubelet sync, unless you use `subPath`.
 ```yaml
@@ -332,6 +528,20 @@ spec:
         secretName: db
         defaultMode: 0400             # owner read only
 ```
+
+**Predict first.** What is the goal of this example: Mount a secret as a file, not an env var? <details><summary>Check your prediction</summary>Files are easier to rotate than env vars and do not leak through `env` output or crash dumps. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>apiVersion: v1</code>
+2. Read: <code>kind: Pod</code>
+3. Read: <code>name: app</code>
+4. Read: <code>- name: app</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+mountPath: /etc/secrets     # each key ___ a file here
+```
+<details><summary>Check the blanks</summary><code>becomes</code></details>
 
 ### Sync Vault into Kubernetes with External Secrets Operator
 Install the operator, point a SecretStore at Vault, then declare which keys to pull. Only these two YAML files go in Git. The API group is `external-secrets.io/v1` in current releases; older releases used `v1beta1`.
@@ -379,6 +589,20 @@ spec:
         property: password
 ```
 
+**Predict first.** What is the goal of this example: Sync Vault into Kubernetes with External Secrets Operator? <details><summary>Check your prediction</summary>Install the operator, point a SecretStore at Vault, then declare which keys to pull. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>helm repo add external-secrets https://charts.external-secrets.io</code>
+2. Read: <code>helm install external-secrets external-secrets/external-secrets</code>
+3. Read: <code>-n external-secrets --create-namespace</code>
+4. Read: <code>kubectl -n external-secrets get pods               # wait for Running</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+helm ___ add external-secrets https://charts.external-secrets.io
+```
+<details><summary>Check the blanks</summary><code>repo</code></details>
+
 ### Keep secrets out of Docker images
 A secret copied into an image layer stays there even if a later step deletes it. Use a BuildKit secret mount, which exists only during that one `RUN` step and is never stored in a layer.
 ```dockerfile
@@ -397,6 +621,20 @@ USER node
 docker build --secret id=npmtoken,src=$HOME/.npm-token -t myapp:dev .
 docker history myapp:dev | grep -i npm   # expect no token anywhere in the layers
 ```
+
+**Predict first.** What is the goal of this example: Keep secrets out of Docker images? <details><summary>Check your prediction</summary>A secret copied into an image layer stays there even if a later step deletes it. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>FROM node:22-alpine</code>
+2. Read: <code>WORKDIR /app</code>
+3. Read: <code>COPY package*.json ./</code>
+4. Read: <code>RUN --mount=type=secret,id=npmtoken</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+COPY ___*.json ./
+```
+<details><summary>Check the blanks</summary><code>package</code></details>
 
 ### Run a rotation playbook after a leak
 Use this order when a key is exposed. Disable first, replace second, investigate third, clean up last. The AWS commands are an example; every provider has an equivalent.
@@ -422,6 +660,20 @@ aws iam delete-access-key --user-name ci-bot --access-key-id AKIAXXXXXXXXXXXXXXX
 # git filter-repo --replace-text expressions.txt   (everyone must re-clone afterwards)
 ```
 
+**Predict first.** What is the goal of this example: Run a rotation playbook after a leak? <details><summary>Check your prediction</summary>Use this order when a key is exposed. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>aws iam update-access-key --user-name ci-bot</code>
+2. Read: <code>aws iam create-access-key --user-name ci-bot</code>
+3. Read: <code>vault kv put secret/ci/aws access_key=... secret_key=...</code>
+4. Read: <code>aws cloudtrail lookup-events</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+gitleaks git -v --redact .       # all ___, all history
+```
+<details><summary>Check the blanks</summary><code>repos</code></details>
+
 ### Give an AI agent a narrow key at runtime
 Load the key from the environment or a secret manager when the process starts, never from the prompt or repo. Redact secrets from anything that goes back into the model's context or the logs.
 ```python
@@ -445,6 +697,20 @@ def run_tool(cmd_output: str) -> str:
 # Operational rules, not code: one key per agent, spending cap on the provider side,
 # expiry of days not years, and a human approval step before any write or deploy action.
 ```
+
+**Predict first.** What is the goal of this example: Give an AI agent a narrow key at runtime? <details><summary>Check your prediction</summary>Load the key from the environment or a secret manager when the process starts, never from the prompt or repo. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import os</code>
+2. Read: <code>import re</code>
+3. Read: <code>API_KEY = os.environ[&quot;LLM_API_KEY&quot;]          # fails loudly if miss...</code>
+4. Read: <code>SECRET_RE = re.compile(r&quot;(sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{36}...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+API_KEY = os.environ["LLM_API_KEY"]          # ___ loudly if missing, no default value
+```
+<details><summary>Check the blanks</summary><code>fails</code></details>
 
 ## Try it
 ### Lab 1: Catch a fake secret before it is committed
@@ -664,6 +930,27 @@ Goal: take the running project app (a small web app with a database) through cod
 - [ ] The kubelet blocks updates
 - [ ] Env vars are encrypted
 > Environment variables are read once at start; only mounted volumes refresh while the pod runs.
+
+### Recall (Git): can you remove a committed secret by deleting the file?
+- [x] No, history still has it
+- [ ] Yes completely
+- [ ] Only on Mondays
+- [ ] Yes if you rename it
+> History keeps it.
+
+### Recall (Kubernetes Security): are Kubernetes Secrets encrypted by default?
+- [x] No, only base64 encoded
+- [ ] Yes always
+- [ ] Only in Docker
+- [ ] Only for passwords
+> Base64 is not encryption.
+
+### Recall (CI/CD): why prefer OIDC over stored cloud keys?
+- [x] No long-lived key to leak
+- [ ] It is slower
+- [ ] It is older
+- [ ] It needs root
+> Temporary credentials are safer.
 
 ## Cheat sheet
 | Command / term | What it does |

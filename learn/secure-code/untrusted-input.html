@@ -30,9 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">32. Secure Coding, SAST &amp; SCA</a></nav>
 <article><h1>Secure coding starts with untrusted input</h1>
 <p class="meta">Module 32 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Treat every delivery to the kitchen as unchecked until you check it. Input is the same.</p></div>
 <div class="lead"><p>Think of a restaurant kitchen: the chef checks every delivery before it goes into the pot, because one bad ingredient spoils the dish. In code, anything that comes from outside your process is a delivery: query strings, JSON bodies, headers, cookies, uploaded files, even data from your own database that a user once typed.</p>
 <p>Four habits cover most of the ground. <strong>Validate</strong> input against what you expect (type, length, allowed values). <strong>Parameterize</strong> when you hand data to an interpreter such as SQL, a shell or a template, so data can never be read as commands. <strong>Encode</strong> output for where it lands (HTML, URLs). <strong>Fail closed</strong> with a generic error instead of a stack trace.</p>
-<p>Tiny example: <code>WHERE id = ?</code> with the value passed separately is safe; <code>"... WHERE id = " + user_value</code> is not. The rest of this lesson is tooling that spots places where you forgot these four habits.</p></div>
+<p>Tiny example: <code>WHERE id = ?</code> with the value passed separately is safe; <code>"... WHERE id = " + user_value</code> is not. The rest of this lesson is tooling that spots places where you forgot these four habits.</p>
+<!-- simple: Treat every delivery to the kitchen as unchecked until you check it. Input is the same. -->
+<!-- deep: Validate, encode and parameterise; never build commands or queries from raw input. --></div>
 <p>Think of a restaurant kitchen. The chef checks every delivery at the back door, because one bad ingredient spoils the whole dish. Your program has a back door too, and everything that walks through it is a delivery you have not checked yet.</p>
 <p>Untrusted input is any data that comes from outside your process: a query string, a JSON body, a header, a cookie, an uploaded file, even a value from your database that a user typed last week. You do not know who sent it or what it contains.</p>
 <p>Four habits keep the kitchen safe:</p>
@@ -43,6 +46,7 @@
 <li><strong>Fail closed.</strong> Return a short, generic error and log the details privately.</li>
 </ul>
 <p>You use these habits on every route, every form and every function that receives outside data. Scanners later catch the places where a habit was forgotten, but the habit is yours to build. A good rule of thumb: validate at the border, parameterize at the interpreter, and never trust a value just because it came from "your own" database.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Validate, encode and parameterise; never build commands or queries from raw input.</p></div>
 <p class="flow"><b>The animation shows:</b> Request → Validate → Your code → Database. Open the interactive page to watch it move.</p>
 <h2>Try it</h2><p>Open any small script of yours that takes input and add one check that rejects a bad value with a 400 response. Send a good and a bad value and see that only the bad one is refused.</p>
 <h2>Exercise</h2><p>Fill the SQL placeholder so the value is passed separately.</p><pre tabindex="0"><code>db.execute(&quot;SELECT * FROM users WHERE id = ___&quot;, (uid,))</code></pre><p class="hint">Hint: It is a single character that stands in for the value.</p>

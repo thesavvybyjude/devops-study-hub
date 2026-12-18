@@ -30,9 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">32. Secure Coding, SAST &amp; SCA</a></nav>
 <article><h1>Fixing a vulnerable API step by step</h1>
 <p class="meta">Module 32 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Fixing teaches more than finding.</p></div>
 <div class="lead"><p>Learning to fix beats learning to find. Take a small Flask API with these classic flaws: SQL built from strings, a shell command from user input, a secret key in the source, plain-text passwords, debug mode on, and an endpoint that returns any user's record to any caller.</p>
 <p>Fix one flaw per commit, in this order: (1) parameterize the query, (2) replace the shell call with a library call or a strict allow-list, (3) move the secret to the environment, (4) hash passwords with a slow, salted algorithm, (5) turn debug off and return generic errors, (6) check that the caller owns the record. Each commit gets a small test that fails before the fix and passes after, then rescan.</p>
-<p>Small commits make review easy and make it obvious which change cleared which finding.</p></div>
+<p>Small commits make review easy and make it obvious which change cleared which finding.</p>
+<!-- simple: Fixing teaches more than finding. -->
+<!-- deep: Parameterised queries, input validation, safe defaults and tests for each flaw. --></div>
 <p>Finding bugs is half the skill. Fixing them without breaking the app is the other half, and the method is the same as tidying a messy room: one corner at a time.</p>
 <p>Our practice target is a small Flask API with six classic flaws: SQL built from strings, user text sent to a shell, a secret key written in the source, passwords stored as plain text, debug mode left on, and an endpoint that returns anyone's record to any caller.</p>
 <p>Fix one flaw per commit, in this order:</p>
@@ -46,6 +49,7 @@
 </ol>
 <p>Write a small test first, watch it fail, apply the fix and watch it pass. Then rescan with Semgrep and SonarQube to confirm the finding has cleared.</p>
 <p>Small commits make the review easy, show which change cleared which finding, and give you a clean undo if a fix breaks something.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Parameterised queries, input validation, safe defaults and tests for each flaw.</p></div>
 <p class="flow"><b>The animation shows:</b> Flaw → Failing test → Small fix → Passing test → Rescan. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Fix 1 and 2: parameterize SQL and drop the shell</h3><p>The two most important code fixes: let the database library handle values, and never hand user text to a shell.</p>
@@ -74,6 +78,16 @@ def ping():
     out = subprocess.run([&quot;ping&quot;, &quot;-c&quot;, &quot;1&quot;, host], capture_output=True, text=True, timeout=5)
     return out.stdout
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Fix 1 and 2: parameterize SQL and drop the shell? <details><summary>Check your prediction</summary>The two most important code fixes: let the database library handle values, and never hand user text to a shell. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import ipaddress, subprocess, sqlite3</code>
+2. Read: <code>from flask import Flask, request, jsonify, abort</code>
+3. Read: <code>@app.route(&quot;/user&quot;)</code>
+4. Read: <code>uid = request.args.get(&quot;id&quot;, &quot;&quot;)</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, subprocess, sqlite3
+</code></pre>
+<details><summary>Check the blanks</summary><code>ipaddress</code></details>
 <h3>Fix 3 and 4: secrets from the environment, passwords hashed</h3><p>Move keys out of source and store only salted, slow hashes of passwords.</p>
 <pre tabindex="0"><code class="language-python"># app_good.py (part 2)
 import os
@@ -99,6 +113,16 @@ def verify(stored_hash, supplied):
 export APP_SECRET_KEY=&quot;$(python3 -c 'import secrets;print(secrets.token_urlsafe(32))')&quot;
 echo &quot;.env&quot; &gt;&gt; .gitignore
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Fix 3 and 4: secrets from the environment, passwords hashed? <details><summary>Check your prediction</summary>Move keys out of source and store only salted, slow hashes of passwords. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import os</code>
+2. Read: <code>from werkzeug.security import generate_password_hash, check_passwor...</code>
+3. Read: <code>app.config[&quot;SECRET_KEY&quot;] = os.environ[&quot;APP_SECRET_KEY&quot;]</code>
+4. Read: <code>@app.route(&quot;/register&quot;, methods=[&quot;POST&quot;])</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">from werkzeug.security ___ generate_password_hash, check_password_hash
+</code></pre>
+<details><summary>Check the blanks</summary><code>import</code></details>
 <h3>Fix 5 and 6: safe defaults and an ownership check</h3><p>Turn debug off, bind to localhost in development, and make sure callers can only read their own data.</p>
 <pre tabindex="0"><code class="language-python"># app_good.py (part 3)
 from flask import g
@@ -120,6 +144,16 @@ if __name__ == &quot;__main__&quot;:
     # debug is off; production runs behind gunicorn, not the dev server
     app.run(host=&quot;127.0.0.1&quot;, port=5000, debug=False)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Fix 5 and 6: safe defaults and an ownership check? <details><summary>Check your prediction</summary>Turn debug off, bind to localhost in development, and make sure callers can only read their own data. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>from flask import g</code>
+2. Read: <code>@app.errorhandler(Exception)</code>
+3. Read: <code>app.logger.exception(&quot;request failed&quot;)          # details go to log...</code>
+4. Read: <code>return jsonify(error=&quot;internal error&quot;), 500     # the client sees n...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">from ___ import g
+</code></pre>
+<details><summary>Check the blanks</summary><code>flask</code></details>
 <h3>Prove each fix with tests</h3><p>A test that failed before the fix is your proof the fix works, and it stops the bug returning.</p>
 <pre tabindex="0"><code class="language-python"># tests/test_security.py  (run: pip install pytest &amp;&amp; pytest -q)
 import pytest
@@ -140,6 +174,16 @@ def test_no_stack_trace_in_errors(client):
     r = client.get(&quot;/does-not-exist&quot;)
     assert b&quot;Traceback&quot; not in r.data                        # generic errors only
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Prove each fix with tests? <details><summary>Check your prediction</summary>A test that failed before the fix is your proof the fix works, and it stops the bug returning. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import pytest</code>
+2. Read: <code>from app_good import app</code>
+3. Read: <code>@pytest.fixture</code>
+4. Read: <code>app.config[&quot;TESTING&quot;] = True</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>pytest</code></details>
 <h2>Try it</h2><p>Copy the vulnerable app to a new file, write one pytest test that sends id=abc and expects a 400, and watch it fail. Apply the first fix and run the test again.</p>
 <h2>Exercise</h2><p>Pass the id as a separate value instead of joining it to the SQL.</p><pre tabindex="0"><code>db().execute(&quot;SELECT id FROM users WHERE id = ?&quot;, ___)</code></pre><p class="hint">Hint: A tuple with one item, which is the user id.</p>
 <p class="cta"><a class="btn" href="../../#secure-code/fixing-the-api">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

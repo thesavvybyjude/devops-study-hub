@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">28. Microservices, APIs &amp; Edge</a></nav>
 <article><h1>Synchronous calls vs events</h1>
 <p class="meta">Module 28 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Synchronous HTTP is simple but couples availability: if users is down, orders calls fail. Asynchronous messaging (a queue or event log) decouples them: orders publishes "order placed", a notify worker consumes it later. Queues are 1-to-1 (work distribution); topics and event logs are 1-to-many. Event logs (Kafka, Azure Event Hubs) split data into ordered partitions, and consumer groups read independently. Use a queue for anything slow or retryable (emails, thumbnails, billing) and HTTP for questions that need an answer now.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A direct call needs the other service up. An event can wait.</p></div>
+<div class="lead"><p>Synchronous HTTP is simple but couples availability: if users is down, orders calls fail. Asynchronous messaging (a queue or event log) decouples them: orders publishes "order placed", a notify worker consumes it later. Queues are 1-to-1 (work distribution); topics and event logs are 1-to-many. Event logs (Kafka, Azure Event Hubs) split data into ordered partitions, and consumer groups read independently. Use a queue for anything slow or retryable (emails, thumbnails, billing) and HTTP for questions that need an answer now.</p>
+<!-- simple: A direct call needs the other service up. An event can wait. -->
+<!-- deep: Synchronous calls couple availability; events decouple with queues but add eventual consistency. --></div>
 <p>A phone call needs both people on the line at once. A letter in a postbox does not: the sender drops it and walks away, and the reader collects it later.</p>
 <p>A <strong>synchronous</strong> call is the phone call. Orders asks users a question over HTTP and waits. It is simple, but now orders is only as available as users. If users is down, orders calls fail.</p>
 <p>An <strong>asynchronous</strong> message is the letter. Orders publishes an "order placed" event to a queue and carries on. A notify worker reads it when it is ready. If the worker is down for an hour, the event simply waits.</p>
@@ -41,6 +44,7 @@
 <li>Use a queue for anything slow or retryable: emails, thumbnails, billing.</li>
 </ul>
 <p>A small rule helps: if the user is waiting on the screen for the result, call. If the work can finish a little later, publish an event. Mixing both in one app is normal and healthy.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Synchronous calls couple availability; events decouple with queues but add eventual consistency.</p></div>
 <p class="flow"><b>The animation shows:</b> Orders → Users → Message queue → Notify worker. Open the interactive page to watch it move.</p>
 <h2>Try it</h2><p>On paper, list four things an online shop does after payment, such as email, invoice, stock update and thank-you page. Mark each one 'call now' or 'queue it'. It worked if the slow, retryable jobs are on the queue side.</p>
 <h2>Exercise</h2><p>Complete the sentence so orders keep working when users is down.</p><pre tabindex="0"><code>Use ___ messaging through a queue to decouple the two services.</code></pre><p class="hint">Hint: It is the opposite of synchronous.</p>

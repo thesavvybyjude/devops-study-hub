@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">34. Software Supply Chain Security</a></nav>
 <article><h1>SBOM formats and Syft</h1>
 <p class="meta">Module 34 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Two SBOM formats dominate and Syft makes them.</p></div>
 <div class="lead"><p>Two formats dominate. <strong>CycloneDX</strong> (from OWASP, standardised as ECMA-424) is compact and security-focused. <strong>SPDX</strong> (from the Linux Foundation, ISO/IEC 5962) comes from the licence-compliance world and is common in government requests. Both can be JSON. Pick one as your house format and be able to export the other.</p>
-<p><strong>Syft</strong> is a free tool from Anchore that reads an image, a folder or an archive and writes an SBOM in either format. A single run can write both: <code>syft myapp:test -o cyclonedx-json=sbom.cdx.json -o spdx-json=sbom.spdx.json</code>. Syft finds packages from OS databases (dpkg, apk) and language lock files (npm, pip, Go, Java). It cannot see a binary someone downloaded with <code>curl</code> into the image unless a package record exists, so be honest that an SBOM is only as complete as the cataloguer.</p></div>
+<p><strong>Syft</strong> is a free tool from Anchore that reads an image, a folder or an archive and writes an SBOM in either format. A single run can write both: <code>syft myapp:test -o cyclonedx-json=sbom.cdx.json -o spdx-json=sbom.spdx.json</code>. Syft finds packages from OS databases (dpkg, apk) and language lock files (npm, pip, Go, Java). It cannot see a binary someone downloaded with <code>curl</code> into the image unless a package record exists, so be honest that an SBOM is only as complete as the cataloguer.</p>
+<!-- simple: Two SBOM formats dominate and Syft makes them. -->
+<!-- deep: CycloneDX and SPDX; Syft generates either from an image or folder. --></div>
 <p>Imagine two shipping label standards. Both describe the box contents, but one was designed by a security team and the other by a customs office. Software has the same split.</p>
 <p><strong>CycloneDX</strong> comes from OWASP and is standardised as ECMA-424. It is compact and security-focused, and it has profiles for services and for machine learning models. <strong>SPDX</strong> comes from the Linux Foundation and is ISO/IEC 5962. It grew out of licence compliance and is common in government and procurement requests. Both can be written as JSON, and good tools read both.</p>
 <p><strong>Syft</strong> is a free tool from Anchore that catalogues an image, a folder or an archive. It reads operating system package databases (dpkg, apk) and language files (npm, pip, Go, Java) and writes the result in the format you ask for. One run can write several formats at once, so choosing is cheap.</p>
@@ -42,6 +45,7 @@
 <li>Always run Syft on the finished image, with a tag or digest you will actually ship.</li>
 </ol>
 <p>Each component is identified by a <strong>package URL</strong> (purl) such as <code>pkg:pypi/flask@3.0.3</code>. That one string is what vulnerability tools match against, so it matters more than the display name.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>CycloneDX and SPDX; Syft generates either from an image or folder.</p></div>
 <p class="flow"><b>The animation shows:</b> Built image → Syft → CycloneDX file → SPDX file → SBOM storage. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Install Syft and Grype</h3><p>Do this once on Ubuntu. Both are free single binaries; read an install script before piping it to a shell.</p>
@@ -54,6 +58,16 @@ sudo sh grype-install.sh -b /usr/local/bin
 syft version &amp;&amp; grype version              # confirm both work
 grype db update                            # download the vulnerability database
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Install Syft and Grype? <details><summary>Check your prediction</summary>Do this once on Ubuntu. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/inst...</code>
+2. Read: <code>less syft-install.sh                       # read it first</code>
+3. Read: <code>sudo sh syft-install.sh -b /usr/local/bin</code>
+4. Read: <code>curl -sSfL https://raw.githubusercontent.com/anchore/grype/main/ins...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">less syft-install.sh                       # ___ it first
+</code></pre>
+<details><summary>Check the blanks</summary><code>read</code></details>
 <h3>Generate CycloneDX and SPDX SBOMs with Syft</h3><p>Use this after every image build. One run can write several formats at once.</p>
 <pre tabindex="0"><code class="language-bash">docker build -t myapp:test .
 # Write both formats from the built image, not from the source folder
@@ -63,6 +77,16 @@ syft myapp:test -o table | head -20
 # Count components by type (OS packages vs language libraries)
 jq -r '.components[].type' sbom.cdx.json | sort | uniq -c
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Generate CycloneDX and SPDX SBOMs with Syft? <details><summary>Check your prediction</summary>Use this after every image build. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>docker build -t myapp:test .</code>
+2. Read: <code>syft myapp:test -o cyclonedx-json=sbom.cdx.json -o spdx-json=sbom.s...</code>
+3. Read: <code>syft myapp:test -o table | head -20</code>
+4. Read: <code>jq -r &#x27;.components[].type&#x27; sbom.cdx.json | sort | uniq -c</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker ___ -t myapp:test .
+</code></pre>
+<details><summary>Check the blanks</summary><code>build</code></details>
 <h2>Try it</h2><p>Install Syft and run one command that writes both formats from the same image. Check with ls that two files exist, and open each to see how the same component is described.</p>
 <h2>Exercise</h2><p>Write the CycloneDX output format name for Syft.</p><pre tabindex="0"><code>syft myapp:test -o ___-json=sbom.cdx.json</code></pre><p class="hint">Hint: It is the name of the format, all lowercase, no space.</p>
 <p class="cta"><a class="btn" href="../../#supply-chain/formats-and-syft">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

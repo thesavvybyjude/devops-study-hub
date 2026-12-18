@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">27. Enterprise DevOps, ITIL &amp; Metrics</a></nav>
 <article><h1>Incident, problem, request and service levels</h1>
 <p class="meta">Module 27 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>An incident is a break to fix fast. A problem is the cause to remove. A request is a routine ask. SLAs are the promises.</p></div>
 <div class="lead"><p>An incident is an unplanned interruption or degradation: restore service fast, a workaround is fine. A problem is the underlying cause of one or more incidents: find and prevent. A known error is a problem with a known cause and a workaround but no permanent fix yet, kept in a Known Error Database (KEDB). A service request is a standard ask (access, a laptop), not a failure. Priority is impact times urgency. Support levels are L1 service desk (scripted), L2 shared specialists (configuration), L3 the product team (code fixes). Keep L2 outside the product team or developers drown in config tickets. Root-cause tools: 5 Whys, Ishikawa (fishbone), Kepner-Tregoe, Pareto. Blameless post-incident reviews look for contributing factors, not one culprit.</p>
-<p><strong>Service levels.</strong> An SLA is an agreement with a customer, an OLA is an agreement between internal teams, an underpinning contract (UC) is with a supplier. SRE vocabulary adds SLI (what you measure), SLO (the target) and error budget. Each extra nine of availability multiplies cost, so do not over-promise: 99.9 percent allows about 43 minutes of downtime per month, 99.99 percent about 4 minutes. Put availability targets on your toolchain (CI server, artifact repo) and test environments too, because when they are down nobody can ship.</p></div>
+<p><strong>Service levels.</strong> An SLA is an agreement with a customer, an OLA is an agreement between internal teams, an underpinning contract (UC) is with a supplier. SRE vocabulary adds SLI (what you measure), SLO (the target) and error budget. Each extra nine of availability multiplies cost, so do not over-promise: 99.9 percent allows about 43 minutes of downtime per month, 99.99 percent about 4 minutes. Put availability targets on your toolchain (CI server, artifact repo) and test environments too, because when they are down nobody can ship.</p>
+<!-- simple: An incident is a break to fix fast. A problem is the cause to remove. A request is a routine ask. SLAs are the promises. -->
+<!-- deep: Incident, problem, service request and service level management are separate processes with different goals. --></div>
 <p>When a pipe bursts, a plumber stops the flood first. Later, someone asks why the pipe burst and replaces the old ones. The first job is an incident. The second is a problem.</p>
 <p>An <strong>incident</strong> is an unplanned interruption or slowdown: restore service fast, and a workaround is fine. A <strong>problem</strong> is the underlying cause of one or more incidents: find it and prevent it. A <strong>known error</strong> is a problem with a known cause and a workaround but no permanent fix yet, kept in a Known Error Database (KEDB). A <strong>service request</strong> is a standard ask, like access or a laptop, not a failure.</p>
 <p>Priority is impact times urgency. Support comes in levels: L1 is the scripted service desk, L2 holds shared specialists, and L3 is the product team who fix code. Keep L2 outside the product team or developers drown in configuration tickets.</p>
 <p>Service levels set expectations. An SLA is with a customer, an OLA is between internal teams, and an underpinning contract is with a supplier. SRE adds the SLI (what you measure), SLO (the target) and error budget. Each extra nine of availability multiplies cost: 99.9 percent allows about 43 minutes of downtime a month, 99.99 percent about 4 minutes.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Incident, problem, service request and service level management are separate processes with different goals.</p></div>
 <p class="flow"><b>The animation shows:</b> Customer → Incident → L1 service desk → L2 specialists → L3 product team → KEDB. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Availability and error budget with PromQL</h3><p>SLO-style monitoring for a service exposing <code>http_requests_total</code> with a <code>code</code> label (assumed metric names; match your own).</p>
@@ -45,6 +49,16 @@ sum(rate(http_requests_total{code!~&quot;5..&quot;}[30d])) / sum(rate(http_reque
 # error budget burn: how many times faster than allowed are we failing, for a 99.9% SLO
 (sum(rate(http_requests_total{code=~&quot;5..&quot;}[1h])) / sum(rate(http_requests_total[1h]))) / 0.001
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Availability and error budget with PromQL? <details><summary>Check your prediction</summary>SLO-style monitoring for a service exposing <code>http_requests_total</code> with a <code>code</code> label (assumed metric names; match your own). Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>sum(rate(http_requests_total{code!~&quot;5..&quot;}[30d])) / sum(rate(http_re...</code>
+2. Read: <code>(sum(rate(http_requests_total{code=~&quot;5..&quot;}[1h])) / sum(rate(http_re...</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">Write the first line of &quot;Availability and error budget with PromQL&quot;: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>key</code></details>
 <h2>Try it</h2><p>Write down the last outage you remember and split it into an incident (what was restored) and a problem (the cause to prevent). You will know it worked when you have two separate sentences and the cause is not 'a person'.</p>
 <h2>Exercise</h2><p>Complete the ITIL priority formula.</p><pre tabindex="0"><code>Priority = impact x ___</code></pre><p class="hint">Hint: It says how soon the damage grows if nothing is done.</p>
 <p class="cta"><a class="btn" href="../../#enterprise/incidents-and-slas">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

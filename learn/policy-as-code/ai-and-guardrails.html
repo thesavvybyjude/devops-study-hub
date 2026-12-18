@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">36. IaC Security &amp; Policy as Code</a></nav>
 <article><h1>AI-assisted policy work and guardrails for agents</h1>
 <p class="meta">Module 36 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>AI can draft policies, but they must be tested and reviewed.</p></div>
 <div class="lead"><p>AI is useful here in three defensive ways. It drafts first versions of Rego or Kyverno policies, it explains an unfamiliar scanner finding in plain words, and it groups hundreds of findings by cause and proposes fix pull requests. The rule that keeps this safe: AI output is a draft. A drafted policy still needs tests and a human review, and a drafted fix still passes the same gates as human code.</p>
-<p>The other direction matters too: AI coding agents now write Terraform, and they often produce permissive defaults. Treat the policy gate as the guardrail around the agent. The agent may propose a change and run <code>plan</code>, but the plan JSON must pass Conftest, and applying stays behind human approval with a narrow, short-lived role. Also treat scanner output, resource descriptions and comments as untrusted data when you feed them to a model, because text inside a repository can contain instructions aimed at the model.</p></div>
+<p>The other direction matters too: AI coding agents now write Terraform, and they often produce permissive defaults. Treat the policy gate as the guardrail around the agent. The agent may propose a change and run <code>plan</code>, but the plan JSON must pass Conftest, and applying stays behind human approval with a narrow, short-lived role. Also treat scanner output, resource descriptions and comments as untrusted data when you feed them to a model, because text inside a repository can contain instructions aimed at the model.</p>
+<!-- simple: AI can draft policies, but they must be tested and reviewed. -->
+<!-- deep: Use AI for first drafts and guardrails for agents; verify with tests. --></div>
 <p>Think of a new apprentice who works fast and sometimes confidently gets things wrong. You would let them draft, you would check the work, and you would not hand them the keys to production on day one. That is the right stance for AI in policy work.</p>
 <p>AI helps in three defensive ways. It drafts a first version of a Rego or Kyverno policy, it explains an unfamiliar scanner finding in plain words, and it groups hundreds of findings by cause and proposes fix pull requests. The rule that keeps this safe: output is a draft. A drafted policy still needs a must-fail test and a human review, because a plausible rule can use the wrong field name and block nothing.</p>
 <p>The other direction matters just as much. AI coding agents now write Terraform, and they tend to produce generous defaults. Your policy gate is the guardrail around them. The agent may propose a change and run <code>plan</code>, but the plan JSON must pass the same Conftest rules as any human change, and applying stays behind human approval with a narrow, short-lived role.</p>
 <p>Finally, treat scanner output, resource descriptions and code comments as untrusted data when you pass them to a model. Text inside a repository can contain instructions aimed at the model, so keep the model's tools read-only unless a person approves. Never let an agent edit the policy files that judge it.</p>
 <p>The pull-request gate in the example runs the scanners, the expiry check and the Conftest policy on every change, whoever or whatever wrote it.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Use AI for first drafts and guardrails for agents; verify with tests.</p></div>
 <p class="flow"><b>The animation shows:</b> AI agent → Proposed plan → Policy gate → Reviewer → Apply. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A pull-request gate that runs everything</h3><p>One workflow runs the scanners and the plan policy. Pin tool versions in real use so a new rule release cannot break every pipeline on the same morning.</p>
@@ -66,6 +70,16 @@ jobs:
       - name: Policy tests
         run: docker run --rm -v &quot;$PWD&quot;:/project openpolicyagent/conftest verify --policy policy
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A pull-request gate that runs everything? <details><summary>Check your prediction</summary>One workflow runs the scanners and the plan policy. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>name: iac-policy</code>
+2. Read: <code>on: { pull_request: { paths: [&quot;terraform/<strong>&quot;, &quot;k8s/</strong>&quot;, &quot;policy/**&quot;...</code>
+3. Read: <code>permissions: { contents: read }</code>
+4. Read: <code>runs-on: ubuntu-latest</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">- name: Checkov on ___ and Kubernetes
+</code></pre>
+<details><summary>Check the blanks</summary><code>Terraform</code></details>
 <h2>Try it</h2><p>Take any Rego rule an AI assistant gives you and write one test with a bad input that must be denied. You know it worked when conftest verify passes, and fails if you break the rule on purpose.</p>
 <h2>Exercise</h2><p>Run the policy against the JSON plan that an agent proposed.</p><pre tabindex="0"><code>conftest test --policy policy ___</code></pre><p class="hint">Hint: The JSON export you made earlier, named after what it contains.</p>
 <p class="cta"><a class="btn" href="../../#policy-as-code/ai-and-guardrails">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

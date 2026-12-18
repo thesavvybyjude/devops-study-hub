@@ -30,14 +30,18 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">32. Secure Coding, SAST &amp; SCA</a></nav>
 <article><h1>Semgrep: rules that look like your code</h1>
 <p class="meta">Module 32 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Semgrep rules look like the code they find.</p></div>
 <div class="lead"><p>Semgrep matches code patterns instead of text. A rule is a short YAML file whose pattern looks like the code it hunts, with <code>$X</code> as a wildcard. It needs no server, scans in seconds, and ships with large community rule packs (<code>p/ci</code>, <code>p/owasp-top-ten</code>, language packs).</p>
 <p>Analogy: grep that understands syntax. Searching for <code>execute("..." + x)</code> with grep misses a line break or a renamed variable; Semgrep still sees the same structure.</p>
-<p>Typical use: run a curated pack in CI with <code>--error</code> so any finding fails the job, then add your own rule when you find a mistake your team keeps making, such as calling a banned helper function. Treat custom rules as code: review them and add test cases.</p></div>
+<p>Typical use: run a curated pack in CI with <code>--error</code> so any finding fails the job, then add your own rule when you find a mistake your team keeps making, such as calling a banned helper function. Treat custom rules as code: review them and add test cases.</p>
+<!-- simple: Semgrep rules look like the code they find. -->
+<!-- deep: Pattern YAML with metavariables and messages, run locally or in CI. --></div>
 <p>Ordinary search finds exact text. Semgrep finds code with a certain shape. It is like asking a friend who knows grammar to find every sentence that starts with a question word, even when the words differ.</p>
 <p>A Semgrep rule is a small YAML file. Its pattern looks like the code it hunts, with <code>$X</code> standing for any value. The pattern <code>$DB.execute($Q + ...)</code> matches any database call whose query is joined from strings, whatever the variables are called and however the lines are broken.</p>
 <p>Semgrep needs no server, runs in seconds and ships with community rule packs. <code>p/ci</code> is a sensible default for pipelines, <code>p/owasp-top-ten</code> groups rules by well-known risk, and there are packs for Python, Flask, Node and more.</p>
 <p>In CI you run a pack with <code>--error</code>, so any finding makes the command exit with code 1 and the job fail. When your team repeats a mistake, such as calling a banned helper, you write one custom rule and every future pull request is checked for it.</p>
 <p>Treat rules like code. Review them, add a test file that should match and one that should not, and pin rule pack versions so local and CI runs agree.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Pattern YAML with metavariables and messages, run locally or in CI.</p></div>
 <p class="flow"><b>The animation shows:</b> app_bad.py → Rule YAML → Semgrep → Findings → CI job. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Scan code with Semgrep</h3><p>Semgrep installs with pip and runs without a server.</p>
@@ -50,6 +54,16 @@ semgrep scan --config p/python --config p/flask --json -o semgrep.json .
 # Count findings per rule id
 python3 -c &quot;import json,collections;d=json.load(open('semgrep.json'));print(collections.Counter(r['check_id'] for r in d['results']))&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Scan code with Semgrep? <details><summary>Check your prediction</summary>Semgrep installs with pip and runs without a server. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>python3 -m venv .venv &amp;&amp; source .venv/bin/activate</code>
+2. Read: <code>pip install semgrep</code>
+3. Read: <code>semgrep scan --config p/ci --error .</code>
+4. Read: <code>semgrep scan --config p/python --config p/flask --json -o semgrep.j...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">python3 -m ___ .venv &amp;&amp; source .venv/bin/activate
+</code></pre>
+<details><summary>Check the blanks</summary><code>venv</code></details>
 <h3>Write a custom Semgrep rule</h3><p>When your team repeats a mistake, encode it once. This rule flags SQL built with string concatenation inside <code>execute</code>.</p>
 <pre tabindex="0"><code class="language-yaml"># rules/no-sql-concat.yml
 rules:
@@ -63,6 +77,16 @@ rules:
 <pre tabindex="0"><code class="language-bash">semgrep scan --config rules/no-sql-concat.yml app_bad.py   # flags the vulnerable query
 semgrep scan --config rules/no-sql-concat.yml app_good.py  # after the fix: 0 findings
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Write a custom Semgrep rule? <details><summary>Check your prediction</summary>When your team repeats a mistake, encode it once. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>- id: team.no-sql-concat</code>
+2. Read: <code>languages: [python]</code>
+3. Read: <code>severity: ERROR</code>
+4. Read: <code>message: Build SQL with placeholders (?), never by joining strings.</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">message: Build SQL ___ placeholders (?), never by joining strings.
+</code></pre>
+<details><summary>Check the blanks</summary><code>with</code></details>
 <h2>Try it</h2><p>Run semgrep scan --config p/ci on your vulnerable app and count the findings. Then run it again with --error and print the exit code with echo $?.</p>
 <h2>Exercise</h2><p>Make Semgrep exit with code 1 when it finds anything.</p><pre tabindex="0"><code>semgrep scan --config p/ci ___ .</code></pre><p class="hint">Hint: The flag is named after what the job should do on a finding.</p>
 <p class="cta"><a class="btn" href="../../#secure-code/semgrep">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">39. Capstone: Secure Pipeline to Kubernetes</a></nav>
 <article><h1>Sign and verify by digest</h1>
 <p class="meta">Module 39 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A signature answers whether the image came from your pipeline.</p></div>
 <div class="lead"><p>A signature answers a question a scan cannot: did this image come from my pipeline, and has it changed since? <strong>Cosign</strong> signs the image digest. In CI, <strong>keyless</strong> signing uses the short-lived identity GitHub gives the workflow, so there is no long-lived private key to steal. On your laptop, a local key pair is enough to learn the flow.</p>
 <p>Signing alone protects nothing. The value comes from <strong>verification</strong>: a person, a script or the cluster checks the signature, and checks who signed, before running the image. In the capstone you verify with <code>cosign verify</code> in the pipeline and see the same idea at the cluster door through a policy.</p>
-<p>Always sign the digest the build produced, never a tag you typed by hand. Tags move, digests do not.</p></div>
+<p>Always sign the digest the build produced, never a tag you typed by hand. Tags move, digests do not.</p>
+<!-- simple: A signature answers whether the image came from your pipeline. -->
+<!-- deep: Cosign signing and verification against a named identity. --></div>
 <p>A scan tells you what is inside the jar. A signature tells you who sealed it and that nobody has opened it since. It is like a wax seal with a stamp: useful only if somebody checks the stamp before using the contents.</p>
 <p><strong>Cosign</strong> signs the image <strong>digest</strong>. A digest cannot silently point to different content, but a tag like <code>:latest</code> can. In CI you use <strong>keyless</strong> signing: the job asks GitHub for a short-lived identity token, receives a short-lived certificate for that identity, and signs. There is no long-lived private key to steal. On your laptop, a local key pair is enough to learn the flow.</p>
 <p>Signing protects nothing by itself. <strong>Verification</strong> is the point. <code>cosign verify</code> checks the signature and, in keyless mode, who signed it and which identity provider vouched for them. Run it in the pipeline, and later at the cluster door with an admission policy.</p>
 <p>Remember what a signature cannot say. It proves origin and integrity, not safety. A signed image can still hold a vulnerable library, so the signature and the vulnerability gate are partners, not substitutes.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Cosign signing and verification against a named identity.</p></div>
 <p class="flow"><b>The animation shows:</b> Image digest → Cosign sign → Registry → Cosign verify → Deploy. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Sign and verify with a local key pair</h3><p>Learn the flow offline. Real pipelines use keyless signing (see the workflow example). Flags differ between Cosign versions, so check <code>cosign sign --help</code>.</p>
@@ -50,6 +54,16 @@ cosign generate-key-pair             # writes cosign.key (keep secret, ignored b
 cosign sign --yes --key cosign.key --tlog-upload=false &quot;$DIGEST&quot;      # check the docs for flags in your version
 cosign verify --key cosign.pub --insecure-ignore-tlog=true &quot;$DIGEST&quot;  # prints JSON and exits 0
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Sign and verify with a local key pair? <details><summary>Check your prediction</summary>Learn the flow offline. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>docker run -d --name reg -p 5000:5000 registry:2</code>
+2. Read: <code>docker tag notes-api:ci localhost:5000/notes-api:ci</code>
+3. Read: <code>docker push localhost:5000/notes-api:ci</code>
+4. Read: <code>DIGEST=$(docker inspect --format &#x27;{{index .RepoDigests 0}}&#x27; localho...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker ___ localhost:5000/notes-api:ci
+</code></pre>
+<details><summary>Check the blanks</summary><code>push</code></details>
 <h2>Try it</h2><p>Sign your digest with a local key, then verify it with the matching public key and with a different one. You know it worked when only the right key prints JSON and exits 0.</p>
 <h2>Exercise</h2><p>Sign the image digest with your local key.</p><pre tabindex="0"><code>cosign ___ --yes --key cosign.key &quot;$DIGEST&quot;</code></pre><p class="hint">Hint: It is the opposite action of verify.</p>
 <p class="cta"><a class="btn" href="../../#devsecops-capstone/sign-and-verify">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

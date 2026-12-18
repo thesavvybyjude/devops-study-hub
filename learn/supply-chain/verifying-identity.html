@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">34. Software Supply Chain Security</a></nav>
 <article><h1>Verifying: identity matters more than the signature</h1>
 <p class="meta">Module 34 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A signature only means something if you check who made it.</p></div>
 <div class="lead"><p>A signature alone proves little: anyone can sign an image with their own identity. The security comes from <strong>what you require</strong> at verification. A good verification states the expected issuer and the exact workflow identity, for example "signed by the <code>build.yml</code> workflow of my repo on the <code>main</code> branch". If you accept any identity, an attacker can sign their own malicious image and pass.</p>
-<p>Use <code>--certificate-identity</code> (exact) or <code>--certificate-identity-regexp</code> (anchored pattern, as tight as you can) with <code>--certificate-oidc-issuer</code>. Cosign can also verify <strong>attestations</strong>, which are signed statements about the image such as its SBOM or provenance. This is how you prove "this image has a clean SBOM scan" or "was built by our pipeline", not only "somebody signed it".</p></div>
+<p>Use <code>--certificate-identity</code> (exact) or <code>--certificate-identity-regexp</code> (anchored pattern, as tight as you can) with <code>--certificate-oidc-issuer</code>. Cosign can also verify <strong>attestations</strong>, which are signed statements about the image such as its SBOM or provenance. This is how you prove "this image has a clean SBOM scan" or "was built by our pipeline", not only "somebody signed it".</p>
+<!-- simple: A signature only means something if you check who made it. -->
+<!-- deep: Verify the signer identity and issuer, not just that a signature exists. --></div>
 <p>Picture a nightclub door. A guard who accepts any ticket is useless, because anyone can print one. A guard who checks that the ticket was issued by this club, for tonight, is doing a real job.</p>
 <p>A Cosign signature works the same way. Anyone can sign an image with their own identity, including an attacker. So the security does not come from the signature existing. It comes from <strong>what you require when you verify</strong>.</p>
 <p>A good verification states two things:</p>
@@ -67,6 +70,7 @@
 </tr>
 </tbody>
 </table>
+<div class="layer l3"><b class="t">Under the hood</b><p>Verify the signer identity and issuer, not just that a signature exists.</p></div>
 
 <h2>Commands and examples</h2>
 <h3>Attach the SBOM as a signed attestation</h3><p>Use this to bind the SBOM to the exact image so deploy-time checks can read it.</p>
@@ -79,6 +83,16 @@ cosign verify-attestation --type cyclonedx ghcr.io/ORG/REPO@sha256:DIGEST \
 # GitHub CLI can verify provenance made by actions/attest-build-provenance
 gh attestation verify oci://ghcr.io/ORG/REPO@sha256:DIGEST --owner ORG
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Attach the SBOM as a signed attestation? <details><summary>Check your prediction</summary>Use this to bind the SBOM to the exact image so deploy-time checks can read it. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>cosign attest --yes --type cyclonedx --predicate sbom.cdx.json ghcr...</code>
+2. Read: <code>cosign verify-attestation --type cyclonedx ghcr.io/ORG/REPO@sha256:...</code>
+3. Read: <code>gh attestation verify oci://ghcr.io/ORG/REPO@sha256:DIGEST --owner ORG</code>
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">cosign ___ --yes --type cyclonedx --predicate sbom.cdx.json ghcr.io/ORG/REPO@sha256:DIGEST
+</code></pre>
+<details><summary>Check the blanks</summary><code>attest</code></details>
 <h2>Try it</h2><p>Take the keyless verify command from this module and change the identity to a workflow that did not sign the image. Run it and read the error. It worked when verification fails.</p>
 <h2>Exercise</h2><p>Require a specific signer identity when verifying an image.</p><pre tabindex="0"><code>cosign verify IMG --certificate-___ WORKFLOW_URL --certificate-oidc-issuer ISSUER_URL</code></pre><p class="hint">Hint: Which workflow signed it is the &#x27;who&#x27; of the signature.</p>
 <p class="cta"><a class="btn" href="../../#supply-chain/verifying-identity">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

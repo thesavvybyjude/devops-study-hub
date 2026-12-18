@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">34. Software Supply Chain Security</a></nav>
 <article><h1>Dependency pinning and verification</h1>
 <p class="meta">Module 34 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Pinning says exactly which version, and ideally which bytes, you accept.</p></div>
 <div class="lead"><p>Pinning means saying exactly which version, and ideally which bytes, you accept. A floating version (<code>^4.17.0</code>, <code>latest</code>, <code>&gt;=2</code>) means your next build may install code nobody reviewed. Pin at every level: <strong>language packages</strong> with lock files and hashes (<code>pip-compile --generate-hashes</code>, <code>npm ci</code>), <strong>base images</strong> by digest (<code>FROM python:3.12-slim@sha256:...</code>), and <strong>GitHub Actions</strong> by full commit SHA, because an action tag is mutable and has been hijacked in real incidents.</p>
-<p>Pinning stops silent change but also freezes you on old, vulnerable code, so pair it with a bot (Dependabot or Renovate) that proposes updates as pull requests you review and test. Add a delay on brand-new releases where your tooling supports it, since malicious versions are usually caught and pulled within days. Block install scripts you do not need (<code>npm ci --ignore-scripts</code>).</p></div>
+<p>Pinning stops silent change but also freezes you on old, vulnerable code, so pair it with a bot (Dependabot or Renovate) that proposes updates as pull requests you review and test. Add a delay on brand-new releases where your tooling supports it, since malicious versions are usually caught and pulled within days. Block install scripts you do not need (<code>npm ci --ignore-scripts</code>).</p>
+<!-- simple: Pinning says exactly which version, and ideally which bytes, you accept. -->
+<!-- deep: Lockfiles, hashes, digests instead of tags, and reviewed updates. --></div>
 <p>A recipe that says "some flour" gives a different cake each time you shop. A recipe that says "500 g of this exact brand, lot 4471" gives the same cake. <strong>Pinning</strong> is the second kind of recipe.</p>
 <p>A floating version such as <code>^4.17.0</code>, <code>latest</code> or <code>&gt;=2</code> means your next build may install code nobody reviewed. So pin at every level:</p>
 <ul>
@@ -41,6 +44,7 @@
 </ul>
 <p>Pinning has a cost. It also freezes you on old code, vulnerabilities included. So pair it with a bot such as Dependabot or Renovate, which proposes updates as pull requests that you review and test. Where your tooling allows it, add a short delay before adopting brand-new releases, since malicious versions are usually spotted and pulled within days.</p>
 <p>Finally, switch off what you do not need. Install scripts run code at install time, so <code>npm ci --ignore-scripts</code> removes a whole class of surprises for most projects.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Lockfiles, hashes, digests instead of tags, and reviewed updates.</p></div>
 <p class="flow"><b>The animation shows:</b> Lock file → Installer → Real package → Swapped file → Build env. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Pin a base image by digest</h3><p>Tags move; digests do not. Use this in every Dockerfile.</p>
@@ -51,6 +55,16 @@ docker inspect --format='{{index .RepoDigests 0}}' python:3.12-slim
 <pre tabindex="0"><code class="language-dockerfile"># The tag is kept for humans, the digest is what Docker really checks
 FROM python:3.12-slim@sha256:REPLACE_WITH_REAL_DIGEST
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Pin a base image by digest? <details><summary>Check your prediction</summary>Tags move; digests do not. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>docker pull python:3.12-slim</code>
+2. Read: <code>docker inspect --format=&#x27;{{index .RepoDigests 0}}&#x27; python:3.12-slim</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker ___ python:3.12-slim
+</code></pre>
+<details><summary>Check the blanks</summary><code>pull</code></details>
 <h3>Pin Python and npm dependencies with hashes</h3><p>Use this so a swapped or poisoned file fails the install.</p>
 <pre tabindex="0"><code class="language-bash"># Python: compile a fully pinned file with hashes, then require them on install
 pip install pip-tools
@@ -62,6 +76,16 @@ npm ci --ignore-scripts
 npm config set save-exact true             # future installs save exact versions
 npm audit signatures                       # verify registry signatures and provenance
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Pin Python and npm dependencies with hashes? <details><summary>Check your prediction</summary>Use this so a swapped or poisoned file fails the install. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>pip install pip-tools</code>
+2. Read: <code>pip-compile --generate-hashes -o requirements.txt requirements.in</code>
+3. Read: <code>pip install --require-hashes -r requirements.txt</code>
+4. Read: <code>npm ci --ignore-scripts</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">npm config set save-exact ___             # future installs save exact versions
+</code></pre>
+<details><summary>Check the blanks</summary><code>true</code></details>
 <h3>Pin GitHub Actions to a commit SHA and automate updates</h3><p>Use this because action tags can be moved. The comment keeps the human-readable version.</p>
 <pre tabindex="0"><code class="language-yaml"># Dependabot keeps pinned SHAs fresh by opening reviewable pull requests
 # .github/dependabot.yml
@@ -78,6 +102,16 @@ updates:
 git ls-remote https://github.com/actions/checkout refs/tags/v4
 # uses: actions/checkout@&lt;40-char-sha&gt;  # v4.x.y
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Pin GitHub Actions to a commit SHA and automate updates? <details><summary>Check your prediction</summary>Use this because action tags can be moved. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>version: 2</code>
+2. Read: <code>- package-ecosystem: github-actions</code>
+3. Read: <code>directory: /</code>
+4. Read: <code>schedule: { interval: weekly }</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">___: 2
+</code></pre>
+<details><summary>Check the blanks</summary><code>version</code></details>
 <h2>Try it</h2><p>Run docker inspect on an image you pulled to print its digest. Rewrite a FROM line to include it, rebuild, and check the build still works.</p>
 <h2>Exercise</h2><p>Pin a base image to its exact content hash.</p><pre tabindex="0"><code>FROM python:3.12-slim@___:abc123</code></pre><p class="hint">Hint: It is the name of the hash algorithm Docker prints in a digest.</p>
 <p class="cta"><a class="btn" href="../../#supply-chain/pinning">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">34. Software Supply Chain Security</a></nav>
 <article><h1>AI models, datasets and the AIBOM</h1>
 <p class="meta">Module 34 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>AI projects add models and datasets to the chain.</p></div>
 <div class="lead"><p>AI projects add new links: <strong>model weights</strong>, <strong>datasets</strong>, <strong>fine-tuning scripts</strong>, <strong>prompts</strong>, and <strong>tools and MCP servers</strong> that agents can call. Downloading a model is like running a stranger's program. Older model formats such as Python <strong>pickle</strong> can run code when loaded; <strong>safetensors</strong> stores only numbers and cannot. Datasets can be poisoned so a model behaves badly on a trigger, and a hosted model repo can be changed after you tested it.</p>
-<p>An <strong>AIBOM</strong> (AI bill of materials) is the SBOM idea for AI: model name, version and hash, source and licence, training data sources, base model, evaluation results, and the code and tools around it. CycloneDX has an ML-BOM profile and SPDX 3.0 has an AI profile. Defences: prefer safetensors, pin model downloads to an exact <strong>revision</strong> (commit hash), keep file hashes, never enable <code>trust_remote_code</code> on unreviewed repos, scan model files, load models in a sandbox with no secrets, sign your own models, and review agent tool servers like any other dependency. Treat an agent that can install packages as a supply chain entry point and require human approval.</p></div>
+<p>An <strong>AIBOM</strong> (AI bill of materials) is the SBOM idea for AI: model name, version and hash, source and licence, training data sources, base model, evaluation results, and the code and tools around it. CycloneDX has an ML-BOM profile and SPDX 3.0 has an AI profile. Defences: prefer safetensors, pin model downloads to an exact <strong>revision</strong> (commit hash), keep file hashes, never enable <code>trust_remote_code</code> on unreviewed repos, scan model files, load models in a sandbox with no secrets, sign your own models, and review agent tool servers like any other dependency. Treat an agent that can install packages as a supply chain entry point and require human approval.</p>
+<!-- simple: AI projects add models and datasets to the chain. -->
+<!-- deep: An AIBOM lists weights, datasets and training scripts; verify sources and formats before loading. --></div>
 <p>Downloading a model is like running a stranger's program. You get a big file of numbers, plus sometimes code that wakes up when you load it. Treat it with the same care as any other dependency.</p>
 <p>AI projects add new links: <strong>model weights</strong>, <strong>datasets</strong>, <strong>fine-tuning scripts</strong>, <strong>prompts</strong>, and the <strong>tools and MCP servers</strong> that agents call. The main risks are easy to name:</p>
 <ul>
@@ -42,6 +45,7 @@
 </ul>
 <p>An <strong>AIBOM</strong> (AI bill of materials) is the SBOM idea for AI. It records the model name, version and hash, source and licence, base model, training data sources, evaluation results, and the code and tools around it. CycloneDX has an ML-BOM profile and SPDX 3.0 has an AI profile, so you can reuse the tooling and habits from this module.</p>
 <p>Load models in a sandbox with no secrets, hash every file you keep, and sign the models you publish. Require human approval before an agent installs packages or adds a new tool server.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>An AIBOM lists weights, datasets and training scripts; verify sources and formats before loading.</p></div>
 <p class="flow"><b>The animation shows:</b> Model repo → Pinned revision → Format check → AIBOM → Sandbox. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Safer model downloads and a quick AIBOM</h3><p>Use this before any model reaches a notebook or server. Pin the revision and prefer safetensors.</p>
@@ -63,6 +67,16 @@ for p in sorted(pathlib.Path(path).rglob(&quot;*&quot;)):
 json.dump(bom, open(&quot;aibom.json&quot;, &quot;w&quot;), indent=2)
 # When loading with transformers: keep trust_remote_code=False (the default)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Safer model downloads and a quick AIBOM? <details><summary>Check your prediction</summary>Use this before any model reaches a notebook or server. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>from huggingface_hub import snapshot_download</code>
+2. Read: <code>import hashlib, json, pathlib</code>
+3. Read: <code>path = snapshot_download(</code>
+4. Read: <code>repo_id=&quot;ORG/MODEL&quot;,</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">from ___ import snapshot_download
+</code></pre>
+<details><summary>Check the blanks</summary><code>huggingface_hub</code></details>
 <h2>Try it</h2><p>Download a small public model pinned to a commit hash, then write a script that saves the SHA-256 of every file to a JSON file. It worked when rerunning the script gives the same hashes.</p>
 <h2>Exercise</h2><p>Download an exact commit of a model instead of the main branch.</p><pre tabindex="0"><code>snapshot_download(repo_id=&quot;ORG/MODEL&quot;, ___=&quot;COMMIT_SHA&quot;)</code></pre><p class="hint">Hint: Git calls a specific saved state of a repo by another name, and so does Hugging Face.</p>
 <p class="cta"><a class="btn" href="../../#supply-chain/ai-supply-chain">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

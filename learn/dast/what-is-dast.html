@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">35. DAST &amp; API Security</a></nav>
 <article><h1>What DAST is and where it fits</h1>
 <p class="meta">Module 35 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>DAST is an inspector who tests a finished house from outside.</p></div>
 <div class="lead"><p>Think of a building inspector who walks around the outside of a finished house, tries the doors and windows, and writes down what he sees. He never reads the architect's plans. That is DAST: black-box testing of a running app. SAST is the opposite, a reviewer reading the plans (white-box).</p>
-<p>DAST finds problems that only exist at runtime: missing headers, insecure cookies, exposed server versions, open directory listings, misconfigured CORS, error pages with stack traces. It works for any language because it only sees HTTP. Its limits are real too: it can only test what it can reach, it cannot point to the line of code, it struggles with logic that needs a specific story to trigger, and a full scan is slow. Use it together with SAST, SCA, code review and manual testing, never instead of them. In the secure SDLC, SAST sits near "code" and DAST near "test".</p></div>
+<p>DAST finds problems that only exist at runtime: missing headers, insecure cookies, exposed server versions, open directory listings, misconfigured CORS, error pages with stack traces. It works for any language because it only sees HTTP. Its limits are real too: it can only test what it can reach, it cannot point to the line of code, it struggles with logic that needs a specific story to trigger, and a full scan is slow. Use it together with SAST, SCA, code review and manual testing, never instead of them. In the secure SDLC, SAST sits near "code" and DAST near "test".</p>
+<!-- simple: DAST is an inspector who tests a finished house from outside. -->
+<!-- deep: Dynamic testing of a running application without source access. --></div>
 <p>Imagine a building inspector who walks around a finished house, rattles the doors, tries the windows and writes down what he sees. He never reads the architect's plans. That is DAST, Dynamic Application Security Testing: you test a running application from the outside, with no access to the source code. Reading the plans instead is SAST.</p>
 <p>Here is how it works. The tool opens your site like a visitor, follows links, sends requests and studies every response. It looks for problems that only exist at runtime: missing security headers, cookies without protective flags, server versions printed in a header, open directory listings, loose CORS rules and error pages that show stack traces. Because it only speaks HTTP, it works for any language or framework.</p>
 <p>Know its limits. It can only test what it can reach, so pages behind a login stay hidden until you teach it to sign in. It cannot point to the line of code that is wrong. A deep scan is slow. And it is weak at flaws that need a specific story, such as one customer reading another customer's order.</p>
 <p>In the pipeline, DAST sits after build and deploy to a test environment, near the "test" stage. Use it together with SAST, dependency scanning, code review and manual testing. Each one sees something the others miss.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Dynamic testing of a running application without source access.</p></div>
 <p class="flow"><b>The animation shows:</b> DAST scanner → Running app → Source code → Findings. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Start a practice target on localhost</h3><p>Run OWASP Juice Shop, an intentionally vulnerable app built for safe practice, bound to your own machine only.</p>
@@ -45,6 +49,16 @@ docker run -d --name juice --rm -p 127.0.0.1:3000:3000 bkimminich/juice-shop
 until curl -s -o /dev/null -w &quot;%{http_code}\n&quot; http://127.0.0.1:3000 | grep -q 200; do sleep 2; done
 echo &quot;target ready&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Start a practice target on localhost? <details><summary>Check your prediction</summary>Run OWASP Juice Shop, an intentionally vulnerable app built for safe practice, bound to your own machine only. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>docker run -d --name juice --rm -p 127.0.0.1:3000:3000 bkimminich/j...</code>
+2. Read: <code>until curl -s -o /dev/null -w &quot;%{http_code}\n&quot; http://127.0.0.1:300...</code>
+3. Read: <code>echo &quot;target ready&quot;</code>
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker run -d --name ___ --rm -p 127.0.0.1:3000:3000 bkimminich/juice-shop
+</code></pre>
+<details><summary>Check the blanks</summary><code>juice</code></details>
 <h2>Try it</h2><p>Start Juice Shop with the first example, then open http://127.0.0.1:3000 in your browser. If the shop page loads, you have a safe target running on your own laptop.</p>
 <h2>Exercise</h2><p>Bind the practice container to your own machine only on port 3000.</p><pre tabindex="0"><code>docker run -d --name juice -p ___:3000:3000 bkimminich/juice-shop</code></pre><p class="hint">Hint: Put the loopback address in front of the host port.</p>
 <p class="cta"><a class="btn" href="../../#dast/what-is-dast">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

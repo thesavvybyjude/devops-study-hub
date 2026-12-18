@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">36. IaC Security &amp; Policy as Code</a></nav>
 <article><h1>Testing your policies</h1>
 <p class="meta">Module 36 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Test your policies, because untested rules are guesses.</p></div>
 <div class="lead"><p>A policy is code, and untested code is a guess. Rego has built-in unit tests: any rule named <code>test_something</code> in a <code>*_test.rego</code> file runs with <code>opa test</code> or <code>conftest verify</code>. Write at least one test that must fail (a bad input is denied) and one that must pass (a good input is clean). Kyverno has the same idea with <code>kyverno test</code>.</p>
-<p>Why it matters: a policy that never fails is as dangerous as no policy, and a policy that always fails gets switched off by an annoyed team.</p></div>
+<p>Why it matters: a policy that never fails is as dangerous as no policy, and a policy that always fails gets switched off by an annoyed team.</p>
+<!-- simple: Test your policies, because untested rules are guesses. -->
+<!-- deep: Rego unit tests with test_ rule names and sample inputs. --></div>
 <p>A smoke alarm that never goes off is worse than no alarm, because people trust it. You test an alarm by pressing the button. You test a policy the same way: give it a bad input and check that it fires, then give it a good input and check that it stays quiet.</p>
 <p>Rego has unit tests built in. Any rule whose name starts with <code>test_</code>, in a file ending <code>_test.rego</code>, is a test. Inside it you use <code>with input as bad_sg</code> to feed made-up data to the real rules, and then assert on the result, such as <code>count(msgs) == 1</code>. You run them with <code>conftest verify --policy policy</code> or <code>opa test</code>.</p>
 <p>Write two kinds of test for every rule. A must-fail test proves the rule catches the mistake. A must-pass test proves it does not complain about a correct file. The second kind matters because a rule that always fails gets switched off by an annoyed team.</p>
 <p>One trap: if a rule compares today's date, as an expiry rule does, a test can start failing on a certain day with no code change. Filter the test on the message text, or pass the date in as test data.</p>
 <p>Kyverno has the same habit with <code>kyverno test</code>, and your CI should run both. Treat policy tests as part of the policy, and reject a policy change that arrives without one. This is also how you check a policy that an AI assistant drafted for you.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Rego unit tests with test_ rule names and sample inputs.</p></div>
 <p class="flow"><b>The animation shows:</b> Bad input → Good input → Rego rule → conftest verify. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Run Conftest and unit-test the policy</h3><p><code>conftest test</code> judges a file; <code>conftest verify</code> runs the policy's own tests. Use the tests so a rule change cannot silently break the gate.</p>
@@ -73,6 +77,16 @@ test_narrow_ssh_is_allowed if {
     count(ssh_msgs(msgs)) == 0
 }
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Run Conftest and unit-test the policy? <details><summary>Check your prediction</summary><code>conftest test</code> judges a file; <code>conftest verify</code> runs the policy&#x27;s own tests. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>cd ~/policy-lab</code>
+2. Read: <code>conftest test --policy policy plan.json                # exit 1 if ...</code>
+3. Read: <code>conftest test --policy policy plan.json --output json  # structured...</code>
+4. Read: <code>conftest verify --policy policy                        # runs test_...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">conf___ test --policy policy plan.json                # exit 1 if any deny fires
+</code></pre>
+<details><summary>Check the blanks</summary><code>test</code></details>
 <h2>Try it</h2><p>Run conftest verify, then temporarily change 22 to 23 in the rule and run it again. You know it worked when the test fails after your change and passes again once you revert it.</p>
 <h2>Exercise</h2><p>Run the unit tests that live next to your policy.</p><pre tabindex="0"><code>conftest ___ --policy policy</code></pre><p class="hint">Hint: It is the word for proving that something is correct.</p>
 <p class="cta"><a class="btn" href="../../#policy-as-code/test-policies">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

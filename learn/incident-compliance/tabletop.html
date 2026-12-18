@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">38. Incident Response &amp; Compliance as Code</a></nav>
 <article><h1>The leaked-token tabletop</h1>
 <p class="meta">Module 38 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A tabletop is a talk-through drill with a made-up scenario.</p></div>
 <div class="lead"><p>A <strong>tabletop exercise</strong> is a discussion drill: the facilitator reads a scenario in stages and the team says what it would do, without touching production. The classic first scenario is a leaked token: a CI log or artifact contains a production API token. The questions at each stage are the real work.</p>
-<p>Stage 1: who confirms it is real and how? Stage 2: what is the <strong>first</strong> action? (Answer: make the token useless: revoke or rotate it. Investigation can happen after, because the token stays dangerous every minute it is valid.) Stage 3: how do you learn whether it was used? (The API's own audit log filtered by that token or key ID.) Stage 4: what else can the token reach? (Blast radius: cloud roles, Kubernetes, other repos.) Stage 5: who must be told, and by when? Stage 6: what control would have prevented it? Writing the answers down turns a drill into a runbook.</p></div>
+<p>Stage 1: who confirms it is real and how? Stage 2: what is the <strong>first</strong> action? (Answer: make the token useless: revoke or rotate it. Investigation can happen after, because the token stays dangerous every minute it is valid.) Stage 3: how do you learn whether it was used? (The API's own audit log filtered by that token or key ID.) Stage 4: what else can the token reach? (Blast radius: cloud roles, Kubernetes, other repos.) Stage 5: who must be told, and by when? Stage 6: what control would have prevented it? Writing the answers down turns a drill into a runbook.</p>
+<!-- simple: A tabletop is a talk-through drill with a made-up scenario. -->
+<!-- deep: A leaked-token scenario tests decisions, roles and gaps without touching systems. --></div>
 <p>A fire drill teaches people the exits without a real fire. A <strong>tabletop exercise</strong> does that for incidents: a facilitator reads a scenario in stages, the team says what it would do, and nobody touches production.</p>
 <p>The classic first scenario is a <strong>leaked token</strong>: a production API token appears in a CI log or artifact. The value is in the questions, asked one stage at a time:</p>
 <ol>
@@ -43,6 +46,7 @@
 <li>Which control would have prevented it?</li>
 </ol>
 <p>Deleting the leaked artifact is containment, not the fix: someone may already have copied the token. The three examples on this page show how to scan history with Gitleaks, remove the artifact after saving a copy, and read a cloud audit log for use of a key. Writing your answers down turns the drill into a runbook.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A leaked-token scenario tests decisions, roles and gaps without touching systems.</p></div>
 <p class="flow"><b>The animation shows:</b> Leaked token → Revoke token → Audit log → Blast radius → Who to tell. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Scan git history for a leaked secret</h3><p>Find out whether and where a secret was committed, without printing the secret itself.</p>
@@ -52,6 +56,16 @@ echo &quot;exit code: $?&quot;                                   # 1 means leaks
 # List only the facts for the timeline: rule, file, commit, date
 jq -r '.[] | [.RuleID, .File, .Commit[0:8], .Date] | @tsv' /tmp/leaks.json
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Scan git history for a leaked secret? <details><summary>Check your prediction</summary>Find out whether and where a secret was committed, without printing the secret itself. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>gitleaks detect --source . --redact --report-format json --report-p...</code>
+2. Read: <code>echo &quot;exit code: $?&quot;                                   # 1 means le...</code>
+3. Read: <code>jq -r &#x27;.[] | [.RuleID, .File, .Commit[0:8], .Date] | @tsv&#x27; /tmp/lea...</code>
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">gitleaks ___ --source . --redact --report-format json --report-path /tmp/leaks.json
+</code></pre>
+<details><summary>Check the blanks</summary><code>detect</code></details>
 <h3>Find and remove a leaked CI artifact</h3><p>Containment for the debug-log leak: list artifacts, save the evidence, then delete.</p>
 <pre tabindex="0"><code class="language-bash">gh api repos/OWNER/REPO/actions/artifacts --jq '.artifacts[] | [.id, .name, .created_at, .expired] | @tsv'
 gh run download RUN_ID -n debug-logs -D ./evidence   # keep a copy first, as evidence
@@ -59,6 +73,16 @@ gh api -X DELETE repos/OWNER/REPO/actions/artifacts/ARTIFACT_ID   # remove publi
 gh api -X DELETE repos/OWNER/REPO/actions/runs/RUN_ID/logs        # also delete the run logs if they hold the secret
 # Remember: deleting is not enough. The token must still be revoked and rotated.
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Find and remove a leaked CI artifact? <details><summary>Check your prediction</summary>Containment for the debug-log leak: list artifacts, save the evidence, then delete. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>gh api repos/OWNER/REPO/actions/artifacts --jq &#x27;.artifacts[] | [.id...</code>
+2. Read: <code>gh run download RUN_ID -n debug-logs -D ./evidence   # keep a copy ...</code>
+3. Read: <code>gh api -X DELETE repos/OWNER/REPO/actions/artifacts/ARTIFACT_ID   #...</code>
+4. Read: <code>gh api -X DELETE repos/OWNER/REPO/actions/runs/RUN_ID/logs        #...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">gh run download ___ -n debug-logs -D ./evidence   # keep a copy first, as evidence
+</code></pre>
+<details><summary>Check the blanks</summary><code>RUN_ID</code></details>
 <h3>Check where a leaked AWS key was used</h3><p>Read-only lookup in the cloud audit log (CloudTrail keeps 90 days of management events).</p>
 <pre tabindex="0"><code class="language-bash">KEY=AKIAEXAMPLEEXAMPLE1                    # the key ID (not the secret) from the alert
 aws cloudtrail lookup-events \
@@ -67,6 +91,16 @@ aws cloudtrail lookup-events \
   --query 'Events[].[EventTime,EventName,Username]' --output table
 # Look for: unfamiliar source IPs, regions you never use, IAM or CloudTrail changes
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Check where a leaked AWS key was used? <details><summary>Check your prediction</summary>Read-only lookup in the cloud audit log (CloudTrail keeps 90 days of management events). Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>KEY=AKIAEXAMPLEEXAMPLE1                    # the key ID (not the se...</code>
+2. Read: <code>aws cloudtrail lookup-events</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">KEY=AKIAEXAMPLEEXAMPLE1                    # the key ID (not the secret) ___ the alert
+</code></pre>
+<details><summary>Check the blanks</summary><code>from</code></details>
 <h2>Try it</h2><p>In a throwaway repo, commit a fake token like ghp_FAKEFAKEFAKE..., remove it in the next commit, and run gitleaks detect. It worked if Gitleaks still reports the token from history.</p>
 <h2>Exercise</h2><p>Delete a leaked CI artifact through the GitHub API.</p><pre tabindex="0"><code>gh api -X ___ repos/OWNER/REPO/actions/artifacts/ARTIFACT_ID</code></pre><p class="hint">Hint: It is the HTTP method that removes things.</p>
 <p class="cta"><a class="btn" href="../../#incident-compliance/tabletop">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

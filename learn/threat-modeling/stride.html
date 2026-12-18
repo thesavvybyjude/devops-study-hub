@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">31. Threat Modeling &amp; Security Requirements</a></nav>
 <article><h1>STRIDE</h1>
 <p class="meta">Module 31 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>STRIDE is a memory aid from Microsoft (Kohnfelder and Garg) with six threat categories, each breaking a property you want: <strong>S</strong>poofing breaks authenticity (pretending to be a user or service), <strong>T</strong>ampering breaks integrity (changing data or code), <strong>R</strong>epudiation breaks non-repudiation (denying an action when there is no trustworthy log), <strong>I</strong>nformation disclosure breaks confidentiality, <strong>D</strong>enial of service breaks availability, <strong>E</strong>levation of privilege breaks authorization (doing more than allowed). Apply it <strong>per element and per flow</strong>, not to the system as a whole: a data store is mostly exposed to T, R, I and D; an external entity only to S and R; a process to all six. Analogy: six questions you ask at every door. Example: flow "mobile app to API" asks S (is the token genuine?), T (is the body signed or validated?), I (is it encrypted?), D (is there rate limiting?).</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>STRIDE is six kinds of threat to check at each boundary.</p></div>
+<div class="lead"><p>STRIDE is a memory aid from Microsoft (Kohnfelder and Garg) with six threat categories, each breaking a property you want: <strong>S</strong>poofing breaks authenticity (pretending to be a user or service), <strong>T</strong>ampering breaks integrity (changing data or code), <strong>R</strong>epudiation breaks non-repudiation (denying an action when there is no trustworthy log), <strong>I</strong>nformation disclosure breaks confidentiality, <strong>D</strong>enial of service breaks availability, <strong>E</strong>levation of privilege breaks authorization (doing more than allowed). Apply it <strong>per element and per flow</strong>, not to the system as a whole: a data store is mostly exposed to T, R, I and D; an external entity only to S and R; a process to all six. Analogy: six questions you ask at every door. Example: flow "mobile app to API" asks S (is the token genuine?), T (is the body signed or validated?), I (is it encrypted?), D (is there rate limiting?).</p>
+<!-- simple: STRIDE is six kinds of threat to check at each boundary. -->
+<!-- deep: Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege. --></div>
 <p>Imagine a checkpoint guard with six questions. STRIDE is that guard, and each letter is one question you ask at every door of your diagram. The six categories each break a property you want to keep.</p>
 <table>
 <thead>
@@ -75,6 +78,7 @@
 </table>
 <p>The key habit is to apply it <strong>per element and per flow</strong>, never to the whole system at once. "Spoofing is possible" is useless. "Someone could replay a stolen token on the mobile-to-API flow" is a threat you can fix.</p>
 <p>Not every letter applies to every shape. An external entity is mostly about S and R. A data store is mostly about T, R, I and D. A process can face all six. This cuts the work in half. Write each finding as a row with an ID, the element, the letter, one sentence, and a response. Aim for breadth first and depth later. A short list that you actually decide on is worth more than a long list that you never read.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege.</p></div>
 <p class="flow"><b>The animation shows:</b> API → Spoofing → Tampering → Repudiation → Disclosure → Denial of service → Elevation. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Run STRIDE per element with a table</h3><p>A plain CSV is enough to start. One row per threat, with an ID you can reference everywhere.</p>
@@ -90,6 +94,16 @@ T-07,sms provider,D,SMS outage blocks login codes,3,3,accept,Owner Tunde; email 
 EOF
 column -s, -t threat-model/threats.csv | head -3    # quick look at the first rows
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Run STRIDE per element with a table? <details><summary>Check your prediction</summary>A plain CSV is enough to start. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>cat &gt; threat-model/threats.csv &lt;&lt;&#x27;EOF&#x27;</code>
+2. Read: <code>id,element,stride,threat,likelihood,impact,response,control</code>
+3. Read: <code>T-01,flow user-&gt;api,S,Stolen or replayed token used to call transfe...</code>
+4. Read: <code>T-02,flow user-&gt;api,T,Amount altered by the client before it is pro...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">id,element,___,threat,likelihood,impact,response,control
+</code></pre>
+<details><summary>Check the blanks</summary><code>stride</code></details>
 <h2>Try it</h2><p>Take the login flow of any app. Write one threat for each STRIDE letter in a single line. It worked if each line names an element and a concrete way it could fail.</p>
 <h2>Exercise</h2><p>Fill in two STRIDE letters.</p><pre tabindex="0"><code>S = Spoofing, T = ___, R = Repudiation, I = ___, D = Denial of service, E = Elevation of privilege</code></pre><p class="hint">Hint: One is about changing data, the other is about reading it.</p>
 <p class="cta"><a class="btn" href="../../#threat-modeling/stride">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

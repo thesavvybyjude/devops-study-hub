@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">37. Runtime Security, Detection &amp; SOC</a></nav>
 <article><h1>Vulnerability management with DefectDojo</h1>
 <p class="meta">Module 37 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Scanners produce lists. Teams need decisions.</p></div>
 <div class="lead"><p>Scanners produce lists; teams need decisions. <strong>DefectDojo</strong> (open source) is a vulnerability management tool: you create a <strong>Product</strong> (your app), an <strong>Engagement</strong> (a sprint or release test), and import scanner reports into <strong>Tests</strong>. It understands formats from Trivy, ZAP, Semgrep, Gitleaks and many others, <strong>deduplicates</strong> repeat findings, and tracks status (active, false positive, risk accepted, mitigated), owner and due date.</p>
-<p>The result: instead of five tools and five CSV files, one view of "what is open for this product, ordered by severity". Re-importing the next run with <strong>reimport</strong> closes fixed findings automatically. Warning: DefectDojo needs a few GB of RAM and a database, so run it only when you need it.</p></div>
+<p>The result: instead of five tools and five CSV files, one view of "what is open for this product, ordered by severity". Re-importing the next run with <strong>reimport</strong> closes fixed findings automatically. Warning: DefectDojo needs a few GB of RAM and a database, so run it only when you need it.</p>
+<!-- simple: Scanners produce lists. Teams need decisions. -->
+<!-- deep: DefectDojo deduplicates findings, tracks owners and SLAs. --></div>
 <p>Imagine five tools handing you five piles of paper. You cannot tell which problems are the same, who is fixing what, or what is still open. <strong>DefectDojo</strong> is the filing cabinet that sorts the piles.</p>
 <p>It has a simple hierarchy: a <strong>Product</strong> is your app, an <strong>Engagement</strong> is a sprint or release test, and each imported report becomes a <strong>Test</strong> with findings inside. It understands formats from Trivy, ZAP, Semgrep, Gitleaks and many more. It <strong>deduplicates</strong> repeat findings and tracks status (active, false positive, risk accepted, mitigated), owner and due date.</p>
 <p>You import with the API so it can run from CI. The scan type name must match DefectDojo's list exactly, for example <code>Trivy Scan</code>, <code>Semgrep JSON Report</code> or <code>ZAP Scan</code>. For the next run, use <strong>reimport</strong>. It adds new findings and closes the ones that disappeared, so you do not get duplicates.</p>
 <p>Two cautions. DefectDojo needs a few GB of RAM and a database, so start it only when you need it, and stop it after. And scan only your own image, code and app: a ZAP baseline scan against a system you do not own is not allowed.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>DefectDojo deduplicates findings, tracks owners and SLAs.</p></div>
 <p class="flow"><b>The animation shows:</b> Trivy → Semgrep → ZAP → DefectDojo → Owner. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Run scanners and keep the reports</h3><p>Produce reports in the formats DefectDojo understands. Scan only your own image, code and app.</p>
@@ -45,6 +49,16 @@ docker run --rm --network host -v &quot;$PWD:/zap/wrk:rw&quot; \
   ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
   -t http://localhost:8081 -x zap.xml                              # passive scan of YOUR app only
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Run scanners and keep the reports? <details><summary>Check your prediction</summary>Produce reports in the formats DefectDojo understands. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>trivy image --format json --output trivy.json nginx:1.27           ...</code>
+2. Read: <code>semgrep scan --config auto --metrics=off --json --output semgrep.js...</code>
+3. Read: <code>docker run --rm --network host -v &quot;$PWD:/zap/wrk:rw&quot;</code>
+4. Read: <code>ghcr.io/zaproxy/zaproxy:stable zap-baseline.py</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">trivy ___ --format json --output trivy.json nginx:1.27           # image CVEs
+</code></pre>
+<details><summary>Check the blanks</summary><code>image</code></details>
 <h3>Start DefectDojo locally</h3><p>DefectDojo ships a Docker Compose setup. It is heavy, so start it only for this work and stop it after.</p>
 <pre tabindex="0"><code class="language-bash">git clone https://github.com/DefectDojo/django-DefectDojo.git
 cd django-DefectDojo
@@ -53,6 +67,16 @@ docker compose up -d                       # check the repo README if helper scr
 docker compose logs initializer | grep &quot;Admin password:&quot;   # first-run admin password
 # UI at http://localhost:8080 ; create an API key under your user menu (API v2 Key)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Start DefectDojo locally? <details><summary>Check your prediction</summary>DefectDojo ships a Docker Compose setup. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>git clone https://github.com/DefectDojo/django-DefectDojo.git</code>
+2. Read: <code>cd django-DefectDojo</code>
+3. Read: <code>docker compose build                       # first build takes seve...</code>
+4. Read: <code>docker compose up -d                       # check the repo README ...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker ___ build                       # first build takes several minutes
+</code></pre>
+<details><summary>Check the blanks</summary><code>compose</code></details>
 <h3>Import scan results into DefectDojo</h3><p>Use the API so imports can run from CI. Scan type names must match DefectDojo's list exactly.</p>
 <pre tabindex="0"><code class="language-bash">export DD_URL=http://localhost:8080 DD_TOKEN='paste-api-key-here'
 curl -s -X POST &quot;$DD_URL/api/v2/import-scan/&quot; -H &quot;Authorization: Token $DD_TOKEN&quot; \
@@ -66,6 +90,16 @@ curl -s -X POST &quot;$DD_URL/api/v2/import-scan/&quot; -H &quot;Authorization: 
   -F scan_type=&quot;ZAP Scan&quot; -F file=@zap.xml \
   -F product_name=&quot;demo-app&quot; -F engagement_name=&quot;sprint-1&quot; -F auto_create_context=true
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Import scan results into DefectDojo? <details><summary>Check your prediction</summary>Use the API so imports can run from CI. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>export DD_URL=http://localhost:8080 DD_TOKEN=&#x27;paste-api-key-here&#x27;</code>
+2. Read: <code>curl -s -X POST &quot;$DD_URL/api/v2/import-scan/&quot; -H &quot;Authorization: To...</code>
+3. Read: <code>-F scan_type=&quot;Trivy Scan&quot; -F file=@trivy.json</code>
+4. Read: <code>-F product_name=&quot;demo-app&quot; -F engagement_name=&quot;sprint-1&quot;</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">curl -s -X ___ &quot;$DD_URL/api/v2/import-scan/&quot; -H &quot;Authorization: Token $DD_TOKEN&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>POST</code></details>
 <h2>Try it</h2><p>Import one Trivy JSON report into a product called demo-app. Open the product in the UI and check that the findings count is above zero.</p>
 <h2>Exercise</h2><p>Give the scan type for a Trivy report.</p><pre tabindex="0"><code>curl -F scan_type=&quot;___&quot; -F file=@trivy.json -F product_name=demo-app</code></pre><p class="hint">Hint: Copy the name as DefectDojo spells it, two words, capital letters.</p>
 <p class="cta"><a class="btn" href="../../#runtime-soc/defectdojo">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

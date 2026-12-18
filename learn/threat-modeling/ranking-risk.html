@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">31. Threat Modeling &amp; Security Requirements</a></nav>
 <article><h1>Ranking risk</h1>
 <p class="meta">Module 31 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>You will find more threats than you can fix, so rank them. The simple, honest method is <strong>likelihood x impact</strong> on a 1-5 scale each, giving 1-25, then sort. Add one line of reasoning per score so a reviewer can disagree with the reason, not just the number. DREAD (a five-factor score once used at Microsoft) is retired because teams scored it inconsistently; <strong>CVSS</strong> scores a known <em>vulnerability</em> in a product, not a design threat, so use it for scanner findings and likelihood x impact for design threats. Rank by exposure and the data at stake: an unauthenticated flow to the money table beats a missing header on a status page. Record who ranked, because risk is a business decision, not only an engineering one.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>You cannot fix everything, so rank by likelihood times impact.</p></div>
+<div class="lead"><p>You will find more threats than you can fix, so rank them. The simple, honest method is <strong>likelihood x impact</strong> on a 1-5 scale each, giving 1-25, then sort. Add one line of reasoning per score so a reviewer can disagree with the reason, not just the number. DREAD (a five-factor score once used at Microsoft) is retired because teams scored it inconsistently; <strong>CVSS</strong> scores a known <em>vulnerability</em> in a product, not a design threat, so use it for scanner findings and likelihood x impact for design threats. Rank by exposure and the data at stake: an unauthenticated flow to the money table beats a missing header on a status page. Record who ranked, because risk is a business decision, not only an engineering one.</p>
+<!-- simple: You cannot fix everything, so rank by likelihood times impact. -->
+<!-- deep: A 1 to 5 scale for each, with a simple score to order the list. --></div>
 <p>You will always find more threats than you can fix, like a to-do list that grows faster than you work. Ranking is how you choose what to do first, in the same way a hospital triages patients rather than treating them in order of arrival.</p>
 <p>The honest, simple method is <strong>likelihood times impact</strong>. Give each a score from 1 to 5, multiply, and sort the list from 25 down to 1. Then write one sentence of reasoning next to each top score, so a reviewer can disagree with the reason and not only the number.</p>
 <table>
@@ -60,6 +63,7 @@
 </tbody>
 </table>
 <p>Two warnings. First, DREAD, a five-factor scoring scheme once used at Microsoft, was dropped because different people scored the same threat very differently. Second, <strong>CVSS</strong> rates a known vulnerability in a specific product, so it suits scanner findings, not design threats like "no audit log". Rank by exposure and by the data at stake: an unauthenticated flow to the money table beats a missing header on a status page. Record who ranked, because risk is a business decision, not only an engineering one. Two people scoring separately and comparing is a cheap way to catch bias.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A 1 to 5 scale for each, with a simple score to order the list.</p></div>
 
 <h2>Commands and examples</h2>
 <h3>Rank threats with likelihood times impact</h3><p>Sorting by score gives the order of work. Keep the script tiny so anyone can audit it.</p>
@@ -79,6 +83,16 @@ bad = [r[&quot;id&quot;] for r in rows if r[&quot;response&quot;] == &quot;accep
 if bad:
     sys.exit(f&quot;accepted without an owner: {bad}&quot;)      # non-zero exit fails CI
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Rank threats with likelihood times impact? <details><summary>Check your prediction</summary>Sorting by score gives the order of work. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import csv, sys</code>
+2. Read: <code>rows = list(csv.DictReader(open(sys.argv[1])))</code>
+3. Read: <code>r[&quot;score&quot;] = int(r[&quot;likelihood&quot;]) * int(r[&quot;impact&quot;])   # 1-25</code>
+4. Read: <code>flag = &quot;FIX&quot; if r[&quot;score&quot;] &gt;= 12 and r[&quot;response&quot;] != &quot;accept&quot; else...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">rows = ___(csv.DictReader(open(sys.argv[1])))
+</code></pre>
+<details><summary>Check the blanks</summary><code>list</code></details>
 <h2>Try it</h2><p>Score three threats you wrote earlier, each from 1 to 5 for likelihood and impact, and sort them. It worked if the order feels right to a friend who did not see your numbers.</p>
 <h2>Exercise</h2><p>Compute the score for likelihood 4 and impact 5 in the ranking script.</p><pre tabindex="0"><code>r[&quot;score&quot;] = int(r[&quot;likelihood&quot;]) ___ int(r[&quot;impact&quot;])</code></pre><p class="hint">Hint: It is multiplication, not addition.</p>
 <p class="cta"><a class="btn" href="../../#threat-modeling/ranking-risk">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

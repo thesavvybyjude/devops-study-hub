@@ -6,6 +6,7 @@ order: 30
 level: beginner → intermediate
 time: 14h
 summary: The core security ideas behind CompTIA Security+ SY0-701, each tied to the place it shows up in a DevOps pipeline, so you can pass the exam and apply the same ideas to real systems.
+clear: true
 ---
 ## Overview
 Security is not one tool. It is a small set of ideas (protect data, limit who can do what, assume something will fail, notice quickly, recover fast) applied at every layer. CompTIA Security+ SY0-701 is the most widely recognised entry exam for those ideas. This lesson teaches the whole syllabus in order, and for each topic it shows where you will meet it as a DevOps or DevSecOps engineer: a Dockerfile, a Terraform file, a Caddyfile, a CI job, a Kubernetes manifest, a runbook.
@@ -23,6 +24,14 @@ The exam has five domains. They are not equal in weight, and they map onto the p
 Weights are CompTIA's published targets at the time of writing; check the current exam objectives PDF on the CompTIA site, because they can change. The exam is up to 90 questions in 90 minutes, mixes multiple choice with performance-based questions (PBQs, small simulations such as ordering incident response steps or placing firewall rules), and needs 750 out of 900 to pass. It is paid, and the voucher is priced in US dollars, so plan for the cost; this lesson is built so that you learn the material first and only then decide when to sit it.
 
 After this lesson you will be able to: explain CIA, AAA, zero trust and defence in depth with a real example each; classify any control by category and type; choose between symmetric, asymmetric and hashing for a job; read a TLS certificate; compare IAM models and protocols; describe how common web attacks work in principle and which defence stops each; run a basic vulnerability-management loop; do simple risk maths; and walk through the seven-step incident response process. You will also build a small "shift-left" security gate into a pipeline. The container, Kubernetes, CI/CD and Terraform specifics have their own lessons; this one gives you the vocabulary and mental models that make those lessons make sense.
+
+**You will be able to:**
+- Use the risk vocabulary and the CIA triad precisely.
+- Apply defence in depth, least privilege and zero trust.
+- Explain cryptography, IAM, common attacks and network and cloud security.
+- Describe vulnerability management, response and governance.
+
+**Before you start:** You know basic networking ([Networking](#networking)) and Linux ([Linux](#linux)).
 
 ## Why it matters
 **Before:** a team ships fast, secrets sit in a `.env` file that was committed once, the database port is published "just for debugging", one shared admin account is used by five people, backups exist but nobody has ever restored one, and the only monitoring is "the site is up". Any single mistake becomes a breach, nobody can prove who did what, and recovery is guesswork.
@@ -56,12 +65,18 @@ You can never reduce risk to zero, so you pick one of four treatments. **Mitigat
 
 Quantitative risk uses money. **SLE** (single loss expectancy) = asset value x exposure factor. **ARO** is how often per year it is expected. **ALE** (annualised loss expectancy) = SLE x ARO. If the ALE is below the yearly cost of the control, accepting the risk can be rational. The course gave a muddled worked example; a consistent one is a $1,000 laptop, SLE $1,000, ARO 10, so ALE $10,000. Qualitative risk uses low/medium/high on a likelihood-versus-impact matrix; it is faster and more subjective. **Inherent risk** is before controls; **residual risk** is what remains after them. A **risk register** lists each risk with an owner, likelihood, impact, treatment and review date.
 
+<!-- simple: Asset, threat, vulnerability, risk and control are five different words. Learn them exactly. -->
+<!-- deep: Treat risk by mitigating, transferring, avoiding or accepting it. -->
+
 ### CIA triad, non-repudiation and AAA
 The **CIA triad** is the three goals of security. **Confidentiality**: only authorised people see the data (encryption, access control). **Integrity**: data is not changed without detection (hashing, signatures, checksums). **Availability**: systems work when needed (redundancy, backups, load balancing, patching). Different organisations weight them differently: a military system prefers "unavailable" over "in the wrong hands"; a hospital or shop prefers availability. More availability usually means more exposure, which is why security is always a balance, and too much security gets bypassed by users.
 
 **Non-repudiation** means a sender cannot credibly deny an action. It needs proof of origin and integrity: digital signatures, signed commits, audit logs with synchronised timestamps. Shared accounts destroy it, because five people use "admin" and nobody is accountable. Symmetric keys cannot give it either, since both sides hold the same key.
 
 **AAA** is the access chain. **Identification** is a claim ("I am jude"). **Authentication** is the proof (password plus MFA). **Authorisation** is what you may do (permissions, roles). **Accounting** (auditing) is the record of what you did (logs). In DevOps terms: an SSH key proves identity, `sudoers` and IAM policies authorise, `auth.log` and CloudTrail account.
+
+<!-- simple: CIA is keeping data secret, correct and available. AAA is who you are, what you may do, and the record. -->
+<!-- deep: Confidentiality, integrity, availability, plus non-repudiation and authentication, authorisation, accounting. -->
 
 ### Core principles: defence in depth, least privilege and zero trust
 **Defence in depth** layers independent controls so one failure is covered by the next, like a "no trespassing" sign, a locked door and a safe. For a web app: a WAF and rate limits at the edge, input validation in code, a non-root container, a network policy around the database, encryption of the data, and backups behind everything.
@@ -76,6 +91,9 @@ In DevOps you already do this when a Kubernetes NetworkPolicy defaults to deny a
 
 Tricks the exam uses: a camera nobody watches is only a deterrent, while a monitored one is detective. Snort is an IDS, not a SIEM. One control can sit in several boxes: a branch-protection rule is technical, preventive and, because it enforces the change policy, also supports a directive control. Practise by classifying real things: `ufw` (technical, preventive), a login banner (technical, deterrent), Grafana alert on 5xx (technical, detective), restic restore (technical, corrective), the on-call runbook (managerial, directive).
 
+<!-- simple: Layer your defences, give the least access, and trust nothing by default. -->
+<!-- deep: Defence in depth, least privilege, separation of duties, zero trust. -->
+
 ### Cryptography essentials
 Protect the key, not the algorithm, and never invent your own cipher. **Symmetric** encryption uses one shared secret key: fast, ideal for bulk data and disks (AES with 128, 192 or 256-bit keys is the standard; DES, 3DES and RC4 are broken or deprecated). Its weakness is distributing the key and having no non-repudiation. **Asymmetric** encryption uses a public/private pair: slower, used for key exchange, signatures and small data (RSA, ECC which gives equal strength with smaller keys, Diffie-Hellman for key exchange, DSA for signatures). In practice you combine them: asymmetric methods agree a **session key**, then symmetric AES encrypts the data. That is what TLS does.
 
@@ -84,6 +102,9 @@ A **hash** is a one-way, fixed-size fingerprint. Change one bit and the output c
 **PKI** (public key infrastructure) is how you trust a public key. A **CA** (certificate authority) signs certificates after an **RA** checks identity; browsers trust a chain from a root CA through intermediates to the **leaf** certificate (X.509 v3: subject, issuer, validity dates, public key, extensions such as the **SAN**, subject alternative name, which lists every hostname the certificate covers). A wildcard certificate `*.example.com` covers one level of subdomains. You create a **CSR** (certificate signing request) containing your public key and identity details; the private key never leaves your server. Revocation is via a **CRL** (published list) or **OCSP** (live status check; with stapling the server attaches a fresh signed answer). Let's Encrypt and Caddy automate all of this with the ACME protocol. Validation levels DV, OV and EV differ in identity checking, not in encryption strength.
 
 Other exam items: **TLS 1.3** (2018) is current and SSL is deprecated; **perfect forward secrecy** uses ephemeral per-session keys so a stolen long-term key cannot decrypt past traffic. Data has three states: **at rest** (disk, database, backups), **in transit** (TLS, VPN, SSH) and **in use** (hardest; secure enclaves, with homomorphic encryption still mostly research). Keys live in a **TPM** (chip on the motherboard, used by full-disk encryption), an **HSM** (dedicated hardware appliance for central key handling), a **secure enclave**, or in cloud a **KMS**. **Key escrow** stores a recovery copy with a third party, and **M-of-N** control splits a key so several people are needed to recover it. Data protection techniques: **masking** (hide parts), **tokenisation** (replace with a token held in a vault), anonymisation. **Steganography** hides data inside other files; **obfuscation** makes code hard to read. Correction: the course named HPKP for forcing HTTPS; the correct feature is **HSTS**, and HPKP (key pinning) is deprecated.
+
+<!-- simple: Protect the key, not the algorithm, and never invent your own cipher. -->
+<!-- deep: Symmetric, asymmetric, hashing, signatures, TLS and key management. -->
 
 ### Identity and access management
 **Authentication factors**: something you **know** (password), **have** (hardware key, authenticator app, phone), **are** (biometrics), plus **somewhere you are** and **something you do**. Multifactor means different categories; a password plus a security question is still one factor. Prefer **TOTP** (time-based codes), push approval or FIDO2/WebAuthn **passkeys** over SMS, which can be hijacked by number porting. Biometric errors: **FAR** (false acceptance, the dangerous one) and **FRR** (false rejection, the annoying one); the **CER** is where they are equal. NIST password guidance today: favour length (long passphrases) over complexity, do not force routine rotation unless there is a breach, block known-breached passwords, use a password manager and MFA everywhere.
@@ -94,6 +115,9 @@ Other exam items: **TLS 1.3** (2018) is current and SSL is deprecated; **perfect
 
 Protocols to recognise: **Kerberos** (ticket-based SSO from a KDC with an Authentication Server and Ticket Granting Service; you get a TGT, then service tickets; mutual authentication). **LDAP** queries a directory; plain LDAP is unencrypted, use **LDAPS**. Correction: the course audio says odd port numbers; LDAP is 389 and LDAPS is 636. **RADIUS** (UDP 1812) is AAA for user network access and encrypts only the password. **TACACS+** (TCP) encrypts the whole payload and separates authentication from authorisation, so it is preferred for administering network devices. **802.1X** is port-based access control with a supplicant (client), authenticator (switch or access point) and authentication server (RADIUS); **EAP-TLS** with certificates is the strongest method.
 
+<!-- simple: Identity is proved with something you know, have or are, then limited by roles. -->
+<!-- deep: MFA, SSO, RBAC and lifecycle management of accounts. -->
+
 ### Threat actors, attack vectors and social engineering
 A **threat actor** is characterised by motivation, capability and resources. Types: **nation-state** or APT (espionage, patient, well funded, may use zero-days), **organised crime** (money; ransomware and ransomware-as-a-service), **hacktivist** (political), **insider** (authorised access, money or revenge, or simply accidental), **unskilled attacker** (uses ready-made tools), competitor, and **shadow IT** (staff using unapproved services, a risk rather than an enemy). Motives include financial gain, data exfiltration, espionage, disruption, ideology and revenge; money drives most attacks.
 
@@ -103,12 +127,18 @@ Malware you should classify: a **virus** needs a host and user action; a **worm*
 
 Two frameworks describe attacker behaviour so defenders can plan. The **Lockheed Martin Cyber Kill Chain** has seven linear steps: reconnaissance, weaponisation, delivery, exploitation, installation, command and control, actions on objectives; break any link to stop the attack. **MITRE ATT&CK** is a detailed matrix of tactics (the why), techniques (the how) and procedures (the specific implementation), together called **TTPs**, each with known mitigations and detections. **IOCs** (indicators of compromise such as bad IPs, domains and file hashes) are cheap for attackers to change and expire quickly; **IOAs** (indicators of attack) and TTPs describe behaviour and are costly to change, so hunting for them lasts longer. A **zero-day** is a flaw with no patch yet; signatures miss it, so you rely on layers, behavioural detection and a small attack surface.
 
+<!-- simple: Attackers differ in motive and skill. Many attacks start with tricking a person. -->
+<!-- deep: Threat actors, attack vectors and social engineering. -->
+
 ### Application vulnerabilities and their defences
 Most web attacks come from one mistake: the program treats untrusted input as instructions. Know each one at the level of how it works and what stops it. **Injection** (SQL, NoSQL, OS command, LDAP) changes a query or command because input was concatenated into it; the fix is parameterised queries, validation by allow-list, and a database account that can only do what the app needs. **Cross-site scripting (XSS)** runs attacker script in a victim's browser, either stored, reflected or DOM-based; the fix is output encoding, a Content Security Policy and HttpOnly cookies. **CSRF** tricks a logged-in browser into sending a forged request; the fix is anti-CSRF tokens and SameSite cookies. The trust-direction trick for the exam: XSS abuses the user's trust in a site; CSRF abuses the site's trust in the user.
 
 Others: **directory traversal** and file inclusion (reading files outside the intended folder; fix with path canonicalisation and allow-lists), **buffer overflow** (writing past a memory block; common in C and C++; memory-safe languages and bounds checking help), **race condition or TOCTOU** (time of check versus time of use; use atomic operations and locks), **broken access control** (a user reaches another user's object by changing an ID; check authorisation on every request on the server), **insecure deserialisation**, **SSRF**, **security misconfiguration** (default passwords, debug mode in production, open buckets) and **vulnerable and outdated components**. For APIs use the OWASP API Top 10: broken object-level authorisation, broken authentication, excessive data exposure, mass assignment and improper asset management.
 
 Defences work together: validate input on the server (client-side checks are only convenience), encode output, parameterise queries, use least privilege, set secure cookie flags, add security headers, run **SAST** (static analysis of source while you code), **SCA** (dependency scanning), **DAST** (testing the running app, such as OWASP ZAP) and **fuzzing**, review code by hand, and put a **WAF** in front for defence in depth, never as the only fix. The OWASP Top 10 is the standard checklist; the course used the 2021 edition, so check the current published list when you study, because its order and names are refreshed periodically (recent updates put misconfiguration and supply-chain failures higher).
+
+<!-- simple: Most web attacks happen when input is treated as instructions. -->
+<!-- deep: Injection, XSS, broken access control and their defences. -->
 
 ### Network security architecture
 **Segmentation** is the single most effective architectural control: split the network so an intruder who gets one machine cannot reach everything. A **VLAN** segments at layer 2 on a switch (802.1Q tags frames; trunk ports carry several VLANs; traffic between VLANs needs a router or layer-3 switch with ACLs). A **subnet** splits an IP range by mask bits (for example /24 into two /25 networks). An **air gap** is full physical isolation (ICS, classified, malware labs). A **DMZ** or **screened subnet** holds public-facing services between the internet and the internal network.
@@ -119,6 +149,9 @@ Defences work together: validate input on the server (client-side checks are onl
 
 Common network attacks, as the exam frames them, and the matching defence: **DoS and DDoS** (exhaust availability; SYN, UDP, ICMP and HTTP floods, amplification and reflection; use rate limiting, CDN or scrubbing, load balancers and autoscaling); **on-path attacks** (an attacker between two parties through ARP or DNS spoofing or a rogue access point; use TLS, VPN and SSH); **replay** and **session hijacking** (reuse a valid token or cookie; use expiry, HTTPS and secure cookies); **wireless attacks** (rogue AP, evil twin, jamming, WPS PIN weakness; use WPA3 with 802.1X and disable WPS); and **DNS attacks** (cache poisoning, tunnelling, domain hijacking; use DNSSEC and registrar MFA).
 
+<!-- simple: Split the network so an intruder cannot go everywhere. -->
+<!-- deep: Segmentation, firewalls, IDS/IPS, VPNs and zero trust networking. -->
+
 ### Cloud, virtualisation, containers and IaC
 The **shared responsibility model** is a major exam topic and a daily DevOps fact: the provider secures the cloud itself (facilities, hardware, hypervisor); you secure what you put in it (data, identities, configuration, keys). The split moves with the service model. **IaaS** (VMs; you patch the OS), **PaaS** (provider runs the OS and runtime; you own the app, data and IAM), **SaaS** (provider runs the app; you own data, user access and sharing settings). Think landlord and tenant: if your door is unlocked, the news names you. Deployment models are public, private, community (organisations with a shared mission) and hybrid; a **VPC** is your logically isolated slice of a public cloud with your own subnets, routes and security groups.
 
@@ -127,6 +160,9 @@ Cloud security tools have confusable acronyms: **CSPM** (finds misconfigurations
 **Virtualisation**: a type 1 hypervisor runs on bare metal (ESXi, Proxmox, Hyper-V; enterprise), a type 2 runs on a host OS (VirtualBox; labs). Risks: **VM escape** (a guest breaks into the host; patch and harden the hypervisor) and **VM sprawl** (forgotten, unpatched machines costing money; fix with inventory and lifecycle). **Containers** virtualise the application not the OS, and share the host kernel, so they are lighter than VMs but separated less strongly; see the Container Security lesson for the controls.
 
 **Infrastructure as code (IaC)** removes manual, one-off provisioning: the same reviewed template builds the same hardened environment every time, and drift is detectable. Its security risks are secrets written in code and a single bad setting copied everywhere, so scan templates (Checkov, tfsec or Trivy config) and keep state files private. **Embedded, IoT and ICS/SCADA** devices are hard to patch (low resources, vendor gone, default credentials, availability first), so you isolate them on their own segment, change defaults and monitor them. The same logic applies to any legacy system you cannot upgrade: compensating controls, segmentation and a single allowed peer and port.
+
+<!-- simple: In the cloud you and the provider each secure part of the stack. -->
+<!-- deep: Shared responsibility across IaaS, PaaS and SaaS, plus container and IaC security. -->
 
 ### Vulnerability management and testing
 Vulnerability management is a loop, not an annual event: **inventory** (you cannot protect what you do not know; CIS Controls 1 and 2 are hardware and software inventory) then **identify** (scans, threat feeds, bug bounty, pen tests, SAST and DAST) then **analyse** then **prioritise** then **remediate** then **validate** (rescan) then **report**, repeat. Four questions to ask about any organisation: what is critical, where is it, who has access, who should have access.
@@ -137,6 +173,9 @@ Responses to a finding: **patch**, apply a **compensating control** (segment, WA
 
 A **penetration test** is an authorised simulated attack that proves a weakness is exploitable. It needs written permission, a scope and rules of engagement, and a clear report with business impact and fixes; "popping a shell" without remediation advice is not the point. Environment knowledge is **unknown** (black box), **partially known** (gray) or **known** (white box). Team colours: red attacks, blue defends, purple collaborates, white referees. Only ever test systems you own or have written permission to test. **Threat hunting** is proactive, hypothesis-driven searching through your data for TTPs and indicators of attack that alerts missed.
 
+<!-- simple: Find weaknesses, rank them and fix them in a loop. -->
+<!-- deep: Inventory, scan, prioritise, remediate, verify; penetration testing. -->
+
 ### Resilience, monitoring and incident response
 **Availability engineering**: high availability limits downtime. The "nines": 99.9% is about 8.8 hours of downtime a year, 99.99% about 52 minutes, 99.999% about 5 minutes; each extra nine costs far more. (Correction: the course said "8 minutes" for three nines; that is wrong.) Use load balancers (round robin, weighted, least connections), clustering (active-active or active-passive), no single point of failure, and redundancy levels **N+1**, **2N**. **RAID** is not a backup: RAID 0 stripes with no redundancy, RAID 1 mirrors, RAID 5 survives one disk loss, RAID 6 survives two, RAID 10 mirrors and stripes.
 
@@ -145,6 +184,9 @@ A **penetration test** is an authorised simulated attack that proves a weakness 
 **Monitoring**: collect logs from hosts, network and applications into a **SIEM** (central collection, normalisation, correlation, alerting, retention; Splunk is licensed per GB, Elastic and Wazuh are free to self-host). Collect with agents or agentless (syslog, SNMP, API); keep clocks in sync with NTP so timelines line up. Too many alerts cause **alert fatigue**, so tune rules and use baselines (UEBA). **SOAR** automates playbooks (look up a hash, disable an account, open a ticket). **EDR** watches endpoints, and **XDR** correlates across endpoint, network, email and cloud. Flow data (NetFlow, sFlow, IPFIX) proves who talked to whom even when there are no application logs. **Threat intelligence** (OSINT, commercial feeds, ISACs; STIX is the format and TAXII the transport) feeds detection rules.
 
 **Incident response** has seven steps on the exam: **preparation** (plan, team, tools, drills), **detection**, **analysis**, **containment** (short term: isolate host, disable account, block IP), **eradication** (remove the root cause, rebuild), **recovery** (restore, validate, watch closely) and **lessons learned** (post-incident review, update controls). NIST SP 800-61 merges detection and analysis into four phases; the exam accepts both models, so learn the order. Practise with **tabletop exercises** and keep **playbooks** for common cases. **Digital forensics** needs care: preserve evidence in order of volatility (CPU registers and cache, then RAM, then swap and temp files, then disk, then remote logs, then backups and archives), image disks bit for bit with a write blocker, hash the original and the copy with SHA-256, analyse only the copy, and keep a **chain of custody** record of everyone who handled the evidence. Do not just pull the power plug, because memory is lost; isolate from the network instead and follow your policy. A **legal hold** stops deletion of relevant data.
+
+<!-- simple: Plan for failure: keep backups, monitor, and know how to respond. -->
+<!-- deep: High availability, backups, logging, incident response phases. -->
 
 ### Governance, risk and compliance
 **Governance** documents form a hierarchy. A **policy** is high-level mandatory direction (acceptable use, information security, incident response, backup, change management, secure development). **Standards** are mandatory specifics (password length, approved encryption). **Baselines** are minimum secure configurations. **Procedures** are step-by-step instructions, and **guidelines** are optional advice. Roles: the **owner** is accountable for a dataset, the **controller** decides why and how personal data is processed, the **processor** handles it on the controller's behalf, and the **custodian** or steward looks after it day to day. Policies need management support, enforcement and regular review; a policy nobody enforces is decoration.
@@ -168,6 +210,9 @@ A **penetration test** is an authorised simulated attack that proves a weakness 
 | Validate | DAST, pen testing | OWASP ZAP baseline scan against staging |
 | Recover | Resilience, backups, BCP | Scheduled off-server backups, a tested restore, RTO and RPO written down |
 
+<!-- simple: Policies say what must happen; procedures say how; audits check it. -->
+<!-- deep: Governance documents, risk assessment and compliance frameworks. -->
+
 ## Commands and examples
 ### Verify a download with a hash
 Use this before trusting any ISO, binary or release archive. A mismatch means do not use the file.
@@ -180,6 +225,20 @@ echo "<published-hash>  ubuntu-24.04-live-server-amd64.iso" | sha256sum -c -
 printf 'hello' | sha256sum
 printf 'hellp' | sha256sum
 ```
+
+**Predict first.** What is the goal of this example: Verify a download with a hash? <details><summary>Check your prediction</summary>Use this before trusting any ISO, binary or release archive. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>sha256sum ubuntu-24.04-live-server-amd64.iso</code>
+2. Read: <code>echo &quot;&lt;published-hash&gt;  ubuntu-24.04-live-server-amd64.iso&quot; | sha25...</code>
+3. Read: <code>printf &#x27;hello&#x27; | sha256sum</code>
+4. Read: <code>printf &#x27;hellp&#x27; | sha256sum</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+echo "<published-hash>  ubuntu-24.04-live-server-amd64.iso" | ___ -c -
+```
+<details><summary>Check the blanks</summary><code>sha256sum</code></details>
 
 ### Sign a file and verify the signature
 A digital signature gives integrity, authenticity and non-repudiation. This uses OpenSSL with an RSA key pair.
@@ -195,6 +254,20 @@ echo "tampered" >> release.txt                        # change the file
 openssl dgst -sha256 -verify pub.pem -signature release.sig release.txt   # now "Verification failure"
 ```
 
+**Predict first.** What is the goal of this example: Sign a file and verify the signature? <details><summary>Check your prediction</summary>A digital signature gives integrity, authenticity and non-repudiation. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>openssl genrsa -out priv.pem 3072                     # private key...</code>
+2. Read: <code>openssl rsa -in priv.pem -pubout -out pub.pem         # public key:...</code>
+3. Read: <code>echo &quot;release v1.0&quot; &gt; release.txt</code>
+4. Read: <code>openssl dgst -sha256 -sign priv.pem -out release.sig release.txt</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+openssl ___ -out priv.pem 3072                     # private key: never share
+```
+<details><summary>Check the blanks</summary><code>genrsa</code></details>
+
 ### Generate an SSH key pair (asymmetric crypto in daily use)
 Ed25519 is the modern default. Always set a passphrase.
 ```bash
@@ -204,6 +277,20 @@ cat ~/.ssh/id_lab.pub                                     # public half: safe to
 chmod 600 ~/.ssh/id_lab                                   # private key must not be group or world readable
 ssh-copy-id -i ~/.ssh/id_lab.pub user@server              # install the public key on a server you own
 ```
+
+**Predict first.** What is the goal of this example: Generate an SSH key pair (asymmetric crypto in daily use)? <details><summary>Check your prediction</summary>Ed25519 is the modern default. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>ssh-keygen -t ed25519 -C &quot;jude@laptop&quot; -f ~/.ssh/id_lab   # asks fo...</code>
+2. Read: <code>ssh-keygen -lf ~/.ssh/id_lab.pub                          # show th...</code>
+3. Read: <code>cat ~/.ssh/id_lab.pub                                     # public ...</code>
+4. Read: <code>chmod 600 ~/.ssh/id_lab                                   # private...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+ssh-keygen -t ed25519 -C "jude@laptop" -f ~/.ssh/id_lab   # ___ for a passphrase
+```
+<details><summary>Check the blanks</summary><code>asks</code></details>
 
 ### Inspect a TLS certificate and its chain
 Read issuer, validity dates and SAN names, the same fields the exam asks about.
@@ -216,6 +303,20 @@ openssl s_client -connect example.com:443 -servername example.com -showcerts </d
 # confirm the server speaks TLS 1.3 (curl prints the negotiated version with -v)
 curl -sv --tlsv1.3 https://example.com -o /dev/null 2>&1 | grep -E 'SSL connection|TLSv1'
 ```
+
+**Predict first.** What is the goal of this example: Inspect a TLS certificate and its chain? <details><summary>Check your prediction</summary>Read issuer, validity dates and SAN names, the same fields the exam asks about. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>openssl s_client -connect example.com:443 -servername example.com &lt;...</code>
+2. Read: <code>| openssl x509 -noout -subject -issuer -dates -ext subjectAltName</code>
+3. Read: <code>openssl s_client -connect example.com:443 -servername example.com -...</code>
+4. Read: <code>curl -sv --tlsv1.3 https://example.com -o /dev/null 2&gt;&amp;1 | grep -E ...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+openssl ___ -connect example.com:443 -servername example.com </dev/null 2>/dev/null
+```
+<details><summary>Check the blanks</summary><code>s_client</code></details>
 
 ### Store a password the right way (salt plus key stretching)
 Never store plaintext or a bare hash. Python's standard library has scrypt, so nothing to install.
@@ -237,6 +338,20 @@ h = hash_password("correct horse battery staple")
 print(verify_password("correct horse battery staple", h), verify_password("wrong", h))  # True False
 ```
 
+**Predict first.** What is the goal of this example: Store a password the right way (salt plus key stretching)? <details><summary>Check your prediction</summary>Never store plaintext or a bare hash. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import hashlib, hmac, os</code>
+2. Read: <code>salt = os.urandom(16)                              # unique random ...</code>
+3. Read: <code>dk = hashlib.scrypt(password.encode(), salt=salt, n=2**14, r=8, p=1...</code>
+4. Read: <code>return salt.hex() + &quot;:&quot; + dk.hex()</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, hmac, os
+```
+<details><summary>Check the blanks</summary><code>hashlib</code></details>
+
 ### Generate and check a TOTP code
 This shows how authenticator apps work: a shared secret plus the current time.
 ```bash
@@ -245,6 +360,20 @@ SECRET=$(head -c 20 /dev/urandom | base32)   # a random shared secret, what a QR
 oathtool --totp -b "$SECRET"                 # 6-digit code that changes every 30 seconds
 sleep 31; oathtool --totp -b "$SECRET"       # a different code after the window rolls
 ```
+
+**Predict first.** What is the goal of this example: Generate and check a TOTP code? <details><summary>Check your prediction</summary>This shows how authenticator apps work: a shared secret plus the current time. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>sudo apt install -y oathtool</code>
+2. Read: <code>SECRET=$(head -c 20 /dev/urandom | base32)   # a random shared secr...</code>
+3. Read: <code>oathtool --totp -b &quot;$SECRET&quot;                 # 6-digit code that ch...</code>
+4. Read: <code>sleep 31; oathtool --totp -b &quot;$SECRET&quot;       # a different code aft...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo apt ___ -y oathtool
+```
+<details><summary>Check the blanks</summary><code>install</code></details>
 
 ### Query data safely (parameterised SQL)
 The fix for injection is to keep data and query separate. Never build SQL by joining strings with user input.
@@ -259,6 +388,20 @@ user_input = "ada' OR '1'='1"                         # hostile-looking input
 rows = con.execute("SELECT name, role FROM users WHERE name = ?", (user_input,)).fetchall()
 print(rows)                                           # [] : the input is treated as a plain name
 ```
+
+**Predict first.** What is the goal of this example: Query data safely (parameterised SQL)? <details><summary>Check your prediction</summary>The fix for injection is to keep data and query separate. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import sqlite3</code>
+2. Read: <code>con = sqlite3.connect(&quot;:memory:&quot;)</code>
+3. Read: <code>con.execute(&quot;CREATE TABLE users (name TEXT, role TEXT)&quot;)</code>
+4. Read: <code>con.execute(&quot;INSERT INTO users VALUES (&#x27;jude&#x27;, &#x27;admin&#x27;), (&#x27;ada&#x27;, &#x27;u...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>sqlite3</code></details>
 
 ### Baseline-harden an Ubuntu server (firewall and SSH)
 Default deny, open only what you serve, key-only SSH. Add your key and open a second session before restarting SSH.
@@ -295,6 +438,20 @@ sudo systemctl restart fail2ban
 sudo fail2ban-client status sshd      # shows currently banned IPs
 ```
 
+**Predict first.** What is the goal of this example: Baseline-harden an Ubuntu server (firewall and SSH)? <details><summary>Check your prediction</summary>Default deny, open only what you serve, key-only SSH. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>sudo apt update &amp;&amp; sudo apt install -y ufw fail2ban unattended-upgr...</code>
+2. Read: <code>sudo ufw default deny incoming        # implicit deny: the firewall...</code>
+3. Read: <code>sudo ufw default allow outgoing</code>
+4. Read: <code>sudo ufw allow 22/tcp                 # SSH (restrict by source IP ...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo apt ___ && sudo apt install -y ufw fail2ban unattended-upgrades
+```
+<details><summary>Check the blanks</summary><code>update</code></details>
+
 ### Audit your own host: open ports and a hardening score
 Only scan machines you own or have written permission to scan.
 ```bash
@@ -306,6 +463,20 @@ sudo lynis audit system | tail -40         # hardening index and suggestions
 sudo nmap -sS -sV -p- 127.0.0.1 -oN scan2.txt && diff scan1.txt scan2.txt
 ```
 
+**Predict first.** What is the goal of this example: Audit your own host: open ports and a hardening score? <details><summary>Check your prediction</summary>Only scan machines you own or have written permission to scan. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>ss -tlnp                                   # what is listening loca...</code>
+2. Read: <code>sudo nmap -sS -sV -p- 127.0.0.1 -oN scan1.txt   # SYN scan of all T...</code>
+3. Read: <code>sudo apt install -y lynis</code>
+4. Read: <code>sudo lynis audit system | tail -40         # hardening index and su...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+ss -tlnp                                   # what is ___ locally, and which process
+```
+<details><summary>Check the blanks</summary><code>listening</code></details>
+
 ### Read failed logins from the logs (a tiny detective control)
 Auth failures are an indicator of malicious activity: a spike means brute force or password spraying.
 ```bash
@@ -316,6 +487,20 @@ logger -p auth.notice "security-lab: test event"   # write a test event to syslo
 sudo journalctl -t security-lab -n 1               # confirm it arrived (this is what a SIEM agent forwards)
 ```
 
+**Predict first.** What is the goal of this example: Read failed logins from the logs (a tiny detective control)? <details><summary>Check your prediction</summary>Auth failures are an indicator of malicious activity: a spike means brute force or password spraying. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>sudo journalctl -u ssh --since &quot;1 hour ago&quot; | grep &quot;Failed password&quot;</code>
+2. Read: <code>| awk &#x27;{for(i=1;i&lt;=NF;i++) if($i==&quot;from&quot;) print $(i+1)}&#x27; | sort | u...</code>
+3. Read: <code>logger -p auth.notice &quot;security-lab: test event&quot;   # write a test e...</code>
+4. Read: <code>sudo journalctl -t security-lab -n 1               # confirm it arr...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo ___ -u ssh --since "1 hour ago" | grep "Failed password"
+```
+<details><summary>Check the blanks</summary><code>journalctl</code></details>
+
 ### Scan an image and the filesystem with Trivy
 Vulnerability management in one command, with a gate that fails the build.
 ```bash
@@ -325,6 +510,20 @@ trivy image --severity HIGH,CRITICAL --exit-code 1 python:3.12-slim      # exit 
 trivy fs --scanners vuln,secret,misconfig .                             # project dir: CVEs, secrets, misconfigurations
 trivy image --format cyclonedx -o sbom.json python:3.12-slim            # export an SBOM (software bill of materials)
 ```
+
+**Predict first.** What is the goal of this example: Scan an image and the filesystem with Trivy? <details><summary>Check your prediction</summary>Vulnerability management in one command, with a gate that fails the build. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>trivy image --severity HIGH,CRITICAL --ignore-unfixed python:3.8-sl...</code>
+2. Read: <code>trivy image --severity HIGH,CRITICAL --exit-code 1 python:3.12-slim...</code>
+3. Read: <code>trivy fs --scanners vuln,secret,misconfig .                        ...</code>
+4. Read: <code>trivy image --format cyclonedx -o sbom.json python:3.12-slim       ...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+trivy ___ --severity HIGH,CRITICAL --ignore-unfixed python:3.8-slim   # old image: expect findings
+```
+<details><summary>Check the blanks</summary><code>image</code></details>
 
 ### Stop secrets reaching Git with a pre-commit hook
 Shift left: block the secret before it enters history. If one does leak, rotate it; deleting the commit is not enough.
@@ -344,6 +543,20 @@ repos:
 ```bash
 pre-commit run --all-files    # also scan everything already in the repo
 ```
+
+**Predict first.** What is the goal of this example: Stop secrets reaching Git with a pre-commit hook? <details><summary>Check your prediction</summary>Shift left: block the secret before it enters history. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>- repo: https://github.com/gitleaks/gitleaks</code>
+2. Read: <code>rev: v8.21.2          # pin to a current release tag</code>
+3. Read: <code>- id: gitleaks      # scans staged changes for keys and tokens</code>
+4. Read: <code>- repo: https://github.com/pre-commit/pre-commit-hooks</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+rev: v8.21.2          # pin to a current ___ tag
+```
+<details><summary>Check the blanks</summary><code>release</code></details>
 
 ### A security gate in GitHub Actions
 Least-privilege token, secret scan, dependency scan, SAST and an image scan; the pipeline fails closed.
@@ -377,6 +590,20 @@ jobs:
           ignore-unfixed: true
 ```
 
+**Predict first.** What is the goal of this example: A security gate in GitHub Actions? <details><summary>Check your prediction</summary>Least-privilege token, secret scan, dependency scan, SAST and an image scan; the pipeline fails closed. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>name: security</code>
+2. Read: <code>on: [push, pull_request]</code>
+3. Read: <code>contents: read                 # least privilege for GITHUB_TOKEN</code>
+4. Read: <code>runs-on: ubuntu-latest</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+on: [push, ___]
+```
+<details><summary>Check the blanks</summary><code>pull_request</code></details>
+
 ### Scan Terraform for misconfigurations
 Terraform can plan successfully and still be insecure; a policy scanner catches that.
 ```hcl
@@ -397,6 +624,20 @@ pip install checkov
 checkov -d . --compact          # lists passed and failed checks by ID; set the four flags to true, rerun, all pass
 ```
 
+**Predict first.** What is the goal of this example: Scan Terraform for misconfigurations? <details><summary>Check your prediction</summary>Terraform can plan successfully and still be insecure; a policy scanner catches that. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>resource &quot;aws_s3_bucket&quot; &quot;data&quot; {</code>
+2. Read: <code>bucket = &quot;my-app-data-12345&quot;</code>
+3. Read: <code>resource &quot;aws_s3_bucket_public_access_block&quot; &quot;data&quot; {</code>
+4. Read: <code>bucket                  = aws_s3_bucket.data.id</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+block_public_acls       = ___   # fix: true
+```
+<details><summary>Check the blanks</summary><code>false</code></details>
+
 ### Short-lived cloud credentials with GitHub OIDC
 No long-lived AWS keys in secrets: the workflow proves its identity and receives a token that expires.
 ```yaml
@@ -410,6 +651,20 @@ steps:
       aws-region: eu-west-1
   - run: aws sts get-caller-identity   # shows the temporary assumed-role identity
 ```
+
+**Predict first.** What is the goal of this example: Short-lived cloud credentials with GitHub OIDC? <details><summary>Check your prediction</summary>No long-lived AWS keys in secrets: the workflow proves its identity and receives a token that expires. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>id-token: write      # allow the job to request an OIDC token</code>
+2. Read: <code>contents: read</code>
+3. Read: <code>- uses: aws-actions/configure-aws-credentials@v4</code>
+4. Read: <code>role-to-assume: arn:aws:iam::123456789012:role/gha-deploy   # role ...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+id-token: write      # ___ the job to request an OIDC token
+```
+<details><summary>Check the blanks</summary><code>allow</code></details>
 
 ### Least-privilege container and Kubernetes settings
 Quick reference; the Container Security and Kubernetes Security lessons go deeper.
@@ -450,6 +705,20 @@ spec:
 kubectl auth can-i get secrets -n shop --as system:serviceaccount:shop:ci-deployer   # prove RBAC is least privilege: expect "no"
 ```
 
+**Predict first.** What is the goal of this example: Least-privilege container and Kubernetes settings? <details><summary>Check your prediction</summary>Quick reference; the Container Security and Kubernetes Security lessons go deeper. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>image: myorg/api:1.4.2@sha256:&lt;digest&gt;   # pinned version plus dige...</code>
+2. Read: <code>user: &quot;10001:10001&quot;                      # non-root</code>
+3. Read: <code>read_only: true                          # read-only root filesystem</code>
+4. Read: <code>tmpfs: [/tmp]</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+image: myorg/api:1.4.2@sha256:<digest>   # pinned ___ plus digest, never :latest
+```
+<details><summary>Check the blanks</summary><code>version</code></details>
+
 ### Security headers and HTTPS in Caddy
 Caddy obtains and renews certificates automatically through ACME. Start HSTS with a small max-age.
 ```text
@@ -468,6 +737,20 @@ app.example.com {
 }
 ```
 
+**Predict first.** What is the goal of this example: Security headers and HTTPS in Caddy? <details><summary>Check your prediction</summary>Caddy obtains and renews certificates automatically through ACME. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>app.example.com {</code>
+2. Read: <code>encode gzip</code>
+3. Read: <code>Strict-Transport-Security &quot;max-age=300&quot;          # raise slowly; av...</code>
+4. Read: <code>X-Content-Type-Options &quot;nosniff&quot;</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+encode ___
+```
+<details><summary>Check the blanks</summary><code>gzip</code></details>
+
 ### 3-2-1 backups with restic, and a timed restore
 A backup you have never restored is a hope, not a control. Measure the restore: that is your real RTO.
 ```bash
@@ -480,6 +763,20 @@ time restic -r /mnt/backupdisk/repo restore latest --target /tmp/restore-test   
 diff -r ~/project /tmp/restore-test/home/$USER/project && echo "restore verified"
 # copy 3: off-site, for example to a free-tier object store, with: restic copy or rclone
 ```
+
+**Predict first.** What is the goal of this example: 3-2-1 backups with restic, and a timed restore? <details><summary>Check your prediction</summary>A backup you have never restored is a hope, not a control. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>sudo apt install -y restic</code>
+2. Read: <code>export RESTIC_PASSWORD=&#x27;use-a-long-passphrase&#x27;            # lab onl...</code>
+3. Read: <code>restic init -r /mnt/backupdisk/repo                       # copy 2 ...</code>
+4. Read: <code>restic -r /mnt/backupdisk/repo backup ~/project           # takes a...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo apt ___ -y restic
+```
+<details><summary>Check the blanks</summary><code>install</code></details>
 
 ### Quantify a risk with ALE
 Turn opinions into numbers so the conversation about controls is about money.
@@ -494,6 +791,20 @@ print(f"SLE ${sle:,.0f}  ALE ${annual:,.0f}  control ${control_cost:,.0f}/yr")
 print("accept the risk" if control_cost > annual else "buy the control")
 ```
 
+**Predict first.** What is the goal of this example: Quantify a risk with ALE? <details><summary>Check your prediction</summary>Turn opinions into numbers so the conversation about controls is about money. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>sle = asset_value * exposure_factor     # single loss expectancy</code>
+2. Read: <code>return sle, sle * aro                   # annualised loss expectancy</code>
+3. Read: <code>sle, annual = ale(asset_value=1000, exposure_factor=1.0, aro=10)   ...</code>
+4. Read: <code>control_cost = 12 * 1000                                           ...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+sle = asset_value * ___     # single loss expectancy
+```
+<details><summary>Check the blanks</summary><code>exposure_factor</code></details>
+
 ### Hash evidence before and after copying
 Forensics basics on a file image: the two digests must match, and analysis uses the copy. Take real images with a write blocker.
 ```bash
@@ -504,6 +815,20 @@ sha256sum -c evidence.img.sha256                          # later proof the orig
 chmod 444 evidence.img                                    # make the original read-only
 # for a real device image (only on a disk you own): sudo dd if=/dev/sdX of=evidence.img bs=4M status=progress conv=noerror,sync
 ```
+
+**Predict first.** What is the goal of this example: Hash evidence before and after copying? <details><summary>Check your prediction</summary>Forensics basics on a file image: the two digests must match, and analysis uses the copy. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>sha256sum evidence.img | tee evidence.img.sha256          # record ...</code>
+2. Read: <code>cp evidence.img working-copy.img                          # analyse...</code>
+3. Read: <code>sha256sum evidence.img working-copy.img                   # both li...</code>
+4. Read: <code>sha256sum -c evidence.img.sha256                          # later p...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sha256sum evidence.img | tee evidence.img.sha256          # ___ the digest at collection time
+```
+<details><summary>Check the blanks</summary><code>record</code></details>
 
 ## Try it
 ### Lab 1: Crypto toolkit on your laptop
@@ -735,6 +1060,27 @@ Goal: connect the running project idea (a small three-tier app: web UI, Node API
 - [ ] It only encrypts the password field
 - [ ] It does not support accounting
 > TACACS+ runs over TCP, encrypts the entire body and allows per-command authorisation, which suits device administration.
+
+### Recall (Networking): what does a firewall do?
+- [x] Allows or blocks traffic by rules
+- [ ] Stores files
+- [ ] Sends email
+- [ ] Assigns IPs
+> Firewalls filter traffic.
+
+### Recall (Linux): what does least privilege mean for a user?
+- [x] Only the access needed
+- [ ] All access
+- [ ] No password
+- [ ] Root by default
+> Give the minimum.
+
+### Recall (DevSecOps): what is shift left?
+- [x] Checking security earlier
+- [ ] Deleting tests
+- [ ] Moving servers
+- [ ] Logging less
+> Earlier checks are cheaper.
 
 ## Cheat sheet
 | Command / term | What it does |

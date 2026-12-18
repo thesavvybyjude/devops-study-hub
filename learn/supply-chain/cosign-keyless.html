@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">34. Software Supply Chain Security</a></nav>
 <article><h1>Cosign and keyless signing</h1>
 <p class="meta">Module 34 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A signature says who approved this exact image.</p></div>
 <div class="lead"><p>A <strong>signature</strong> proves a specific image digest was approved by a specific identity. <strong>Cosign</strong> (part of the Sigstore project) signs container images and stores the signature in the same registry next to the image.</p>
-<p>Old way: you create a long-lived private key and guard it forever. If it leaks, every signature is suspect. <strong>Keyless signing</strong> removes the key. The CI job proves who it is with a short-lived OIDC token (for example, GitHub's token saying "workflow X in repo Y on branch main"). <strong>Fulcio</strong>, Sigstore's certificate authority, swaps that token for a certificate valid for about ten minutes, Cosign signs, and the signing event is written to <strong>Rekor</strong>, a public transparency log. The key is thrown away. To verify, you check the signature, the certificate <strong>identity</strong> (which workflow) and the <strong>issuer</strong> (which OIDC provider). Always sign the <strong>digest</strong> (<code>image@sha256:...</code>), never a tag, because tags move.</p></div>
+<p>Old way: you create a long-lived private key and guard it forever. If it leaks, every signature is suspect. <strong>Keyless signing</strong> removes the key. The CI job proves who it is with a short-lived OIDC token (for example, GitHub's token saying "workflow X in repo Y on branch main"). <strong>Fulcio</strong>, Sigstore's certificate authority, swaps that token for a certificate valid for about ten minutes, Cosign signs, and the signing event is written to <strong>Rekor</strong>, a public transparency log. The key is thrown away. To verify, you check the signature, the certificate <strong>identity</strong> (which workflow) and the <strong>issuer</strong> (which OIDC provider). Always sign the <strong>digest</strong> (<code>image@sha256:...</code>), never a tag, because tags move.</p>
+<!-- simple: A signature says who approved this exact image. -->
+<!-- deep: Cosign signs digests; keyless signing uses a short-lived certificate tied to an OIDC identity. --></div>
 <p>A wax seal on a letter proves who sealed it. The old way to sign software was like owning one seal for life: guard it forever, and if it is stolen, every letter becomes doubtful.</p>
 <p><strong>Cosign</strong>, part of the Sigstore project, signs container images and stores the signature in the same registry, next to the image. <strong>Keyless signing</strong> removes the forever seal. Instead, the CI job shows its identity badge: a short-lived <strong>OIDC token</strong> saying, for example, "workflow release.yml in repo X on branch main". Here is the order of events:</p>
 <ol>
@@ -43,6 +46,7 @@
 </ol>
 <p>Always sign the digest (<code>image@sha256:...</code>), not a tag, because tags can be moved. In GitHub Actions the job needs <code>id-token: write</code> permission, and pull requests from forks do not get that token, which is by design.</p>
 <p>You can also practise with a classic key pair using <code>cosign generate-key-pair</code>. That is fine for learning on a local registry, but real pipelines should prefer keyless. Flags differ a little between Cosign versions, so check <code>cosign sign --help</code>.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Cosign signs digests; keyless signing uses a short-lived certificate tied to an OIDC identity.</p></div>
 <p class="flow"><b>The animation shows:</b> CI job → OIDC token → Fulcio CA → Cosign → Rekor log → Registry. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Sign and verify an image with a key pair (local practice)</h3><p>Use this to learn Cosign offline with a local registry. Real pipelines should use keyless (next examples). Flags differ slightly between Cosign v2 and v3, so check <code>cosign sign --help</code>.</p>
@@ -55,6 +59,16 @@ cosign generate-key-pair                    # makes cosign.key (secret) and cosi
 cosign sign --yes --key cosign.key --tlog-upload=false &quot;$DIGEST&quot;
 cosign verify --key cosign.pub --insecure-ignore-tlog=true &quot;$DIGEST&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Sign and verify an image with a key pair (local practice)? <details><summary>Check your prediction</summary>Use this to learn Cosign offline with a local registry. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>docker run -d -p 5000:5000 --name registry registry:2    # local re...</code>
+2. Read: <code>docker tag myapp:test localhost:5000/myapp:1 &amp;&amp; docker push localho...</code>
+3. Read: <code>DIGEST=$(docker inspect --format=&#x27;{{index .RepoDigests 0}}&#x27; localho...</code>
+4. Read: <code>cosign generate-key-pair                    # makes cosign.key (sec...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker run -d -p 5000:5000 --name ___ registry:2    # local registry for practice
+</code></pre>
+<details><summary>Check the blanks</summary><code>registry</code></details>
 <h3>Keyless sign and verify in GitHub Actions</h3><p>Use this in the real pipeline. No key to store: the workflow identity is the credential.</p>
 <pre tabindex="0"><code class="language-yaml"># .github/workflows/release.yml
 name: release
@@ -97,6 +111,16 @@ cosign verify ghcr.io/ORG/REPO@sha256:DIGEST \
   --certificate-identity &quot;https://github.com/ORG/REPO/.github/workflows/release.yml@refs/heads/main&quot; \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Keyless sign and verify in GitHub Actions? <details><summary>Check your prediction</summary>Use this in the real pipeline. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>name: release</code>
+2. Read: <code>branches: [main]</code>
+3. Read: <code>contents: read</code>
+4. Read: <code>packages: write        # push to GHCR</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">packages: write        # ___ to GHCR
+</code></pre>
+<details><summary>Check the blanks</summary><code>push</code></details>
 <h2>Try it</h2><p>Run the local key-pair practice with a registry on localhost:5000. Sign the digest, verify it, then verify again with a different public key. It worked when the second check fails.</p>
 <h2>Exercise</h2><p>Sign a digest without an interactive confirmation prompt.</p><pre tabindex="0"><code>cosign sign ___ ghcr.io/org/app@sha256:abc123</code></pre><p class="hint">Hint: It is the flag that answers yes to the confirmation question.</p>
 <p class="cta"><a class="btn" href="../../#supply-chain/cosign-keyless">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

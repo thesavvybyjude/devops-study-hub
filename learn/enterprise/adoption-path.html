@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">27. Enterprise DevOps, ITIL &amp; Metrics</a></nav>
 <article><h1>Adoption path and multi-speed IT</h1>
 <p class="meta">Module 27 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Start where Dev and Ops collide, prove value, then spread. Different systems can move at different speeds.</p></div>
 <div class="lead"><p>Puppet's State of DevOps 2018 describes a staged path. Start where Dev and Ops collide, which is application deployment; reuse deployment patterns; standardise (one OS, one monitoring interface, version control for all); then let people work without outside manual approval; then automate infrastructure; finally offer self-service. Simplify before you automate, otherwise you automate chaos. Success in one team ripples outward, while top-down "DevOps initiatives" without team wins usually fail. Executives usually see adoption more rosily than teams, so use measured data. Example: give every repo the same <code>deploy.sh &lt;env&gt;</code> entry point before buying any platform.</p>
-<p><strong>Multi-speed IT.</strong> Large companies run a stable core (core banking, ERP, mainframe) next to a fast edge (mobile apps, APIs). Classify applications by business risk and intent, not by fashion, and let each run at the speed it safely can. Slow cores that expose APIs slow the edge too, so optimise both. Every transformation also causes a productivity dip before gains: plan for it, take baseline numbers first, and keep executive cover for pilots. Example: a bank keeps core ledger changes on Continuous Delivery with CAB-approved windows, while the mobile app deploys daily.</p></div>
+<p><strong>Multi-speed IT.</strong> Large companies run a stable core (core banking, ERP, mainframe) next to a fast edge (mobile apps, APIs). Classify applications by business risk and intent, not by fashion, and let each run at the speed it safely can. Slow cores that expose APIs slow the edge too, so optimise both. Every transformation also causes a productivity dip before gains: plan for it, take baseline numbers first, and keep executive cover for pilots. Example: a bank keeps core ledger changes on Continuous Delivery with CAB-approved windows, while the mobile app deploys daily.</p>
+<!-- simple: Start where Dev and Ops collide, prove value, then spread. Different systems can move at different speeds. -->
+<!-- deep: Staged adoption: begin with one team and pain point, then standardise. Multi-speed IT lets fast and slow systems coexist with clear interfaces. --></div>
 <p>Learning to cook for a wedding does not start with the wedding. You start with one dish at home, perfect it, then repeat it. DevOps adoption works the same way.</p>
 <p>The Puppet State of DevOps 2018 report describes a staged path. Begin where developers and operations collide, which is application deployment. Reuse the deployment patterns that work. Standardise: one operating system, one monitoring view, version control for everything. Then let teams ship without outside manual approval, automate infrastructure, and finally offer self-service.</p>
 <p>Simplify before you automate, otherwise you automate chaos. A cheap first step is giving every repository the same <code>deploy.sh &lt;env&gt;</code> entry point, long before you buy any platform.</p>
 <p>Top-down 'DevOps initiatives' with no team wins usually fail, while one successful team spreads the habit outward. Executives often see adoption more rosily than teams do, so rely on measured data.</p>
 <p>Large companies also run <strong>multi-speed IT</strong>: a stable core such as core banking next to a fast edge such as a mobile app. Classify systems by business risk and let each run at the speed it safely can. Expect a productivity dip at the start, so record baseline numbers first.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Staged adoption: begin with one team and pain point, then standardise. Multi-speed IT lets fast and slow systems coexist with clear interfaces.</p></div>
 <p class="flow"><b>The animation shows:</b> Team A → deploy.sh → Team B → Team C → Self-service. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Reusable deployment workflow</h3><p>One standard deploy pipeline for all repos: only the parameters change. This reflects "reuse deployment patterns".</p>
@@ -59,6 +63,16 @@ jobs:
 #       uses: my-org/platform-workflows/.github/workflows/deploy.yml@v1
 #       with: {app: shop, environment: production}
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Reusable deployment workflow? <details><summary>Check your prediction</summary>One standard deploy pipeline for all repos: only the parameters change. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>app: {required: true, type: string}</code>
+2. Read: <code>environment: {required: true, type: string}</code>
+3. Read: <code>runs-on: ubuntu-latest</code>
+4. Read: <code>environment: ${{ inputs.environment }}</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">runs-on: ubuntu-___
+</code></pre>
+<details><summary>Check the blanks</summary><code>latest</code></details>
 <h2>Try it</h2><p>In two of your own repositories, add an executable <code>deploy.sh</code> that takes an environment name and just echoes it. You will know it worked when <code>./deploy.sh staging</code> prints the same shape of message in both.</p>
 <h2>Exercise</h2><p>Make a workflow reusable by other repositories.</p><pre tabindex="0"><code>on:
   ___:</code></pre><p class="hint">Hint: The trigger name says another workflow will call this one.</p>

@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">29. DevSecOps Pipeline</a></nav>
 <article><h1>Supply chain: dependencies, registries, SBOM</h1>
 <p class="meta">Module 29 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Your app is mostly other people's code. Attacks include typosquatting (a package named almost like a popular one), malicious pull requests, taken-over maintainer accounts, and <strong>dependency confusion</strong>: a public package with the same name as your internal one and a higher version gets installed by a build tool that checks both. Controls: one private proxy registry as the only index (use <code>--index-url</code>, not <code>--extra-index-url</code>, for private names), scoped packages (<code>@org/name</code>), exact pinned versions with lock files and hashes, <code>npm ci</code> instead of <code>npm install</code>, reserving your internal names publicly, and Dependabot PRs. An <strong>SBOM</strong> (software bill of materials, from Syft or Trivy) lists every component in an image so you can answer "are we affected?" when the next big CVE lands.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Your app is mostly other people's code. Watch what you pull in.</p></div>
+<div class="lead"><p>Your app is mostly other people's code. Attacks include typosquatting (a package named almost like a popular one), malicious pull requests, taken-over maintainer accounts, and <strong>dependency confusion</strong>: a public package with the same name as your internal one and a higher version gets installed by a build tool that checks both. Controls: one private proxy registry as the only index (use <code>--index-url</code>, not <code>--extra-index-url</code>, for private names), scoped packages (<code>@org/name</code>), exact pinned versions with lock files and hashes, <code>npm ci</code> instead of <code>npm install</code>, reserving your internal names publicly, and Dependabot PRs. An <strong>SBOM</strong> (software bill of materials, from Syft or Trivy) lists every component in an image so you can answer "are we affected?" when the next big CVE lands.</p>
+<!-- simple: Your app is mostly other people's code. Watch what you pull in. -->
+<!-- deep: Typosquatting, lockfiles, SBOMs and pinned, verified dependencies. --></div>
 <p>When you bake a cake you rarely grow the wheat. You buy flour, eggs and sugar. If one bag is contaminated, your cake is too, and you need to know which batch you used. Your app is the same: most of it is other people's code, and you need to know exactly what went in.</p>
 <p>Several things can go wrong with that code:</p>
 <ul>
@@ -40,6 +43,7 @@
 </ul>
 <p>The defences are practical. Use one private proxy registry as the only package index, and use <code>--index-url</code> rather than <code>--extra-index-url</code> for private names. Scope your packages, for example <code>@org/name</code>. Pin exact versions with lock files and hashes, and install with <code>npm ci</code> instead of <code>npm install</code>. Reserve your internal names on the public registry. Let Dependabot open pull requests when a fix appears.</p>
 <p>Finally, keep an <strong>SBOM</strong>, a software bill of materials that lists every component in an image. Tools such as Syft and Trivy create one. When the next big CVE appears, you can search your SBOMs and answer "are we affected?" in minutes without rebuilding anything.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Typosquatting, lockfiles, SBOMs and pinned, verified dependencies.</p></div>
 <p class="flow"><b>The animation shows:</b> App image → SBOM file → SBOM archive → New CVE → Affected image. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Dependabot for dependencies and actions</h3><p>Dependabot opens a pull request when a dependency has a known CVE or a new version.</p>
@@ -57,11 +61,31 @@ updates:
     directory: &quot;/&quot;
     schedule: { interval: weekly }
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Dependabot for dependencies and actions? <details><summary>Check your prediction</summary>Dependabot opens a pull request when a dependency has a known CVE or a new version. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>version: 2</code>
+2. Read: <code>- package-ecosystem: npm            # also: pip, docker, gomod, mav...</code>
+3. Read: <code>directory: &quot;/&quot;</code>
+4. Read: <code>schedule: { interval: daily }</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">- package-ecosystem: npm            # also: pip, docker, ___, maven, terraform
+</code></pre>
+<details><summary>Check the blanks</summary><code>gomod</code></details>
 <h3>Generate an SBOM and scan it</h3><p>An SBOM records what is inside an image so you can re-check it when a new CVE appears, without rebuilding.</p>
 <pre tabindex="0"><code class="language-bash">trivy image --format cyclonedx -o sbom.cdx.json myapp:test   # CycloneDX SBOM
 trivy sbom --severity HIGH,CRITICAL sbom.cdx.json            # scan the SBOM later
 # alternative: syft myapp:test -o spdx-json &gt; sbom.spdx.json
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Generate an SBOM and scan it? <details><summary>Check your prediction</summary>An SBOM records what is inside an image so you can re-check it when a new CVE appears, without rebuilding. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>trivy image --format cyclonedx -o sbom.cdx.json myapp:test   # Cycl...</code>
+2. Read: <code>trivy sbom --severity HIGH,CRITICAL sbom.cdx.json            # scan...</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">trivy ___ --format cyclonedx -o sbom.cdx.json myapp:test   # CycloneDX SBOM
+</code></pre>
+<details><summary>Check the blanks</summary><code>image</code></details>
 <h2>Try it</h2><p>Run <code>trivy image --format cyclonedx -o sbom.cdx.json nginx:1.27</code>, then <code>trivy sbom sbom.cdx.json</code>. If the second command prints a vulnerability table from the file alone, you have scanned an SBOM.</p>
 <h2>Exercise</h2><p>Create a CycloneDX SBOM from the image myapp:test.</p><pre tabindex="0"><code>trivy image --format ___ -o sbom.cdx.json myapp:test</code></pre><p class="hint">Hint: The file name ends in cdx, short for the format&#x27;s name.</p>
 <p class="cta"><a class="btn" href="../../#devsecops/supply-chain">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

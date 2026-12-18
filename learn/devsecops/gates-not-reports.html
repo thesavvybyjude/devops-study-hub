@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">29. DevSecOps Pipeline</a></nav>
 <article><h1>Scanning is not enforcement</h1>
 <p class="meta">Module 29 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A scanner that exits 0 on findings is a report, not a gate. A gate means a non-zero exit code on a chosen severity, wired into branch protection as a required check so a merge or deploy cannot proceed. Typical causes of "security theater": <code>exit-code: 0</code>, severity set to informational, a deploy job with no <code>needs:</code> on the scan job, or <code>continue-on-error: true</code> left over from a demo. Exceptions (ignored CVEs) must carry an owner and an expiry date or they quietly become permanent. Scan locally too, so feedback is fast and responsibility is shared.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A scanner that only prints a report is not a gate. A gate fails the build.</p></div>
+<div class="lead"><p>A scanner that exits 0 on findings is a report, not a gate. A gate means a non-zero exit code on a chosen severity, wired into branch protection as a required check so a merge or deploy cannot proceed. Typical causes of "security theater": <code>exit-code: 0</code>, severity set to informational, a deploy job with no <code>needs:</code> on the scan job, or <code>continue-on-error: true</code> left over from a demo. Exceptions (ignored CVEs) must carry an owner and an expiry date or they quietly become permanent. Scan locally too, so feedback is fast and responsibility is shared.</p>
+<!-- simple: A scanner that only prints a report is not a gate. A gate fails the build. -->
+<!-- deep: Non-zero exit codes on severity thresholds, plus required checks on protected branches. --></div>
 <p>A smoke detector with the battery taken out still looks like a smoke detector. It hangs on the ceiling and nobody worries, but it will not wake you. A scanner that exits with code 0 on findings is that detector. It writes a report, the pipeline stays green and the vulnerable build still ships.</p>
 <p>A <strong>gate</strong> is different. It fails the job with a non-zero exit code at a severity you chose, and branch protection marks that job as a required check, so nothing merges or deploys until it passes.</p>
 <p>The usual causes of this kind of security theater are easy to spot:</p>
@@ -42,6 +45,7 @@
 </ul>
 <p>Exceptions are fine, but every ignored CVE needs an owner and an expiry date. Without an expiry, a temporary exception quietly becomes permanent.</p>
 <p>To set it up for real, do three things. Make each scan exit non-zero on HIGH and CRITICAL. Make the deploy job depend on every scan with <code>needs:</code>. Then add those job names as required status checks in a ruleset on <code>main</code>. Also run the same scans on your own laptop so feedback is fast and everyone shares responsibility for fixing findings.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Non-zero exit codes on severity thresholds, plus required checks on protected branches.</p></div>
 <p class="flow"><b>The animation shows:</b> Build image → Trivy scan → Required check → Deploy. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Scan an image and make it a real gate</h3><p><code>exit-code 1</code> on HIGH and CRITICAL turns Trivy from a report into a blocker. No space after the comma in the severity list.</p>
@@ -60,6 +64,16 @@ trivy image --format json -o trivy.json myapp:test   # report to keep as an arti
           exit-code: '1'                         # 0 would make this a report only
           ignore-unfixed: true
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Scan an image and make it a real gate? <details><summary>Check your prediction</summary><code>exit-code 1</code> on HIGH and CRITICAL turns Trivy from a report into a blocker. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>docker build -t myapp:test .</code>
+2. Read: <code>trivy image --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed...</code>
+3. Read: <code>echo $?                                       # 1 means the gate wo...</code>
+4. Read: <code>trivy image --format json -o trivy.json myapp:test   # report to ke...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker ___ -t myapp:test .
+</code></pre>
+<details><summary>Check the blanks</summary><code>build</code></details>
 <h3>Protect main with a ruleset and code owners</h3><p>Branch protection stops direct pushes and makes scans mandatory. Configure it under Settings, Rules, then add a CODEOWNERS file.</p>
 <pre tabindex="0"><code class="language-bash"># Settings &gt; Rules &gt; Rulesets &gt; New branch ruleset (target: main, enforcement: Active)
 #   [x] Require a pull request before merging   (approvals: 1 or 2)
@@ -73,6 +87,16 @@ cat &gt; .github/CODEOWNERS &lt;&lt;'EOT'
 /terraform/          @your-user
 EOT
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Protect main with a ruleset and code owners? <details><summary>Check your prediction</summary>Branch protection stops direct pushes and makes scans mandatory. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>mkdir -p .github</code>
+2. Read: <code>cat &gt; .github/CODEOWNERS &lt;&lt;&#x27;EOT&#x27;</code>
+3. Read: <code>/.github/workflows/  @your-user</code>
+4. Read: <code>/terraform/          @your-user</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">mkdir -p .___
+</code></pre>
+<details><summary>Check the blanks</summary><code>github</code></details>
 <h2>Try it</h2><p>Run <code>trivy image --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed nginx:latest; echo $?</code>. If the last line prints 1, the gate would have blocked a pipeline.</p>
 <h2>Exercise</h2><p>Make Trivy fail the job when it finds issues, by setting the exit code in the action.</p><pre tabindex="0"><code>exit-code: &#x27;___&#x27;</code></pre><p class="hint">Hint: Zero means success, so you need a different number.</p>
 <p class="cta"><a class="btn" href="../../#devsecops/gates-not-reports">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

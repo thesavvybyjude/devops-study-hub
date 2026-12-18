@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">34. Software Supply Chain Security</a></nav>
 <article><h1>Admission policy: only signed images run</h1>
 <p class="meta">Module 34 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Signing is useless unless something refuses unsigned images.</p></div>
 <div class="lead"><p>Signing is useless if nothing checks it. An <strong>admission controller</strong> is the cluster's front door: when someone applies a pod, the API server asks it to allow or reject the request. A policy engine such as <strong>Kyverno</strong> (or Sigstore's policy-controller) can require that every image from your registry carries a valid Cosign signature from your workflow identity.</p>
-<p>It can also <strong>rewrite tags to digests</strong> (<code>mutateDigest</code>) so that what you verified is exactly what runs. Roll out in <strong>Audit</strong> mode first to see what would be blocked, then switch to <strong>Enforce</strong>. Remember the policy only covers what it matches, so also block images from registries you do not trust. And keep a documented break-glass path for emergencies, with logging.</p></div>
+<p>It can also <strong>rewrite tags to digests</strong> (<code>mutateDigest</code>) so that what you verified is exactly what runs. Roll out in <strong>Audit</strong> mode first to see what would be blocked, then switch to <strong>Enforce</strong>. Remember the policy only covers what it matches, so also block images from registries you do not trust. And keep a documented break-glass path for emergencies, with logging.</p>
+<!-- simple: Signing is useless unless something refuses unsigned images. -->
+<!-- deep: Admission controllers (Kyverno, policy controller) verify signatures before pods run. --></div>
 <p>A building has a front desk. Signing every package is useless if the desk lets in boxes without looking at them. In Kubernetes the front desk is an <strong>admission controller</strong>: when someone applies a pod, the API server asks it whether to allow the request.</p>
 <p>A policy engine such as <strong>Kyverno</strong>, or Sigstore's policy-controller, can require that every image from your registry carries a valid Cosign signature from your workflow identity. The rule <code>verifyImages</code> holds the registry pattern to cover, the issuer, the exact workflow subject and the Rekor address.</p>
 <p>Two settings are worth knowing:</p>
@@ -41,6 +44,7 @@
 </ul>
 <p>Roll out slowly. Start in <strong>Audit</strong>, read what would have been blocked, fix the findings, and only then switch to <strong>Enforce</strong>. Scope the rule to your own registry and exclude system namespaces on purpose, or you may block the cluster's own components.</p>
 <p>Remember that a policy only covers what it matches. Also deny images from registries you do not trust, and keep a documented, logged break-glass path for emergencies. A control that only runs in CI can be bypassed by anyone who deploys directly, which is why this check lives at admission.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Admission controllers (Kyverno, policy controller) verify signatures before pods run.</p></div>
 <p class="flow"><b>The animation shows:</b> kubectl apply → API server → Kyverno → Signed pod → Unsigned pod → Registry. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Kyverno policy that only admits signed images</h3><p>Use this on the cluster. It rejects any pod whose image from your registry lacks your workflow's signature.</p>
@@ -71,6 +75,16 @@ spec:
                     rekor:
                       url: https://rekor.sigstore.dev
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Kyverno policy that only admits signed images? <details><summary>Check your prediction</summary>Use this on the cluster. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>apiVersion: kyverno.io/v1</code>
+2. Read: <code>kind: ClusterPolicy</code>
+3. Read: <code>name: require-signed-images</code>
+4. Read: <code>validationFailureAction: Audit      # start with Audit, change to E...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">validationFailureAction: Audit      # ___ with Audit, change to Enforce when clean
+</code></pre>
+<details><summary>Check the blanks</summary><code>start</code></details>
 <h2>Try it</h2><p>On a kind cluster, install Kyverno and apply the policy in Audit mode. Run a pod with an unsigned image, then check the policy report. It worked when the report lists the failed check.</p>
 <h2>Exercise</h2><p>Start the policy in log-only mode before enforcing it.</p><pre tabindex="0"><code>validationFailureAction: ___</code></pre><p class="hint">Hint: The other choice is Enforce. Pick the safe one for a first rollout.</p>
 <p class="cta"><a class="btn" href="../../#supply-chain/admission-policy">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

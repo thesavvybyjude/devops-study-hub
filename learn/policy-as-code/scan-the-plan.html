@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">36. IaC Security &amp; Policy as Code</a></nav>
 <article><h1>Scanning the plan, not just the source</h1>
 <p class="meta">Module 36 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Scan the plan too, because it shows the real values.</p></div>
 <div class="lead"><p>Source files contain variables, modules and expressions. The plan contains the final resolved values: the real CIDR list, the real bucket name, the real count after <code>for_each</code>. <code>terraform show -json tfplan</code> writes the plan as JSON, and both Checkov (<code>--framework terraform_plan</code>) and Conftest can judge it.</p>
-<p>Analogy: reading a recipe versus inspecting the dish. If a module builds its ingress rules from a variable, only the plan shows what the rule finally says. Never commit the plan file or its JSON, because plans can contain secret values.</p></div>
+<p>Analogy: reading a recipe versus inspecting the dish. If a module builds its ingress rules from a variable, only the plan shows what the rule finally says. Never commit the plan file or its JSON, because plans can contain secret values.</p>
+<!-- simple: Scan the plan too, because it shows the real values. -->
+<!-- deep: Source holds variables; the plan JSON holds resolved values. --></div>
 <p>Reading a recipe is not the same as tasting the dish. A recipe says "add the spice from the jar labelled X", but only the finished dish tells you which spice really went in. Terraform source is the recipe, and the plan is the dish.</p>
 <p>Real Terraform uses variables, modules, <code>for_each</code> and <code>count</code>. The ingress rules of a security group might be built from a list that comes from three files away. A scanner reading the source may not see the final value, but the plan has every value fully resolved, such as the exact CIDR list or the real bucket name.</p>
 <p>The workflow is short. Run <code>terraform plan -out=tfplan</code>, then <code>terraform show -json tfplan &gt; plan.json</code>. The JSON has a <code>resource_changes</code> list, and each entry has an <code>address</code>, a <code>type</code> and a <code>change.after</code> object that holds the final settings. Checkov can scan it with <code>--framework terraform_plan</code>, and Conftest can judge it with your own Rego rules.</p>
 <p>Two cautions. First, a plan can contain secret values in plain text, so never commit <code>tfplan</code> or <code>plan.json</code>; add them to <code>.gitignore</code> and keep CI artifacts short-lived. Second, a plan only exists after Terraform has run, so keep the earlier source scan as well. Fast source checks plus a precise plan check give you the best coverage.</p>
 <p>The example below produces a plan JSON on your laptop with fake credentials, so no cloud account is touched.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Source holds variables; the plan JSON holds resolved values.</p></div>
 <p class="flow"><b>The animation shows:</b> main.tf and vars → terraform plan → plan.json → Policy check → Module list. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Produce a plan JSON without a cloud account</h3><p>Policies on the plan see resolved values. Fake credentials are enough because nothing is applied.</p>
@@ -48,6 +52,16 @@ jq '.resource_changes[] | {address, type, actions: .change.actions}' plan.json  
 checkov -f plan.json --framework terraform_plan --quiet --compact               # scan the plan itself
 echo &quot;tfplan&quot; &gt;&gt; .gitignore; echo &quot;plan.json&quot; &gt;&gt; .gitignore                     # plans can hold secrets
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Produce a plan JSON without a cloud account? <details><summary>Check your prediction</summary>Policies on the plan see resolved values. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>cd ~/policy-lab</code>
+2. Read: <code>terraform init -input=false                       # downloads the A...</code>
+3. Read: <code>terraform plan -input=false -out=tfplan           # writes the bina...</code>
+4. Read: <code>terraform show -json tfplan &gt; plan.json           # JSON form that ...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">terraform ___ -input=false                       # downloads the AWS provider plugin
+</code></pre>
+<details><summary>Check the blanks</summary><code>init</code></details>
 <h2>Try it</h2><p>Run the plan and export steps, then use jq to list each resource address and type from plan.json. You know it worked when you see aws_security_group and aws_s3_bucket in the output.</p>
 <h2>Exercise</h2><p>Export the saved plan as JSON.</p><pre tabindex="0"><code>terraform show ___ tfplan &gt; plan.json</code></pre><p class="hint">Hint: The format name you want, as a single-dash flag.</p>
 <p class="cta"><a class="btn" href="../../#policy-as-code/scan-the-plan">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

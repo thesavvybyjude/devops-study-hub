@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">35. DAST &amp; API Security</a></nav>
 <article><h1>Reading a ZAP report</h1>
 <p class="meta">Module 35 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Each alert has a risk and a confidence. Read both.</p></div>
 <div class="lead"><p>Every alert has a <strong>risk</strong> (High, Medium, Low, Informational) and a <strong>confidence</strong> (High, Medium, Low, User Confirmed, False Positive). Risk says how bad it would be if true. Confidence says how sure the tool is. A High-risk, Low-confidence alert is a lead to investigate, not a verdict.</p>
-<p>Each alert lists the rule ID (for example 10038 for "Content Security Policy Header Not Set"), the URLs affected, the evidence (the part of the response that triggered it), and a solution hint. Always read the evidence. The command-line scripts also print a summary like <code>FAIL-NEW: 0 WARN-NEW: 8 PASS: 58</code>, which is what your gate reads. Reports come as HTML for people, JSON for scripts, and Markdown for pull-request comments.</p></div>
+<p>Each alert lists the rule ID (for example 10038 for "Content Security Policy Header Not Set"), the URLs affected, the evidence (the part of the response that triggered it), and a solution hint. Always read the evidence. The command-line scripts also print a summary like <code>FAIL-NEW: 0 WARN-NEW: 8 PASS: 58</code>, which is what your gate reads. Reports come as HTML for people, JSON for scripts, and Markdown for pull-request comments.</p>
+<!-- simple: Each alert has a risk and a confidence. Read both. -->
+<!-- deep: Risk (High to Info) and confidence tell you what to look at first. --></div>
 <p>A scan report is like a doctor's lab sheet. A number out of range is a clue, not a diagnosis, and you read the notes before you act.</p>
 <p>Every alert carries two ratings. Risk says how bad the problem would be if it were true: High, Medium, Low or Informational. Confidence says how sure the tool is: High, Medium, Low, User Confirmed or False Positive. A High-risk alert with Low confidence is a lead to investigate, not a verdict.</p>
 <p>Each alert also shows a rule ID, such as 10038 for a missing Content Security Policy header, the URLs affected, the evidence (the piece of the response that triggered it) and a solution hint. Always read the evidence first.</p>
@@ -59,6 +62,7 @@
 </tr>
 </tbody>
 </table>
+<div class="layer l3"><b class="t">Under the hood</b><p>Risk (High to Info) and confidence tell you what to look at first.</p></div>
 <p class="flow"><b>The animation shows:</b> ZAP scan → report.json → jq summary → Triage list. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Summarise findings from the JSON report</h3><p>Count alerts by risk and list rule IDs so you can triage quickly.</p>
@@ -67,6 +71,16 @@ jq -r '.site[].alerts[] | [.riskdesc, .pluginid, .name, (.instances|length)] | @
 # totals per risk level
 jq -r '.site[].alerts[].riskdesc' zap-out/report.json | sed 's/ (.*//' | sort | uniq -c
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Summarise findings from the JSON report? <details><summary>Check your prediction</summary>Count alerts by risk and list rule IDs so you can triage quickly. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>jq -r &#x27;.site[].alerts[] | [.riskdesc, .pluginid, .name, (.instances...</code>
+2. Read: <code>jq -r &#x27;.site[].alerts[].riskdesc&#x27; zap-out/report.json | sed &#x27;s/ (.*...</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">jq -r '.site[].alerts[].riskdesc' zap-out/report.json | sed 's/ (.*//' | sort | ___ -c
+</code></pre>
+<details><summary>Check the blanks</summary><code>uniq</code></details>
 <h2>Try it</h2><p>Run the jq summary example on your report.json. If you see a table of rule IDs and names, you have turned a report into a to-do list.</p>
 <h2>Exercise</h2><p>Print the rule ID and name of every alert from the JSON report.</p><pre tabindex="0"><code>jq -r &#x27;.site[].alerts[] | [.___, .name] | @tsv&#x27; report.json</code></pre><p class="hint">Hint: It is the field that holds the numeric rule ID.</p>
 <p class="cta"><a class="btn" href="../../#dast/reading-a-report">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

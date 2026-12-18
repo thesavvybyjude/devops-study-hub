@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">37. Runtime Security, Detection &amp; SOC</a></nav>
 <article><h1>MITRE ATT&amp;CK as a map</h1>
 <p class="meta">Module 37 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>ATT&amp;CK is a map of attacker behaviour.</p></div>
 <div class="lead"><p><strong>MITRE ATT&amp;CK</strong> is a public catalogue of attacker behaviours, organised as <strong>tactics</strong> (the goal, such as Execution or Discovery) and <strong>techniques</strong> (the method, such as T1059 Command and Scripting Interpreter, with sub-technique T1059.004 Unix Shell). It has a matrix for containers as well as enterprise systems.</p>
-<p>Use it as a map, not a checklist to score yourself. Tag each Falco rule with its technique, then look at which tactics have no detection at all; those are your blind spots. Falco's default rules already carry tags like <code>mitre_execution</code>. Be honest: one rule per technique does not mean the technique is covered, because an attacker may use a path your rule does not see. Defenders also use MITRE D3FEND for countermeasures, and MITRE ATLAS covers attacks on AI systems.</p></div>
+<p>Use it as a map, not a checklist to score yourself. Tag each Falco rule with its technique, then look at which tactics have no detection at all; those are your blind spots. Falco's default rules already carry tags like <code>mitre_execution</code>. Be honest: one rule per technique does not mean the technique is covered, because an attacker may use a path your rule does not see. Defenders also use MITRE D3FEND for countermeasures, and MITRE ATLAS covers attacks on AI systems.</p>
+<!-- simple: ATT&CK is a map of attacker behaviour. -->
+<!-- deep: Tactics and techniques you can tag alerts with to see coverage gaps. --></div>
 <p>Think of a transit map. It does not tell you where to go, but it shows every line, so you can see which stations you have not covered. <strong>MITRE ATT&amp;CK</strong> is a public catalogue of attacker behaviour in that spirit. It is organised as <strong>tactics</strong> (the goal, such as Execution or Discovery) and <strong>techniques</strong> (the method, such as T1059 Command and Scripting Interpreter, with the sub-technique T1059.004 Unix Shell).</p>
 <table>
 <thead>
@@ -61,6 +64,7 @@
 </table>
 <p>Use it defensively. Tag each Falco rule with its technique (the default rules already carry tags like <code>mitre_execution</code>). Then list your tactics and look for empty ones. Those are your blind spots, and they tell you which rule to write next.</p>
 <p>Be honest about coverage. One rule on one path does not mean a technique is covered, because an attacker may use a route your rule never sees. Record how each detection was tested. The related MITRE D3FEND maps countermeasures, and MITRE ATLAS covers attacks on AI systems.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Tactics and techniques you can tag alerts with to see coverage gaps.</p></div>
 
 <h2>Commands and examples</h2>
 <h3>Tag detections with MITRE ATT&amp;CK</h3><p>Keep a small coverage table next to your rules so gaps are visible. A plain YAML file works.</p>
@@ -78,6 +82,16 @@
   technique: T1552.007 Container API
   tested: &quot;GAP: add detection for unexpected service account token use&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Tag detections with MITRE ATT&amp;CK? <details><summary>Check your prediction</summary>Keep a small coverage table next to your rules so gaps are visible. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>- rule: Terminal shell in container</code>
+2. Read: <code>tactic: Execution</code>
+3. Read: <code>technique: T1059.004 Unix Shell</code>
+4. Read: <code>tested: &quot;kubectl exec -it into own pod, alert seen in Loki&quot;</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">- rule: Terminal ___ in container
+</code></pre>
+<details><summary>Check the blanks</summary><code>shell</code></details>
 <h2>Try it</h2><p>Open the coverage file from the lesson and add one line for a detection you tested. Mark at least one tactic as a GAP honestly.</p>
 <h2>Exercise</h2><p>Complete the sub-technique number for Unix Shell.</p><pre tabindex="0"><code>T1059.___</code></pre><p class="hint">Hint: Three digits, ends in the number four.</p>
 <p class="cta"><a class="btn" href="../../#runtime-soc/att-ck-map">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">39. Capstone: Secure Pipeline to Kubernetes</a></nav>
 <article><h1>Build once, then SBOM and scan</h1>
 <p class="meta">Module 39 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Build the image once and use that exact one for everything after.</p></div>
 <div class="lead"><p>Build the image one time and use that exact artifact for every later step. If scanning builds one image and deploying builds another, the scan told you nothing about what shipped. Reference the image by its <strong>digest</strong> (<code>sha256:...</code>), which is a fingerprint of its content, not by a tag like <code>latest</code> that can be moved.</p>
 <p>An <strong>SBOM</strong> (software bill of materials) is the ingredient list of that image: every OS package and Python library with its version. Syft writes one, in CycloneDX or SPDX format. Grype reads the SBOM or the image and lists known vulnerabilities. With <code>--fail-on high</code>, Grype exits non-zero when it finds something at high severity or above, which turns the scan into a gate.</p>
-<p>A hardened Dockerfile removes many findings before a scanner ever runs: a slim pinned base, a multi-stage build, a non-root user and no build tools in the final image.</p></div>
+<p>A hardened Dockerfile removes many findings before a scanner ever runs: a slim pinned base, a multi-stage build, a non-root user and no build tools in the final image.</p>
+<!-- simple: Build the image once and use that exact one for everything after. -->
+<!-- deep: One build, an SBOM from it, scanned and promoted by digest. --></div>
 <p>Picture a sealed jar of jam with a label listing every ingredient. The jar is the image. The label is the <strong>SBOM</strong>. You do not open and re-cook the jar each time you check the label; you inspect the same sealed jar everywhere.</p>
 <p>That is why you build the image <strong>once</strong>. If scanning builds one image and deployment builds another, the scan told you nothing about what shipped. After the build, refer to the image by its <strong>digest</strong>, a <code>sha256:</code> fingerprint of its exact content, instead of a tag that can be moved.</p>
 <p>Syft reads the image and writes the SBOM in CycloneDX or SPDX format. Grype reads the SBOM and lists known vulnerabilities. With <code>--fail-on high</code> it exits non-zero when it finds anything at high severity or above, and that is your gate. Add <code>--only-fixed</code> when you want to see what you can actually patch today.</p>
 <p>The cheapest fix is a better Dockerfile. A slim pinned base, a multi-stage build and no build tools in the final image remove many findings before a scanner runs. Keep the SBOM as evidence for the write-up.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>One build, an SBOM from it, scanned and promoted by digest.</p></div>
 <p class="flow"><b>The animation shows:</b> Source → Image → SBOM → Grype → Gate result. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A hardened multi-stage Dockerfile</h3><p>Small, pinned, non-root. Fewer packages means fewer findings and a smaller attack surface.</p>
@@ -58,6 +62,16 @@ EXPOSE 8000
 # gunicorn is a production server; the Flask dev server is not
 CMD [&quot;gunicorn&quot;, &quot;--bind&quot;, &quot;0.0.0.0:8000&quot;, &quot;--workers&quot;, &quot;2&quot;, &quot;app.main:app&quot;]
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A hardened multi-stage Dockerfile? <details><summary>Check your prediction</summary>Small, pinned, non-root. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>FROM python:3.12-slim AS build</code>
+2. Read: <code>WORKDIR /src</code>
+3. Read: <code>COPY requirements.txt .</code>
+4. Read: <code>RUN pip install --no-cache-dir --prefix=/install -r requirements.txt</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">FROM python:3.12-slim AS ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>build</code></details>
 <h3>Build, make an SBOM and gate on vulnerabilities</h3><p>Build once, describe it, then fail on high findings. Install steps for Syft and Grype are in the supply chain lesson.</p>
 <pre tabindex="0"><code class="language-bash">docker build -t notes-api:ci .
 # One SBOM in CycloneDX format; keep it as evidence
@@ -70,6 +84,16 @@ grype sbom:evidence/sbom.cdx.json --only-fixed -o table
 # Optional second opinion from Trivy, same idea
 trivy image --severity HIGH,CRITICAL --exit-code 1 notes-api:ci
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Build, make an SBOM and gate on vulnerabilities? <details><summary>Check your prediction</summary>Build once, describe it, then fail on high findings. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>docker build -t notes-api:ci .</code>
+2. Read: <code>syft notes-api:ci -o cyclonedx-json=evidence/sbom.cdx.json</code>
+3. Read: <code>grype sbom:evidence/sbom.cdx.json --fail-on high -o table</code>
+4. Read: <code>echo &quot;grype exit: $?&quot;</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker ___ -t notes-api:ci .
+</code></pre>
+<details><summary>Check the blanks</summary><code>build</code></details>
 <h2>Try it</h2><p>Build the image, write the SBOM and run Grype with the gate. You know it worked when the SBOM file exists and <code>echo $?</code> after Grype prints 0 or 1 as expected.</p>
 <h2>Exercise</h2><p>Make Grype exit non-zero for high or critical findings.</p><pre tabindex="0"><code>grype sbom:evidence/sbom.cdx.json ___ high</code></pre><p class="hint">Hint: The option says when to fail, and what level.</p>
 <p class="cta"><a class="btn" href="../../#devsecops-capstone/build-and-sbom">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

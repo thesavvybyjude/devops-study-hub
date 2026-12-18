@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">29. DevSecOps Pipeline</a></nav>
 <article><h1>Hardening the CI/CD system itself</h1>
 <p class="meta">Module 29 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>The build server holds credentials and deploys to production, so it is a prime target. Remove default accounts (never <code>jenkins:jenkins</code>), use SSO and MFA, keep controller and plugins patched, keep the UI off the public internet, and run builds on agents rather than the controller. Use separate runners per trust level: a runner shared by dev and prod lets anyone with dev access reach production. Prefer ephemeral runners destroyed after each job, protected branches and environments with required reviewers, and restrict who may edit the workflow file. Never mount the Docker socket into a CI container; it equals root on the host. Restrict who can read artifacts and never upload raw logs.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>The build server can deploy to production, so protect it like production.</p></div>
+<div class="lead"><p>The build server holds credentials and deploys to production, so it is a prime target. Remove default accounts (never <code>jenkins:jenkins</code>), use SSO and MFA, keep controller and plugins patched, keep the UI off the public internet, and run builds on agents rather than the controller. Use separate runners per trust level: a runner shared by dev and prod lets anyone with dev access reach production. Prefer ephemeral runners destroyed after each job, protected branches and environments with required reviewers, and restrict who may edit the workflow file. Never mount the Docker socket into a CI container; it equals root on the host. Restrict who can read artifacts and never upload raw logs.</p>
+<!-- simple: The build server can deploy to production, so protect it like production. -->
+<!-- deep: Least-privilege tokens, OIDC instead of stored keys, isolated runners, pinned actions. --></div>
 <p>Your build server is like the master key cabinet in an office. It holds the keys to every room, so it is the first thing a careful thief looks for. A CI/CD system stores credentials and deploys to production, so protecting it matters as much as protecting the app.</p>
 <p>Start with the basics. Remove default accounts, so no <code>jenkins:jenkins</code> ever exists. Turn on SSO and MFA. Keep the controller and its plugins patched. Keep the web interface off the public internet. Run builds on <strong>agents</strong>, never on the controller itself.</p>
 <p>Then separate trust levels:</p>
@@ -62,6 +65,7 @@
 </table>
 <p>The Docker socket deserves a warning: anyone who can talk to the Docker daemon can start a privileged container and mount the host disk, so it equals root on the host.</p>
 <p>Last, keep logs and artifacts clean. Mask secrets, avoid verbose flags such as <code>curl -v</code> with an auth header, never upload raw debug logs, and give artifacts a short retention. Many real incidents start with one rushed debug step during an outage.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Least-privilege tokens, OIDC instead of stored keys, isolated runners, pinned actions.</p></div>
 <p class="flow"><b>The animation shows:</b> Dev pipeline → Prod pipeline → Shared runner → Dev runner → Prod runner. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Lock down a Jenkins controller</h3><p>Quick checks on the build server, if you run Jenkins (see the Jenkins lesson).</p>
@@ -71,6 +75,16 @@
 curl -sI http://localhost:8080/script | head -1   # expect 403 for anonymous users
 sudo ss -tlnp | grep 8080                         # bound to localhost or a private IP, not 0.0.0.0
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Lock down a Jenkins controller? <details><summary>Check your prediction</summary>Quick checks on the build server, if you run Jenkins (see the Jenkins lesson). Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>curl -sI http://localhost:8080/script | head -1   # expect 403 for ...</code>
+2. Read: <code>sudo ss -tlnp | grep 8080                         # bound to localh...</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">curl -sI http://localhost:8080/script | ___ -1   # expect 403 for anonymous users
+</code></pre>
+<details><summary>Check the blanks</summary><code>head</code></details>
 <h3>Safer debugging in CI</h3><p>Debug output must never contain credentials, and artifacts are readable by everyone with repo access.</p>
 <pre tabindex="0"><code class="language-yaml">      - name: Call API (safe)
         env:
@@ -80,6 +94,16 @@ sudo ss -tlnp | grep 8080                         # bound to localhost or a priv
           curl --silent --show-error --fail -H &quot;Authorization: Bearer $API_TOKEN&quot; &quot;$URL&quot; -o /dev/null
       # Do NOT run curl -v here and do NOT upload raw debug logs with actions/upload-artifact
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Safer debugging in CI? <details><summary>Check your prediction</summary>Debug output must never contain credentials, and artifacts are readable by everyone with repo access. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>- name: Call API (safe)</code>
+2. Read: <code>API_TOKEN: ${{ secrets.API_TOKEN }}     # scoped to the &quot;prod&quot; envi...</code>
+3. Read: <code>echo &quot;::add-mask::$API_TOKEN&quot;           # mask even derived values</code>
+4. Read: <code>curl --silent --show-error --fail -H &quot;Authorization: Bearer $API_TO...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">- name: Call API (___)
+</code></pre>
+<details><summary>Check the blanks</summary><code>safe</code></details>
 <h2>Try it</h2><p>If Jenkins runs on your machine, run <code>curl -sI http://localhost:8080/script | head -1</code> and <code>sudo ss -tlnp | grep 8080</code>. A 403 for anonymous users and a localhost or private address means those two checks pass.</p>
 <h2>Exercise</h2><p>Mask a secret value in a GitHub Actions log using a workflow command.</p><pre tabindex="0"><code>echo &quot;::___::$API_TOKEN&quot;</code></pre><p class="hint">Hint: The command name says what it does to the value: add a mask.</p>
 <p class="cta"><a class="btn" href="../../#devsecops/harden-ci-cd">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

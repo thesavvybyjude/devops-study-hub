@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">37. Runtime Security, Detection &amp; SOC</a></nav>
 <article><h1>Falcosidekick and alert routing</h1>
 <p class="meta">Module 37 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Falco prints alerts. Sidekick sends them to where people look.</p></div>
 <div class="lead"><p>Falco writes alerts to stdout, which nobody watches. <strong>Falcosidekick</strong> is a small companion service that receives Falco events (as JSON) and fans them out to dozens of outputs: Slack and other chat, Loki, Elasticsearch, webhooks, queues and cloud services. You set a <strong>minimum priority</strong> per output, so chat gets only warnings and above while Loki keeps everything.</p>
-<p>Think of Falco as the smoke detector and Falcosidekick as the wiring that connects it to the siren, the phone and the log book. In Kubernetes you enable it with one Helm value and give it each output's address. Keep webhook URLs and passwords in Kubernetes Secrets, not in values files committed to Git.</p></div>
+<p>Think of Falco as the smoke detector and Falcosidekick as the wiring that connects it to the siren, the phone and the log book. In Kubernetes you enable it with one Helm value and give it each output's address. Keep webhook URLs and passwords in Kubernetes Secrets, not in values files committed to Git.</p>
+<!-- simple: Falco prints alerts. Sidekick sends them to where people look. -->
+<!-- deep: Fan out to Slack, Loki, webhooks and more. --></div>
 <p>Falco on its own is a smoke detector with no wiring. It prints alerts to standard output, and nobody stands there reading logs. <strong>Falcosidekick</strong> is the wiring. It is a small service that receives Falco events as JSON and forwards them to many outputs: chat apps, Loki, Elasticsearch, webhooks, queues and cloud services.</p>
 <p>Each output has its own <strong>minimum priority</strong>. A common setup sends Notice and above to Loki, so you keep everything for searching, and only Warning and above to chat, so people are not flooded. You can send one alert to several places at once.</p>
 <p>In Kubernetes the Helm chart can deploy it for you with one value, <code>falcosidekick.enabled=true</code>. Then you add each output under <code>falcosidekick.config</code>, for example the Loki address. Sensitive values like a chat webhook URL belong in a Kubernetes Secret, not in a values file in Git.</p>
 <p>Keeping routing separate from detection has a benefit. You can add a new destination or change a priority filter without touching a single rule. Use Falcosidekick whenever an alert must reach a person or a searchable store.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Fan out to Slack, Loki, webhooks and more.</p></div>
 <p class="flow"><b>The animation shows:</b> Falco → Falcosidekick → Loki → Chat → Webhook. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Enable Falcosidekick and send alerts to Loki</h3><p>Add Falcosidekick to the same release and point its Loki output at the in-cluster service.</p>
@@ -54,6 +58,16 @@ falcosidekick:
 kubectl -n falco get pods                      # falcosidekick pods appear next to falco
 kubectl -n falco logs deploy/falco-falcosidekick | tail   # shows outputs it enabled
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Enable Falcosidekick and send alerts to Loki? <details><summary>Check your prediction</summary>Add Falcosidekick to the same release and point its Loki output at the in-cluster service. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>enabled: true</code>
+2. Read: <code>hostport: http://loki.soc.svc.cluster.local:3100</code>
+3. Read: <code>minimumpriority: notice          # keep Notice and above in Loki</code>
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">minimumpriority: notice          # ___ Notice and above in Loki
+</code></pre>
+<details><summary>Check the blanks</summary><code>keep</code></details>
 <h2>Try it</h2><p>After helm upgrade, run kubectl -n falco get pods. A Falcosidekick pod should be listed next to the Falco pod.</p>
 <h2>Exercise</h2><p>Turn on the alert forwarder in the Helm chart.</p><pre tabindex="0"><code>--set ___.enabled=true</code></pre><p class="hint">Hint: The forwarder&#x27;s name, in lowercase, one word.</p>
 <p class="cta"><a class="btn" href="../../#runtime-soc/falcosidekick">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

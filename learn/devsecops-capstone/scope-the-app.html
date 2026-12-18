@@ -30,9 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">39. Capstone: Secure Pipeline to Kubernetes</a></nav>
 <article><h1>Scope the capstone app</h1>
 <p class="meta">Module 39 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Build a small model house first: just enough to test your pipeline.</p></div>
 <div class="lead"><p>Think of building a model house before building a real one. You want walls, a door and a roof, but not plumbing for fifty rooms. Your capstone app should be small enough to understand fully: a Flask API called <code>notes-api</code> with <code>GET /health</code>, <code>POST /notes</code> and <code>GET /notes</code>, an SQLite file, an API key read from an environment variable, and nothing else.</p>
 <p>Decide the finish line before you start. A good definition of done is a list of checks that must all be green: tests pass, no leaked secrets, no high SAST findings, no known high-severity CVEs in the image, an SBOM and a signature exist, ZAP reports no failures, the policies pass, and the pod runs as non-root in kind. Write the list in a <code>README.md</code>. A project without a finish line never ends, and one with a vague line ends too early.</p>
-<p>Keep the repository layout boring and predictable: <code>app/</code> for code, <code>tests/</code>, <code>policy/</code> for Rego files, <code>k8s/</code> for manifests, <code>tools/</code> for helper scripts, <code>.github/workflows/</code> for the pipeline and <code>docs/</code> for the threat model and write-up.</p></div>
+<p>Keep the repository layout boring and predictable: <code>app/</code> for code, <code>tests/</code>, <code>policy/</code> for Rego files, <code>k8s/</code> for manifests, <code>tools/</code> for helper scripts, <code>.github/workflows/</code> for the pipeline and <code>docs/</code> for the threat model and write-up.</p>
+<!-- simple: Build a small model house first: just enough to test your pipeline. -->
+<!-- deep: A tiny app with one login, one data store and one deployment target. --></div>
 <p>Imagine building a scale model of a house before building the real one. You want walls, a door and a roof, but you do not need plumbing for fifty rooms. The capstone app works the same way. It is small on purpose, so that you can hold the whole thing in your head and spend your energy on the pipeline around it.</p>
 <p>The app is a Flask API called <code>notes-api</code>. It has three routes: <code>GET /health</code>, <code>POST /notes</code> and <code>GET /notes</code>. It stores text in one SQLite file, and it reads its API key from an environment variable named <code>NOTES_API_KEY</code>. If the variable is missing the app refuses to start, so there is no default key that could ever be committed by accident.</p>
 <p>Before you write any code, write a finish line in your README. A good finish line is a list of checks that must all be green. A project with no finish line never ends, and one with a vague finish line ends too early.</p>
@@ -82,6 +85,7 @@
 </tr>
 </tbody>
 </table>
+<div class="layer l3"><b class="t">Under the hood</b><p>A tiny app with one login, one data store and one deployment target.</p></div>
 
 <h2>Commands and examples</h2>
 <h3>Create the project skeleton</h3><p>Start with an empty repository and the folder layout the rest of the lesson uses.</p>
@@ -97,6 +101,16 @@ printf 'Flask==3.1.2\ngunicorn==23.0.0\n' &gt; requirements.txt   # pin to curre
 printf 'pytest\n' &gt; requirements-dev.txt
 pip install -r requirements.txt -r requirements-dev.txt
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Create the project skeleton? <details><summary>Check your prediction</summary>Start with an empty repository and the folder layout the rest of the lesson uses. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>mkdir -p ~/notes-secure &amp;&amp; cd ~/notes-secure</code>
+2. Read: <code>git init -b main</code>
+3. Read: <code>mkdir -p app tests policy k8s tools docs evidence .github/workflows</code>
+4. Read: <code>printf &#x27;%s\n&#x27; &#x27;.env&#x27; &#x27;<em>.key&#x27; &#x27;cosign.key&#x27; &#x27;</em>.db&#x27; &#x27;<strong>pycache</strong>/&#x27; &#x27;.v...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">git init -b ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>main</code></details>
 <h3>A small Flask notes API</h3><p>This is the app. It validates input, uses a parameterized query, reads its key from the environment and sets security headers.</p>
 <pre tabindex="0"><code class="language-python"># app/main.py - the capstone app, kept deliberately small
 import hmac, os, sqlite3
@@ -167,6 +181,16 @@ def test_rejects_bad_input():
     r = client().post(&quot;/notes&quot;, json={&quot;text&quot;: 5}, headers={&quot;X-API-Key&quot;: &quot;test-key-not-real&quot;})
     assert r.status_code == 400
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A small Flask notes API? <details><summary>Check your prediction</summary>This is the app. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import hmac, os, sqlite3</code>
+2. Read: <code>from flask import Flask, jsonify, request, abort</code>
+3. Read: <code>app = Flask(<strong>name</strong>)</code>
+4. Read: <code>DB = os.environ.get(&quot;NOTES_DB&quot;, &quot;/tmp/notes.db&quot;)      # writable pa...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, os, sqlite3
+</code></pre>
+<details><summary>Check the blanks</summary><code>hmac</code></details>
 <h2>Try it</h2><p>Create the project folders and write your finish-line table in README.md. You know it worked when <code>ls</code> shows app, tests, policy, k8s, tools and docs, and the README lists every check.</p>
 <h2>Exercise</h2><p>Make the shell variable the app reads its API key from, filled with a random value.</p><pre tabindex="0"><code>export ___=&quot;$(openssl rand -hex 16)&quot;</code></pre><p class="hint">Hint: It is named after the app and the thing it holds.</p>
 <p class="cta"><a class="btn" href="../../#devsecops-capstone/scope-the-app">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -6,6 +6,7 @@ order: 34
 level: intermediate → advanced
 time: 9h
 summary: Prove what is inside your software, who built it and that nobody changed it on the way to production, using SBOMs, Grype, SLSA provenance, Cosign signing and admission policy.
+clear: true
 ---
 ## Overview
 Most of an application is code you did not write. A small web service can pull in hundreds of libraries, a base image full of operating system packages, a build server, a registry and a cluster that runs the result. The **software supply chain** is every one of those links between a developer's keyboard and a running container. An attacker who cannot break your well-guarded app will happily break a weaker link instead: a library, a maintainer account, a build runner, or a model file you downloaded.
@@ -13,6 +14,14 @@ Most of an application is code you did not write. A small web service can pull i
 In the pipeline this topic is the **build and release** stage plus the gate in front of **deploy**. The build produces three things next to the image: an inventory of what is inside (the **SBOM**), a signed statement of how it was built (the **provenance**), and a **signature** on the image itself. The cluster then refuses to run anything that cannot show those proofs. Before the build, you control what comes in (pinned, verified dependencies). After the build, you control what goes out (signed images only).
 
 After this lesson you will be able to generate and scan an SBOM with Syft and Grype, explain SLSA levels, sign and verify an image with Cosign keyless signing, write an admission policy that only runs signed images, pin and verify dependencies, defend against typosquatting and dependency confusion, and apply the same ideas to AI models and datasets with an AI bill of materials (AIBOM). Everything here is defensive and uses free tools on Ubuntu.
+
+**You will be able to:**
+- Explain where a software supply chain breaks.
+- Produce and scan SBOMs with Syft and Grype.
+- Sign and verify images with Cosign, and enforce signatures at admission.
+- Pin dependencies, resist typosquatting and understand AIBOMs.
+
+**Before you start:** You know container images ([Docker](#docker)), CI/CD ([CI/CD](#cicd)) and DevSecOps scanning ([DevSecOps](#devsecops)).
 
 ## Why it matters
 **Before:** you build an image, scan it once, push it and hope. Six months later a headline CVE lands and nobody can say which of your forty services contain the library. An image tag like `app:1.4` can be overwritten by anyone with push rights, so what runs in production might not be what CI built. Dependencies float to whatever version is newest, so a poisoned release installs itself on the next build.
@@ -46,55 +55,88 @@ Think of a restaurant. Food safety is not only about the chef: it is the farm, t
 
 Your software has the same links: **source** (repo, maintainers, pull requests), **dependencies** (packages, base images, GitHub Actions), **build** (runners, scripts, secrets), **artifact** (image in a registry), **deploy** (cluster, admission) and, for AI projects, **models and data**. Each link has a known failure: a stolen maintainer account, a malicious package name, a hijacked runner, an overwritten tag, an unverified deploy. Defence works by giving every link a check, so one failure cannot silently travel to production. From the TryHackMe CI/CD notes: sharing one runner between dev and prod, leaving default admin passwords, and reading secrets from a wrongly scoped variable are the build-side versions of the same idea.
 
+<!-- simple: Food safety depends on the whole supply route. Software is the same: your code, libraries, build and registry all matter. -->
+<!-- deep: Source, dependencies, build system, artifact store and deployment are each attack points. -->
+
 ### What an SBOM is
 An **SBOM** (software bill of materials) is the ingredients label of your software: a machine-readable list of every component, its version, its package URL (purl) and its licence. It does not find vulnerabilities by itself. It lets you answer "are we affected?" by searching a file instead of rebuilding and rescanning everything.
 
 When a new CVE is announced, you grep your stored SBOMs for the library name and version, get a list of affected services in minutes, and only then scan or patch. Generate the SBOM from the **built image** (not just the lock file), because the image also holds OS packages and anything copied in. Store it next to the image and keep one per release.
+
+<!-- simple: An SBOM is an ingredients label for software. -->
+<!-- deep: A machine-readable list of components and versions, used to re-check when new CVEs appear. -->
 
 ### SBOM formats and Syft
 Two formats dominate. **CycloneDX** (from OWASP, standardised as ECMA-424) is compact and security-focused. **SPDX** (from the Linux Foundation, ISO/IEC 5962) comes from the licence-compliance world and is common in government requests. Both can be JSON. Pick one as your house format and be able to export the other.
 
 **Syft** is a free tool from Anchore that reads an image, a folder or an archive and writes an SBOM in either format. A single run can write both: `syft myapp:test -o cyclonedx-json=sbom.cdx.json -o spdx-json=sbom.spdx.json`. Syft finds packages from OS databases (dpkg, apk) and language lock files (npm, pip, Go, Java). It cannot see a binary someone downloaded with `curl` into the image unless a package record exists, so be honest that an SBOM is only as complete as the cataloguer.
 
+<!-- simple: Two SBOM formats dominate and Syft makes them. -->
+<!-- deep: CycloneDX and SPDX; Syft generates either from an image or folder. -->
+
 ### Scanning SBOMs with Grype
 **Grype** takes an image, a folder or an SBOM and matches components against vulnerability databases. Scanning the SBOM means you can re-check old releases against today's database without the image. The pipeline pattern is the same one from the Trivy-gate lesson in the notes: scanning is not enforcement. Use `--fail-on high` so Grype exits non-zero and the job turns red. A scanner that always exits 0 is security theatre.
 
 Two habits make the gate livable. First, read findings by **fix availability** (`--only-fixed`): a CVE with no fix cannot be patched today, so you track it instead of blocking. Second, record exceptions in a `.grype.yaml` ignore list with a reason and an expiry date in a comment, because "temporary" exceptions tend to live forever. **VEX** (vulnerability exploitability exchange, for example OpenVEX) is the formal way to say "this CVE exists in the component but is not reachable in our product".
+
+<!-- simple: Grype checks the list of ingredients against known vulnerabilities. -->
+<!-- deep: Matches components to vulnerability databases, with severity thresholds for gates. -->
 
 ### SLSA levels and provenance
 **SLSA** (Supply-chain Levels for Software Artifacts, said "salsa") is a ladder of build integrity. **Provenance** is a signed record saying: this artifact, with this digest, was built from this repo and commit, by this workflow, on this builder.
 
 For the SLSA v1.0 **Build track**: **L1** means provenance exists (can be unsigned and made by you). **L2** means a hosted build platform generates and signs the provenance, so a developer cannot forge it from their laptop. **L3** means the build runs in an isolated, hardened environment where the signing material is out of reach of the build steps, so even a malicious build script cannot forge provenance. Later versions of the spec add a **Source track** for repo controls such as review and protected branches. A realistic goal for a small team is L2 within a day using GitHub's artifact attestation, and L3 using the reusable `slsa-github-generator` workflow or GitHub's isolated attestation setup.
 
+<!-- simple: SLSA is a ladder of build trust, and provenance is the record of how an artifact was built. -->
+<!-- deep: Levels for build integrity; signed provenance links an artifact to its source and builder. -->
+
 ### Cosign and keyless signing
 A **signature** proves a specific image digest was approved by a specific identity. **Cosign** (part of the Sigstore project) signs container images and stores the signature in the same registry next to the image.
 
 Old way: you create a long-lived private key and guard it forever. If it leaks, every signature is suspect. **Keyless signing** removes the key. The CI job proves who it is with a short-lived OIDC token (for example, GitHub's token saying "workflow X in repo Y on branch main"). **Fulcio**, Sigstore's certificate authority, swaps that token for a certificate valid for about ten minutes, Cosign signs, and the signing event is written to **Rekor**, a public transparency log. The key is thrown away. To verify, you check the signature, the certificate **identity** (which workflow) and the **issuer** (which OIDC provider). Always sign the **digest** (`image@sha256:...`), never a tag, because tags move.
+
+<!-- simple: A signature says who approved this exact image. -->
+<!-- deep: Cosign signs digests; keyless signing uses a short-lived certificate tied to an OIDC identity. -->
 
 ### Verifying: identity matters more than the signature
 A signature alone proves little: anyone can sign an image with their own identity. The security comes from **what you require** at verification. A good verification states the expected issuer and the exact workflow identity, for example "signed by the `build.yml` workflow of my repo on the `main` branch". If you accept any identity, an attacker can sign their own malicious image and pass.
 
 Use `--certificate-identity` (exact) or `--certificate-identity-regexp` (anchored pattern, as tight as you can) with `--certificate-oidc-issuer`. Cosign can also verify **attestations**, which are signed statements about the image such as its SBOM or provenance. This is how you prove "this image has a clean SBOM scan" or "was built by our pipeline", not only "somebody signed it".
 
+<!-- simple: A signature only means something if you check who made it. -->
+<!-- deep: Verify the signer identity and issuer, not just that a signature exists. -->
+
 ### Admission policy: only signed images run
 Signing is useless if nothing checks it. An **admission controller** is the cluster's front door: when someone applies a pod, the API server asks it to allow or reject the request. A policy engine such as **Kyverno** (or Sigstore's policy-controller) can require that every image from your registry carries a valid Cosign signature from your workflow identity.
 
 It can also **rewrite tags to digests** (`mutateDigest`) so that what you verified is exactly what runs. Roll out in **Audit** mode first to see what would be blocked, then switch to **Enforce**. Remember the policy only covers what it matches, so also block images from registries you do not trust. And keep a documented break-glass path for emergencies, with logging.
+
+<!-- simple: Signing is useless unless something refuses unsigned images. -->
+<!-- deep: Admission controllers (Kyverno, policy controller) verify signatures before pods run. -->
 
 ### Dependency pinning and verification
 Pinning means saying exactly which version, and ideally which bytes, you accept. A floating version (`^4.17.0`, `latest`, `>=2`) means your next build may install code nobody reviewed. Pin at every level: **language packages** with lock files and hashes (`pip-compile --generate-hashes`, `npm ci`), **base images** by digest (`FROM python:3.12-slim@sha256:...`), and **GitHub Actions** by full commit SHA, because an action tag is mutable and has been hijacked in real incidents.
 
 Pinning stops silent change but also freezes you on old, vulnerable code, so pair it with a bot (Dependabot or Renovate) that proposes updates as pull requests you review and test. Add a delay on brand-new releases where your tooling supports it, since malicious versions are usually caught and pulled within days. Block install scripts you do not need (`npm ci --ignore-scripts`).
 
+<!-- simple: Pinning says exactly which version, and ideally which bytes, you accept. -->
+<!-- deep: Lockfiles, hashes, digests instead of tags, and reviewed updates. -->
+
 ### Typosquatting and dependency confusion
 **Typosquatting**: someone publishes `reqeusts` hoping you mistype `requests`. **Dependency confusion**: your company has an internal package named `acme-billing`. An attacker publishes `acme-billing` on the public registry with a huge version number. A build tool configured to look in both places picks the higher version, and the public one wins.
 
 Defences are mostly configuration. Use **one private registry or proxy** as the only index and let it proxy public packages. In pip use `--index-url`, not `--extra-index-url`. In npm use **scoped names** (`@acme/billing`) mapped to your registry in `.npmrc`. **Reserve** your internal names on the public registry. Review every new dependency before adding it: age, maintainers, downloads, repo link. Keep lock files with hashes so a swapped file fails the install. For third-party scripts in web pages, add **Subresource Integrity** (a hash on the script tag) so the browser refuses a tampered file.
 
+<!-- simple: Attackers rely on typos and name tricks. -->
+<!-- deep: Typosquatting and dependency confusion; use private scopes, verified names and registry controls. -->
+
 ### AI models, datasets and the AIBOM
 AI projects add new links: **model weights**, **datasets**, **fine-tuning scripts**, **prompts**, and **tools and MCP servers** that agents can call. Downloading a model is like running a stranger's program. Older model formats such as Python **pickle** can run code when loaded; **safetensors** stores only numbers and cannot. Datasets can be poisoned so a model behaves badly on a trigger, and a hosted model repo can be changed after you tested it.
 
 An **AIBOM** (AI bill of materials) is the SBOM idea for AI: model name, version and hash, source and licence, training data sources, base model, evaluation results, and the code and tools around it. CycloneDX has an ML-BOM profile and SPDX 3.0 has an AI profile. Defences: prefer safetensors, pin model downloads to an exact **revision** (commit hash), keep file hashes, never enable `trust_remote_code` on unreviewed repos, scan model files, load models in a sandbox with no secrets, sign your own models, and review agent tool servers like any other dependency. Treat an agent that can install packages as a supply chain entry point and require human approval.
+
+<!-- simple: AI projects add models and datasets to the chain. -->
+<!-- deep: An AIBOM lists weights, datasets and training scripts; verify sources and formats before loading. -->
 
 ## Commands and examples
 ### Install Syft and Grype
@@ -110,6 +152,20 @@ syft version && grype version              # confirm both work
 grype db update                            # download the vulnerability database
 ```
 
+**Predict first.** What is the goal of this example: Install Syft and Grype? <details><summary>Check your prediction</summary>Do this once on Ubuntu. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/inst...</code>
+2. Read: <code>less syft-install.sh                       # read it first</code>
+3. Read: <code>sudo sh syft-install.sh -b /usr/local/bin</code>
+4. Read: <code>curl -sSfL https://raw.githubusercontent.com/anchore/grype/main/ins...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+less syft-install.sh                       # ___ it first
+```
+<details><summary>Check the blanks</summary><code>read</code></details>
+
 ### Generate CycloneDX and SPDX SBOMs with Syft
 Use this after every image build. One run can write several formats at once.
 ```bash
@@ -122,6 +178,20 @@ syft myapp:test -o table | head -20
 jq -r '.components[].type' sbom.cdx.json | sort | uniq -c
 ```
 
+**Predict first.** What is the goal of this example: Generate CycloneDX and SPDX SBOMs with Syft? <details><summary>Check your prediction</summary>Use this after every image build. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>docker build -t myapp:test .</code>
+2. Read: <code>syft myapp:test -o cyclonedx-json=sbom.cdx.json -o spdx-json=sbom.s...</code>
+3. Read: <code>syft myapp:test -o table | head -20</code>
+4. Read: <code>jq -r &#x27;.components[].type&#x27; sbom.cdx.json | sort | uniq -c</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker ___ -t myapp:test .
+```
+<details><summary>Check the blanks</summary><code>build</code></details>
+
 ### Answer "are we affected?" from stored SBOMs
 Use this when a headline CVE lands and you have a folder of SBOMs, one per release.
 ```bash
@@ -132,6 +202,20 @@ done
 # Same idea with plain grep when you only need the file list
 grep -l '"name": "log4j-core"' sboms/*.cdx.json
 ```
+
+**Predict first.** What is the goal of this example: Answer "are we affected?" from stored SBOMs? <details><summary>Check your prediction</summary>Use this when a headline CVE lands and you have a folder of SBOMs, one per release. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>for f in sboms/*.cdx.json; do</code>
+2. Read: <code>jq -r --arg f &quot;$f&quot; &#x27;.components[] | select(.name==&quot;openssl&quot;) | &quot;\($...</code>
+3. Read: <code>grep -l &#x27;&quot;name&quot;: &quot;log4j-core&quot;&#x27; sboms/*.cdx.json</code>
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+for f in sboms/*.cdx.___; do echo "$f"; done
+```
+<details><summary>Check the blanks</summary><code>json</code></details>
 
 ### Scan an image or SBOM with Grype and fail the build
 Use this as the gate. A non-zero exit code is what makes a pipeline stop.
@@ -145,6 +229,20 @@ echo "exit code: $?"                          # 0 = pass, non-zero = blocked
 grype sbom:sbom.cdx.json --only-fixed -o table
 ```
 
+**Predict first.** What is the goal of this example: Scan an image or SBOM with Grype and fail the build? <details><summary>Check your prediction</summary>Use this as the gate. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>grype myapp:test                              # scan the image dire...</code>
+2. Read: <code>grype sbom:sbom.cdx.json                      # scan the saved SBOM...</code>
+3. Read: <code>grype sbom:sbom.cdx.json --fail-on high</code>
+4. Read: <code>echo &quot;exit code: $?&quot;                          # 0 = pass, non-zero ...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+grype myapp:___                              # scan the image directly
+```
+<details><summary>Check the blanks</summary><code>test</code></details>
+
 ### Record a justified exception in .grype.yaml
 Use this sparingly. Always write why, who approved and when it expires.
 ```yaml
@@ -157,6 +255,20 @@ ignore:
       name: example-lib
 ```
 
+**Predict first.** What is the goal of this example: Record a justified exception in .grype.yaml? <details><summary>Check your prediction</summary>Use this sparingly. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>- vulnerability: CVE-2099-0001</code>
+2. Read: <code>name: example-lib</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+- ___: CVE-2099-0001
+```
+<details><summary>Check the blanks</summary><code>vulnerability</code></details>
+
 ### Pin a base image by digest
 Tags move; digests do not. Use this in every Dockerfile.
 ```bash
@@ -168,6 +280,20 @@ docker inspect --format='{{index .RepoDigests 0}}' python:3.12-slim
 # The tag is kept for humans, the digest is what Docker really checks
 FROM python:3.12-slim@sha256:REPLACE_WITH_REAL_DIGEST
 ```
+
+**Predict first.** What is the goal of this example: Pin a base image by digest? <details><summary>Check your prediction</summary>Tags move; digests do not. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>docker pull python:3.12-slim</code>
+2. Read: <code>docker inspect --format=&#x27;{{index .RepoDigests 0}}&#x27; python:3.12-slim</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker ___ python:3.12-slim
+```
+<details><summary>Check the blanks</summary><code>pull</code></details>
 
 ### Pin Python and npm dependencies with hashes
 Use this so a swapped or poisoned file fails the install.
@@ -183,6 +309,20 @@ npm config set save-exact true             # future installs save exact versions
 npm audit signatures                       # verify registry signatures and provenance
 ```
 
+**Predict first.** What is the goal of this example: Pin Python and npm dependencies with hashes? <details><summary>Check your prediction</summary>Use this so a swapped or poisoned file fails the install. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>pip install pip-tools</code>
+2. Read: <code>pip-compile --generate-hashes -o requirements.txt requirements.in</code>
+3. Read: <code>pip install --require-hashes -r requirements.txt</code>
+4. Read: <code>npm ci --ignore-scripts</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+npm config set save-exact ___             # future installs save exact versions
+```
+<details><summary>Check the blanks</summary><code>true</code></details>
+
 ### Stop dependency confusion in pip and npm
 Use this so internal package names can never resolve from the public internet.
 ```bash
@@ -196,6 +336,20 @@ pip install --index-url https://pypi.internal.example/simple/ -r requirements.tx
 always-auth=true
 ```
 
+**Predict first.** What is the goal of this example: Stop dependency confusion in pip and npm? <details><summary>Check your prediction</summary>Use this so internal package names can never resolve from the public internet. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>pip install --index-url https://pypi.internal.example/simple/ -r re...</code>
+2. Compare the result with what the lesson says to expect.
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+pip install --index-url https://pypi.internal.example/simple/ -r ___.txt
+```
+<details><summary>Check the blanks</summary><code>requirements</code></details>
+
 ### Check a package before you add it
 Use this 60-second habit before any new dependency. Look for a new name, few releases, no repo link.
 ```bash
@@ -204,6 +358,20 @@ pip download requests --no-deps -d /tmp/chk   # fetch without installing, inspec
 npm view express time.created maintainers repository.url dist-tags
 pip install pip-audit && pip-audit -r requirements.txt   # known vulnerabilities in pinned deps
 ```
+
+**Predict first.** What is the goal of this example: Check a package before you add it? <details><summary>Check your prediction</summary>Use this 60-second habit before any new dependency. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>pip index versions requests                # versions and release h...</code>
+2. Read: <code>pip download requests --no-deps -d /tmp/chk   # fetch without insta...</code>
+3. Read: <code>npm view express time.created maintainers repository.url dist-tags</code>
+4. Read: <code>pip install pip-audit &amp;&amp; pip-audit -r requirements.txt   # known vu...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+pip index ___ requests                # versions and release history
+```
+<details><summary>Check the blanks</summary><code>versions</code></details>
 
 ### Add Subresource Integrity to a third-party script
 Use this for any script loaded from a CDN. The browser blocks the file if the hash does not match.
@@ -218,6 +386,20 @@ openssl dgst -sha384 -binary app-helper.js | openssl base64 -A
         crossorigin="anonymous"></script>
 ```
 
+**Predict first.** What is the goal of this example: Add Subresource Integrity to a third-party script? <details><summary>Check your prediction</summary>Use this for any script loaded from a CDN. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>openssl dgst -sha384 -binary app-helper.js | openssl base64 -A</code>
+2. Compare the result with what the lesson says to expect.
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+openssl ___ -sha384 -binary app-helper.js | openssl base64 -A
+```
+<details><summary>Check the blanks</summary><code>dgst</code></details>
+
 ### Sign and verify an image with a key pair (local practice)
 Use this to learn Cosign offline with a local registry. Real pipelines should use keyless (next examples). Flags differ slightly between Cosign v2 and v3, so check `cosign sign --help`.
 ```bash
@@ -230,6 +412,20 @@ cosign generate-key-pair                    # makes cosign.key (secret) and cosi
 cosign sign --yes --key cosign.key --tlog-upload=false "$DIGEST"
 cosign verify --key cosign.pub --insecure-ignore-tlog=true "$DIGEST"
 ```
+
+**Predict first.** What is the goal of this example: Sign and verify an image with a key pair (local practice)? <details><summary>Check your prediction</summary>Use this to learn Cosign offline with a local registry. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>docker run -d -p 5000:5000 --name registry registry:2    # local re...</code>
+2. Read: <code>docker tag myapp:test localhost:5000/myapp:1 &amp;&amp; docker push localho...</code>
+3. Read: <code>DIGEST=$(docker inspect --format=&#x27;{{index .RepoDigests 0}}&#x27; localho...</code>
+4. Read: <code>cosign generate-key-pair                    # makes cosign.key (sec...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker run -d -p 5000:5000 --name ___ registry:2    # local registry for practice
+```
+<details><summary>Check the blanks</summary><code>registry</code></details>
 
 ### Keyless sign and verify in GitHub Actions
 Use this in the real pipeline. No key to store: the workflow identity is the credential.
@@ -277,6 +473,20 @@ cosign verify ghcr.io/ORG/REPO@sha256:DIGEST \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
+**Predict first.** What is the goal of this example: Keyless sign and verify in GitHub Actions? <details><summary>Check your prediction</summary>Use this in the real pipeline. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>name: release</code>
+2. Read: <code>branches: [main]</code>
+3. Read: <code>contents: read</code>
+4. Read: <code>packages: write        # push to GHCR</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+packages: write        # ___ to GHCR
+```
+<details><summary>Check the blanks</summary><code>push</code></details>
+
 ### Attach the SBOM as a signed attestation
 Use this to bind the SBOM to the exact image so deploy-time checks can read it.
 ```bash
@@ -289,6 +499,20 @@ cosign verify-attestation --type cyclonedx ghcr.io/ORG/REPO@sha256:DIGEST \
 # GitHub CLI can verify provenance made by actions/attest-build-provenance
 gh attestation verify oci://ghcr.io/ORG/REPO@sha256:DIGEST --owner ORG
 ```
+
+**Predict first.** What is the goal of this example: Attach the SBOM as a signed attestation? <details><summary>Check your prediction</summary>Use this to bind the SBOM to the exact image so deploy-time checks can read it. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>cosign attest --yes --type cyclonedx --predicate sbom.cdx.json ghcr...</code>
+2. Read: <code>cosign verify-attestation --type cyclonedx ghcr.io/ORG/REPO@sha256:...</code>
+3. Read: <code>gh attestation verify oci://ghcr.io/ORG/REPO@sha256:DIGEST --owner ORG</code>
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+cosign ___ --yes --type cyclonedx --predicate sbom.cdx.json ghcr.io/ORG/REPO@sha256:DIGEST
+```
+<details><summary>Check the blanks</summary><code>attest</code></details>
 
 ### Kyverno policy that only admits signed images
 Use this on the cluster. It rejects any pod whose image from your registry lacks your workflow's signature.
@@ -321,6 +545,20 @@ spec:
                       url: https://rekor.sigstore.dev
 ```
 
+**Predict first.** What is the goal of this example: Kyverno policy that only admits signed images? <details><summary>Check your prediction</summary>Use this on the cluster. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>apiVersion: kyverno.io/v1</code>
+2. Read: <code>kind: ClusterPolicy</code>
+3. Read: <code>name: require-signed-images</code>
+4. Read: <code>validationFailureAction: Audit      # start with Audit, change to E...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+validationFailureAction: Audit      # ___ with Audit, change to Enforce when clean
+```
+<details><summary>Check the blanks</summary><code>start</code></details>
+
 ### Pin GitHub Actions to a commit SHA and automate updates
 Use this because action tags can be moved. The comment keeps the human-readable version.
 ```yaml
@@ -340,6 +578,20 @@ updates:
 git ls-remote https://github.com/actions/checkout refs/tags/v4
 # uses: actions/checkout@<40-char-sha>  # v4.x.y
 ```
+
+**Predict first.** What is the goal of this example: Pin GitHub Actions to a commit SHA and automate updates? <details><summary>Check your prediction</summary>Use this because action tags can be moved. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>version: 2</code>
+2. Read: <code>- package-ecosystem: github-actions</code>
+3. Read: <code>directory: /</code>
+4. Read: <code>schedule: { interval: weekly }</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+___: 2
+```
+<details><summary>Check the blanks</summary><code>version</code></details>
 
 ### Safer model downloads and a quick AIBOM
 Use this before any model reaches a notebook or server. Pin the revision and prefer safetensors.
@@ -362,6 +614,20 @@ for p in sorted(pathlib.Path(path).rglob("*")):
 json.dump(bom, open("aibom.json", "w"), indent=2)
 # When loading with transformers: keep trust_remote_code=False (the default)
 ```
+
+**Predict first.** What is the goal of this example: Safer model downloads and a quick AIBOM? <details><summary>Check your prediction</summary>Use this before any model reaches a notebook or server. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>from huggingface_hub import snapshot_download</code>
+2. Read: <code>import hashlib, json, pathlib</code>
+3. Read: <code>path = snapshot_download(</code>
+4. Read: <code>repo_id=&quot;ORG/MODEL&quot;,</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+from ___ import snapshot_download
+```
+<details><summary>Check the blanks</summary><code>huggingface_hub</code></details>
 
 ## Try it
 ### Lab 1: SBOM and a blocking scan
@@ -561,6 +827,27 @@ Goal: take your running project app from commit to a cluster that only accepts y
 - [ ] That the image digest changed in the registry
 - [ ] That an unsigned image is deployed from your registry path
 > Signing proves origin and integrity, not that the contents are free of bad dependencies; that is the job of scanning and review.
+
+### Recall (Docker): what identifies an image exactly?
+- [x] Its digest
+- [ ] Its tag
+- [ ] Its colour
+- [ ] Its size
+> A digest is immutable.
+
+### Recall (DevSecOps): what does SCA check?
+- [x] Dependencies for known CVEs
+- [ ] Network speed
+- [ ] UI colours
+- [ ] Commit messages
+> SCA scans libraries.
+
+### Recall (Secrets): why prefer OIDC to long-lived keys?
+- [x] Short-lived, no stored secret
+- [ ] Faster disk
+- [ ] Less code
+- [ ] Cheaper
+> Temporary identity is safer.
 
 ## Cheat sheet
 | Command / term | What it does |

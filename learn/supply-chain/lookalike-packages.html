@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">34. Software Supply Chain Security</a></nav>
 <article><h1>Typosquatting and dependency confusion</h1>
 <p class="meta">Module 34 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Attackers rely on typos and name tricks.</p></div>
 <div class="lead"><p><strong>Typosquatting</strong>: someone publishes <code>reqeusts</code> hoping you mistype <code>requests</code>. <strong>Dependency confusion</strong>: your company has an internal package named <code>acme-billing</code>. An attacker publishes <code>acme-billing</code> on the public registry with a huge version number. A build tool configured to look in both places picks the higher version, and the public one wins.</p>
-<p>Defences are mostly configuration. Use <strong>one private registry or proxy</strong> as the only index and let it proxy public packages. In pip use <code>--index-url</code>, not <code>--extra-index-url</code>. In npm use <strong>scoped names</strong> (<code>@acme/billing</code>) mapped to your registry in <code>.npmrc</code>. <strong>Reserve</strong> your internal names on the public registry. Review every new dependency before adding it: age, maintainers, downloads, repo link. Keep lock files with hashes so a swapped file fails the install. For third-party scripts in web pages, add <strong>Subresource Integrity</strong> (a hash on the script tag) so the browser refuses a tampered file.</p></div>
+<p>Defences are mostly configuration. Use <strong>one private registry or proxy</strong> as the only index and let it proxy public packages. In pip use <code>--index-url</code>, not <code>--extra-index-url</code>. In npm use <strong>scoped names</strong> (<code>@acme/billing</code>) mapped to your registry in <code>.npmrc</code>. <strong>Reserve</strong> your internal names on the public registry. Review every new dependency before adding it: age, maintainers, downloads, repo link. Keep lock files with hashes so a swapped file fails the install. For third-party scripts in web pages, add <strong>Subresource Integrity</strong> (a hash on the script tag) so the browser refuses a tampered file.</p>
+<!-- simple: Attackers rely on typos and name tricks. -->
+<!-- deep: Typosquatting and dependency confusion; use private scopes, verified names and registry controls. --></div>
 <p>Imagine a letter addressed to "Acme Billing" that could go to your office or to a stranger's with the same name. If the postman picks whichever address sounds newer, you will sometimes get the wrong one. That is <strong>dependency confusion</strong>.</p>
 <p>Your company has an internal package named <code>acme-billing</code>. An attacker publishes a package with the same name on the public registry, with a huge version number. A build tool that searches both places picks the higher version, and the public one wins. <strong>Typosquatting</strong> is the cousin: someone publishes <code>reqeusts</code> hoping you mistype <code>requests</code>.</p>
 <p>The defences are mostly configuration, not heroics:</p>
@@ -44,6 +47,7 @@
 <li>Review each new dependency before adding it: age, number of releases, maintainers, link to a real repository.</li>
 </ul>
 <p>For scripts in web pages, add <strong>Subresource Integrity</strong>: a hash on the script tag so the browser refuses a tampered file from a CDN.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Typosquatting and dependency confusion; use private scopes, verified names and registry controls.</p></div>
 <p class="flow"><b>The animation shows:</b> Build → Private registry → Public registry → Fake acme-billing → Real acme-billing. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Stop dependency confusion in pip and npm</h3><p>Use this so internal package names can never resolve from the public internet.</p>
@@ -55,12 +59,32 @@ pip install --index-url https://pypi.internal.example/simple/ -r requirements.tx
 # never let a scoped package fall back to the public registry
 always-auth=true
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Stop dependency confusion in pip and npm? <details><summary>Check your prediction</summary>Use this so internal package names can never resolve from the public internet. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>pip install --index-url https://pypi.internal.example/simple/ -r re...</code>
+2. Compare the result with what the lesson says to expect.
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">pip install --index-url https://pypi.internal.example/simple/ -r ___.txt
+</code></pre>
+<details><summary>Check the blanks</summary><code>requirements</code></details>
 <h3>Check a package before you add it</h3><p>Use this 60-second habit before any new dependency. Look for a new name, few releases, no repo link.</p>
 <pre tabindex="0"><code class="language-bash">pip index versions requests                # versions and release history
 pip download requests --no-deps -d /tmp/chk   # fetch without installing, inspect the files
 npm view express time.created maintainers repository.url dist-tags
 pip install pip-audit &amp;&amp; pip-audit -r requirements.txt   # known vulnerabilities in pinned deps
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Check a package before you add it? <details><summary>Check your prediction</summary>Use this 60-second habit before any new dependency. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>pip index versions requests                # versions and release h...</code>
+2. Read: <code>pip download requests --no-deps -d /tmp/chk   # fetch without insta...</code>
+3. Read: <code>npm view express time.created maintainers repository.url dist-tags</code>
+4. Read: <code>pip install pip-audit &amp;&amp; pip-audit -r requirements.txt   # known vu...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">pip index ___ requests                # versions and release history
+</code></pre>
+<details><summary>Check the blanks</summary><code>versions</code></details>
 <h3>Add Subresource Integrity to a third-party script</h3><p>Use this for any script loaded from a CDN. The browser blocks the file if the hash does not match.</p>
 <pre tabindex="0"><code class="language-bash"># Compute the sha384 hash of the exact file you reviewed
 openssl dgst -sha384 -binary app-helper.js | openssl base64 -A
@@ -70,6 +94,16 @@ openssl dgst -sha384 -binary app-helper.js | openssl base64 -A
         integrity=&quot;sha384-PASTE_HASH_HERE&quot;
         crossorigin=&quot;anonymous&quot;&gt;&lt;/script&gt;
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Add Subresource Integrity to a third-party script? <details><summary>Check your prediction</summary>Use this for any script loaded from a CDN. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>openssl dgst -sha384 -binary app-helper.js | openssl base64 -A</code>
+2. Compare the result with what the lesson says to expect.
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">openssl ___ -sha384 -binary app-helper.js | openssl base64 -A
+</code></pre>
+<details><summary>Check the blanks</summary><code>dgst</code></details>
 <h2>Try it</h2><p>Pick a package you want to add and run pip index versions on it. Write down its release count, first release date and repo link. You are done when you can say yes or no to adding it.</p>
 <h2>Exercise</h2><p>Make pip use only your private registry as its package source.</p><pre tabindex="0"><code>pip install --___ https://pypi.internal.example/simple/ -r requirements.txt</code></pre><p class="hint">Hint: It is not the &#x27;extra&#x27; option, which adds a second place to look.</p>
 <p class="cta"><a class="btn" href="../../#supply-chain/lookalike-packages">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
