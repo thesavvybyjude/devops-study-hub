@@ -618,8 +618,8 @@ Goal: show that a deleted file still costs space.
 > Publishing a port is a NAT rule in the nat table, which is why it still works while the container's IP changes between runs only if the runtime updates the rule.
 
 ### Recall (Docker): what does a Dockerfile describe?
-- [x] How to build an image
 - [ ] How to run a cluster
+- [x] How to build an image
 - [ ] Network rules
 - [ ] User accounts
 > A Dockerfile lists the steps that build an image.
@@ -632,9 +632,9 @@ Goal: show that a deleted file still costs space.
 > Cgroups meter resources; namespaces change what is visible.
 
 ### Recall (Linux for DevOps): which exit code convention means success?
-- [x] 0
 - [ ] 1
 - [ ] 137
+- [x] 0
 - [ ] 255
 > Zero means success and 137 means the process was killed with SIGKILL.
 

@@ -986,16 +986,16 @@ Goal: take one small app from commit to audit-ready, adding detection, a policy 
 > Mitigate first.
 
 ### Recall (Runtime Security and SOC): what does MTTR measure?
-- [x] Mean time to recover
 - [ ] Memory used
+- [x] Mean time to recover
 - [ ] Mail transfer rate
 - [ ] Module tests
 > MTTR is mean time to recover.
 
 ### Recall (Secrets Management): what is the first step after a secret leaks?
-- [x] Revoke or disable it
 - [ ] Rewrite history
 - [ ] Wait
+- [x] Revoke or disable it
 - [ ] Rename it
 > Stop it working first.
 

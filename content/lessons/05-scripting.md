@@ -888,23 +888,23 @@ Goal: attach one script to the pipeline of the running project (a small web app 
 > Cron does not load your profile, so use absolute paths, set needed variables and capture output in a log.
 
 ### Recall (Linux for DevOps): what do the permission digits in chmod 750 give the group?
-- [x] Read and execute
 - [ ] Read and write
 - [ ] Nothing
 - [ ] Full control
+- [x] Read and execute
 > 7 is rwx for the owner, 5 is r-x for the group and 0 means nothing for others.
 
 ### Recall (Linux for DevOps): which command shows what a running process is called and its PID?
-- [x] ps
 - [ ] chmod
+- [x] ps
 - [ ] mkdir
 - [ ] tar
 > <code>ps</code> lists processes with their PIDs, and <code>kill</code> then signals them.
 
 ### Recall (Networking Essentials): which tool queries a DNS server for records?
-- [x] dig
 - [ ] ufw
 - [ ] tar
+- [x] dig
 - [ ] chmod
 > <code>dig</code> asks resolvers for records and shows TTLs and answers.
 

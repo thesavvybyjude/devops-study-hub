@@ -923,17 +923,17 @@ Goal: take one app (your portfolio site or the bakery demo) through the whole pi
 > Registration tokens are deprecated; runners are created in the UI and registered with an authentication token.
 
 ### Recall (CI/CD): what does a quality gate do?
-- [x] Stops a change that fails checks
 - [ ] Speeds up builds
 - [ ] Stores secrets
 - [ ] Starts runners
+- [x] Stops a change that fails checks
 > Gates keep failing changes out of later stages.
 
 ### Recall (Jenkins): what runs the build steps in Jenkins?
-- [x] An agent
 - [ ] The plugin list
 - [ ] The webhook
 - [ ] The credentials store
+- [x] An agent
 > Agents (nodes) execute builds; the controller coordinates.
 
 ### Recall (Git): which branches should be protected?

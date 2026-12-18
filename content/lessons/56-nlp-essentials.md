@@ -718,10 +718,10 @@ Goal: feel why zero-shot is flexible.
 > The model asks whether the text supports the statement, so new labels need no retraining.
 
 ### Recall (Python for AI): which module handles regular expressions?
-- [x] re
 - [ ] os
 - [ ] sys
 - [ ] json
+- [x] re
 > re is regular expressions.
 
 ### Recall (Machine Learning): what is a train/test split for?

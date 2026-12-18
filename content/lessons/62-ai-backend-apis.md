@@ -21,7 +21,7 @@ Sources behind this module: practitioner guides to FastAPI and server-sent event
 - Make calls reliable and control rate, cost and caching.
 - Secure and observe AI APIs.
 
-**Before you start:** You know Python APIs ([Python for AI](#python-for-ai)), backend basics ([Backend Engineering](#backend-engineering)) and LLMs ([Large Language Models](#large-language-models)).
+**Before you start:** You know Python APIs ([Python for AI](#python-for-ai)), backend basics ([Networking](#networking)) and LLMs ([Large Language Models](#large-language-models)).
 
 ## Why it matters
 **Before:** a chatbot endpoint calls the provider directly from the web handler. Under load it times out, retries immediately in a tight loop, hits the provider's rate limit, bills a surprise amount when someone scripts it, and leaks one customer's conversation to another through a shared cache.
@@ -934,23 +934,23 @@ Goal: apply the OWASP list.
 - [ ] It is encrypted
 > Never execute it or let it choose recipients or URLs unchecked.
 
-### Recall (Backend Engineering): what does HTTP 429 mean?
-- [x] Too many requests
+### Recall (Networking): what does HTTP 429 mean?
 - [ ] Not found
+- [x] Too many requests
 - [ ] OK
 - [ ] Server crash
 > 429 is rate limiting.
 
 ### Recall (Architecture): why set timeouts on calls?
-- [x] Networks fail
 - [ ] It is prettier
+- [x] Networks fail
 - [ ] It saves ink
 - [ ] It is required by DNS
 > Timeouts stop hangs.
 
 ### Recall (Observability): what ties logs to traces?
-- [x] A request or trace ID
 - [ ] A colour
+- [x] A request or trace ID
 - [ ] A file size
 - [ ] A password
 > IDs correlate telemetry.

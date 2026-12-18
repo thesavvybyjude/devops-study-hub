@@ -586,17 +586,17 @@ Goal: automate it.
 > A DataFrame is a table.
 
 ### Recall (AI Programming): what does SQL JOIN do?
-- [x] Combines rows from tables
 - [ ] Deletes tables
 - [ ] Sorts files
 - [ ] Starts a server
+- [x] Combines rows from tables
 > JOIN combines tables.
 
 ### Recall (AI Math): why check data distributions?
-- [x] To spot problems and skew
 - [ ] To save disk
 - [ ] To speed Wi-Fi
 - [ ] To rename files
+- [x] To spot problems and skew
 > Distributions reveal issues.
 
 ## Cheat sheet

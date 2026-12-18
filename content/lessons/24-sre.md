@@ -1051,22 +1051,22 @@ Goal: connect SRE to the running project (one app through build, ship, monitor, 
 > Plain depends_on only orders container start, which causes connection-refused races at boot.
 
 ### Recall (Observability): what is an error budget?
-- [x] 100 percent minus the SLO
 - [ ] The cost of servers
 - [ ] Number of alerts
 - [ ] Disk free
+- [x] 100 percent minus the SLO
 > It is how much unreliability you may spend.
 
 ### Recall (Linux): which tool shows historical CPU use after the fact?
-- [x] sar
 - [ ] ls
+- [x] sar
 - [ ] mkdir
 - [ ] ping
 > sysstat records history.
 
 ### Recall (Kubernetes): what is the first kubectl step for a failing pod?
-- [x] describe and read events
 - [ ] delete the node
+- [x] describe and read events
 - [ ] rebuild the image
 - [ ] scale to zero
 > Events usually name the failure.

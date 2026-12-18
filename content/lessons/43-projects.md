@@ -340,7 +340,7 @@ jobs:
       - run: docker push ghcr.io/${{ github.repository }}/api:${{ github.sha }}   # tag with the commit, never only latest
 ```
 
-**Predict first.** What is the goal of this example: Project 3: Build, scan and push an image with a real gate? <details><summary>Check your prediction</summary>`exit-code: &quot;1&quot;` is what turns the scanner from a report into a control. Not run here: needs a live system I do not have here.</details>
+**Predict first.** What is the goal of this example: Project 3: Build, scan and push an image with a real gate? <details><summary>Check your prediction</summary>`exit-code: "1"` is what turns the scanner from a report into a control. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
 1. Read: <code>name: image</code>
@@ -984,22 +984,22 @@ Goal: assemble projects 1 to 9 into one pipeline and document it as if for a hir
 > Cost control is a habit set before creating resources; leftovers such as unattached volumes and idle load balancers keep billing.
 
 ### Recall (Git): what does a tag mark?
-- [x] A specific commit
 - [ ] A server
 - [ ] A password
 - [ ] A branch merge
+- [x] A specific commit
 > Tags name commits.
 
 ### Recall (CI/CD): what makes a gate a gate?
-- [x] It can fail the build
 - [ ] It is pretty
 - [ ] It is slow
+- [x] It can fail the build
 - [ ] It is optional
 > Gates block.
 
 ### Recall (DevSecOps): what is shift left?
-- [x] Checking security earlier
 - [ ] Deleting tests
+- [x] Checking security earlier
 - [ ] Moving servers
 - [ ] Logging less
 > Earlier is cheaper.

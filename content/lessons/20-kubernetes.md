@@ -1082,10 +1082,10 @@ Goal: run your running-project app (a small API plus database) from Git commit t
 > An Ingress resource is only rules; a controller must watch and implement them.
 
 ### Recall (Docker): what does a Kubernetes Pod run?
-- [x] One or more containers
 - [ ] A VM
 - [ ] A database only
 - [ ] A load balancer
+- [x] One or more containers
 > A Pod wraps containers sharing a network and volumes.
 
 ### Recall (Container Security): which pod setting blocks gaining extra privileges?
@@ -1096,8 +1096,8 @@ Goal: run your running-project app (a small API plus database) from Git commit t
 > It is part of the restricted securityContext.
 
 ### Recall (Releases and GitOps): which tool rolls back a Deployment revision?
-- [x] kubectl rollout undo
 - [ ] docker rm
+- [x] kubectl rollout undo
 - [ ] git blame
 - [ ] ping
 > The Deployment keeps revision history.

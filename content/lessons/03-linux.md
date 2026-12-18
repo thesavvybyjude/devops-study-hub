@@ -966,24 +966,24 @@ Goal: run a tiny web app as a hardened systemd service under its own user, behin
 > The page cache fills unused RAM and is released when applications need it, so low "free" alone is not a problem.
 
 ### Recall (Intro): what does "shift left" mean in DevSecOps?
-- [x] Find and fix security problems earlier in the lifecycle, while code is being written
 - [ ] Move servers to a different data centre
+- [x] Find and fix security problems earlier in the lifecycle, while code is being written
 - [ ] Run security tests only after release
 - [ ] Hand security to a separate team at the end
 > The lifecycle runs left to right from plan to monitor. Shifting left means catching problems near plan and code, where they are cheapest to fix.
 
 ### Recall (Intro): which is one of the four key delivery metrics?
-- [x] Deployment frequency
 - [ ] Number of lines of code written
 - [ ] Number of meetings held
+- [x] Deployment frequency
 - [ ] Size of the server rack
 > The four are deployment frequency, lead time for changes, change failure rate and time to restore service.
 
 ### Recall (Intro): why is a blameless post-incident review used?
-- [x] People can share what really happened, so the system gets fixed instead of someone hiding mistakes
 - [ ] To avoid writing anything down
 - [ ] To decide who to fire
 - [ ] Because incidents are never caused by processes
+- [x] People can share what really happened, so the system gets fixed instead of someone hiding mistakes
 > Blame makes people hide details. Looking at the system and the process finds causes that can actually be changed.
 
 ## Cheat sheet

@@ -560,6 +560,20 @@ Develop and test on kind. Create a cloud cluster with Terraform only for the dem
 Cheap and fast iteration. Cloud-only features (load balancers, IAM roles for service accounts) are tested late, so keep the demo checklist short.
 ```
 
+**Predict first.** What is the goal of this example: Record a decision with an ADR? <details><summary>Check your prediction</summary>An architecture decision record is a half-page note that shows you can weigh trade-offs. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>Accepted, 2027-01-10</code>
+2. Read: <code>Cloud clusters cost money by the hour. Most labs only need a workin...</code>
+3. Read: <code>Develop and test on kind. Create a cloud cluster with Terraform onl...</code>
+4. Read: <code>Cheap and fast iteration. Cloud-only features (load balancers, IAM ...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+Cloud ___ cost money by the hour. Most labs only need a working API server.
+```
+<details><summary>Check the blanks</summary><code>clusters</code></details>
+
 ### Write CV bullets that carry evidence
 Use the action, tool, result pattern. Always mark personal projects as personal.
 ```markdown
@@ -569,6 +583,20 @@ Use the action, tool, result pattern. Always mark personal projects as personal.
 - Defined an availability SLO of 99.5 percent and two Prometheus alerts for a Kubernetes-hosted API on kind.
 - Added a gitleaks pre-commit hook and a required status check, blocking 3 test secrets from reaching main.
 ```
+
+**Predict first.** What is the goal of this example: Write CV bullets that carry evidence? <details><summary>Check your prediction</summary>Use the action, tool, result pattern. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>- Built a GitHub Actions pipeline (test, build, Trivy scan, push) f...</code>
+2. Read: <code>- Reduced the container image from 410 MB to 48 MB with a multi-sta...</code>
+3. Read: <code>- Provisioned a VPC, subnets and an EC2 host with Terraform and rem...</code>
+4. Read: <code>- Defined an availability SLO of 99.5 percent and two Prometheus al...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+- Built a ___ Actions pipeline (test, build, Trivy scan, push) for a personal Python API, cutting manual release steps from 7 to 0.
+```
+<details><summary>Check the blanks</summary><code>GitHub</code></details>
 
 ### Prepare a two-minute introduction
 Write it once, say it aloud, then trim it to about 250 words.
@@ -581,6 +609,20 @@ Write it once, say it aloud, then trim it to about 250 words.
 5. Next: "I want a junior DevOps or SRE role where I can own a pipeline and learn on-call."
 ```
 
+**Predict first.** What is the goal of this example: Prepare a two-minute introduction? <details><summary>Check your prediction</summary>Write it once, say it aloud, then trim it to about 250 words. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>1. Background: &quot;I am a computer science graduate in Nigeria focusin...</code>
+2. Read: <code>2. Skills: &quot;I work with Linux, Git, Docker, GitHub Actions, Terrafo...</code>
+3. Read: <code>containerised, scanned in CI, deployed by a pipeline, with alerts a...</code>
+4. Read: <code>4. Story: &quot;The hardest bug was a failing health check caused by a w...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+containerised, ___ in CI, deployed by a pipeline, with alerts and a 99.5 percent SLO."
+```
+<details><summary>Check the blanks</summary><code>scanned</code></details>
+
 ### Scan your portfolio before making it public
 A leaked key in Git history is the most common portfolio mistake. Scan the full history, not just the latest files.
 ```bash
@@ -591,6 +633,20 @@ gitleaks detect --source . --verbose          # scans commit history (older v8 s
 echo $?                                       # 0 means no findings, 1 means leaks were found
 # If it finds a real key: revoke it at the provider first, then clean the history.
 ```
+
+**Predict first.** What is the goal of this example: Scan your portfolio before making it public? <details><summary>Check your prediction</summary>A leaked key in Git history is the most common portfolio mistake. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>cd ~/devops-hub/projects/statusboard</code>
+2. Read: <code>gitleaks detect --source . --verbose          # scans commit histor...</code>
+3. Read: <code>echo $?                                       # 0 means no findings...</code>
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+gitleaks ___ --source . --verbose          # scans commit history (older v8 syntax)
+```
+<details><summary>Check the blanks</summary><code>detect</code></details>
 
 ### Debug without pasting secrets into websites
 Online helpers are handy for fake data, but real tokens must never leave your machine. These local equivalents do the same jobs.
@@ -607,6 +663,20 @@ diff -u old.yaml new.yaml                     # compare two files
 exiftool photo.jpg                            # inspect image metadata before sharing
 ```
 
+**Predict first.** What is the goal of this example: Debug without pasting secrets into websites? <details><summary>Check your prediction</summary>Online helpers are handy for fake data, but real tokens must never leave your machine. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>jwt=$(cat token.txt)</code>
+2. Read: <code>payload=$(echo &quot;$jwt&quot; | cut -d. -f2 | tr &#x27;_-&#x27; &#x27;/+&#x27;)</code>
+3. Read: <code>printf &#x27;%s&#x27; &quot;$payload$(printf &#x27;=%.0s&#x27; $(seq 1 $(( (4 - ${#payload} ...</code>
+4. Read: <code>echo -n &quot;hello&quot; | base64                      # encode</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+echo -n "hello" | ___                      # encode
+```
+<details><summary>Check the blanks</summary><code>base64</code></details>
+
 ### A repeatable weekly rhythm
 Plan the week on Sunday and review it on Saturday. Adjust the hours to your real timetable.
 ```yaml
@@ -619,6 +689,20 @@ friday:    { block: "study",  minutes: 90, goal: "finish remaining labs, answer 
 saturday:  { block: "review", minutes: 60, goal: "update skills.yaml, log.sh entries, teach one idea aloud" }
 sunday:    { block: "plan",   minutes: 30, goal: "choose next week's module and one deliverable" }
 ```
+
+**Predict first.** What is the goal of this example: A repeatable weekly rhythm? <details><summary>Check your prediction</summary>Plan the week on Sunday and review it on Saturday. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>monday:    { block: &quot;study&quot;,  minutes: 90, goal: &quot;read lesson secti...</code>
+2. Read: <code>tuesday:   { block: &quot;study&quot;,  minutes: 90, goal: &quot;do Lab 1 and Lab ...</code>
+3. Read: <code>wednesday: { block: &quot;rest&quot;,   minutes: 0 }</code>
+4. Read: <code>thursday:  { block: &quot;build&quot;,  minutes: 120, goal: &quot;apply the module...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+Write the first line of "A repeatable weekly rhythm": ___
+```
+<details><summary>Check the blanks</summary><code>key</code></details>
 
 ## Try it
 ### Lab 1: Make your personal roadmap
@@ -839,10 +923,10 @@ Goal: create the tiny status-board app with a test, a Makefile, a README and an 
 > A connected project proves the whole path from commit to monitored production.
 
 ### Recall (DevOps Introduction): which pair of metrics describes how fast you deliver and how often you break things?
-- [x] Deployment frequency and change failure rate
 - [ ] CPU and memory
 - [ ] Lines of code and number of tickets
 - [ ] Uptime and number of servers
+- [x] Deployment frequency and change failure rate
 > Frequency and lead time describe speed, and change failure rate and time to restore describe stability. Together they are the four DORA metrics.
 
 ### Recall (DevOps Introduction): what is infrastructure as code?
@@ -853,9 +937,9 @@ Goal: create the tiny status-board app with a test, a Makefile, a README and an 
 > IaC makes infrastructure reviewable and repeatable like application code.
 
 ### Recall (DevOps Introduction): why use a feature branch instead of pushing to main?
-- [x] Changes can be reviewed and tested before they reach the shared mainline
 - [ ] Branches make commits faster
 - [ ] Main cannot store files
+- [x] Changes can be reviewed and tested before they reach the shared mainline
 - [ ] It removes the need for tests
 > A branch isolates work until review and CI have checked it.
 

@@ -699,10 +699,10 @@ Goal: say whether a machine is the bottleneck.
 > Latency is time to respond.
 
 ### Recall (Docker): why pin image versions in a lab?
-- [x] Reproducibility
 - [ ] Smaller images
 - [ ] Free storage
 - [ ] Faster CPU
+- [x] Reproducibility
 > Pinned versions stop surprise changes.
 
 ## Cheat sheet

@@ -1219,8 +1219,8 @@ Goal: connect the running project idea (a small three-tier app: web UI, Node API
 > An SBOM from Syft or Trivy lists every package and version, so you can query what is affected by a new vulnerability.
 
 ### Recall (Docker): what is the difference between an image and a container?
-- [x] An image is the template, a container is a running instance
 - [ ] They are the same
+- [x] An image is the template, a container is a running instance
 - [ ] A container is the file, an image is the process
 - [ ] An image runs only on Linux
 > Images are read-only templates and containers are running instances of them.
@@ -1233,9 +1233,9 @@ Goal: connect the running project idea (a small three-tier app: web UI, Node API
 > Anyone who can talk to the daemon can start a privileged container.
 
 ### Recall (Linux for DevOps): which Linux feature limits how much memory a process may use?
-- [x] cgroups
 - [ ] namespaces
 - [ ] chmod
+- [x] cgroups
 - [ ] cron
 > Cgroups limit resources; namespaces limit visibility.
 

@@ -1161,10 +1161,10 @@ Goal: a reproducible write-up.
 > Use real isolation with no network and no credentials.
 
 ### Recall (AI Agents): what is the agent loop?
-- [x] Read, choose a tool, act, observe
 - [ ] Compile, link, run
 - [ ] Plan, build, ship
 - [ ] Read, write, delete
+- [x] Read, choose a tool, act, observe
 > Agents loop with tools.
 
 ### Recall (MLOps and LLMOps): what is a golden set?
@@ -1175,10 +1175,10 @@ Goal: a reproducible write-up.
 > Golden sets measure quality.
 
 ### Recall (LLM Security): why limit agent tools?
-- [x] Excessive agency is risky
 - [ ] Tools are slow
 - [ ] It saves tokens
 - [ ] It is required by Git
+- [x] Excessive agency is risky
 > Limit capability.
 
 ## Cheat sheet

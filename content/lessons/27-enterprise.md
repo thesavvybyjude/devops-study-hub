@@ -967,16 +967,16 @@ Goal: take your running project idea (a small web app, for example the bakery st
 > The pipeline records the approver and timestamp automatically, producing reliable evidence.
 
 ### Recall (CI/CD): what does a pipeline gate do?
-- [x] Stops a change until a check passes
 - [ ] Speeds up builds
+- [x] Stops a change until a check passes
 - [ ] Deletes old runs
 - [ ] Hides logs
 > A gate blocks progress until its condition is met.
 
 ### Recall (Releases and GitOps): what is a rollback?
-- [x] Returning to a previous known-good version
 - [ ] Writing new features
 - [ ] Renaming a branch
+- [x] Returning to a previous known-good version
 - [ ] Deleting the repo
 > Rollback restores a good version.
 

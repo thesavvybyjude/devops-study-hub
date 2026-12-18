@@ -979,10 +979,10 @@ Goal: take your running project idea (the same small web app you will carry thro
 > <code>ss</code> with <code>-ltnp</code> lists listening TCP sockets and the owning process.
 
 ### Recall (Linux for DevOps): why must an SSH private key file have strict permissions such as 400 or 600?
-- [x] SSH refuses a key that other users can read
 - [ ] It makes the key shorter
 - [ ] It speeds up the login
 - [ ] It lets the key expire
+- [x] SSH refuses a key that other users can read
 > A private key readable by others is no longer private, so the SSH client rejects it.
 
 ### Recall (Linux for DevOps): what does a non-zero exit code mean in a shell?

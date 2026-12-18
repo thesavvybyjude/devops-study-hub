@@ -932,8 +932,8 @@ Goal: take the running project app (a small web app with a database) through cod
 > Environment variables are read once at start; only mounted volumes refresh while the pod runs.
 
 ### Recall (Git): can you remove a committed secret by deleting the file?
-- [x] No, history still has it
 - [ ] Yes completely
+- [x] No, history still has it
 - [ ] Only on Mondays
 - [ ] Yes if you rename it
 > History keeps it.
@@ -946,8 +946,8 @@ Goal: take the running project app (a small web app with a database) through cod
 > Base64 is not encryption.
 
 ### Recall (CI/CD): why prefer OIDC over stored cloud keys?
-- [x] No long-lived key to leak
 - [ ] It is slower
+- [x] No long-lived key to leak
 - [ ] It is older
 - [ ] It needs root
 > Temporary credentials are safer.

@@ -1062,22 +1062,22 @@ Goal: connect the running project idea (a small three-tier app: web UI, Node API
 > TACACS+ runs over TCP, encrypts the entire body and allows per-command authorisation, which suits device administration.
 
 ### Recall (Networking): what does a firewall do?
-- [x] Allows or blocks traffic by rules
 - [ ] Stores files
 - [ ] Sends email
 - [ ] Assigns IPs
+- [x] Allows or blocks traffic by rules
 > Firewalls filter traffic.
 
 ### Recall (Linux): what does least privilege mean for a user?
-- [x] Only the access needed
 - [ ] All access
+- [x] Only the access needed
 - [ ] No password
 - [ ] Root by default
 > Give the minimum.
 
 ### Recall (DevSecOps): what is shift left?
-- [x] Checking security earlier
 - [ ] Deleting tests
+- [x] Checking security earlier
 - [ ] Moving servers
 - [ ] Logging less
 > Earlier checks are cheaper.

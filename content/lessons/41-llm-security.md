@@ -1144,16 +1144,16 @@ Goal: connect the lesson to the running project idea (one app taken through the 
 > Guardrails are a useful layer, but privilege limits and approvals provide the guaranteed boundary.
 
 ### Recall (Security Foundations): what is least privilege?
-- [x] Only the access needed
 - [ ] All access
 - [ ] No access
+- [x] Only the access needed
 - [ ] Shared admin
 > Give the minimum.
 
 ### Recall (Secrets Management): why keep secrets out of prompts?
-- [x] They can leak into replies and logs
 - [ ] Prompts are slow
 - [ ] Models dislike them
+- [x] They can leak into replies and logs
 - [ ] They cost tokens only
 > Prompts are not private storage.
 

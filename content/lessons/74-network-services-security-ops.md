@@ -688,23 +688,23 @@ Goal: practise the seven steps on a staged fault.
 > Start by understanding the problem and gathering facts.
 
 ### Recall (Reliable Delivery and TCP): which protocol would DNS normally use for a short query?
-- [x] UDP
 - [ ] TCP
+- [x] UDP
 - [ ] ICMP
 - [ ] ARP
 > DNS queries are small and usually use UDP port 53, with TCP as a fallback.
 
 ### Recall (Routing and WAN): which part of the VXLAN problem relates to MTU?
-- [x] The 50-byte overlay overhead
 - [ ] The TTL
+- [x] The 50-byte overlay overhead
 - [ ] The DHCP lease
 - [ ] The ARP cache
 > Extra headers make the outer packet bigger, so the underlay MTU must grow.
 
 ### Recall (IP Addressing, DHCP and NAT): what does a NAT table do for replies?
-- [x] Maps the translated port back to the private host
 - [ ] Encrypts them
 - [ ] Drops them
+- [x] Maps the translated port back to the private host
 - [ ] Changes the MAC
 > PAT matches replies by the translated port.
 

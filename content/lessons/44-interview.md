@@ -642,7 +642,7 @@ Prometheus and Grafana, a runbook, and a blameless postmortem of a fire drill.
 
 **Trace it.**
 1. Read: <code>!&#91;architecture&#93;(docs/architecture.png)</code>
-2. Read: <code>**Run it:** `docker compose up -d` then open http://localhost:8080</code>
+2. Read: <code>**Run it:** 'docker compose up -d' then open http://localhost:8080</code>
 3. Read: <code>**What it shows:** multi-stage Docker builds, GitHub Actions CI wit...</code>
 4. Read: <code>Prometheus and Grafana, a runbook, and a blameless postmortem of a ...</code>
 
@@ -887,24 +887,24 @@ Goal: take the running project app (a small status board: web, API, database) th
 > A complete, documented project shows applied skill that a skills list cannot.
 
 ### Recall (SRE): what comes first in an incident?
-- [x] Reduce harm
 - [ ] Find root cause
+- [x] Reduce harm
 - [ ] Write a postmortem
 - [ ] Refactor
 > Mitigate first.
 
 ### Recall (CI/CD): what are typical pipeline stages?
-- [x] Build, test, scan, deploy
 - [ ] Sleep, eat, run
+- [x] Build, test, scan, deploy
 - [ ] Draw, paint
 - [ ] Open, close
 > Standard stages.
 
 ### Recall (Linux): which command lists processes?
-- [x] ps
 - [ ] cd
 - [ ] mv
 - [ ] touch
+- [x] ps
 > ps lists processes.
 
 ## Cheat sheet

@@ -1133,23 +1133,23 @@ Goal: take one app through the pipeline: Terraform or a VM creates the server, A
 > Skipping host key verification means a spoofed server would be trusted; use `accept-new` or a prepared `known_hosts` instead.
 
 ### Recall (Terraform): what does Terraform manage that Ansible usually does not?
-- [x] Infrastructure lifecycle and state
 - [ ] Package installs
 - [ ] Config files
+- [x] Infrastructure lifecycle and state
 - [ ] Users
 > Terraform provisions infrastructure and tracks it in state.
 
 ### Recall (Shell Scripting): why are raw shell commands less safe than modules?
-- [x] They are not idempotent by default
 - [ ] They are faster
+- [x] They are not idempotent by default
 - [ ] They need no SSH
 - [ ] They hide errors
 > Modules declare a state, so they only change what is needed.
 
 ### Recall (Linux for DevOps): what protocol does Ansible use to reach hosts?
-- [x] SSH
 - [ ] FTP
 - [ ] Telnet
+- [x] SSH
 - [ ] SNMP
 > Ansible is agentless over SSH.
 

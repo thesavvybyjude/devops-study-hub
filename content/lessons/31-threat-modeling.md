@@ -933,10 +933,10 @@ Goal: take the running project from the projects module through a full, reviewed
 > LINDDUN is a privacy threat modeling method, a cousin of STRIDE.
 
 ### Recall (Security Foundations): what does the CIA triad contain?
-- [x] Confidentiality, integrity, availability
 - [ ] Cost, impact, audit
 - [ ] Code, input, access
 - [ ] Cache, index, archive
+- [x] Confidentiality, integrity, availability
 > CIA is the three goals.
 
 ### Recall (Architecture): what is a trust boundary?
@@ -947,10 +947,10 @@ Goal: take the running project from the projects module through a full, reviewed
 > Boundaries separate trust levels.
 
 ### Recall (DevSecOps): why model threats early?
-- [x] Fixes are cheaper
 - [ ] It is required by Git
 - [ ] It speeds CPUs
 - [ ] It removes bugs
+- [x] Fixes are cheaper
 > Early fixes cost less.
 
 ## Cheat sheet

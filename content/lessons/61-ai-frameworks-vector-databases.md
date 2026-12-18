@@ -953,17 +953,17 @@ Goal: see why order matters.
 > Each layer wraps the next, so the first in the list is the outside wrapper.
 
 ### Recall (RAG Systems): what does a retriever do?
-- [x] Finds relevant text
 - [ ] Writes final answers
 - [ ] Trains models
 - [ ] Compiles code
+- [x] Finds relevant text
 > It finds evidence.
 
 ### Recall (Architecture): what is a port in ports and adapters?
-- [x] An interface your core depends on
 - [ ] A network socket only
 - [ ] A cable
 - [ ] A server
+- [x] An interface your core depends on
 > Ports are interfaces.
 
 ### Recall (AI Math): what does cosine similarity compare?

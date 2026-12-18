@@ -626,17 +626,17 @@ Goal: handle failure on purpose.
 > A dict maps keys to values.
 
 ### Recall (Scripting): what does a virtual environment do?
-- [x] Isolates dependencies
 - [ ] Speeds the CPU
+- [x] Isolates dependencies
 - [ ] Deletes files
 - [ ] Hides code
 > It isolates packages.
 
 ### Recall (AI Math): what is a vector?
-- [x] An ordered list of numbers
 - [ ] A single picture
 - [ ] A server
 - [ ] A password
+- [x] An ordered list of numbers
 > A vector is a list of numbers.
 
 ## Cheat sheet

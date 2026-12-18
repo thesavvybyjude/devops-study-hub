@@ -23,7 +23,7 @@ Everything here runs free on Ubuntu with Docker and kind (Kubernetes in Docker).
 - Use feature flags and expand/contract database changes so releases stay reversible.
 - Explain GitOps and run Argo CD, Flux or Argo Rollouts against a Git repository.
 
-**Before you start:** You know CI/CD ([CI/CD](#cicd)) and what a Kubernetes Deployment is at a basic level ([Kubernetes](#kubernetes)).
+**Before you start:** You know CI/CD ([CI/CD](#cicd)) and what a Kubernetes Deployment is at a basic level (you can read [Kubernetes](#kubernetes) alongside this module).
 
 ## Why it matters
 **Before:** a release is an event. Someone logs into a server over SSH, pulls code, restarts a service, and hopes. Releases are batched into big, rare, scary drops, usually at night. Nobody can say exactly what is running in production, because people also "just fixed one thing" by hand. When it breaks, the rollback is a panicked search for the last working files, and the database may already have changed under it.
@@ -1072,23 +1072,23 @@ Goal: take a small web app from `git push` to a running pod via CI, GitHub Conta
 > Base64 is an encoding anyone can reverse, so secrets need real encryption such as SOPS or Sealed Secrets before going into Git.
 
 ### Recall (CI/CD): why build the image once?
-- [x] Every environment runs exactly what was tested
 - [ ] It is faster only
+- [x] Every environment runs exactly what was tested
 - [ ] To save registry space
 - [ ] To hide code
 > Rebuilding can produce a different artifact.
 
 ### Recall (Jenkins): which delivery style keeps cluster credentials outside CI?
-- [x] Pull (GitOps)
 - [ ] Push over SSH
 - [ ] Manual copy
+- [x] Pull (GitOps)
 - [ ] Shared password
 > An agent inside the cluster pulls changes.
 
 ### Recall (GitLab CI): which feature adds a manual approval click to a job?
-- [x] when: manual
 - [ ] needs
 - [ ] cache
+- [x] when: manual
 - [ ] image
 > <code>when: manual</code> pauses until someone clicks.
 

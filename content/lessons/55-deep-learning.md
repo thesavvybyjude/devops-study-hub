@@ -703,24 +703,24 @@ Goal: survive a crash.
 > Loading pickle can execute code; safetensors stores only tensors.
 
 ### Recall (Machine Learning): what is overfitting?
-- [x] Memorising training data
 - [ ] Training too little
 - [ ] A hardware fault
 - [ ] A bad label
+- [x] Memorising training data
 > Overfit models fail on new data.
 
 ### Recall (AI Math): what does the chain rule help with?
-- [x] Derivatives of composed functions
 - [ ] Sorting
 - [ ] File naming
+- [x] Derivatives of composed functions
 - [ ] Networking
 > Backprop uses it.
 
 ### Recall (Python for AI): what is a tensor?
-- [x] A multi-dimensional array
 - [ ] A single string
 - [ ] A server
 - [ ] A password
+- [x] A multi-dimensional array
 > Tensors are arrays.
 
 ## Cheat sheet

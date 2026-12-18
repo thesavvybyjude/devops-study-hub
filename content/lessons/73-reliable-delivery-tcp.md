@@ -768,8 +768,8 @@ Goal: see the AIMD sawtooth on a real flow.
 > A timeout is treated as severe congestion.
 
 ### Recall (Routing and WAN): what is the bandwidth-delay product?
-- [x] Bandwidth times round-trip time
 - [ ] Bandwidth plus delay
+- [x] Bandwidth times round-trip time
 - [ ] Packet size over bandwidth
 - [ ] Distance over speed
 > It is how much data must be in flight to fill a link.

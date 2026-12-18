@@ -829,23 +829,23 @@ Goal: take your running project app from commit to a cluster that only accepts y
 > Signing proves origin and integrity, not that the contents are free of bad dependencies; that is the job of scanning and review.
 
 ### Recall (Docker): what identifies an image exactly?
-- [x] Its digest
 - [ ] Its tag
+- [x] Its digest
 - [ ] Its colour
 - [ ] Its size
 > A digest is immutable.
 
 ### Recall (DevSecOps): what does SCA check?
-- [x] Dependencies for known CVEs
 - [ ] Network speed
 - [ ] UI colours
 - [ ] Commit messages
+- [x] Dependencies for known CVEs
 > SCA scans libraries.
 
 ### Recall (Secrets): why prefer OIDC to long-lived keys?
-- [x] Short-lived, no stored secret
 - [ ] Faster disk
 - [ ] Less code
+- [x] Short-lived, no stored secret
 - [ ] Cheaper
 > Temporary identity is safer.
 

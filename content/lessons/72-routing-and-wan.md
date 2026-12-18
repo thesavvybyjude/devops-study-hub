@@ -707,8 +707,8 @@ Goal: turn requirements into a decision.
 > The distance to orbit and back is fixed by the speed of light.
 
 ### Recall (IP Addressing, DHCP and NAT): which prefix is more specific, /24 or /16?
-- [x] /24
 - [ ] /16
+- [x] /24
 - [ ] They are equal
 - [ ] Neither
 > A longer prefix matches fewer addresses so it is more specific.
@@ -721,10 +721,10 @@ Goal: turn requirements into a decision.
 > IPs stay the same, MACs are rewritten per link and the TTL drops by 1.
 
 ### Recall (Network Troubleshooting): which tool shows hop-by-hop loss?
-- [x] mtr
 - [ ] ping to localhost
 - [ ] dig
 - [ ] cat
+- [x] mtr
 > mtr combines ping and traceroute.
 
 ## Cheat sheet

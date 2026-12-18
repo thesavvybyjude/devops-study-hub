@@ -998,22 +998,22 @@ Goal: ship prompt changes safely.
 > Kappa is (observed agreement minus chance agreement) divided by (1 minus chance agreement).
 
 ### Recall (CI/CD): what does a pipeline gate do?
-- [x] Stops bad changes
 - [ ] Speeds builds
+- [x] Stops bad changes
 - [ ] Deletes runs
 - [ ] Hides logs
 > Gates enforce rules.
 
 ### Recall (Machine Learning): what is a test set for?
-- [x] Honest evaluation
 - [ ] Training
 - [ ] Tuning only
 - [ ] Storage
+- [x] Honest evaluation
 > The test set is held back.
 
 ### Recall (Observability): what is drift?
-- [x] Behaviour changing over time
 - [ ] A cable
+- [x] Behaviour changing over time
 - [ ] A branch
 - [ ] A log level
 > Data or behaviour shifts.

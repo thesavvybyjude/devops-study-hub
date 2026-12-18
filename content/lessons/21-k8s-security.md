@@ -875,16 +875,16 @@ Goal: take the running project app (a small frontend, backend and Mongo or Postg
 > Disabling the auto-mount removes the mounted ServiceAccount token, so a compromised pod cannot use it against the API.
 
 ### Recall (Kubernetes): what does RBAC decide?
-- [x] What an identity may do
 - [ ] Which node a pod runs on
+- [x] What an identity may do
 - [ ] How fast a pod is
 - [ ] Image size
 > Authorization decides allowed verbs on resources.
 
 ### Recall (Container Security): which pod setting drops all Linux capabilities?
-- [x] capabilities.drop: [ALL]
 - [ ] hostPID: true
 - [ ] privileged: true
+- [x] capabilities.drop: [ALL]
 - [ ] replicas: 0
 > Dropping ALL then adding back what is needed is least privilege.
 

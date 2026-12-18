@@ -964,24 +964,24 @@ Goal: take one app through the whole pipeline with AI as a guarded assistant, li
 > AIOps supports the ops team on top of existing stacks; verification and approval stay with people.
 
 ### Recall (Observability): what does a metric measure?
-- [x] A number over time
 - [ ] A log line
 - [ ] A diagram
+- [x] A number over time
 - [ ] A password
 > Metrics are numbers over time.
 
 ### Recall (Intro): what does CI stand for?
-- [x] Continuous Integration
 - [ ] Code Inspection
 - [ ] Cloud Interface
 - [ ] Command Input
+- [x] Continuous Integration
 > CI is continuous integration.
 
 ### Recall (SRE): why keep a human in the loop for risky actions?
-- [x] Mistakes can be costly
 - [ ] Humans are faster
 - [ ] It is required by Git
 - [ ] It saves memory
+- [x] Mistakes can be costly
 > People approve risk.
 
 ## Cheat sheet

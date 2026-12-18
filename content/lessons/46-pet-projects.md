@@ -777,15 +777,15 @@ Goal: present three projects well.
 > Depth on a few beats shallow coverage of many.
 
 ### Recall (Linux): which command copies files securely over SSH?
-- [x] scp
 - [ ] ls
 - [ ] cd
 - [ ] echo
+- [x] scp
 > scp copies over SSH.
 
 ### Recall (Docker): what keeps data after a container is removed?
-- [x] A volume
 - [ ] The image
+- [x] A volume
 - [ ] The tag
 - [ ] The log
 > Volumes persist data.

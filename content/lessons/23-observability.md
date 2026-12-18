@@ -1101,17 +1101,17 @@ Goal: take the sample app (the Flask API from the lessons or your own, such as t
 > Log rotation limits disk use.
 
 ### Recall (Linux): which command shows service logs on a systemd host?
-- [x] journalctl -u NAME
 - [ ] ls /var
+- [x] journalctl -u NAME
 - [ ] cat /proc
 - [ ] top
 > journalctl reads the systemd journal.
 
 ### Recall (Kubernetes): what can a Running pod still be?
-- [x] Not Ready
 - [ ] Deleted
 - [ ] Unscheduled
 - [ ] Built
+- [x] Not Ready
 > Running does not mean the readiness probe passes.
 
 ## Cheat sheet

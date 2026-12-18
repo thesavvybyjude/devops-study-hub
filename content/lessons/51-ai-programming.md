@@ -539,22 +539,22 @@ Goal: leave a professional trail.
 > Use safer formats for data and weights from unknown sources.
 
 ### Recall (Git): what does a commit record?
-- [x] A snapshot of changes
 - [ ] A password
 - [ ] A server
 - [ ] A diagram
+- [x] A snapshot of changes
 > Commits save snapshots.
 
 ### Recall (Linux): which command lists files?
-- [x] ls
 - [ ] cd
+- [x] ls
 - [ ] mv
 - [ ] rm
 > ls lists files.
 
 ### Recall (Scripting): what does a virtual environment isolate?
-- [x] Dependencies
 - [ ] Hardware
+- [x] Dependencies
 - [ ] Network cables
 - [ ] Time zones
 > Venvs isolate packages.

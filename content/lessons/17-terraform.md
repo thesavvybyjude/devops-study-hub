@@ -1088,24 +1088,24 @@ Goal: take one app (Express API plus React web, from the DevOps Advanced layout 
 > Sensitivity affects display only, so state still needs encryption and tight access control.
 
 ### Recall (AWS): why keep Terraform state in an encrypted, versioned bucket?
-- [x] It can be lost or contain secrets
 - [ ] It runs faster
 - [ ] It is smaller
 - [ ] It hides the provider
+- [x] It can be lost or contain secrets
 > State maps code to real objects and can include secrets.
 
 ### Recall (Git): which Terraform files must stay out of Git?
-- [x] State and secret tfvars
 - [ ] main.tf
 - [ ] variables.tf
 - [ ] README
+- [x] State and secret tfvars
 > State and secrets should not be committed.
 
 ### Recall (CI/CD): where should terraform apply run for a team?
-- [x] From CI with reviewed changes
 - [ ] From any laptop
 - [ ] From a shared password
 - [ ] Never
+- [x] From CI with reviewed changes
 > CI gives a single accountable identity and an audit trail.
 
 ## Cheat sheet

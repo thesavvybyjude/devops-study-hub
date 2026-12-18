@@ -715,17 +715,17 @@ Goal: meet link-local and global addresses.
 > A mask that is too long or short mislabels hosts as remote or local.
 
 ### Recall (Switching, VLANs and Wireless): why does each VLAN usually get its own subnet?
-- [x] It is its own broadcast domain
 - [ ] It speeds up the cable
+- [x] It is its own broadcast domain
 - [ ] It encrypts traffic
 - [ ] It removes the need for a gateway
 > A VLAN is a broadcast domain, and a subnet maps neatly to one.
 
 ### Recall (Network Devices and Media): which device decides by the destination IP?
-- [x] Router
 - [ ] Hub
 - [ ] Repeater
 - [ ] Switch
+- [x] Router
 > Routers work at layer 3.
 
 ### Recall (Networking Essentials): which range is private?

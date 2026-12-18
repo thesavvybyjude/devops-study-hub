@@ -974,15 +974,15 @@ Goal: connect DAST to the running project idea, one app taken through build, sca
 > The older zap2docker image names are deprecated; the project publishes on GHCR.
 
 ### Recall (DevSecOps): what does DAST test?
-- [x] A running application
 - [ ] Source code only
+- [x] A running application
 - [ ] Dependencies only
 - [ ] Commit messages
 > DAST tests a live app.
 
 ### Recall (Docker): how can ZAP be run without installation?
-- [x] As a container image
 - [ ] By email
+- [x] As a container image
 - [ ] On paper
 - [ ] Only on Windows
 > ZAP ships a Docker image.

@@ -1111,17 +1111,17 @@ Goal: run everything in GitHub Actions, break it on purpose, protect the branch 
 > It lists components.
 
 ### Recall (DAST): which systems may you scan?
-- [x] Only those you own or have permission for
 - [ ] Any public site
 - [ ] Any competitor
+- [x] Only those you own or have permission for
 - [ ] Any school
 > Always have permission.
 
 ### Recall (Policy as Code): what is audit-first mode?
-- [x] Report violations before blocking
 - [ ] Delete policies
 - [ ] Disable scans
 - [ ] Skip tests
+- [x] Report violations before blocking
 > Audit then enforce.
 
 ## Cheat sheet

@@ -21,7 +21,7 @@ You need an account with a cloud provider (the examples use Hetzner Cloud becaus
 - Build a Kubernetes cluster from code, and release an app from Git with Argo CD.
 - Rebuild and clean up everything, watching cost.
 
-**Before you start:** You have seen [Terraform](#terraform), [Ansible](#ansible) and the cluster steps done by hand ([Kubernetes by Hand](#k8s-by-hand)).
+**Before you start:** You have seen [Terraform](#terraform), [Ansible](#ansible) and the idea of building a cluster by hand (the companion module is [Kubernetes by Hand](#k8s-by-hand)).
 
 ## Why it matters
 **Before:** a cluster built by hand is a pet. It works until it breaks, nobody remembers every step, and rebuilding takes a weekend.
@@ -844,24 +844,24 @@ Goal: leave nothing that bills.
 > Stopped servers and orphaned volumes or IPs can still cost money, so destroy and then verify.
 
 ### Recall (Terraform): what does terraform plan show?
-- [x] The changes that apply would make
 - [ ] The state file
 - [ ] Logs
+- [x] The changes that apply would make
 - [ ] Passwords
 > Plan compares code, state and reality.
 
 ### Recall (Ansible): why guard a command with creates?
-- [x] To make it safe to run twice
 - [ ] To make it faster
+- [x] To make it safe to run twice
 - [ ] To hide output
 - [ ] To use sudo
 > The guard skips the command if its result already exists.
 
 ### Recall (Releases and GitOps): how do you roll back in GitOps?
-- [x] Revert the Git commit
 - [ ] Edit the cluster
 - [ ] Reboot
 - [ ] Delete the repo
+- [x] Revert the Git commit
 > Git is the source of truth.
 
 ## Cheat sheet

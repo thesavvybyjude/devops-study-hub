@@ -819,16 +819,16 @@ Goal: see how units decide the answer.
 > Distances are driven by the feature with the largest numbers until you scale.
 
 ### Recall (Python for AI): which scikit-learn method trains a model?
-- [x] fit
 - [ ] print
 - [ ] open
 - [ ] join
+- [x] fit
 > fit trains the model.
 
 ### Recall (AI Math): what does gradient descent minimise?
-- [x] A loss
 - [ ] A file
 - [ ] A server
+- [x] A loss
 - [ ] A cost centre
 > It minimises a loss.
 

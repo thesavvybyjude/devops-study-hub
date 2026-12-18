@@ -933,23 +933,23 @@ Goal: take a small web app from push to a running local deployment with every se
 > An SBOM is an inventory of components you can search and scan when a new CVE appears.
 
 ### Recall (CI/CD): what makes a pipeline stage a gate?
-- [x] It fails the pipeline on a bad result
 - [ ] It is slow
 - [ ] It is pretty
 - [ ] It has a name
+- [x] It fails the pipeline on a bad result
 > A gate can say no.
 
 ### Recall (Container Security): which user should containers avoid?
-- [x] Root
 - [ ] Nobody
+- [x] Root
 - [ ] App user
 - [ ] Read-only user
 > Run as non-root.
 
 ### Recall (Git): why is a committed secret compromised?
-- [x] History and clones keep it
 - [ ] Git encrypts it
 - [ ] Branches hide it
+- [x] History and clones keep it
 - [ ] It expires
 > Git keeps history forever.
 

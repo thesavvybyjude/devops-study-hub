@@ -616,9 +616,9 @@ Goal: ship responsibly.
 > Low strength keeps the layout.
 
 ### Recall (Deep Learning): what is an autoencoder?
-- [x] A network that rebuilds its input
 - [ ] A database
 - [ ] A browser
+- [x] A network that rebuilds its input
 - [ ] A router
 > It learns compact summaries.
 
@@ -630,9 +630,9 @@ Goal: ship responsibly.
 > Higher is more random.
 
 ### Recall (LLM Security): why treat model output as untrusted?
-- [x] It can be wrong or malicious
 - [ ] It is free
 - [ ] It is slow
+- [x] It can be wrong or malicious
 - [ ] It is old
 > Validate output.
 

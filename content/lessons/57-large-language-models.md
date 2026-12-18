@@ -1258,10 +1258,10 @@ Goal: see reward hacking happen.
 > Model behaviour and availability change over time.
 
 ### Recall (Deep Learning): what does attention do?
-- [x] Weights which inputs matter
 - [ ] Stores files
 - [ ] Compiles code
 - [ ] Opens ports
+- [x] Weights which inputs matter
 > Attention weighs inputs.
 
 ### Recall (NLP Essentials): what is a token?
@@ -1272,9 +1272,9 @@ Goal: see reward hacking happen.
 > Text is cut into tokens.
 
 ### Recall (AI for DevOps): why keep a human approving risky actions?
-- [x] Mistakes cost
 - [ ] It is faster
 - [ ] It is the law
+- [x] Mistakes cost
 - [ ] It saves tokens
 > Approvals limit harm.
 

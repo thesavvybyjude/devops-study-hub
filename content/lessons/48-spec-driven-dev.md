@@ -21,7 +21,7 @@ In this module you learn each artifact, the sentence patterns (EARS) that make r
 - Write design docs, ADRs and OpenAPI contracts.
 - Use Spec Kit, review AI-written code against the spec and manage drift.
 
-**Before you start:** You know Git ([Git](#git)), APIs ([AI Backend and APIs](#ai-backend-apis)) and testing basics ([Secure Code](#secure-code)).
+**Before you start:** You know Git ([Git](#git)), APIs ([Architecture](#architecture)) and testing basics ([Secure Code](#secure-code)).
 
 ## Why it matters
 **Before:** you ask an agent to "add a rate limiter". It picks a library, invents a limit of 100 per minute, returns the wrong status code and breaks two older tests. Nobody wrote down what the limit should be, what happens when Redis is down or which responses clients expect. You find the gaps in production.
@@ -650,10 +650,10 @@ Small, ordered, each with the requirements it covers and a runnable check.
 **Predict first.** What is the goal of this example: A tasks file? <details><summary>Check your prediction</summary>Small, ordered, each with the requirements it covers and a runnable check. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>- &#91; &#93; T1 Write failing test `test_R3_1_eleventh_request_in_a_minute...</code>
-2. Read: <code>Done when: `pytest -k R3_1` fails for the right reason.</code>
+1. Read: <code>- &#91; &#93; T1 Write failing test 'test_R3_1_eleventh_request_in_a_minute...</code>
+2. Read: <code>Done when: 'pytest -k R3_1' fails for the right reason.</code>
 3. Read: <code>- &#91; &#93; T2 Add the in-memory limiter so T1 passes (covers R3.1)</code>
-4. Read: <code>Done when: `pytest -k R3_1` passes and no other test breaks.</code>
+4. Read: <code>Done when: 'pytest -k R3_1' passes and no other test breaks.</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -732,7 +732,7 @@ Use the same list every time, so reviewing is a routine and not a mood.
 
 **Trace it.**
 1. Read: <code>- &#91; &#93; I ran the tests myself and they pass.</code>
-2. Read: <code>- &#91; &#93; `python3 tools/trace.py` exits 0 (every requirement has a test).</code>
+2. Read: <code>- &#91; &#93; 'python3 tools/trace.py' exits 0 (every requirement has a test).</code>
 3. Read: <code>- &#91; &#93; The tests would fail if the feature were removed (not weak or...</code>
 4. Read: <code>- &#91; &#93; Nothing was built that no requirement asked for.</code>
 
@@ -1009,16 +1009,16 @@ Goal: use a coding agent without losing control.
 - [ ] In the ADR
 > These files are committed and shared, so they must never hold secrets.
 
-### Recall (AI Backend and APIs): what is an API contract?
-- [x] An agreed shape of requests and responses
+### Recall (Architecture): what is an API contract?
 - [ ] A password
 - [ ] A server
 - [ ] A log
+- [x] An agreed shape of requests and responses
 > Contracts define the interface.
 
 ### Recall (Secure Code): why write tests first or alongside?
-- [x] They catch regressions
 - [ ] They slow code
+- [x] They catch regressions
 - [ ] They hide bugs
 - [ ] They save disk
 > Tests prove behaviour.

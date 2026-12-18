@@ -932,24 +932,24 @@ Goal: a troubleshooting table you wrote yourself.
 > The kubelet reads the file, so fixing the file fixes the pod. That is why you copy a manifest before editing it.
 
 ### Recall (Kubernetes): what does the scheduler do?
-- [x] Chooses a node for a pod
 - [ ] Stores data
 - [ ] Routes traffic
+- [x] Chooses a node for a pod
 - [ ] Builds images
 > The scheduler binds unscheduled pods to nodes.
 
 ### Recall (Kubernetes Security): why back up etcd?
-- [x] It holds all cluster state
 - [ ] It holds images
 - [ ] It holds logs only
+- [x] It holds all cluster state
 - [ ] It speeds up pods
 > Lose etcd and you lose the cluster's objects.
 
 ### Recall (Infrastructure as Code Cluster): why do upgrades use serial: 1?
-- [x] One node at a time keeps the cluster available
 - [ ] It is faster
 - [ ] It saves money
 - [ ] It skips drain
+- [x] One node at a time keeps the cluster available
 > Rolling through nodes limits risk.
 
 ## Cheat sheet

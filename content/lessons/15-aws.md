@@ -1014,24 +1014,24 @@ Goal: take one small app (your Dockerised app from the Docker and Jenkins lesson
 > NAT gateways are a frequent surprise cost because they bill every hour they exist.
 
 ### Recall (Networking Essentials): what does a /32 mean in CIDR?
-- [x] Exactly one IP address
 - [ ] A whole region
 - [ ] A subnet of 256
 - [ ] Any address
+- [x] Exactly one IP address
 > A /32 has no host bits, so it names one address.
 
 ### Recall (Container Security): why prefer short-lived credentials?
-- [x] A leaked one stops working soon
 - [ ] They are faster
 - [ ] They cost less
+- [x] A leaked one stops working soon
 - [ ] They need no MFA
 > Expiry limits the damage of a leak.
 
 ### Recall (CI/CD): what does OIDC give a pipeline?
-- [x] Short-lived cloud credentials with no stored key
 - [ ] Faster builds
 - [ ] More runners
 - [ ] Free storage
+- [x] Short-lived cloud credentials with no stored key
 > The job exchanges a signed token for temporary access.
 
 ## Cheat sheet

@@ -687,17 +687,17 @@ Goal: practise honest tailoring.
 > A README shows how to run.
 
 ### Recall (Interview): what does STAR stand for?
-- [x] Situation, Task, Action, Result
 - [ ] Start, Test, Add, Run
+- [x] Situation, Task, Action, Result
 - [ ] Solve, Think, Ask, Reply
 - [ ] Speed, Time, Accuracy, Rate
 > STAR structures stories.
 
 ### Recall (Git): why keep a clean commit history?
-- [x] It is easier to understand
 - [ ] It saves disk
 - [ ] It hides bugs
 - [ ] It speeds CPU
+- [x] It is easier to understand
 > History tells the story.
 
 ## Cheat sheet

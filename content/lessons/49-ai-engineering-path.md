@@ -606,8 +606,8 @@ Goal: aim the whole path at one project.
 > Start with foundations.
 
 ### Recall (AI for DevOps): what does an embedding do?
-- [x] Turns text into numbers
 - [ ] Encrypts a file
+- [x] Turns text into numbers
 - [ ] Deletes logs
 - [ ] Renames a branch
 > Embeddings capture meaning.

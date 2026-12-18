@@ -1080,9 +1080,9 @@ Goal: take a small Node API with a Redis visit counter from source to a scanned 
 > A privileged container can access host devices and bypass most isolation features, so compromise can lead to host compromise.
 
 ### Recall (Linux): a container is started by `docker run`. At the operating-system level, what is it?
-- [x] An ordinary Linux process isolated with namespaces and limited with cgroups
 - [ ] A full virtual machine with its own kernel
 - [ ] A zip file of the application
+- [x] An ordinary Linux process isolated with namespaces and limited with cgroups
 - [ ] A special kind of disk partition
 > Containers share the host kernel. Namespaces control what the process can see; cgroups control what it can use. This is why they start so fast.
 
@@ -1094,17 +1094,17 @@ Goal: take a small Node API with a Redis visit counter from source to a scanned 
 > The left number is the host side and the right number is the container side. Remember it as "outside:inside".
 
 ### Recall (Linux): a process ends with exit code 137. Which signal killed it?
-- [x] SIGKILL (9), commonly from the out-of-memory killer
 - [ ] SIGTERM (15), a polite stop
 - [ ] SIGINT (2), Ctrl+C
 - [ ] SIGHUP (1), a closed terminal
+- [x] SIGKILL (9), commonly from the out-of-memory killer
 > Exit codes above 128 mean "killed by signal (code minus 128)". 137 is 128 + 9, which is SIGKILL.
 
 ### Recall (Linux): why does `docker stop` work best when your app is the container's PID 1 started in exec form?
-- [x] SIGTERM goes straight to your app so it can shut down cleanly
 - [ ] It makes the image smaller
 - [ ] It lets the container use more CPU
 - [ ] It stops Docker from writing logs
+- [x] SIGTERM goes straight to your app so it can shut down cleanly
 > Signals are delivered to PID 1. A shell wrapper may not pass them on, so the container waits and is force-killed after the timeout.
 
 ## Cheat sheet

@@ -23,7 +23,7 @@ After this lesson you can run SAST, SCA and secret checks locally and in CI, rea
 - Write Semgrep rules and set quality gates that can fail the build.
 - Spot dependency-name traps and use AI as an assistant, not a judge.
 
-**Before you start:** You know Git and CI ([CI/CD](#cicd)), basic Python or web APIs ([Backend Engineering](#backend-engineering)) and the scanner families ([DevSecOps](#devsecops)).
+**Before you start:** You know Git and CI ([CI/CD](#cicd)), basic Python or web APIs ([Scripting](#scripting)) and the scanner families ([DevSecOps](#devsecops)).
 
 ## Why it matters
 **Before:** a developer ships a login endpoint that builds SQL with string concatenation, keeps the signing key in the source, and runs Flask with `debug=True`. Security finds out from a penetration test two months later. Fixing it now means reopening a feature everyone thought was finished, and the key has been in Git history the whole time.
@@ -938,15 +938,15 @@ Goal: connect this lesson to your running project: take one small API from edito
 > Gates stop bad changes.
 
 ### Recall (CI/CD): where should checks run to be enforced?
-- [x] In CI as a required check
 - [ ] Only on laptops
 - [ ] Never
+- [x] In CI as a required check
 - [ ] In chat
 > CI is enforceable.
 
 ### Recall (Git): what is a transitive dependency?
-- [x] A dependency of a dependency
 - [ ] A deleted file
+- [x] A dependency of a dependency
 - [ ] A branch
 - [ ] A tag
 > It arrives through another package.

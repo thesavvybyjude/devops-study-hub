@@ -21,7 +21,7 @@ The approach is intuition first, proofs later. Every page ends with something yo
 - Understand gradient descent and optimisation.
 - Read normal curves, confidence intervals and hypothesis tests.
 
-**Before you start:** You know basic algebra and Python ([AI Programming](#ai-programming) is a good next step).
+**Before you start:** You know basic algebra and Python (see [Scripting](#scripting) for the Python basics).
 
 ## Why it matters
 **Before:** a learner copies training code, sees the loss go down or not, and has no idea why. When a model misbehaves they can only change settings at random.
@@ -767,7 +767,7 @@ Goal: see how sample size changes what a test can detect.
 - [ ] About 50% of the time
 > That is exactly what the level controls: the type I error rate.
 
-### Recall (Python): which structure holds ordered items?
+### Recall (Scripting): which structure holds ordered items?
 - [x] List
 - [ ] Set only
 - [ ] Boolean
@@ -775,17 +775,17 @@ Goal: see how sample size changes what a test can detect.
 > Lists keep order.
 
 ### Recall (Intro): what is a function?
-- [x] Reusable named code
 - [ ] A file type
 - [ ] A server
 - [ ] A password
+- [x] Reusable named code
 > Functions package behaviour.
 
 ### Recall (Scripting): why print results while learning?
-- [x] To check your idea
 - [ ] To slow code
 - [ ] To hide bugs
 - [ ] To save disk
+- [x] To check your idea
 > Printing gives feedback.
 
 ## Cheat sheet

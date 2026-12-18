@@ -184,6 +184,20 @@ kubectl top nodes 2>/dev/null
 curl -s -o /dev/null -w 'site status %{http_code} in %{time_total}s\n' https://example.com/
 ```
 
+**Predict first.** What is the goal of this example: A first five minutes checklist? <details><summary>Check your prediction</summary>Run the same read-only commands every time you are paged, and write the results in the incident log. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>kubectl get nodes</code>
+2. Read: <code>kubectl get pods -A --field-selector=status.phase!=Running,status.p...</code>
+3. Read: <code>kubectl get events -A --sort-by=.lastTimestamp | tail -20</code>
+4. Read: <code>kubectl rollout history deployment/web -n prod | tail -5</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl get ___
+```
+<details><summary>Check the blanks</summary><code>nodes</code></details>
+
 ### Keep a timestamped incident log
 A tiny function that appends a timestamped line, so the postmortem timeline writes itself.
 
@@ -197,6 +211,20 @@ note "verified: error ratio back below 1%"
 cat incident.log
 ```
 
+**Predict first.** What is the goal of this example: Keep a timestamped incident log? <details><summary>Check your prediction</summary>A tiny function that appends a timestamped line, so the postmortem timeline writes itself. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>note() { printf &#x27;%s  %s\n&#x27; &quot;$(date -u +%H:%M:%SZ)&quot; &quot;$*&quot; | tee -a in...</code>
+2. Read: <code>note &quot;paged: HighErrorRatio on web, 12% 5xx&quot;</code>
+3. Read: <code>note &quot;checked deploy history: web v42 deployed 14:02&quot;</code>
+4. Read: <code>note &quot;decision: roll back web to v41&quot;</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+cat ___.log
+```
+<details><summary>Check the blanks</summary><code>incident</code></details>
+
 ### Mitigate: roll back, scale, restart
 Choose the least risky action that stops the harm. Announce it before you run it.
 
@@ -208,6 +236,20 @@ kubectl rollout restart deployment/web -n prod
 kubectl get pods -n prod -l app=web -o wide
 ```
 
+**Predict first.** What is the goal of this example: Mitigate: roll back, scale, restart? <details><summary>Check your prediction</summary>Choose the least risky action that stops the harm. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>kubectl rollout undo deployment/web -n prod</code>
+2. Read: <code>kubectl rollout status deployment/web -n prod --timeout=120s</code>
+3. Read: <code>kubectl scale deployment/web -n prod --replicas=6</code>
+4. Read: <code>kubectl rollout restart deployment/web -n prod</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl ___ undo deployment/web -n prod
+```
+<details><summary>Check the blanks</summary><code>rollout</code></details>
+
 ### Find a failing dependency
 Walk from the symptom to the broken part.
 
@@ -217,6 +259,20 @@ kubectl describe pod -n prod -l app=web | grep -A5 -iE 'events|last state|reason
 kubectl exec -n prod deploy/web -- sh -c 'nc -vz db 5432; nc -vz cache 6379' 2>&1 | tail -5
 kubectl get endpoints -n prod
 ```
+
+**Predict first.** What is the goal of this example: Find a failing dependency? <details><summary>Check your prediction</summary>Walk from the symptom to the broken part. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>kubectl logs deployment/web -n prod --since=15m | grep -iE &#x27;error|t...</code>
+2. Read: <code>kubectl describe pod -n prod -l app=web | grep -A5 -iE &#x27;events|last...</code>
+3. Read: <code>kubectl exec -n prod deploy/web -- sh -c &#x27;nc -vz db 5432; nc -vz ca...</code>
+4. Read: <code>kubectl get endpoints -n prod</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl ___ deployment/web -n prod --since=15m | grep -iE 'error|timeout|refused' | tail -20
+```
+<details><summary>Check the blanks</summary><code>logs</code></details>
 
 ### Three overlapping incidents (a practice scenario)
 A partner (or this script) breaks three things in a Compose or cluster lab. You prioritise by user impact. The script only prints the scenario; you decide the order and fix them.
@@ -243,6 +299,20 @@ for symptom, sev, cause in incidents:
     print(f"- {symptom}: {cause}")
 ```
 
+**Predict first.** What is the goal of this example: Three overlapping incidents (a practice scenario)? <details><summary>Check your prediction</summary>A partner (or this script) breaks three things in a Compose or cluster lab. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import random, textwrap</code>
+2. Read: <code>(&quot;web returns 502 for all users&quot;, &quot;SEV1&quot;, &quot;app container crashed af...</code>
+3. Read: <code>(&quot;checkout is slow, p95 at 4s&quot;, &quot;SEV2&quot;, &quot;database connection pool e...</code>
+4. Read: <code>(&quot;disk 85% full on the logging node&quot;, &quot;SEV3&quot;, &quot;log rotation stopped...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, textwrap
+```
+<details><summary>Check the blanks</summary><code>random</code></details>
+
 ### A status update template
 Short, factual and regular.
 
@@ -256,6 +326,20 @@ Next update: <time>
 EOF
 cat status-update.txt
 ```
+
+**Predict first.** What is the goal of this example: A status update template? <details><summary>Check your prediction</summary>Short, factual and regular. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>cat &gt; status-update.txt &lt;&lt;&#x27;EOF&#x27;</code>
+2. Read: <code>&#91;&lt;time&gt; UTC&#93; &lt;SEV&gt; &lt;service&gt; - &lt;investigating | mitigated | resolved&gt;</code>
+3. Read: <code>Impact: &lt;what users see, how many, since when&gt;</code>
+4. Read: <code>What we know: &lt;facts only&gt;</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+Impact: <what users see, how ___, since when>
+```
+<details><summary>Check the blanks</summary><code>many</code></details>
 
 ### A postmortem skeleton
 Fill it in within two working days, while memory is fresh.
@@ -289,6 +373,20 @@ cat > postmortem.md <<'EOF'
 EOF
 ```
 
+**Predict first.** What is the goal of this example: A postmortem skeleton? <details><summary>Check your prediction</summary>Fill it in within two working days, while memory is fresh. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>cat &gt; postmortem.md &lt;&lt;&#x27;EOF&#x27;</code>
+2. Read: <code>&lt;two sentences: what happened and how it ended&gt;</code>
+3. Read: <code>&lt;users affected, duration, data lost or not&gt;</code>
+4. Read: <code>- 14:02 deploy web v42</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+<two sentences: what ___ and how it ended>
+```
+<details><summary>Check the blanks</summary><code>happened</code></details>
+
 ### Back up before a risky change
 Never touch data without a copy, and test that the copy can be restored.
 
@@ -297,6 +395,20 @@ kubectl get deploy,svc,cm -n prod -o yaml > prod-before-$(date +%Y%m%d-%H%M).yam
 docker exec db pg_dump -U app appdb > appdb-before-$(date +%Y%m%d-%H%M).sql
 ls -lh prod-before-* appdb-before-*
 ```
+
+**Predict first.** What is the goal of this example: Back up before a risky change? <details><summary>Check your prediction</summary>Never touch data without a copy, and test that the copy can be restored. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>kubectl get deploy,svc,cm -n prod -o yaml &gt; prod-before-$(date +%Y%...</code>
+2. Read: <code>docker exec db pg_dump -U app appdb &gt; appdb-before-$(date +%Y%m%d-%...</code>
+3. Read: <code>ls -lh prod-before-* appdb-before-*</code>
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+ls -lh prod-___-* appdb-before-*
+```
+<details><summary>Check the blanks</summary><code>before</code></details>
 
 ## Try it
 ### Lab 1: Build the system map
@@ -497,17 +609,17 @@ Goal: show that you can build, repair and defend a system. Do this over a day or
 > The three parts are Build, Repair and Defend.
 
 ### Recall (SRE): what comes first in an incident?
-- [x] Reduce harm
 - [ ] Find root cause
+- [x] Reduce harm
 - [ ] Write the postmortem
 - [ ] Refactor
 > Mitigate first.
 
 ### Recall (Monitoring Deep Dive): what is a good alert based on?
-- [x] User-facing symptoms
 - [ ] Every metric
 - [ ] CPU only
 - [ ] Disk names
+- [x] User-facing symptoms
 > Symptoms reduce noise.
 
 ### Recall (Linux): why capture evidence before rebooting?

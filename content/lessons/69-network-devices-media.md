@@ -649,24 +649,24 @@ Goal: see MACs change at the gateway.
 > 1000 Mbps, baseband signalling, twisted pair.
 
 ### Recall (Networking Essentials): what does a MAC address identify?
-- [x] A network interface
 - [ ] A website
+- [x] A network interface
 - [ ] A user
 - [ ] A router's routing table
 > A MAC address names a network interface on the local link.
 
 ### Recall (Network Troubleshooting): which command shows neighbours learned by ARP?
-- [x] ip neigh
 - [ ] ip route
 - [ ] ss -tlnp
+- [x] ip neigh
 - [ ] dig
 > <code>ip neigh</code> shows the ARP cache.
 
 ### Recall (earlier in this module): which devices stop broadcasts?
-- [x] Routers
 - [ ] Hubs
 - [ ] Repeaters
 - [ ] Switches without VLANs
+- [x] Routers
 > Each router interface is its own broadcast domain.
 
 ## Cheat sheet

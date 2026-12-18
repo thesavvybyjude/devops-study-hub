@@ -966,9 +966,9 @@ Goal: take the running project app (a small three-part status board: web, API, d
 > Kuma tells you if it is alive from outside; Prometheus shows resource trends and latency behind the symptom.
 
 ### Recall (Docker): how do Compose services reach each other?
-- [x] By service name on a shared network
 - [ ] By guessing IPs
 - [ ] By email
+- [x] By service name on a shared network
 - [ ] By SSH only
 > Compose gives service-name DNS.
 
@@ -980,9 +980,9 @@ Goal: take the running project app (a small three-part status board: web, API, d
 > A Service fronts changing pods.
 
 ### Recall (Observability): which pillar follows one request across services?
-- [x] Traces
 - [ ] Counters
 - [ ] Gauges
+- [x] Traces
 - [ ] Dashboards
 > Traces follow requests.
 

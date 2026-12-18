@@ -824,22 +824,22 @@ Goal: connect this lesson to the running project: take hello-api from idea to mo
 > Blameless reviews look for contributing factors in the system so people share facts and the failure is not repeated.
 
 ### Recall (earlier in this module): what is the main cause of the wall of confusion?
-- [x] Developers are rewarded for change while operators are rewarded for stability
 - [ ] Developers and operators use different keyboards
 - [ ] Servers are too fast
 - [ ] Git cannot store binaries
+- [x] Developers are rewarded for change while operators are rewarded for stability
 > The incentives pull in opposite directions, so each side protects its own goal. Shared ownership and automation remove the conflict.
 
 ### Recall (earlier in this module): why is continuous integration done with small, frequent merges?
-- [x] Problems are found while they are small and cheap to fix
 - [ ] It makes the test suite unnecessary
 - [ ] It lets developers skip code review
 - [ ] It removes the need for a mainline
+- [x] Problems are found while they are small and cheap to fix
 > Frequent merges plus an automatic build and tests give fast feedback, while giant merges hide problems until they are expensive.
 
 ### Recall (earlier in this module): what does infrastructure as code give you that clicking through a console does not?
-- [x] A reviewed, repeatable description that can rebuild the same environment
 - [ ] Faster hardware
+- [x] A reviewed, repeatable description that can rebuild the same environment
 - [ ] A guarantee of no bugs
 - [ ] Free cloud accounts
 > Text files in Git can be reviewed, versioned and re-applied, which makes environments reproducible and drift visible.

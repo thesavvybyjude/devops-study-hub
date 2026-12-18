@@ -952,23 +952,23 @@ Goal: build the Git foundation that every later lesson (CI, Docker, Kubernetes, 
 > The reflog records previous positions of HEAD, so committed work remains reachable for a while.
 
 ### Recall (Shell Scripting): what does the exit code 0 mean?
-- [x] Success
 - [ ] Failure
 - [ ] A syntax error
 - [ ] A signal
+- [x] Success
 > Zero means success and every other value signals failure. Git hooks use this to allow or block an action.
 
 ### Recall (Shell Scripting): why should you quote a shell variable such as "$file"?
-- [x] A value with spaces would otherwise split into several words
 - [ ] Quotes make commands faster
 - [ ] It encrypts the value
 - [ ] It is required for comments
+- [x] A value with spaces would otherwise split into several words
 > Unquoted expansions are split on whitespace and may be glob-expanded, which breaks file names with spaces.
 
 ### Recall (Networking Essentials): which port does SSH use by default?
-- [x] 22
 - [ ] 80
 - [ ] 443
+- [x] 22
 - [ ] 3306
 > SSH listens on TCP 22. Git over SSH uses the same port to GitHub.
 

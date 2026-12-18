@@ -877,15 +877,15 @@ Goal: take one small app through the whole pipeline: code, test, container, IaC,
 > Bastion requires a dedicated subnet with that exact name and minimum size.
 
 ### Recall (AWS): what is the AWS billing and isolation boundary called?
-- [x] Account
 - [ ] Resource group
+- [x] Account
 - [ ] Project
 - [ ] Folder
 > AWS uses accounts; Azure uses subscriptions and GCP uses projects.
 
 ### Recall (AWS): what is better than a stored access key for a CI pipeline?
-- [x] OIDC
 - [ ] A shared password
+- [x] OIDC
 - [ ] A key in Git
 - [ ] A bigger key
 > OIDC gives short-lived credentials without storing a key.

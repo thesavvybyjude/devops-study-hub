@@ -22,7 +22,7 @@ Sources behind this module: Anthropic's "Building effective agents" article, the
 - Keep context, memory and sessions under control, and test an agent without spending tokens.
 - Judge an agent by its trajectory over repeated runs, including attack cases.
 
-**Before you start:** You have read [Large Language Models](#large-language-models), [RAG Systems](#rag-systems) and [AI Security](#ai-security): what a context window is, how retrieval feeds a model, and why untrusted text can carry instructions. You can read short Python.
+**Before you start:** You have read [Large Language Models](#large-language-models), [RAG Systems](#rag-systems) and [LLM Security](#llm-security): what a context window is, how retrieval feeds a model, and why untrusted text can carry instructions. You can read short Python.
 
 ## Why it matters
 **Before:** a team gives a model a shell tool and a vague goal. It loops for forty minutes, runs a destructive command on a mistaken path and reports success.
@@ -1884,22 +1884,22 @@ Goal: practise validating model output.
 > The window is the token budget for the prompt and reply together. Agents must manage it because tool results and history fill it quickly.
 
 ### Recall (RAG): why retrieve a few relevant chunks instead of putting the whole knowledge base into the prompt?
-- [x] The knowledge base would not fit and would cost more and distract the model, so only the relevant parts are sent
 - [ ] Retrieval makes the model train on the data
 - [ ] Chunks are always more accurate than full documents
+- [x] The knowledge base would not fit and would cost more and distract the model, so only the relevant parts are sent
 - [ ] Models cannot read more than one document ever
 > Retrieval fits limited context, lowers cost and keeps the model focused on the useful evidence.
 
-### Recall (AI Security): where does an indirect prompt injection come from?
-- [x] Untrusted content the model reads, such as a web page, email or file
+### Recall (LLM Security): where does an indirect prompt injection come from?
 - [ ] Only from the system prompt written by the developer
 - [ ] Only from the model's own training data
 - [ ] From the GPU driver
+- [x] Untrusted content the model reads, such as a web page, email or file
 > Any text the agent ingests can carry instructions, so the defence is limiting what injected requests can do.
 
 ### Recall (Python for AI): which standard-library module turns a Python dict into a JSON string?
-- [x] json
 - [ ] math
+- [x] json
 - [ ] os
 - [ ] random
 > <code>json.dumps</code> converts a dict to a JSON string. Tool arguments and results are exchanged in this form.

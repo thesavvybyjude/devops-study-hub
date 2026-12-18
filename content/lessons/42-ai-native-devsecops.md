@@ -986,16 +986,16 @@ Goal: take your running project app (the one you containerised earlier in the tr
 > Privacy and repeatability are the benefits; quality and injection risk still need controls.
 
 ### Recall (DevSecOps): what is shift left?
-- [x] Checking security earlier
 - [ ] Deleting tests
+- [x] Checking security earlier
 - [ ] Moving servers
 - [ ] Logging less
 > Earlier checks cost less.
 
 ### Recall (LLM Security): what is excessive agency?
-- [x] The system can do more than it should
 - [ ] Too many users
 - [ ] Slow replies
+- [x] The system can do more than it should
 - [ ] Large models
 > Limit what AI may do.
 

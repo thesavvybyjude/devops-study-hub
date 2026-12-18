@@ -769,22 +769,22 @@ Goal: decide with evidence.
 > Put your gateway in front (module 62).
 
 ### Recall (Docker): what does a container image hold?
-- [x] App and dependencies
 - [ ] Only a log
 - [ ] Only a password
+- [x] App and dependencies
 - [ ] A monitor
 > Images package the app.
 
 ### Recall (Kubernetes): how does Kubernetes know a pod needs a GPU?
-- [x] Resource requests
 - [ ] Colour
 - [ ] Port names
 - [ ] Branch names
+- [x] Resource requests
 > Resources are requested.
 
 ### Recall (Large Language Models): what is the KV cache?
-- [x] Stored attention keys and values
 - [ ] A database
+- [x] Stored attention keys and values
 - [ ] A queue
 - [ ] A file system
 > It speeds decoding.

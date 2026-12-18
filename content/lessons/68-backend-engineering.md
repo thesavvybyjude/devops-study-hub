@@ -1429,22 +1429,22 @@ Goal: see the trade between filter size and wasted reads.
 > The storage keeps the highest token seen and refuses lower ones, which stops a paused client.
 
 ### Recall (AI Backend and APIs): why set timeouts?
-- [x] Networks fail
 - [ ] It is prettier
+- [x] Networks fail
 - [ ] It saves ink
 - [ ] Docs require it
 > Timeouts stop hangs.
 
 ### Recall (System Design): what does a cache trade?
-- [x] Freshness for speed
 - [ ] Speed for colour
+- [x] Freshness for speed
 - [ ] Cost for logs
 - [ ] Disk for RAM only
 > Caches trade freshness.
 
 ### Recall (Observability): what is an SLO?
-- [x] A reliability target
 - [ ] A server
+- [x] A reliability target
 - [ ] A log
 - [ ] A password
 > SLOs are targets.

@@ -1076,16 +1076,16 @@ Goal: take the todo app's infrastructure (Terraform for the cloud pieces, Kubern
 > A plausible policy can still use wrong field names and block nothing, and only a failing test proves it works.
 
 ### Recall (Terraform): what does terraform plan show?
-- [x] Proposed changes
 - [ ] Billing
 - [ ] Logs
+- [x] Proposed changes
 - [ ] Users
 > Plan previews changes.
 
 ### Recall (Kubernetes Security): what is admission control?
-- [x] Checks requests before they are stored
 - [ ] A node upgrade
 - [ ] A log viewer
+- [x] Checks requests before they are stored
 - [ ] A DNS server
 > Admission gates API requests.
 

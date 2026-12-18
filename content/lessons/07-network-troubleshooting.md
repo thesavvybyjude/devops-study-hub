@@ -677,15 +677,15 @@ Goal: run the method on a fault someone else made.
 > Fix the certificate, the name or the trust store instead of ignoring the check.
 
 ### Recall (Networking Essentials): which protocol turns a name into an IP address?
-- [x] DNS
 - [ ] ARP
 - [ ] DHCP
+- [x] DNS
 - [ ] NAT
 > DNS maps names to addresses; ARP maps IPs to MACs on the local segment.
 
 ### Recall (Shell Scripting): what does <code>set -e</code> do?
-- [x] Exits the script when a simple command fails
 - [ ] Prints every command
+- [x] Exits the script when a simple command fails
 - [ ] Makes variables read-only
 - [ ] Runs the script in the background
 > It stops the script at the first failing command, which is why diagnostics use it carefully.

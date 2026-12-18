@@ -697,24 +697,24 @@ Goal: tell the story honestly.
 > Do the top three fixes.
 
 ### Recall (RAG Systems): what should you evaluate first?
-- [x] Retrieval
 - [ ] Colours
 - [ ] Logos
 - [ ] Fonts
+- [x] Retrieval
 > Evaluate retrieval before answers.
 
 ### Recall (AI Backend and APIs): why use an idempotency key?
-- [x] Safe retries
 - [ ] Faster CPU
 - [ ] Prettier logs
 - [ ] Smaller files
+- [x] Safe retries
 > Retries do not duplicate work.
 
 ### Recall (CI/CD): why run tests in CI?
-- [x] Catch problems on every change
 - [ ] Slow merges
 - [ ] Hide bugs
 - [ ] Save paper
+- [x] Catch problems on every change
 > CI tests every change.
 
 ## Cheat sheet

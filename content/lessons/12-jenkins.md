@@ -992,22 +992,22 @@ Goal: take the running project idea (a small web app) from `git push` to a deplo
 > Hardening combines authentication, network restriction, patching, isolation and proper secret handling.
 
 ### Recall (CI/CD): what does 'build once, deploy many' mean?
-- [x] The same image goes through every environment
 - [ ] Build in production only
 - [ ] Rebuild per environment
+- [x] The same image goes through every environment
 - [ ] Never tag images
 > Building once avoids drift between environments.
 
 ### Recall (Docker): why is a Docker socket mount dangerous?
-- [x] It gives root-level control of the host
 - [ ] It slows builds
 - [ ] It deletes volumes
 - [ ] It exposes DNS
+- [x] It gives root-level control of the host
 > The daemon runs as root.
 
 ### Recall (CI/CD): which scanner type finds leaked passwords in Git history?
-- [x] Secret scanning (Gitleaks)
 - [ ] DAST
+- [x] Secret scanning (Gitleaks)
 - [ ] Load testing
 - [ ] Linting
 > Gitleaks scans commits for secrets.

@@ -874,10 +874,10 @@ Goal: connect the running project (one app taken through the whole pipeline) to 
 > Cutting traffic limits damage while keeping evidence for investigation.
 
 ### Recall (Linux): what is a system call?
-- [x] A request from a process to the kernel
 - [ ] A phone call
 - [ ] A DNS query
 - [ ] A cron entry
+- [x] A request from a process to the kernel
 > Syscalls connect programs to the kernel.
 
 ### Recall (Monitoring Deep Dive): what is alert fatigue?
@@ -888,8 +888,8 @@ Goal: connect the running project (one app taken through the whole pipeline) to 
 > Noise trains people to ignore alerts.
 
 ### Recall (SRE): what comes first in an incident?
-- [x] Reduce harm
 - [ ] Find root cause
+- [x] Reduce harm
 - [ ] Write the postmortem
 - [ ] Refactor
 > Mitigate first.

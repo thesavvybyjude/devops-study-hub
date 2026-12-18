@@ -1326,22 +1326,22 @@ Goal: check idempotence yourself.
 > Vectors from different models are not comparable, so a model change must replace every chunk.
 
 ### Recall (NLP Essentials): what does an embedding capture?
-- [x] Meaning as numbers
 - [ ] File size
+- [x] Meaning as numbers
 - [ ] Time zone
 - [ ] Colour
 > Embeddings capture meaning.
 
 ### Recall (LLM Security): why treat retrieved text as data?
-- [x] It may contain injected instructions
 - [ ] It is always safe
 - [ ] It is encrypted
+- [x] It may contain injected instructions
 - [ ] It is small
 > Retrieved text can attack.
 
 ### Recall (Large Language Models): what limits how much you can retrieve into a prompt?
-- [x] The context window
 - [ ] The monitor
+- [x] The context window
 - [ ] The keyboard
 - [ ] The disk label
 > Context is finite.

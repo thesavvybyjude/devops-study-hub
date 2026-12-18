@@ -21,7 +21,7 @@ The module is project based. You build **Savvy Links**, a small URL shortener wi
 - Reason about consistency, availability and reliability.
 - Work through classic case studies and patterns.
 
-**Before you start:** You know architecture basics ([Architecture](#architecture)), SRE concepts ([SRE](#sre)) and databases ([AI Programming](#ai-programming)).
+**Before you start:** You know architecture basics ([Architecture](#architecture)), SRE concepts ([SRE](#sre)) and databases ([Scripting](#scripting)).
 
 ## Why it matters
 **Before:** a developer ships a feature that works for ten users. A promo goes out on WhatsApp, a hundred thousand people click, and the single server, the single database and the code that "just counts in a dictionary" all fall over together. Nobody wrote down how many requests per second to expect, so nobody noticed the design could not hold them.
@@ -1902,23 +1902,23 @@ Goal: practise the whole method, not just the parts.
 > A base-version check turns a silent overwrite into a visible conflict.
 
 ### Recall (Architecture): why keep servers stateless?
-- [x] Easy to scale and replace
 - [ ] Faster disks
 - [ ] Smaller logs
+- [x] Easy to scale and replace
 - [ ] Cheaper DNS
 > Stateless scales.
 
 ### Recall (SRE): what is an SLO?
-- [x] A reliability target
 - [ ] A server
+- [x] A reliability target
 - [ ] A bug
 - [ ] A cost
 > SLO is a target.
 
 ### Recall (Observability): what does a metric measure?
-- [x] A number over time
 - [ ] A story
 - [ ] A person
+- [x] A number over time
 - [ ] A cable
 > Metrics are numbers.
 

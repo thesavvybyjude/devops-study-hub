@@ -44,6 +44,16 @@ kubectl describe pod -n prod -l app=web | grep -A5 -iE 'events|last state|reason
 kubectl exec -n prod deploy/web -- sh -c 'nc -vz db 5432; nc -vz cache 6379' 2&gt;&amp;1 | tail -5
 kubectl get endpoints -n prod
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Find a failing dependency? <details><summary>Check your prediction</summary>Walk from the symptom to the broken part. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>kubectl logs deployment/web -n prod --since=15m | grep -iE &#x27;error|t...</code>
+2. Read: <code>kubectl describe pod -n prod -l app=web | grep -A5 -iE &#x27;events|last...</code>
+3. Read: <code>kubectl exec -n prod deploy/web -- sh -c &#x27;nc -vz db 5432; nc -vz ca...</code>
+4. Read: <code>kubectl get endpoints -n prod</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl ___ deployment/web -n prod --since=15m | grep -iE 'error|timeout|refused' | tail -20
+</code></pre>
+<details><summary>Check the blanks</summary><code>logs</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which question finds most causes?</p><pre tabindex="0"><code>What ___?</code></pre><p class="hint">Hint: A deploy, a config edit, an expiry.</p>
 <p class="cta"><a class="btn" href="../../#oncall-final/first-questions">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
