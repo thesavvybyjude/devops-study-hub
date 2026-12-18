@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">24. SRE, Incidents &amp; Troubleshooting</a></nav>
 <article><h1>Restart layers and graceful recovery</h1>
 <p class="meta">Module 24 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A single-host Compose stack needs two layers of restart. The Docker restart policy brings back a crashed container. A systemd unit brings the whole stack back after a VM reboot. Healthchecks plus <code>depends_on: condition: service_healthy</code> stop the startup race where the API starts before the database accepts connections. A safety component such as a watchdog or kill-switch should start with <code>restart: always</code> and no dependency on the things it monitors, because its job is to notice when they are down. Prove all of it with the reboot test: reboot, touch nothing, check everything comes back.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Restart policy handles crashes and systemd handles reboots, so you need both layers.</p></div>
+<div class="lead"><p>A single-host Compose stack needs two layers of restart. The Docker restart policy brings back a crashed container. A systemd unit brings the whole stack back after a VM reboot. Healthchecks plus <code>depends_on: condition: service_healthy</code> stop the startup race where the API starts before the database accepts connections. A safety component such as a watchdog or kill-switch should start with <code>restart: always</code> and no dependency on the things it monitors, because its job is to notice when they are down. Prove all of it with the reboot test: reboot, touch nothing, check everything comes back.</p>
+<!-- simple: Restart policy handles crashes and systemd handles reboots, so you need both layers. -->
+<!-- deep: Docker <code>restart: unless-stopped</code> plus healthchecks and a systemd unit that brings the stack up at boot. --></div>
 <p>Think of a shop with two safety nets. If one employee faints, a colleague steps in. If the power goes out, the manager reopens the whole shop in the right order. A single-host Compose stack needs both nets.</p>
 <p>The first layer is the Docker restart policy. With <code>restart: unless-stopped</code>, a crashed container is brought back automatically. The second layer is a systemd unit that runs <code>docker compose up -d</code> at boot, so the whole stack returns after a VM reboot. Using only systemd would restart everything for a single crash; using only Docker would not guarantee a clean return after a reboot.</p>
 <p>Start-up order matters too. Plain <code>depends_on</code> only waits for a container to start, not to be ready, so the API can start before the database accepts connections. Add a healthcheck to the database and use <code>depends_on</code> with <code>condition: service_healthy</code>.</p>
 <p>A safety component, such as a watchdog or kill-switch, should use <code>restart: always</code> and no dependency on the things it watches. Its job is to notice when they are down.</p>
 <p>Finally, prove it with the reboot test: reboot, touch nothing, and check that everything comes back healthy.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Docker <code>restart: unless-stopped</code> plus healthchecks and a systemd unit that brings the stack up at boot.</p></div>
 <p class="flow"><b>The animation shows:</b> systemd unit → Docker → db → api → Stack healthy. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Docker Compose that recovers by itself</h3><p>Use for a single-VM production stack: health-gated startup, restart policy, limits and log caps.</p>
@@ -66,6 +70,16 @@ services:
 secrets:
   pg_pw: { file: ./secrets/pg_pw.txt }          # chmod 600, in .gitignore
 </code></pre>
+<p><strong>Predict first.</strong> What two layers make recovery work? <details><summary>Check your prediction</summary>A restart policy and health-gated start order. Not run here: needs a live host or cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Healthcheck.
+2. depends_on healthy.
+3. restart.
+4. Test.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">restart: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>unless-stopped</code></details>
 <h3>systemd unit to bring the stack back after reboot</h3><p>Use together with restart policies. Verify with an actual reboot.</p>
 <pre tabindex="0"><code class="language-ini"># /etc/systemd/system/myapp.service
 [Unit]
@@ -87,6 +101,16 @@ WantedBy=multi-user.target
 sudo reboot            # then, without touching anything:
 docker compose ps      # everything should be back and healthy
 </code></pre>
+<p><strong>Predict first.</strong> Why verify with a real reboot? <details><summary>Check your prediction</summary>Only a reboot proves the stack returns. Not run here: needs a live host or cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Write unit.
+2. Enable.
+3. Reboot.
+4. Check.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo systemctl ___ stack.service
+</code></pre>
+<details><summary>Check the blanks</summary><code>enable</code></details>
 <h2>Try it</h2><p>Add <code>restart: unless-stopped</code> and a healthcheck to one service in a Compose file, then run <code>docker compose ps</code>. It worked if the health column shows healthy.</p>
 <h2>Exercise</h2><p>Make the API wait until the database healthcheck passes.</p><pre tabindex="0"><code>db: { condition: ___ }</code></pre><p class="hint">Hint: Two words joined by an underscore: the service is in a healthy state.</p>
 <p class="cta"><a class="btn" href="../../#sre/restart-layers">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

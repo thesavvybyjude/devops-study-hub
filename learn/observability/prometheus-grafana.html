@@ -30,11 +30,15 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">23. Monitoring, Logging &amp; Observability</a></nav>
 <article><h1>Prometheus and Grafana: who does what</h1>
 <p class="meta">Module 23 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Prometheus collects, stores (in a local time-series database), evaluates alert rules and answers PromQL queries. Grafana only visualises: it stores no metrics and reads from data sources (Prometheus, Loki, PostgreSQL and many more). Each panel is driven by a query. Import community dashboards by ID (for example, Node Exporter Full) instead of drawing everything by hand, then trim to what your team uses.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Prometheus collects and stores numbers and checks alert rules. Grafana draws them.</p></div>
+<div class="lead"><p>Prometheus collects, stores (in a local time-series database), evaluates alert rules and answers PromQL queries. Grafana only visualises: it stores no metrics and reads from data sources (Prometheus, Loki, PostgreSQL and many more). Each panel is driven by a query. Import community dashboards by ID (for example, Node Exporter Full) instead of drawing everything by hand, then trim to what your team uses.</p>
+<!-- simple: Prometheus collects and stores numbers and checks alert rules. Grafana draws them. -->
+<!-- deep: Prometheus is the time-series database and rule engine; Alertmanager routes alerts; Grafana is a dashboard layer over many data sources. --></div>
 <p>A warehouse and a shop window. Prometheus is the warehouse: it collects the goods, stores them in a local time-series database, checks alert rules and answers queries. Grafana is the shop window: it stores nothing and only displays what the warehouse hands over.</p>
 <p>This split explains a lot of confusion. If a graph is empty, ask which half is at fault. Does Prometheus have the data (check its Targets page)? Or does Grafana point at the wrong data source URL? Inside the Grafana container <code>localhost</code> means Grafana itself, so the data source URL must be <code>http://prometheus:9090</code>.</p>
 <p>Every Grafana panel is driven by a query against a data source. Prometheus, Loki and PostgreSQL are common ones, and one dashboard can mix them. Instead of drawing everything by hand, import a community dashboard by its ID, for example 1860 for Node Exporter Full, and trim it down to what your team actually reads.</p>
 <p>Keep your setup reproducible. Provision data sources from a YAML file mounted into Grafana, and keep your Compose file in Git. Then a fresh laptop or server rebuilds the same monitoring in minutes. Bind both services to <code>127.0.0.1</code> so the lab is not open to the internet.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Prometheus is the time-series database and rule engine; Alertmanager routes alerts; Grafana is a dashboard layer over many data sources.</p></div>
 <p class="flow"><b>The animation shows:</b> Targets → Prometheus → Grafana → You. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Full local stack with Docker Compose</h3><p>One file for the whole lab. Runs comfortably in a few GB of RAM. Images use <code>latest</code> for convenience; pin versions for anything real.</p>
@@ -97,6 +101,16 @@ secrets:
   grafana_pw: { file: ./secrets/grafana_pw }
 volumes: { prom-data: {}, loki-data: {}, grafana-data: {}, kuma-data: {} }
 </code></pre>
+<p><strong>Predict first.</strong> Why pin versions in Compose? <details><summary>Check your prediction</summary><code>latest</code> can change under you and break the lab. Not run here: needs a live host or stack.</details></p>
+<p><strong>Trace it.</strong>
+1. Write compose.
+2. Up.
+3. Open ports.
+4. Check targets.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker compose ___ -d
+</code></pre>
+<details><summary>Check the blanks</summary><code>up</code></details>
 <h3>Provision Grafana data sources as code</h3><p>Keeps dashboards reproducible instead of clicked together by hand.</p>
 <pre tabindex="0"><code class="language-yaml"># grafana/provisioning/datasources/ds.yml  (mount to /etc/grafana/provisioning/datasources/)
 apiVersion: 1
@@ -109,6 +123,18 @@ datasources:
     type: loki
     url: http://loki:3100
 </code></pre>
+<p><strong>Predict first.</strong> Why provision data sources as code? <details><summary>Check your prediction</summary>So a rebuilt Grafana looks the same. Not run here: needs a live host or stack.</details></p>
+<p><strong>Trace it.</strong>
+1. Write YAML.
+2. Mount.
+3. Start.
+4. See data source.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">datasources:
+  - name: Prometheus
+    ___: prometheus
+</code></pre>
+<details><summary>Check the blanks</summary><code>type</code></details>
 <h2>Try it</h2><p>Start the stack with <code>docker compose up -d</code>, open <code>http://localhost:3000</code>, add the Prometheus data source and press Save and test. You succeeded if Grafana says the data source is working.</p>
 <h2>Exercise</h2><p>Complete the Grafana data source URL for Prometheus inside Docker Compose.</p><pre tabindex="0"><code>url: http://___:9090</code></pre><p class="hint">Hint: Use the Compose service name, not localhost.</p>
 <p class="cta"><a class="btn" href="../../#observability/prometheus-grafana">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

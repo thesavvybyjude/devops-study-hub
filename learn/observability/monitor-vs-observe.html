@@ -30,10 +30,14 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">23. Monitoring, Logging &amp; Observability</a></nav>
 <article><h1>Monitoring vs observability</h1>
 <p class="meta">Module 23 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Monitoring is checking things you decided in advance: "is the site up, is CPU under 80%". Observability is how well you can understand the internal state of a system from the outside, including for failures you did not predict. Analogy: monitoring is the dashboard warning lights in a car; observability is having the full diagnostic port so a mechanic can ask any question. You need both: warning lights to know something is wrong, rich data to find out why.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Monitoring asks questions you wrote down in advance. Observability lets you ask new questions about a system you did not predict.</p></div>
+<div class="lead"><p>Monitoring is checking things you decided in advance: "is the site up, is CPU under 80%". Observability is how well you can understand the internal state of a system from the outside, including for failures you did not predict. Analogy: monitoring is the dashboard warning lights in a car; observability is having the full diagnostic port so a mechanic can ask any question. You need both: warning lights to know something is wrong, rich data to find out why.</p>
+<!-- simple: Monitoring asks questions you wrote down in advance. Observability lets you ask new questions about a system you did not predict. -->
+<!-- deep: Monitoring checks known failure modes with dashboards and alerts. Observability means rich enough telemetry (metrics, logs, traces) to explain unknown failures. --></div>
 <p>Think of a car. The dashboard warning lights are monitoring: someone decided in advance that oil pressure, engine temperature and fuel matter, and a light comes on when one goes wrong. The diagnostic port under the steering wheel is observability: a mechanic plugs in and asks questions nobody planned for, like why the engine stutters only on cold mornings.</p>
 <p>Monitoring checks things you chose ahead of time, such as "is the site up" or "is CPU under 80%". It is fast and simple, and it tells you that something is wrong. Observability is how well you can work out what is happening inside a system by looking at the data it emits: metrics, logs and traces. It helps most when a failure is new and surprising, because you can keep asking questions until you find the cause.</p>
 <p>You need both. The warning light wakes you up at 2 a.m. The rich data lets you find out why without guessing. When a server feels slow and you have no tooling yet, the classic first-five-minutes commands (<code>uptime</code>, <code>free -h</code>, <code>df -h</code>, <code>top</code>) are the simplest form of looking inside. Later in this module you will build a full stack that does the same thing continuously and keeps history, so you can answer "what changed at 3 a.m.?" long after it happened.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Monitoring checks known failure modes with dashboards and alerts. Observability means rich enough telemetry (metrics, logs, traces) to explain unknown failures.</p></div>
 <p class="flow"><b>The animation shows:</b> Your app → Monitoring → Observability → You. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Quick host health check before any tooling</h3><p>Use this first when a server feels slow. It shows load, memory, disk and the top consumers.</p>
@@ -44,6 +48,16 @@ top -b -n 1 | head -15      # one snapshot of busiest processes
 # In interactive top: M sorts by memory, P by CPU, q quits
 # Read the CPU line: wa (I/O wait) high means a disk problem, st means VM steal
 </code></pre>
+<p><strong>Predict first.</strong> Which command shows memory and disk at a glance? <details><summary>Check your prediction</summary><code>free -h</code> and <code>df -h</code>. Not run here: needs a live host or stack.</details></p>
+<p><strong>Trace it.</strong>
+1. Load with uptime.
+2. Memory with free.
+3. Disk with df.
+4. Top processes.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">___ -h
+</code></pre>
+<details><summary>Check the blanks</summary><code>free</code> (and <code>df</code>)</details>
 <h3>Look back in time with sysstat</h3><p>Prometheus not installed yet? <code>sar</code> keeps host history so you can ask what happened at 3 a.m.</p>
 <pre tabindex="0"><code class="language-bash">sudo apt install sysstat
 sudo sed -i 's/ENABLED=&quot;false&quot;/ENABLED=&quot;true&quot;/' /etc/default/sysstat
@@ -52,6 +66,16 @@ sar -u                                 # CPU history today
 sar -r                                 # memory history
 sar -s 02:00:00 -e 04:00:00            # a specific time window
 </code></pre>
+<p><strong>Predict first.</strong> What does sar give you that top does not? <details><summary>Check your prediction</summary>History from earlier hours. Not run here: needs a live host or stack.</details></p>
+<p><strong>Trace it.</strong>
+1. Install sysstat.
+2. Enable.
+3. Query yesterday.
+4. Read.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sar -___
+</code></pre>
+<details><summary>Check the blanks</summary><code>u</code> (CPU)</details>
 <h2>Try it</h2><p>Run <code>uptime</code>, <code>free -h</code> and <code>df -h</code> in a terminal and write down the three load averages, the free memory and the fullest filesystem. You succeeded if you can describe your machine's health in one sentence using those numbers.</p>
 <h2>Exercise</h2><p>Show memory and swap in human-readable units.</p><pre tabindex="0"><code>free ___</code></pre><p class="hint">Hint: The same letter you use with df to get gigabytes instead of blocks.</p>
 <p class="cta"><a class="btn" href="../../#observability/monitor-vs-observe">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

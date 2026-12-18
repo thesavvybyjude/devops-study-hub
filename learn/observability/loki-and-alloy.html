@@ -30,11 +30,15 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">23. Monitoring, Logging &amp; Observability</a></nav>
 <article><h1>Loki, Alloy and the ELK alternative</h1>
 <p class="meta">Module 23 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Loki is "Prometheus for logs": it indexes only labels (container, job, level) and stores the log text compressed, which makes it cheap to run on a small VM. You query with LogQL. An agent ships logs to it. Promtail was the classic agent but is end-of-life; Grafana Alloy is the current replacement and also collects metrics and traces. Elasticsearch plus Kibana indexes the full text; it is more powerful for search and analytics but needs far more RAM (plan several GB), so it is a poor first choice on a 16 GB laptop that also runs everything else.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Loki stores log lines cheaply and finds them by labels. ELK indexes every word, which is powerful but heavier.</p></div>
+<div class="lead"><p>Loki is "Prometheus for logs": it indexes only labels (container, job, level) and stores the log text compressed, which makes it cheap to run on a small VM. You query with LogQL. An agent ships logs to it. Promtail was the classic agent but is end-of-life; Grafana Alloy is the current replacement and also collects metrics and traces. Elasticsearch plus Kibana indexes the full text; it is more powerful for search and analytics but needs far more RAM (plan several GB), so it is a poor first choice on a 16 GB laptop that also runs everything else.</p>
+<!-- simple: Loki stores log lines cheaply and finds them by labels. ELK indexes every word, which is powerful but heavier. -->
+<!-- deep: Loki indexes labels only; Alloy ships logs; LogQL selects streams then filters text. ELK uses full-text indexing and needs more resources. --></div>
 <p>Compare two libraries. One writes every word of every book in a giant index, so you can find any phrase in seconds, but the index needs a huge building. The other only indexes the shelf labels (which section, which author) and then scans the pages on that shelf. It needs a much smaller building and is still quick enough for most questions.</p>
 <p>Elasticsearch with Kibana (ELK/EFK) is the first library: full-text indexing, very powerful for search and analytics, but it needs several GB of RAM. Loki is the second: it indexes only labels such as container, job and level, and stores the log text compressed. That makes it cheap on a small VM and a good first choice on a 16 GB laptop that is also running everything else. Loki is often called Prometheus for logs.</p>
 <p>An agent has to ship the logs. Promtail was the classic agent but is end-of-life. Grafana Alloy is its replacement and also collects metrics and traces. Alloy discovers containers through the Docker socket, adds labels, and pushes their stdout to Loki.</p>
 <p>You then query in Grafana Explore with LogQL. Start with a label selector, then filter the text, then parse JSON fields as needed.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Loki indexes labels only; Alloy ships logs; LogQL selects streams then filters text. ELK uses full-text indexing and needs more resources.</p></div>
 <p class="flow"><b>The animation shows:</b> App container → Alloy agent → Loki → Grafana. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Ship Docker logs to Loki with Grafana Alloy</h3><p>Alloy discovers containers through the Docker socket and pushes their stdout to Loki.</p>
@@ -63,6 +67,16 @@ loki.write &quot;default&quot; {
   endpoint { url = &quot;http://loki:3100/loki/api/v1/push&quot; }
 }
 </code></pre>
+<p><strong>Predict first.</strong> What does Alloy read to find containers? <details><summary>Check your prediction</summary>The Docker socket. Not run here: needs a live host or stack.</details></p>
+<p><strong>Trace it.</strong>
+1. Discover.
+2. Relabel.
+3. Forward to Loki.
+4. Check Grafana.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">loki.write &quot;default&quot; { endpoint { url = &quot;___&quot; } }
+</code></pre>
+<details><summary>Check the blanks</summary><code>http://loki:3100/loki/api/v1/push</code></details>
 <h3>LogQL queries in Grafana Explore</h3><p>Choose the Loki data source (<code>http://loki:3100</code>) and run these.</p>
 <pre tabindex="0"><code class="language-logql">{container=&quot;app&quot;}                                   # all logs from one container
 {container=&quot;app&quot;} |= &quot;error&quot;                        # lines containing &quot;error&quot;
@@ -70,6 +84,16 @@ loki.write &quot;default&quot; {
 {container=&quot;app&quot;} | json | level=&quot;error&quot;            # parse JSON logs, filter on a field
 sum(rate({container=&quot;app&quot;} |= &quot;error&quot; [5m]))        # errors per second as a metric
 </code></pre>
+<p><strong>Predict first.</strong> What does the first part of a LogQL query select? <details><summary>Check your prediction</summary>A stream by labels, before any text filter. Not run here: needs a live host or stack.</details></p>
+<p><strong>Trace it.</strong>
+1. Pick label.
+2. Filter text.
+3. Count.
+4. Graph.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">{container=&quot;app&quot;} |= &quot;___&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>error</code></details>
 <h2>Try it</h2><p>Run <code>docker compose up -d loki alloy grafana</code>, add the Loki data source <code>http://loki:3100</code> and run <code>{container="app"}</code> in Explore. You succeeded if your app's log lines appear.</p>
 <h2>Exercise</h2><p>Show only lines from the app container that contain the word error.</p><pre tabindex="0"><code>{container=&quot;app&quot;} ___ &quot;error&quot;</code></pre><p class="hint">Hint: It is a two-character line filter operator, a pipe then another symbol.</p>
 <p class="cta"><a class="btn" href="../../#observability/loki-and-alloy">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

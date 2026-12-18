@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">23. Monitoring, Logging &amp; Observability</a></nav>
 <article><h1>Logging that helps</h1>
 <p class="meta">Module 23 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Good logs are one line per event in a predictable shape, with a timestamp, so machines and people can search them.</p></div>
 <div class="lead"><p>Good logs are structured (JSON, one event per line), timestamped in UTC with RFC 3339 format, and written to stdout so the platform (Docker, Kubernetes, systemd) can collect them. Include fields such as service, host, level, request or trace ID, and client IP where appropriate. Avoid free text that must be parsed with fragile regex. Logging pipelines have five layers: collection (agent), transport or buffering, processing, storage, and access (dashboards with authentication). Never log passwords, tokens or full card numbers.</p>
-<p>Docker's default <code>json-file</code> driver has no size cap, so a chatty container can fill the disk. Set <code>max-size</code> and <code>max-file</code>.</p></div>
+<p>Docker's default <code>json-file</code> driver has no size cap, so a chatty container can fill the disk. Set <code>max-size</code> and <code>max-file</code>.</p>
+<!-- simple: Good logs are one line per event in a predictable shape, with a timestamp, so machines and people can search them. -->
+<!-- deep: Structured JSON to stdout, UTC RFC 3339 timestamps, levels, request IDs, no secrets. Cap log size so disks do not fill. --></div>
 <p>A good log is like a ship's logbook: every entry has the exact time, who wrote it and what happened, in a format any officer can read. A bad log is a pile of loose napkin notes in different handwriting and time zones.</p>
 <p>Helpful logs are structured: JSON, one event per line. They carry a timestamp in UTC (RFC 3339 format) and useful fields such as service, host, level and a request or trace ID. Free text that you must parse with fragile regex breaks the day someone rewords a message. Write logs to stdout and let the platform (Docker, Kubernetes, systemd) collect them. Never log passwords, tokens or full card numbers.</p>
 <p>A logging pipeline has five layers: collection (an agent), transport or buffering, processing, storage, and access through authenticated dashboards.</p>
 <p>One trap for beginners: Docker's default <code>json-file</code> driver has no size limit. A chatty container will slowly fill your disk. Set <code>max-size</code> and <code>max-file</code>, either for the whole daemon in <code>/etc/docker/daemon.json</code> or per container with <code>--log-opt</code>. Then restart Docker for the daemon setting; it applies to new containers only.</p>
 <p>The result: logs stay searchable, bounded in size and safe to share with your team.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Structured JSON to stdout, UTC RFC 3339 timestamps, levels, request IDs, no secrets. Cap log size so disks do not fill.</p></div>
 <p class="flow"><b>The animation shows:</b> Chatty container → json-file log → Host disk → max-size 20m. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Cap Docker log size so logs cannot fill the disk</h3><p>Set once for the whole daemon, then restart Docker. Applies to new containers only.</p>
@@ -49,6 +53,16 @@
 sudo systemctl restart docker
 docker run -d --name test --log-opt max-size=10m nginx   # or set it per container
 </code></pre>
+<p><strong>Predict first.</strong> Why cap log size? <details><summary>Check your prediction</summary>An uncapped json-file log can fill the disk. Not run here: needs a live host or stack.</details></p>
+<p><strong>Trace it.</strong>
+1. Write daemon.json.
+2. Set max-size.
+3. Restart Docker.
+4. Recreate containers.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">&quot;max-___&quot;: &quot;10m&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>size</code></details>
 <h2>Try it</h2><p>Run <code>docker run -d --name test --log-opt max-size=10m nginx</code> and then <code>docker inspect test --format '{{.HostConfig.LogConfig}}'</code>. You succeeded if the output shows max-size 10m.</p>
 <h2>Exercise</h2><p>Run nginx with a 10 MB cap on its log file.</p><pre tabindex="0"><code>docker run -d --log-opt ___=10m nginx</code></pre><p class="hint">Hint: The option name says how big a log file may get.</p>
 <p class="cta"><a class="btn" href="../../#observability/good-logging">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

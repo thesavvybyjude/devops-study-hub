@@ -30,8 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">25. Monitoring Deep Dive: PromQL, Alertmanager, LogQL and Traces</a></nav>
 <article><h1>Alertmanager: routing, grouping, inhibition and silences</h1>
 <p class="meta">Module 25 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Alertmanager receives alerts and decides who hears about them. A <strong>route</strong> tree matches labels (<code>severity=page</code> goes to the on-call phone, <code>severity=warning</code> goes to chat). <strong>group_by</strong> merges related alerts into one message so a failing cluster does not send two hundred notifications. <strong>group_wait</strong>, <strong>group_interval</strong> and <strong>repeat_interval</strong> control how long it waits to batch, how often it sends updates and how often it repeats. <strong>Inhibition</strong> mutes lower-level alerts when a higher-level one is firing (do not page for every pod when the whole node is down). A <strong>silence</strong> mutes matching alerts for a set time during planned maintenance. Test the config with <code>amtool</code>.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Alertmanager decides who is told, groups related alerts, silences planned noise and mutes duplicates.</p></div>
+<div class="lead"><p>Alertmanager receives alerts and decides who hears about them. A <strong>route</strong> tree matches labels (<code>severity=page</code> goes to the on-call phone, <code>severity=warning</code> goes to chat). <strong>group_by</strong> merges related alerts into one message so a failing cluster does not send two hundred notifications. <strong>group_wait</strong>, <strong>group_interval</strong> and <strong>repeat_interval</strong> control how long it waits to batch, how often it sends updates and how often it repeats. <strong>Inhibition</strong> mutes lower-level alerts when a higher-level one is firing (do not page for every pod when the whole node is down). A <strong>silence</strong> mutes matching alerts for a set time during planned maintenance. Test the config with <code>amtool</code>.</p>
+<!-- simple: Alertmanager decides who is told, groups related alerts, silences planned noise and mutes duplicates. -->
+<!-- deep: Routing trees, group_by, inhibition (one alert suppresses another), silences. --></div>
 <p>Alertmanager receives alerts and decides who hears about them. A <strong>route</strong> tree matches labels (<code>severity=page</code> goes to the on-call phone, <code>severity=warning</code> goes to chat). <strong>group_by</strong> merges related alerts into one message so a failing cluster does not send two hundred notifications. <strong>group_wait</strong>, <strong>group_interval</strong> and <strong>repeat_interval</strong> control how long it waits to batch, how often it sends updates and how often it repeats. <strong>Inhibition</strong> mutes lower-level alerts when a higher-level one is firing (do not page for every pod when the whole node is down). A <strong>silence</strong> mutes matching alerts for a set time during planned maintenance. Test the config with <code>amtool</code>.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Routing trees, group_by, inhibition (one alert suppresses another), silences.</p></div>
 <p class="flow"><b>The animation shows:</b> Alert → Route tree → Group and inhibit → Receiver. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Alertmanager routing, grouping and inhibition</h3><p>Page-level alerts go to one receiver, everything else to another, and a node-down alert mutes the instance alerts. The webhook is a placeholder URL.</p>
@@ -64,6 +68,16 @@ docker run --rm -v &quot;$PWD:/w&quot; --entrypoint promtool prom/prometheus:lat
 docker run --rm -v &quot;$PWD:/w&quot; --entrypoint promtool prom/prometheus:latest check rules /w/rules.yml
 docker run --rm -v &quot;$PWD:/w&quot; --entrypoint amtool prom/alertmanager:latest check-config /w/alertmanager.yml
 </code></pre>
+<p><strong>Predict first.</strong> What does inhibition do? <details><summary>Check your prediction</summary>Mutes warnings when a critical alert for the same thing is firing. Not run here: needs the local stack.</details></p>
+<p><strong>Trace it.</strong>
+1. Route.
+2. Group.
+3. Inhibit.
+4. Test.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">group_by: [___]
+</code></pre>
+<details><summary>Check the blanks</summary><code>alertname</code></details>
 <h3>Generate traffic and watch an alert fire</h3><p>Send requests, stop the app and watch <code>InstanceDown</code> go from pending to firing, then see it reach Alertmanager.</p>
 <pre tabindex="0"><code class="language-bash">for i in $(seq 1 200); do curl -s -o /dev/null localhost:8080/; curl -s -o /dev/null localhost:8080/err; done
 docker compose stop app
@@ -72,6 +86,16 @@ curl -s localhost:9090/api/v1/alerts | head -c 800; echo
 curl -s localhost:9093/api/v2/alerts | head -c 800; echo
 docker compose start app
 </code></pre>
+<p><strong>Predict first.</strong> What state does an alert enter before firing? <details><summary>Check your prediction</summary>Pending, while the for duration runs. Not run here: needs the local stack.</details></p>
+<p><strong>Trace it.</strong>
+1. Send traffic.
+2. Stop app.
+3. Pending.
+4. Firing.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">for i in $(seq 1 20); do curl -s ___ localhost:8000/; done
+</code></pre>
+<details><summary>Check the blanks</summary><code>-o /dev/null</code> (discard the body)</details>
 <h3>Silence an alert and test routing</h3><p>Silence with <code>amtool</code>, and test which receiver a label set would reach.</p>
 <pre tabindex="0"><code class="language-bash">docker run --rm --network host --entrypoint amtool prom/alertmanager:latest \
   --alertmanager.url=http://localhost:9093 silence add alertname=InstanceDown --duration=30m --comment=&quot;planned maintenance&quot; --author=me
@@ -80,6 +104,16 @@ docker run --rm --network host --entrypoint amtool prom/alertmanager:latest \
 docker run --rm -v &quot;$PWD:/w&quot; --entrypoint amtool prom/alertmanager:latest \
   config routes test --config.file=/w/alertmanager.yml severity=page alertname=HighErrorRatio
 </code></pre>
+<p><strong>Predict first.</strong> What does amtool silence do? <details><summary>Check your prediction</summary>Mutes matching alerts for a time. Not run here: needs the local stack.</details></p>
+<p><strong>Trace it.</strong>
+1. Create.
+2. List.
+3. Expire.
+4. Test.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">amtool silence add alertname=InstanceDown --duration=___
+</code></pre>
+<details><summary>Check the blanks</summary><code>1h</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which tool tests Alertmanager routing and silences?</p><pre tabindex="0"><code>___ config routes test</code></pre><p class="hint">Hint: Alert manager tool.</p>
 <p class="cta"><a class="btn" href="../../#monitoring-deep/alertmanager">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

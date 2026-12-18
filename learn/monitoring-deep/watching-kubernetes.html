@@ -30,8 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">25. Monitoring Deep Dive: PromQL, Alertmanager, LogQL and Traces</a></nav>
 <article><h1>Watching Kubernetes with USE</h1>
 <p class="meta">Module 25 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>In Kubernetes, <strong>node_exporter</strong> gives machine metrics and <strong>kube-state-metrics</strong> gives the state of objects (restarts, pending pods, deployments not ready). Useful signals: container restarts, pods stuck pending, CPU throttling (a container hitting its CPU limit), memory near its limit, node disk pressure and network errors. For each resource ask the USE questions and confirm with a query.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>On Kubernetes use node metrics for machines and kube-state-metrics for object state.</p></div>
+<div class="lead"><p>In Kubernetes, <strong>node_exporter</strong> gives machine metrics and <strong>kube-state-metrics</strong> gives the state of objects (restarts, pending pods, deployments not ready). Useful signals: container restarts, pods stuck pending, CPU throttling (a container hitting its CPU limit), memory near its limit, node disk pressure and network errors. For each resource ask the USE questions and confirm with a query.</p>
+<!-- simple: On Kubernetes use node metrics for machines and kube-state-metrics for object state. -->
+<!-- deep: node_exporter for CPU, memory, disk and network; kube-state-metrics for pod phase, restarts and replicas. --></div>
 <p>In Kubernetes, <strong>node_exporter</strong> gives machine metrics and <strong>kube-state-metrics</strong> gives the state of objects (restarts, pending pods, deployments not ready). Useful signals: container restarts, pods stuck pending, CPU throttling (a container hitting its CPU limit), memory near its limit, node disk pressure and network errors. For each resource ask the USE questions and confirm with a query.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>node_exporter for CPU, memory, disk and network; kube-state-metrics for pod phase, restarts and replicas.</p></div>
 <p class="flow"><b>The animation shows:</b> node_exporter → kube-state-metrics → USE queries. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Kubernetes USE queries</h3><p>Queries for a cluster that runs node_exporter, kube-state-metrics and cAdvisor. Run them in Prometheus or Grafana.</p>
@@ -49,6 +53,16 @@
 #   kube_node_status_condition{condition=&quot;DiskPressure&quot;,status=&quot;true&quot;} == 1
 echo &quot;paste any query from the comments into the expression box&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What does saturation look like on a node? <details><summary>Check your prediction</summary>High load or memory pressure. Not run here: needs the local stack.</details></p>
+<p><strong>Trace it.</strong>
+1. CPU use.
+2. Memory.
+3. Disk.
+4. Network.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">100 - (avg by (instance) (rate(node_cpu_seconds_total{mode=&quot;___&quot;}[5m])) * 100)
+</code></pre>
+<details><summary>Check the blanks</summary><code>idle</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which exporter gives the state of Kubernetes objects such as restarts?</p><pre tabindex="0"><code>___-state-metrics</code></pre><p class="hint">Hint: kube-state-metrics.</p>
 <p class="cta"><a class="btn" href="../../#monitoring-deep/watching-kubernetes">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,17 +30,21 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">24. SRE, Incidents &amp; Troubleshooting</a></nav>
 <article><h1>Reading Linux resource pressure</h1>
 <p class="meta">Module 24 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Read load, memory and disk pressure to decide if the box is short of CPU, memory or I/O.</p></div>
 <div class="lead"><ul>
 <li><strong>Load average</strong> counts processes that are running, waiting for CPU, or stuck in uninterruptible I/O wait, averaged over 1, 5 and 15 minutes. It is not divided by core count: load 4 on 4 cores is full, on 1 core it means three of four processes are waiting. Compare the three numbers to read the trend (1 minute much higher than 15 means a new spike).</li>
 <li><strong>top decision order:</strong> look at <code>wa</code> first. High wa means I/O (also check swap). Low wa with high idle means the CPU is not the problem; look at network or slow queries. Low wa and low idle with high <code>us</code> means find the top CPU process. <code>st</code> is time stolen by the hypervisor on a VM.</li>
 <li><strong>Memory:</strong> low "free" is normal because Linux uses spare RAM as file cache. Look at <code>available</code> in <code>free -h</code>. A real shortage is low available memory plus heavy swap activity. When RAM runs out the kernel OOM killer kills processes, sometimes the wrong ones.</li>
 <li><strong>Disk:</strong> <code>df -h</code> full is not the only way to run out. Inodes (<code>df -i</code>), deleted files still held open by a process (<code>lsof +L1</code>), reserved blocks (ext4 keeps about 5 percent for root), a mount hiding files underneath, and container data (<code>docker system df</code>) all produce "No space left on device" or a mismatch with <code>du</code>.</li>
-</ul></div>
+</ul>
+<!-- simple: Read load, memory and disk pressure to decide if the box is short of CPU, memory or I/O. -->
+<!-- deep: Load average counts runnable and uninterruptible tasks, <code>vmstat</code> shows swapping and waits, <code>iostat</code> shows disk saturation. --></div>
 <p>A kitchen can be slow for four reasons: not enough cooks, no counter space, a slow oven, or a blocked door. You cannot fix it until you know which. A Linux server is the same: CPU, memory, disk or network.</p>
 <p><strong>Load average</strong> counts processes that are running, waiting for CPU, or stuck in disk wait, averaged over 1, 5 and 15 minutes. It is not divided by cores. Load 4 on 4 cores is full; load 4 on 1 core means three jobs are waiting.</p>
 <p>In <code>top</code>, check <code>wa</code> first. High <code>wa</code> means I/O (also check swap). Low <code>wa</code> with high idle means the CPU is not the problem, so look at the network or slow queries. Low <code>wa</code> and low idle with high <code>us</code> means find the top CPU process. <code>st</code> is time stolen by the hypervisor on a VM.</p>
 <p>For memory, a low 'free' number is normal, because Linux uses spare RAM as cache. Read <code>available</code> in <code>free -h</code>. A real shortage is low available memory plus heavy swap, and then the OOM killer may end a process.</p>
 <p>For disk, a full <code>df -h</code> is not the only trap. Check inodes with <code>df -i</code>, deleted-but-open files with <code>lsof +L1</code>, and container data with <code>docker system df</code>.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Load average counts runnable and uninterruptible tasks, <code>vmstat</code> shows swapping and waits, <code>iostat</code> shows disk saturation.</p></div>
 <p class="flow"><b>The animation shows:</b> top → wa high → idle high → us high → iotop, swap → network, queries → ps by CPU. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>CPU, memory and I/O triage with top, vmstat, iostat</h3><p>Use when the server is slow and you need to decide CPU-bound, RAM-bound or I/O-bound.</p>
@@ -52,6 +56,16 @@ sudo iotop -oPa                   # which process is doing the I/O (only active 
 # Reading it: high wa -&gt; I/O or swap. High us, low wa -&gt; CPU. si/so non-zero and
 # low &quot;available&quot; memory -&gt; RAM shortage.
 </code></pre>
+<p><strong>Predict first.</strong> Which tool shows I/O wait? <details><summary>Check your prediction</summary><code>iostat -x</code> or <code>vmstat</code>. Not run here: needs a live host or cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Run top.
+2. Run vmstat 1.
+3. Run iostat.
+4. Decide.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">___ 1 5
+</code></pre>
+<details><summary>Check the blanks</summary><code>vmstat</code></details>
 <h3>Look back in time with sar</h3><p>Use when someone says "it was slow at 20:00 yesterday" and you were not watching.</p>
 <pre tabindex="0"><code class="language-bash">sudo sed -i 's/ENABLED=&quot;false&quot;/ENABLED=&quot;true&quot;/' /etc/default/sysstat  # enable collection on Ubuntu
 sudo systemctl enable --now sysstat
@@ -61,6 +75,16 @@ sar -b                            # disk I/O history
 sar -u -s 20:00:00 -e 20:30:00    # a specific time window today
 sar -u -f /var/log/sysstat/sa05   # a previous day, file saDD where DD is the day number
 </code></pre>
+<p><strong>Predict first.</strong> Why use sar? <details><summary>Check your prediction</summary>It stores history, so you can look at yesterday. Not run here: needs a live host or cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Enable sysstat.
+2. Wait for data.
+3. Query a time window.
+4. Compare.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sar -u -s 20:00:00 -___ 21:00:00
+</code></pre>
+<details><summary>Check the blanks</summary><code>e</code></details>
 <h3>Disk full: find the culprit</h3><p>Use when df shows 100 percent, or when du does not add up to df.</p>
 <pre tabindex="0"><code class="language-bash">df -h                                                # which filesystem is full
 sudo du -xh / --max-depth=2 2&gt;/dev/null | sort -rh | head -15   # biggest dirs, -x stays on one filesystem
@@ -73,6 +97,16 @@ docker system df                                     # container images, volumes
 docker image prune -f                                # remove dangling images
 # After fixing, restart the process that held a deleted file, then re-check df -h.
 </code></pre>
+<p><strong>Predict first.</strong> Why can du and df disagree? <details><summary>Check your prediction</summary>A deleted file still held open by a process uses space. Not run here: needs a live host or cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. df.
+2. du by dir.
+3. Find big files.
+4. Check lsof.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo du -xh / | sort -___ | head
+</code></pre>
+<details><summary>Check the blanks</summary><code>h</code> (human-sort; -rh for reverse)</details>
 <h3>Prove an OOM kill</h3><p>Use when a process vanished and nobody knows why.</p>
 <pre tabindex="0"><code class="language-bash">sudo dmesg -T | grep -i -E 'out of memory|killed process'   # kernel OOM killer evidence
 sudo journalctl -k --since &quot;2 hours ago&quot; | grep -i oom       # same via the journal
@@ -80,6 +114,16 @@ free -h; swapon --show                                       # current memory an
 # Containers: a limit-triggered kill shows exit code 137
 docker inspect --format '{{.State.OOMKilled}} {{.State.ExitCode}}' myapp
 </code></pre>
+<p><strong>Predict first.</strong> Where is an OOM kill recorded? <details><summary>Check your prediction</summary>Kernel log via dmesg or journalctl -k. Not run here: needs a live host or cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Search dmesg.
+2. Find victim.
+3. Check memory.
+4. Fix limits.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo dmesg | grep -i ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>oom</code></details>
 <h2>Try it</h2><p>Run <code>uptime</code> and <code>nproc</code>, then compare the load average with the core count. It worked if you can say, in one sentence, whether your machine is idle, busy or overloaded.</p>
 <h2>Exercise</h2><p>Show inode usage instead of block usage.</p><pre tabindex="0"><code>df ___</code></pre><p class="hint">Hint: One dash and the first letter of &#x27;inodes&#x27;.</p>
 <p class="cta"><a class="btn" href="../../#sre/resource-pressure">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

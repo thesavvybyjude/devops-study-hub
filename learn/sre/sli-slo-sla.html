@@ -30,18 +30,22 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">24. SRE, Incidents &amp; Troubleshooting</a></nav>
 <article><h1>SLI, SLO, SLA</h1>
 <p class="meta">Module 24 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>An SLI is the measurement, an SLO is your internal target, an SLA is a promise to a customer with consequences.</p></div>
 <div class="lead"><ul>
 <li><strong>SLI</strong> (indicator): a measured ratio of good events to total events. Example: requests answered with status below 500 in under 300 ms, divided by all requests.</li>
 <li><strong>SLO</strong> (objective): the internal target for an SLI over a window. Example: 99.9 percent over 30 days.</li>
 <li><strong>SLA</strong> (agreement): a contract with customers with consequences (refunds). Set the SLA looser than the SLO so you notice trouble before you owe money.</li>
 <li><strong>OLA</strong>: the same idea between internal teams, for example the platform team promising CI availability to developers. Toolchain and test environments deserve targets too.</li>
-</ul></div>
+</ul>
+<!-- simple: An SLI is the measurement, an SLO is your internal target, an SLA is a promise to a customer with consequences. -->
+<!-- deep: SLI as good over total, SLO as target over a window, SLA as a contract that is usually looser than the SLO. --></div>
 <p>Imagine a school. The SLI is your actual exam mark. The SLO is the mark you promised yourself you would reach. The SLA is the pass mark written in the school contract, where missing it has real consequences.</p>
 <p>An SLI (service level indicator) is a measured ratio: good events divided by all events. A good example is the number of requests that returned a status below 500 in under 300 milliseconds, divided by all requests. It must come from real data, not a feeling.</p>
 <p>An SLO (service level objective) is the internal target for that SLI over a window of time, for example 99.9 percent over 30 days. Your team owns it and watches it.</p>
 <p>An SLA (service level agreement) is the promise made to customers, usually with refunds if you miss it. Keep the SLA looser than the SLO. If your SLO is 99.9 percent and your SLA is 99.5 percent, you notice trouble long before you owe anyone money.</p>
 <p>An OLA (operational level agreement) is the same idea between internal teams, such as the platform team promising CI availability to developers.</p>
 <p>In Prometheus you write the SLI as a PromQL query: requests that are not 5xx, divided by all requests, over a short window.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>SLI as good over total, SLO as target over a window, SLA as a contract that is usually looser than the SLO.</p></div>
 <p class="flow"><b>The animation shows:</b> Users → API service → SLI → SLO target → SLA contract. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Define an SLI and SLO in PromQL</h3><p>Use when you have a counter of requests labelled by status code (Prometheus client libraries expose one).</p>
@@ -61,6 +65,16 @@ histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{
 # Is a target even up? 1 = yes, 0 = no
 up{job=&quot;api&quot;}
 </code></pre>
+<p><strong>Predict first.</strong> What does the SLI ratio compute? <details><summary>Check your prediction</summary>Good requests over total requests. Not run here: needs a live host or cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Count good.
+2. Count total.
+3. Divide.
+4. Compare to target.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">sum(rate(http_requests_total{code!~&quot;5..&quot;}[5m])) / sum(rate(http_requests_total[5m]))
+</code></pre>
+<details><summary>Check the blanks</summary><code>rate</code></details>
 <h2>Try it</h2><p>Open Prometheus on localhost:9090 if you have it and paste the SLI query from the example into the Graph tab. If it returns a number close to 1, the SLI works.</p>
 <h2>Exercise</h2><p>Complete the PromQL so the SLI counts only requests that are NOT 5xx errors.</p><pre tabindex="0"><code>sum(rate(http_requests_total{job=&quot;api&quot;, code___&quot;5..&quot;}[5m]))</code></pre><p class="hint">Hint: It is the regex operator that means &#x27;does not match&#x27;.</p>
 <p class="cta"><a class="btn" href="../../#sre/sli-slo-sla">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

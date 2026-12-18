@@ -30,11 +30,14 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">23. Monitoring, Logging &amp; Observability</a></nav>
 <article><h1>Golden signals, RED and USE</h1>
 <p class="meta">Module 23 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Three checklists keep you from staring at a blank dashboard: golden signals, RED for services, USE for resources.</p></div>
 <div class="lead"><p>Three checklists save you from staring at a blank dashboard:
 - <strong>Four golden signals</strong> (Google SRE): latency, traffic, errors, saturation.
 - <strong>RED</strong> for services: Rate (requests/s), Errors (failed requests), Duration (latency).
 - <strong>USE</strong> for resources like CPU, disk, network: Utilisation, Saturation, Errors.</p>
-<p>Build one dashboard per service with RED on top and USE for its host underneath.</p></div>
+<p>Build one dashboard per service with RED on top and USE for its host underneath.</p>
+<!-- simple: Three checklists keep you from staring at a blank dashboard: golden signals, RED for services, USE for resources. -->
+<!-- deep: Golden signals: latency, traffic, errors, saturation. RED: rate, errors, duration. USE: utilization, saturation, errors. --></div>
 <p>A pilot does not stare at a hundred dials. Before takeoff they run a short checklist. Observability has its own short checklists, so you never face a blank dashboard wondering what to chart.</p>
 <p>The four golden signals from Google SRE work for any user-facing system: latency (how long requests take), traffic (how many requests), errors (how many fail) and saturation (how full the system is).</p>
 <p>RED applies the idea to services: Rate (requests per second), Errors (failed requests) and Duration (latency).</p>
@@ -66,6 +69,7 @@
 </tbody>
 </table>
 <p>Build one dashboard per service with RED on top and the USE panels of its host underneath. When someone says the site is slow, you read top to bottom: did rate change, are errors up, did duration grow, and is the host saturated? A load test with k6 is a safe way to see these panels move while you watch.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Golden signals: latency, traffic, errors, saturation. RED: rate, errors, duration. USE: utilization, saturation, errors.</p></div>
 <p class="flow"><b>The animation shows:</b> k6 users → App → RED panels → USE panels. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Load test with k6 and watch the dashboards</h3><p>Shows how latency and CPU behave under many users. It tells you that something is slow, not why.</p>
@@ -93,6 +97,16 @@ export default function () {
 <pre tabindex="0"><code class="language-bash">docker run --rm -i --network host -e BASE_URL=http://localhost:8000 \
   grafana/k6 run - &lt; load.js              # then watch Grafana refreshing every 5s
 </code></pre>
+<p><strong>Predict first.</strong> What does a load test tell you? <details><summary>Check your prediction</summary>That something is slow, not why. Not run here: needs a live host or stack.</details></p>
+<p><strong>Trace it.</strong>
+1. Define VUs.
+2. Run k6.
+3. Watch dashboards.
+4. Read p95.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">k6 ___ load.js
+</code></pre>
+<details><summary>Check the blanks</summary><code>run</code></details>
 <h2>Try it</h2><p>Run the k6 test from the example with <code>docker run --rm -i --network host grafana/k6 run - &lt; load.js</code> while watching Grafana. You succeeded if request rate and latency panels visibly move during the 60 seconds.</p>
 <h2>Exercise</h2><p>Name the fourth golden signal, which measures how full the system is.</p><pre tabindex="0"><code>latency, traffic, errors, ___</code></pre><p class="hint">Hint: It describes a sponge that cannot hold any more water.</p>
 <p class="cta"><a class="btn" href="../../#observability/golden-signals">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,8 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">25. Monitoring Deep Dive: PromQL, Alertmanager, LogQL and Traces</a></nav>
 <article><h1>Quantiles from histograms</h1>
 <p class="meta">Module 25 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p><code>histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))</code> computes the 95th-percentile latency: the time that 95% of requests are faster than. The <code>le</code> label ("less than or equal") must be kept when you aggregate. Percentiles matter more than averages because a few slow requests ruin the experience while hardly moving the mean. The quality of the answer depends on the bucket boundaries, so choose buckets around your latency goal.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Percentiles come from histogram buckets with histogram_quantile.</p></div>
+<div class="lead"><p><code>histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))</code> computes the 95th-percentile latency: the time that 95% of requests are faster than. The <code>le</code> label ("less than or equal") must be kept when you aggregate. Percentiles matter more than averages because a few slow requests ruin the experience while hardly moving the mean. The quality of the answer depends on the bucket boundaries, so choose buckets around your latency goal.</p>
+<!-- simple: Percentiles come from histogram buckets with histogram_quantile. -->
+<!-- deep: Aggregate bucket rates by <code>le</code> first, then call <code>histogram_quantile(0.95, ...)</code>. --></div>
 <p><code>histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))</code> computes the 95th-percentile latency: the time that 95% of requests are faster than. The <code>le</code> label ("less than or equal") must be kept when you aggregate. Percentiles matter more than averages because a few slow requests ruin the experience while hardly moving the mean. The quality of the answer depends on the bucket boundaries, so choose buckets around your latency goal.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Aggregate bucket rates by <code>le</code> first, then call <code>histogram_quantile(0.95, ...)</code>.</p></div>
 <p class="flow"><b>The animation shows:</b> Buckets → histogram_quantile → p95 latency. Open the interactive page to watch it move.</p>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which label must stay in the sum for histogram_quantile?</p><pre tabindex="0"><code>sum by (___) (rate(x_bucket[5m]))</code></pre><p class="hint">Hint: Less than or equal.</p>

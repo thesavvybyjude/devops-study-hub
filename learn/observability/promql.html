@@ -30,13 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">23. Monitoring, Logging &amp; Observability</a></nav>
 <article><h1>PromQL essentials</h1>
 <p class="meta">Module 23 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>PromQL is a small language for asking Prometheus questions, like 'how many requests per second in the last five minutes'.</p></div>
 <div class="lead"><p>PromQL is the query language. The pieces you use daily:
 - Instant selectors: <code>up</code>, <code>node_memory_MemAvailable_bytes</code>.
 - Label filters: <code>http_requests_total{status=~"5.."}</code> (<code>=~</code> is regex match).
 - Range vectors and <code>rate()</code>: <code>rate(http_requests_total[5m])</code> is per-second average over 5 minutes.
 - Aggregation: <code>sum by (job) (...)</code>, <code>avg by (instance) (...)</code>.
 - Percentiles: <code>histogram_quantile(0.95, sum by (le) (rate(x_bucket[5m])))</code>.
-- Prediction: <code>predict_linear(node_filesystem_avail_bytes[6h], 4*3600) &lt; 0</code> warns that the disk will fill in four hours.</p></div>
+- Prediction: <code>predict_linear(node_filesystem_avail_bytes[6h], 4*3600) &lt; 0</code> warns that the disk will fill in four hours.</p>
+<!-- simple: PromQL is a small language for asking Prometheus questions, like 'how many requests per second in the last five minutes'. -->
+<!-- deep: Selectors, label filters, <code>rate()</code> over range vectors, aggregation with <code>sum by</code>, and <code>histogram_quantile</code> for percentiles. --></div>
 <p>PromQL is like a spreadsheet formula for time. You pick a column (a metric), filter the rows (labels), choose a time window, and then add, average or divide the results.</p>
 <p>The pieces you will use every day:</p>
 <ul>
@@ -48,6 +51,7 @@
 <li><code>predict_linear(node_filesystem_avail_bytes[6h], 4*3600) &lt; 0</code> looks at six hours of trend and warns if the disk will be full in four hours.</li>
 </ul>
 <p>A good habit is to build a query in steps. Start with the bare metric, wrap it in <code>rate()</code>, then aggregate, then divide to get a ratio like the error rate. Try each step in the Prometheus web page at port 9090 and read the result before adding the next. Paste the final query into a Grafana panel or an alert rule.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Selectors, label filters, <code>rate()</code> over range vectors, aggregation with <code>sum by</code>, and <code>histogram_quantile</code> for percentiles.</p></div>
 <p class="flow"><b>The animation shows:</b> Raw counter → rate [5m] → sum → Error ratio. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Everyday PromQL queries</h3><p>Paste these into Prometheus (port 9090) or a Grafana panel.</p>
@@ -61,6 +65,16 @@ sum(rate(app_requests_total{status=&quot;500&quot;}[5m])) / sum(rate(app_request
 histogram_quantile(0.95, sum by (le) (rate(app_request_seconds_bucket[5m])))    # p95 latency in seconds
 predict_linear(node_filesystem_avail_bytes{mountpoint=&quot;/&quot;}[6h], 4*3600) &lt; 0     # disk full within 4h
 </code></pre>
+<p><strong>Predict first.</strong> What does <code>rate(x[5m])</code> return? <details><summary>Check your prediction</summary>Per-second increase of a counter averaged over five minutes. Not run here: needs a live host or stack.</details></p>
+<p><strong>Trace it.</strong>
+1. Pick counter.
+2. Apply rate.
+3. Sum.
+4. Graph.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">sum(___(http_requests_total[5m]))
+</code></pre>
+<details><summary>Check the blanks</summary><code>rate</code></details>
 <h2>Try it</h2><p>In the Prometheus page at <code>http://localhost:9090</code> run <code>up</code>, then <code>rate(app_requests_total[5m])</code>, then the error-ratio query. You succeeded if each returns data and the ratio hovers near 0.1 while you send traffic.</p>
 <h2>Exercise</h2><p>Compute the 95th percentile latency from the histogram buckets.</p><pre tabindex="0"><code>histogram_quantile(___, sum by (le) (rate(app_request_seconds_bucket[5m])))</code></pre><p class="hint">Hint: The quantile is a fraction between 0 and 1.</p>
 <p class="cta"><a class="btn" href="../../#observability/promql">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">24. SRE, Incidents &amp; Troubleshooting</a></nav>
 <article><h1>Error budget</h1>
 <p class="meta">Module 24 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>The error budget is 100 percent minus the SLO. For 99.9 percent over 30 days that is 0.1 percent of 43,200 minutes, about 43 minutes of total unavailability. While budget remains, ship freely. When it is spent, slow down: freeze risky releases and spend effort on reliability. This turns the Dev-wants-change versus Ops-wants-stability fight into arithmetic both sides agreed on.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>The error budget is the amount of failure you are allowed. Spend it on shipping; stop shipping when it is gone.</p></div>
+<div class="lead"><p>The error budget is 100 percent minus the SLO. For 99.9 percent over 30 days that is 0.1 percent of 43,200 minutes, about 43 minutes of total unavailability. While budget remains, ship freely. When it is spent, slow down: freeze risky releases and spend effort on reliability. This turns the Dev-wants-change versus Ops-wants-stability fight into arithmetic both sides agreed on.</p>
+<!-- simple: The error budget is the amount of failure you are allowed. Spend it on shipping; stop shipping when it is gone. -->
+<!-- deep: Budget = 100 percent minus SLO. For 99.9 percent over 30 days that is about 43 minutes. Burn rate says how fast you consume it. --></div>
 <p>Think of a monthly phone data plan. You are allowed to use it, and you plan your month around it. When the data runs out, you slow down. An error budget is a data plan for failures.</p>
 <p>The budget is 100 percent minus the SLO. With a 99.9 percent SLO over 30 days, there are 43,200 minutes in the window and 0.1 percent of them, about 43 minutes, may be bad. That is your allowance for unavailability.</p>
 <p>While budget remains, ship freely. Releases, experiments and risky migrations are exactly what the budget is for. When the budget is spent, the team changes gears: freeze risky releases and put effort into reliability until the window recovers.</p>
 <p>This turns an old fight into arithmetic. Developers want change, operators want stability. The budget says how much risk is affordable, both sides agreed to it in advance, and nobody has to argue from feelings.</p>
 <p>You can also see the cost of one incident. A 25-minute outage uses about 58 percent of a 43-minute budget. That is a number people understand in a postmortem.</p>
 <p>Use the error budget every time you are asked 'can we ship this today?' Check how much is left first.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Budget = 100 percent minus SLO. For 99.9 percent over 30 days that is about 43 minutes. Burn rate says how fast you consume it.</p></div>
 <p class="flow"><b>The animation shows:</b> SLO 99.9% → Budget 43 min → Outage 25 min → Ship features → Freeze releases. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Error budget arithmetic</h3><p>Use to translate an SLO into minutes and to see how much of the budget an incident burned.</p>
@@ -51,6 +55,16 @@ incident_min = 25                      # outage length
 used = incident_min / budget_minutes(0.999)
 print(f&quot;A {incident_min} min outage used {used*100:.0f}% of a 99.9% monthly budget&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> How many minutes in a 99.9 percent 30-day budget? <details><summary>Check your prediction</summary>About 43. Not run here: needs a live host or cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Minutes in 30 days.
+2. Times 0.001.
+3. Subtract downtime.
+4. Remaining.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">30*24*60*___
+</code></pre>
+<details><summary>Check the blanks</summary><code>0.001</code> (43.2 minutes)</details>
 <h2>Try it</h2><p>Run the budget.py script from the example with python3 budget.py. You should see 43.2 minutes for 99.9 percent and 4.3 minutes for 99.99 percent.</p>
 <h2>Exercise</h2><p>Fill in the SLO so the function returns the budget for a 99.9 percent target.</p><pre tabindex="0"><code>budget = (1 - ___) * 30 * 24 * 60</code></pre><p class="hint">Hint: Write 99.9 percent as a decimal fraction of one.</p>
 <p class="cta"><a class="btn" href="../../#sre/error-budget">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

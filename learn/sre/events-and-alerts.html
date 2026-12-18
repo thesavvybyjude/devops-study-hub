@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">24. SRE, Incidents &amp; Troubleshooting</a></nav>
 <article><h1>Monitoring versus event management</h1>
 <p class="meta">Module 24 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Monitoring watches state. Event management decides what a notification means. A useful classification: <strong>informational</strong> (no action), <strong>warning</strong> (a ticket, such as disk at 75 percent), <strong>exception</strong> (page now, such as the API returning 5xx for 5 minutes). Every alert should be reviewed afterwards and tuned.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Monitoring shows state. Event management decides which events matter and who must act.</p></div>
+<div class="lead"><p>Monitoring watches state. Event management decides what a notification means. A useful classification: <strong>informational</strong> (no action), <strong>warning</strong> (a ticket, such as disk at 75 percent), <strong>exception</strong> (page now, such as the API returning 5xx for 5 minutes). Every alert should be reviewed afterwards and tuned.</p>
+<!-- simple: Monitoring shows state. Event management decides which events matter and who must act. -->
+<!-- deep: Deduplicate, group, route and suppress. One page per problem, not one per symptom. --></div>
 <p>A smoke detector senses smoke. A fire station decides whether it is burnt toast or a real fire. Monitoring is the detector. Event management is the decision.</p>
 <p>Monitoring watches state: CPU is at 80 percent, disk is at 75 percent, the API returned 5xx. Event management decides what each of those facts means and what should happen next. Without that second step, every number becomes noise.</p>
 <p>A useful way to sort events has three levels. <strong>Informational</strong> means no action is needed, so it is logged and nobody is bothered. <strong>Warning</strong> means someone should look soon, so it becomes a ticket. Disk at 75 percent is a warning. <strong>Exception</strong> means act now, so it pages a person. The API returning 5xx for five minutes is an exception.</p>
 <p>In Prometheus the sorting happens through alert labels and Alertmanager routes. The label <code>severity: page</code> goes to the pager, and <code>severity: ticket</code> goes to a quieter chat channel. Grouping stops one outage from sending fifty messages.</p>
 <p>Treat every alert as a draft. After it fires, review it: was it useful, was it urgent, did it need a better threshold? Tuning is part of the job, not a sign of failure.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Deduplicate, group, route and suppress. One page per problem, not one per symptom.</p></div>
 <p class="flow"><b>The animation shows:</b> Monitoring → Event rules → Info: log it → Warning: ticket → Exception: page. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Alertmanager routing: page versus ticket</h3><p>Use to send urgent alerts to a human and the rest to a quieter channel, repeating critical ones until acknowledged.</p>
@@ -55,6 +59,17 @@ receivers:
 - name: team-chat
   webhook_configs: [ { url: &quot;http://chat.internal/hook&quot; } ]
 </code></pre>
+<p><strong>Predict first.</strong> What goes to a ticket, not a page? <details><summary>Check your prediction</summary>Non-urgent alerts. Not run here: needs a live host or cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Route by severity.
+2. Page critical.
+3. Ticket warning.
+4. Group.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">match:
+  severity: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>critical</code> (to the pager receiver)</details>
 <h2>Try it</h2><p>Take five recent alerts or log lines and label each informational, warning or exception. Check your work by asking whether each exception really needed a person awake.</p>
 <h2>Exercise</h2><p>Make Alertmanager repeat a page every 15 minutes until someone acknowledges it.</p><pre tabindex="0"><code>repeat_interval: ___</code></pre><p class="hint">Hint: Number followed by the Prometheus unit letter for minutes.</p>
 <p class="cta"><a class="btn" href="../../#sre/events-and-alerts">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

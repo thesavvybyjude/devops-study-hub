@@ -30,13 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">23. Monitoring, Logging &amp; Observability</a></nav>
 <article><h1>Pull model, scraping and exporters</h1>
 <p class="meta">Module 23 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Prometheus visits each target on a timer and reads its /metrics page, like a teacher collecting homework.</p></div>
 <div class="lead"><p>Prometheus pulls: every <code>scrape_interval</code> (commonly 15s) it fetches the <code>/metrics</code> page of each target. Pull makes debugging easy (open the URL in a browser), lets Prometheus detect dead targets (the <code>up</code> metric becomes 0), and keeps control of frequency in one place. For short-lived batch jobs that vanish before a scrape, use the Pushgateway.</p>
 <p>An <strong>exporter</strong> translates a system's stats into Prometheus format when it has no <code>/metrics</code> itself:
 - <code>node_exporter</code> (port 9100): host CPU, load, memory, disk, network.
 - <code>cAdvisor</code> (port 8080): per-container CPU, memory, network.
 - <code>blackbox_exporter</code> (port 9115): probes endpoints over HTTP, TCP, ICMP, DNS.
 - <code>kube-state-metrics</code>: Kubernetes object state, such as desired versus available replicas. It sees the cluster's objects; node_exporter sees the machine.
-- Database exporters such as <code>postgres_exporter</code> and <code>redis_exporter</code>.</p></div>
+- Database exporters such as <code>postgres_exporter</code> and <code>redis_exporter</code>.</p>
+<!-- simple: Prometheus visits each target on a timer and reads its /metrics page, like a teacher collecting homework. -->
+<!-- deep: Pull model with a scrape interval. Exporters expose metrics for things that cannot (node_exporter for hosts). A down target shows as <code>up == 0</code>. --></div>
 <p>Think of a teacher taking attendance. In a push system every student shouts their name when they feel like it, and the teacher cannot tell who is silent because they are absent or because they forgot. In a pull system the teacher walks the room at fixed times and asks each student. A missing answer is itself information.</p>
 <p>Prometheus pulls. Every <code>scrape_interval</code>, commonly 15s, it fetches the <code>/metrics</code> page of each target. This makes debugging easy, because you can open the URL in a browser. It lets Prometheus notice dead targets, since the built-in <code>up</code> metric becomes 0. And it keeps control of frequency in one place. For short batch jobs that finish before a scrape, use the Pushgateway.</p>
 <p>When a system has no <code>/metrics</code> page, an exporter translates its stats into Prometheus format.</p>
@@ -72,6 +75,7 @@
 </tbody>
 </table>
 <p>Inside Docker Compose, targets are reached by service name such as <code>node-exporter:9100</code>, not <code>localhost</code>. Each new target needs its own <code>job_name</code> in <code>prometheus.yml</code>.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Pull model with a scrape interval. Exporters expose metrics for things that cannot (node_exporter for hosts). A down target shows as <code>up == 0</code>.</p></div>
 <p class="flow"><b>The animation shows:</b> Prometheus → App /metrics → node_exporter → cAdvisor. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Prometheus scrape configuration</h3><p>Tells Prometheus what to scrape, including a blackbox probe of a public URL.</p>
@@ -106,6 +110,16 @@ scrape_configs:
       - target_label: __address__        # actually send the scrape to blackbox exporter
         replacement: blackbox:9115
 </code></pre>
+<p><strong>Predict first.</strong> What does <code>scrape_interval</code> control? <details><summary>Check your prediction</summary>How often Prometheus fetches each target. Not run here: needs a live host or stack.</details></p>
+<p><strong>Trace it.</strong>
+1. Set global.
+2. List targets.
+3. Add blackbox job.
+4. Reload.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">scrape____: 15s
+</code></pre>
+<details><summary>Check the blanks</summary><code>interval</code></details>
 <h2>Try it</h2><p>Open <code>http://localhost:9090/targets</code> once Prometheus is running, or run <code>curl -s localhost:8000/metrics | head</code>. You succeeded if each target shows UP, or you can read raw metric lines from your app.</p>
 <h2>Exercise</h2><p>Make Prometheus scrape targets every 15 seconds.</p><pre tabindex="0"><code>scrape_interval: ___</code></pre><p class="hint">Hint: A number followed by the letter for seconds.</p>
 <p class="cta"><a class="btn" href="../../#observability/scraping">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

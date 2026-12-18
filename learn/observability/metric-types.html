@@ -30,12 +30,15 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">23. Monitoring, Logging &amp; Observability</a></nav>
 <article><h1>Metric types and labels</h1>
 <p class="meta">Module 23 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A metric is a name plus labels, like a spreadsheet column with tags. Counters only go up, gauges go up and down.</p></div>
 <div class="lead"><p>A Prometheus time series is a stream of (timestamp, value) samples identified by a metric name plus labels, for example <code>http_requests_total{method="GET",status="500"}</code>. There are four metric types:
 - <strong>Counter</strong>: only goes up (resets on restart). Always query it with <code>rate()</code>.
 - <strong>Gauge</strong>: goes up and down (memory in use, queue length, temperature).
 - <strong>Histogram</strong>: counts observations into buckets so you can compute percentiles like p95 on the server side.
 - <strong>Summary</strong>: client-side percentiles; rarely preferred because it cannot be aggregated across instances.</p>
-<p>Labels are how you slice data, but every unique label combination is a separate series. Putting a user ID or full URL in a label creates millions of series and can crash Prometheus. This is called a cardinality explosion.</p></div>
+<p>Labels are how you slice data, but every unique label combination is a separate series. Putting a user ID or full URL in a label creates millions of series and can crash Prometheus. This is called a cardinality explosion.</p>
+<!-- simple: A metric is a name plus labels, like a spreadsheet column with tags. Counters only go up, gauges go up and down. -->
+<!-- deep: Types are counter, gauge, histogram and summary. Every unique label combination is a separate series, so avoid high-cardinality labels like user IDs. --></div>
 <p>Picture a car. The odometer only counts upward: that is a counter. The fuel gauge rises and falls: that is a gauge. A trip log that tallies how many journeys took under 10 minutes, under 30, under 60 is a histogram. Labels are the sticky notes on each record, such as which car and which road.</p>
 <p>A Prometheus time series is a stream of (timestamp, value) samples identified by a name plus labels, for example <code>http_requests_total{method="GET",status="500"}</code>.</p>
 <table>
@@ -71,6 +74,7 @@
 </table>
 <p>Always query a counter with <code>rate()</code>, because the raw total is just a staircase. Use histograms when you want p95 latency computed on the server, since summaries cannot be combined across instances.</p>
 <p>Labels slice your data, but every unique combination is a separate series. A user ID or full URL as a label creates millions of series and can crash Prometheus. That is a cardinality explosion. Keep labels to small, known sets such as method and status code, and put high-variety identifiers in logs or traces.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Types are counter, gauge, histogram and summary. Every unique label combination is a separate series, so avoid high-cardinality labels like user IDs.</p></div>
 <p class="flow"><b>The animation shows:</b> App → status label → user_id label → Prometheus. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Instrument a Python app with a metrics endpoint</h3><p>Use the official client library so Prometheus can scrape your own business and latency numbers.</p>
@@ -106,6 +110,16 @@ def metrics():
 if __name__ == &quot;__main__&quot;:
     app.run(host=&quot;0.0.0.0&quot;, port=8000)
 </code></pre>
+<p><strong>Predict first.</strong> What path does Prometheus scrape? <details><summary>Check your prediction</summary><code>/metrics</code>. Not run here: needs a live host or stack.</details></p>
+<p><strong>Trace it.</strong>
+1. Create counter.
+2. Increment.
+3. Start server.
+4. Scrape.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">start_http_server(___)
+</code></pre>
+<details><summary>Check the blanks</summary><code>8000</code> (any free port)</details>
 <h2>Try it</h2><p>Save the Flask example as <code>app.py</code>, run it, then call <code>curl localhost:8000/work</code> a few times and open <code>curl localhost:8000/metrics</code>. You succeeded if you see <code>app_requests_total</code> lines with route and status labels going up.</p>
 <h2>Exercise</h2><p>Turn the counter into a per-second average over 5 minutes.</p><pre tabindex="0"><code>___(http_requests_total[5m])</code></pre><p class="hint">Hint: It is the function that makes a staircase graph readable.</p>
 <p class="cta"><a class="btn" href="../../#observability/metric-types">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

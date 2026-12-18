@@ -30,13 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">23. Monitoring, Logging &amp; Observability</a></nav>
 <article><h1>Alerting that people do not hate</h1>
 <p class="meta">Module 23 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>An alert should mean a person must do something now. If nobody acts, it is noise.</p></div>
 <div class="lead"><p>An alert should mean "a human must act now". If it fires and nobody needs to do anything, it is noise. Rules of thumb:
 - Alert on symptoms users feel (error rate, latency, site down) more than on causes (CPU 85%).
 - Use a <code>for:</code> duration so a 10-second spike does not page anyone.
 - Every alert links to a runbook: what it means, how to check, how to fix.
 - Group, deduplicate and route in Alertmanager: critical to on-call chat or phone, warnings to a channel or ticket queue.
 - Review alerts regularly: for two weeks log each one as actionable or not, then delete or tune the useless ones.</p>
-<p>A minimal useful set for one server: instance down, site down (blackbox), disk almost full, memory almost full, high error rate, high p95 latency.</p></div>
+<p>A minimal useful set for one server: instance down, site down (blackbox), disk almost full, memory almost full, high error rate, high p95 latency.</p>
+<!-- simple: An alert should mean a person must do something now. If nobody acts, it is noise. -->
+<!-- deep: Alert on user-facing symptoms, add a <code>for</code> duration to avoid flapping, link a runbook and route by severity. --></div>
 <p>A smoke alarm that goes off every time you make toast gets its battery removed. Then it is useless on the day a real fire starts. Alerts work the same way. An alert should mean "a human must act now". If it fires and nobody needs to do anything, it is noise, and noise trains your team to ignore the pager.</p>
 <p>Rules of thumb:</p>
 <ul>
@@ -48,6 +51,7 @@
 </ul>
 <p>A minimal set for one server: instance down, site down (blackbox), disk almost full, memory almost full, high error rate, high p95 latency.</p>
 <p>The flow is: Prometheus evaluates the rule, the condition holds for the <code>for:</code> time, the alert goes to Alertmanager, and Alertmanager waits <code>group_wait</code>, then notifies your chat. Keep the Slack webhook URL in a secret file, never in Git.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Alert on user-facing symptoms, add a <code>for</code> duration to avoid flapping, link a runbook and route by severity.</p></div>
 <p class="flow"><b>The animation shows:</b> Prometheus → for: 5m → Alertmanager → Team chat → On-call. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Alert rules</h3><p>Rules evaluated by Prometheus; firing alerts go to Alertmanager. The <code>for</code> clause prevents flapping.</p>
@@ -83,6 +87,17 @@ groups:
         labels: { severity: warning }
         annotations: { summary: &quot;p95 latency above 1 second&quot; }
 </code></pre>
+<p><strong>Predict first.</strong> Why add <code>for: 5m</code>? <details><summary>Check your prediction</summary>It stops a brief blip from paging anyone. Not run here: needs a live host or stack.</details></p>
+<p><strong>Trace it.</strong>
+1. Write expr.
+2. Add for.
+3. Add labels.
+4. Add annotation.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">expr: up == 0
+___: 5m
+</code></pre>
+<details><summary>Check the blanks</summary><code>for</code></details>
 <h3>Alertmanager routing to Slack</h3><p>Routes by severity and keeps the webhook URL out of the config file.</p>
 <pre tabindex="0"><code class="language-yaml"># alertmanager/alertmanager.yml
 route:
@@ -104,6 +119,17 @@ receivers:
         title: &quot;{{ .CommonLabels.alertname }} ({{ .Status }})&quot;
         text: &quot;{{ range .Alerts }}{{ .Annotations.summary }}\n{{ end }}&quot;
 </code></pre>
+<p><strong>Predict first.</strong> Where does the webhook URL live? <details><summary>Check your prediction</summary>In a secret or file the config reads, not in the repo. Not run here: needs a live host or stack.</details></p>
+<p><strong>Trace it.</strong>
+1. Define route.
+2. Match severity.
+3. Set receiver.
+4. Keep secret.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">route:
+  receiver: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>slack</code> (a receiver name)</details>
 <h2>Try it</h2><p>Stop your app with <code>docker compose stop app</code> and wait 2 to 3 minutes. You succeeded if <code>InstanceDown</code> shows as firing at <code>http://localhost:9090/alerts</code> and appears at <code>http://localhost:9093</code>.</p>
 <h2>Exercise</h2><p>Require the alert condition to hold for five minutes before firing.</p><pre tabindex="0"><code>___: 5m</code></pre><p class="hint">Hint: A three-letter word that also means &#x27;during&#x27;.</p>
 <p class="cta"><a class="btn" href="../../#observability/good-alerts">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

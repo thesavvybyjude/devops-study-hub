@@ -6,6 +6,7 @@ order: 24
 level: intermediate → advanced
 time: 9h
 summary: How to keep a running service reliable, respond calmly when it breaks, find the cause with a repeatable method, and learn from it without blame.
+clear: true
 ---
 ## Overview
 Site Reliability Engineering (SRE) is the practice of running production systems with engineering methods instead of heroics. You pick a reliability target (an SLO), measure it with real signals (SLIs), spend the allowed unreliability (the error budget) on shipping features, and treat every outage as a chance to remove a class of failure for good. Troubleshooting is the daily skill underneath: a repeatable method for going from "it is broken" to "this is the cause and this is the fix".
@@ -13,6 +14,14 @@ Site Reliability Engineering (SRE) is the practice of running production systems
 In the DevOps pipeline this lesson sits at the right-hand end: after code is built, tested, shipped and monitored, something eventually fails. This lesson covers what happens next: alert, triage, mitigate, diagnose, fix, verify, write the postmortem, and feed the lessons back into the pipeline (new tests, new alerts, new runbooks). It builds directly on Linux, networking, Docker, Kubernetes and monitoring.
 
 After this lesson you will be able to: read a Linux box quickly (CPU, RAM, disk, network), triage Docker and Kubernetes failures with the right commands, define an SLO and compute an error budget, write burn-rate alerts, run a calm incident with roles and a timeline, write a blameless postmortem, and write runbooks in the causes / diagnose / resolve / prevent format. You will also see how security controls tend to break during outages, and how to keep them intact.
+
+**You will be able to:**
+- Set an SLI, SLO and error budget and do the arithmetic.
+- Run an incident with roles, severity and clear communication.
+- Troubleshoot Linux, network, container and Kubernetes problems in a fixed order.
+- Write blameless postmortems and reduce toil and risky change.
+
+**Before you start:** You know the monitoring basics ([Observability](#observability)), Linux resource tools ([Linux](#linux)) and Docker and Kubernetes basics ([Docker](#docker), [Kubernetes](#kubernetes)).
 
 ## Why it matters
 **Before:** an alert fires at 2 a.m. Three people guess in parallel, someone reboots the server (destroying the evidence), someone pastes a debug log with a token into a public ticket, the service comes back and nobody knows why. It happens again next month. The team starts to fear releases, so releases get bigger and riskier.
@@ -42,26 +51,47 @@ flowchart LR
 ### Reliability is a feature with a number
 Nobody needs 100 percent. Every extra nine multiplies cost, and users cannot tell 99.99 from 99.999 when their own phone network is worse. SRE starts by choosing how reliable is reliable enough, then engineering exactly that much. Analogy: a hospital emergency room needs far more nines than a student cafeteria, and pays accordingly.
 
+<!-- simple: No one needs 100 percent uptime. Each extra nine costs far more, so pick the reliability users actually need. -->
+<!-- deep: Reliability is a measurable product feature with a target and a cost. Over-reliability slows delivery. -->
+
 ### SLI, SLO, SLA
 - **SLI** (indicator): a measured ratio of good events to total events. Example: requests answered with status below 500 in under 300 ms, divided by all requests.
 - **SLO** (objective): the internal target for an SLI over a window. Example: 99.9 percent over 30 days.
 - **SLA** (agreement): a contract with customers with consequences (refunds). Set the SLA looser than the SLO so you notice trouble before you owe money.
 - **OLA**: the same idea between internal teams, for example the platform team promising CI availability to developers. Toolchain and test environments deserve targets too.
 
+<!-- simple: An SLI is the measurement, an SLO is your internal target, an SLA is a promise to a customer with consequences. -->
+<!-- deep: SLI as good over total, SLO as target over a window, SLA as a contract that is usually looser than the SLO. -->
+
 ### Error budget
 The error budget is 100 percent minus the SLO. For 99.9 percent over 30 days that is 0.1 percent of 43,200 minutes, about 43 minutes of total unavailability. While budget remains, ship freely. When it is spent, slow down: freeze risky releases and spend effort on reliability. This turns the Dev-wants-change versus Ops-wants-stability fight into arithmetic both sides agreed on.
+
+<!-- simple: The error budget is the amount of failure you are allowed. Spend it on shipping; stop shipping when it is gone. -->
+<!-- deep: Budget = 100 percent minus SLO. For 99.9 percent over 30 days that is about 43 minutes. Burn rate says how fast you consume it. -->
 
 ### Golden signals and what to alert on
 Four signals describe almost any service: **latency** (separate successes from errors), **traffic**, **errors**, and **saturation** (how full the most constrained resource is: CPU, memory, disk, connection pool). Alert on symptoms users feel, not on causes. Page a human only when the alert is urgent and actionable. Everything else becomes a ticket or an email. Do not page for one dead instance behind a load balancer. Too many alerts cause alert fatigue, which is how the real one gets ignored.
 
+<!-- simple: Watch four things: how slow, how busy, how often it fails and how full it is. -->
+<!-- deep: Latency, traffic, errors, saturation. Alert on symptoms users feel, and use causes for diagnosis. -->
+
 ### Monitoring versus event management
 Monitoring watches state. Event management decides what a notification means. A useful classification: **informational** (no action), **warning** (a ticket, such as disk at 75 percent), **exception** (page now, such as the API returning 5xx for 5 minutes). Every alert should be reviewed afterwards and tuned.
+
+<!-- simple: Monitoring shows state. Event management decides which events matter and who must act. -->
+<!-- deep: Deduplicate, group, route and suppress. One page per problem, not one per symptom. -->
 
 ### Incident, problem, and the severity ladder
 An **incident** is an unplanned interruption or degradation; the goal is to restore service fast, and a workaround counts. A **problem** is the underlying cause of one or more incidents; the goal is prevention. A **known error** is a problem whose cause and workaround are known but whose permanent fix is not yet done. Severity is usually impact times urgency: Sev 1 means major user-facing outage, Sev 3 means minor degradation with a workaround. Even a broken CI server or test environment is an incident for your internal customers.
 
+<!-- simple: An incident is an unplanned problem right now. A problem is the root cause behind repeated incidents. -->
+<!-- deep: Severity levels set response and communication. Incident management restores service; problem management removes causes. -->
+
 ### Incident roles and communication
 In a serious incident separate three jobs: the **incident commander** (decides, keeps the timeline, does not type commands), the **investigators** (run diagnostics), and the **communicator** (updates stakeholders on a schedule). Use a chat room, not a conference call: chat is parallel, logged for the postmortem, and easy to paste commands into. Host it somewhere you control, because incident chat contains sensitive data, and keep a backup channel in case chat is the thing that is down. The commander opens with a timeline of recent changes.
+
+<!-- simple: In a big incident split three jobs: someone decides, someone fixes, someone talks. -->
+<!-- deep: Incident commander, operations lead and communications lead. One person should not do all three. -->
 
 ### The troubleshooting method
 1. Define the symptom precisely (what, since when, who is affected, what does "fixed" look like).
@@ -73,8 +103,14 @@ In a serious incident separate three jobs: the **incident commander** (decides, 
 7. Mitigate before root-causing when users are hurting (roll back, fail over, scale out), but capture evidence first.
 8. Verify recovery with the same measurement that showed the failure.
 
+<!-- simple: Troubleshoot in a loop: define the symptom, make a guess, test it, change one thing, check. -->
+<!-- deep: Define, gather evidence, hypothesise, test, fix, verify, record. Change one variable at a time. -->
+
 ### Resist the reboot
 A reboot that makes the problem vanish destroys the evidence and guarantees recurrence. Capture first: `top`, `ps`, `dmesg`, logs, `ss`, `docker logs`, `kubectl describe`. Reboot only as a last resort or when mitigation matters more than learning, and then note that you chose that.
+
+<!-- simple: Rebooting makes the evidence vanish and the problem comes back. Capture first. -->
+<!-- deep: Save logs, process lists and metrics before restarting. A reboot is a mitigation, not a diagnosis. -->
 
 ### Reading Linux resource pressure
 - **Load average** counts processes that are running, waiting for CPU, or stuck in uninterruptible I/O wait, averaged over 1, 5 and 15 minutes. It is not divided by core count: load 4 on 4 cores is full, on 1 core it means three of four processes are waiting. Compare the three numbers to read the trend (1 minute much higher than 15 means a new spike).
@@ -82,8 +118,14 @@ A reboot that makes the problem vanish destroys the evidence and guarantees recu
 - **Memory:** low "free" is normal because Linux uses spare RAM as file cache. Look at `available` in `free -h`. A real shortage is low available memory plus heavy swap activity. When RAM runs out the kernel OOM killer kills processes, sometimes the wrong ones.
 - **Disk:** `df -h` full is not the only way to run out. Inodes (`df -i`), deleted files still held open by a process (`lsof +L1`), reserved blocks (ext4 keeps about 5 percent for root), a mount hiding files underneath, and container data (`docker system df`) all produce "No space left on device" or a mismatch with `du`.
 
+<!-- simple: Read load, memory and disk pressure to decide if the box is short of CPU, memory or I/O. -->
+<!-- deep: Load average counts runnable and uninterruptible tasks, <code>vmstat</code> shows swapping and waits, <code>iostat</code> shows disk saturation. -->
+
 ### The network isolation ladder
 When A cannot reach B, go layer by layer and stop when a step fails: test from another client (client problem or server problem?), link up, interface address, gateway, DNS, route, remote port, then on the remote host check that the service is listening on the right address and that no firewall rule blocks it. `nmap` or `nc` says **closed** (host replied with a reset, nothing listening) versus **filtered** (no reply, a firewall is dropping). Service bound to 127.0.0.1 works locally and fails remotely. Use `-n` on network tools so a broken DNS does not stall your diagnostics.
+
+<!-- simple: When A cannot reach B, check layer by layer and stop at the first failure. -->
+<!-- deep: Link, IP, route, DNS, port, TLS, application. Test from another host to see which side is broken. -->
 
 ### Containers and Kubernetes failure signatures
 - **Running is not Ready.** A pod can be Running but receive no traffic if the readiness probe fails; then the Service endpoints are empty and the Ingress returns 503.
@@ -93,20 +135,38 @@ When A cannot reach B, go layer by layer and stop when a step fails: test from a
 - **Pending:** the scheduler cannot place the pod: not enough CPU or memory requested, taints, or an unbound volume. The Events section of `describe` says which.
 Always read Events first, then logs.
 
+<!-- simple: Running does not mean Ready, and Ready does not mean healthy for users. -->
+<!-- deep: CrashLoopBackOff, ImagePullBackOff, Pending and readiness failures each point to a different layer; read <code>describe</code> and events first. -->
+
 ### Restart layers and graceful recovery
 A single-host Compose stack needs two layers of restart. The Docker restart policy brings back a crashed container. A systemd unit brings the whole stack back after a VM reboot. Healthchecks plus `depends_on: condition: service_healthy` stop the startup race where the API starts before the database accepts connections. A safety component such as a watchdog or kill-switch should start with `restart: always` and no dependency on the things it monitors, because its job is to notice when they are down. Prove all of it with the reboot test: reboot, touch nothing, check everything comes back.
+
+<!-- simple: Restart policy handles crashes and systemd handles reboots, so you need both layers. -->
+<!-- deep: Docker <code>restart: unless-stopped</code> plus healthchecks and a systemd unit that brings the stack up at boot. -->
 
 ### Postmortems and problem management
 A **blameless postmortem** records what happened, the timeline, impact, root cause and contributing factors, what went well, what went badly, and action items with owners and dates. Blameless means you ask how the system allowed the mistake, not who made it. Hold it after people have cooled down, not mid-crisis. Anti-patterns: stopping at "rebooted and it went away", and postmortems where people hide facts. Root-cause techniques: **5 Whys** (simple, but stalls when nobody knows the answer) and **fishbone** diagrams (group causes by people, process, tools, environment, measurement). Real systems usually have several contributing causes, not one.
 
+<!-- simple: A blameless postmortem asks what in the system allowed this, not who messed up. -->
+<!-- deep: Summary, impact, timeline, causes, what went well, actions with owners and dates. -->
+
 ### Reducing toil and unplanned work
 Toil is manual, repetitive work that scales with the service and has no lasting value. Unplanned work (firefighting) displaces planned work and is the most destructive kind of work in IT; the Phoenix Project calls it "anti-work". Make work visible, limit work in progress, and find the bottleneck: improvement anywhere else does not raise throughput. Reserve a share of capacity (about 20 percent is a classic rule of thumb) for reliability and technical debt. Beware hero culture: when one person fixes things nobody else can reproduce, the system gets more fragile. Document the fix, make it a runbook, then automate it.
+
+<!-- simple: Toil is boring manual work that grows with the service. Automate it. -->
+<!-- deep: Manual, repetitive, automatable, no lasting value. Cap it and reduce it systematically. -->
 
 ### Chaos engineering and game days
 Prove resilience before an outage does it for you. Start small: on a non-critical service, kill a container on a schedule, watch alerting and recovery, time it, and write the runbook. Run mock incident drills so the process is practised when nobody is stressed. Always have a defined way to stop the experiment.
 
+<!-- simple: Break things on purpose, in a safe place, so real outages are not the first test. -->
+<!-- deep: Start small in non-critical systems with a hypothesis, a rollback and observers. Game days rehearse people as well as systems. -->
+
 ### Change, release and rollback discipline
 Most incidents are caused by change. Keep changes small and frequent, label and version every release artifact, deploy by tag from a registry (never build on the production server), and keep a one-command rollback. Roll back first, fix forward second. Use a risk-tiered change process: standard changes that are routine and pre-approved, medium changes that need review by affected teams, and high-risk changes touching fragile systems that need explicit approval and experts on standby. Level the change calendar so risky changes do not collide.
+
+<!-- simple: Most outages follow a change, so make changes small and reversible. -->
+<!-- deep: Small frequent releases, canaries, feature flags, rollback plans and change freezes for risky periods. -->
 
 ## Commands and examples
 ### First 60 seconds on an unknown Linux box
@@ -124,6 +184,20 @@ sudo dmesg -T | tail -30          # kernel messages: OOM kills, disk errors, lin
 systemctl --failed                # units that are in a failed state
 ```
 
+**Predict first.** What do you want from the first 60 seconds? <details><summary>Check your prediction</summary>Who and what is running, load, memory, disk and recent errors, without changing anything. Not run here: needs a live host or cluster.</details>
+
+**Trace it.**
+1. Who is on.
+2. Uptime and load.
+3. Recent logs.
+4. Disk and memory.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+___ && free -h && df -h
+```
+<details><summary>Check the blanks</summary><code>uptime</code></details>
+
 ### CPU, memory and I/O triage with top, vmstat, iostat
 Use when the server is slow and you need to decide CPU-bound, RAM-bound or I/O-bound.
 ```bash
@@ -136,6 +210,20 @@ sudo iotop -oPa                   # which process is doing the I/O (only active 
 # low "available" memory -> RAM shortage.
 ```
 
+**Predict first.** Which tool shows I/O wait? <details><summary>Check your prediction</summary><code>iostat -x</code> or <code>vmstat</code>. Not run here: needs a live host or cluster.</details>
+
+**Trace it.**
+1. Run top.
+2. Run vmstat 1.
+3. Run iostat.
+4. Decide.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+___ 1 5
+```
+<details><summary>Check the blanks</summary><code>vmstat</code></details>
+
 ### Look back in time with sar
 Use when someone says "it was slow at 20:00 yesterday" and you were not watching.
 ```bash
@@ -147,6 +235,20 @@ sar -b                            # disk I/O history
 sar -u -s 20:00:00 -e 20:30:00    # a specific time window today
 sar -u -f /var/log/sysstat/sa05   # a previous day, file saDD where DD is the day number
 ```
+
+**Predict first.** Why use sar? <details><summary>Check your prediction</summary>It stores history, so you can look at yesterday. Not run here: needs a live host or cluster.</details>
+
+**Trace it.**
+1. Enable sysstat.
+2. Wait for data.
+3. Query a time window.
+4. Compare.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sar -u -s 20:00:00 -___ 21:00:00
+```
+<details><summary>Check the blanks</summary><code>e</code></details>
 
 ### Disk full: find the culprit
 Use when df shows 100 percent, or when du does not add up to df.
@@ -163,6 +265,20 @@ docker image prune -f                                # remove dangling images
 # After fixing, restart the process that held a deleted file, then re-check df -h.
 ```
 
+**Predict first.** Why can du and df disagree? <details><summary>Check your prediction</summary>A deleted file still held open by a process uses space. Not run here: needs a live host or cluster.</details>
+
+**Trace it.**
+1. df.
+2. du by dir.
+3. Find big files.
+4. Check lsof.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo du -xh / | sort -___ | head
+```
+<details><summary>Check the blanks</summary><code>h</code> (human-sort; -rh for reverse)</details>
+
 ### Prove an OOM kill
 Use when a process vanished and nobody knows why.
 ```bash
@@ -172,6 +288,20 @@ free -h; swapon --show                                       # current memory an
 # Containers: a limit-triggered kill shows exit code 137
 docker inspect --format '{{.State.OOMKilled}} {{.State.ExitCode}}' myapp
 ```
+
+**Predict first.** Where is an OOM kill recorded? <details><summary>Check your prediction</summary>Kernel log via dmesg or journalctl -k. Not run here: needs a live host or cluster.</details>
+
+**Trace it.**
+1. Search dmesg.
+2. Find victim.
+3. Check memory.
+4. Fix limits.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo dmesg | grep -i ___
+```
+<details><summary>Check the blanks</summary><code>oom</code></details>
 
 ### Network ladder: A cannot reach B
 Work top to bottom and stop at the first failing step.
@@ -188,6 +318,20 @@ ss -tlnp                           # on the TARGET host: is it listening, and on
 sudo ufw status verbose            # local firewall rules (Ubuntu)
 ```
 
+**Predict first.** Where do you stop? <details><summary>Check your prediction</summary>At the first failing step. Not run here: needs a live host or cluster.</details>
+
+**Trace it.**
+1. IP up.
+2. Route.
+3. DNS.
+4. Port.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+ip -br ___
+```
+<details><summary>Check the blanks</summary><code>addr</code> (or <code>a</code>)</details>
+
 ### Timed HTTP probe with curl
 Use to measure where time is spent and to confirm what status users really get.
 ```bash
@@ -196,6 +340,20 @@ curl -s -o /dev/null -w "code=%{http_code} dns=%{time_namelookup} connect=%{time
 curl -sv --resolve app.example.com:443:203.0.113.10 https://app.example.com/health -o /dev/null
 # Careful: -v prints request headers including Authorization. Never paste that output.
 ```
+
+**Predict first.** What does <code>-w</code> in curl print? <details><summary>Check your prediction</summary>A custom format with timing fields. Not run here: needs a live host or cluster.</details>
+
+**Trace it.**
+1. Time DNS.
+2. Connect.
+3. TLS.
+4. Total.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+curl -s -o /dev/null -w '%{time____}' https://example.com
+```
+<details><summary>Check the blanks</summary><code>total</code></details>
 
 ### Services and logs with systemd
 Use on any Ubuntu server for a failing service.
@@ -209,6 +367,20 @@ sudo systemctl reload nginx                # apply config without dropping conne
 systemctl cat myapp.service                # see the unit file actually in use
 ```
 
+**Predict first.** Which command shows a failing unit's state? <details><summary>Check your prediction</summary><code>systemctl status NAME</code>. Not run here: needs a live host or cluster.</details>
+
+**Trace it.**
+1. Status.
+2. Journal.
+3. Restart.
+4. Enable.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+systemctl ___ nginx
+```
+<details><summary>Check the blanks</summary><code>status</code></details>
+
 ### Docker triage
 Use for a container that restarts, hangs or misbehaves.
 ```bash
@@ -221,6 +393,20 @@ docker compose ps                         # health column shows healthy or unhea
 docker compose logs --tail 100 api        # logs of one service in a stack
 docker history myimage:tag                # which layer made an image huge
 ```
+
+**Predict first.** What does <code>docker inspect</code> add? <details><summary>Check your prediction</summary>Full config and state including exit code. Not run here: needs a live host or cluster.</details>
+
+**Trace it.**
+1. ps.
+2. logs.
+3. inspect.
+4. stats.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker ___ api
+```
+<details><summary>Check the blanks</summary><code>inspect</code></details>
 
 ### Kubernetes triage in the right order
 Use when a pod is not Ready, restarting, or the app returns 503.
@@ -237,6 +423,20 @@ kubectl exec -it mypod -n prod -- sh                  # look from inside
 kubectl debug -it mypod -n prod --image=busybox:1.36 --target=app   # ephemeral debug container
 ```
 
+**Predict first.** What order do you check a pod? <details><summary>Check your prediction</summary>get, describe, logs, then deeper. Not run here: needs a live host or cluster.</details>
+
+**Trace it.**
+1. get pods.
+2. describe.
+3. logs.
+4. exec.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl ___ pod web-1
+```
+<details><summary>Check the blanks</summary><code>describe</code></details>
+
 ### Mitigate fast: roll back and scale
 Use when a recent release is the suspect and users are hurting. Roll back first, investigate second.
 ```bash
@@ -248,6 +448,20 @@ kubectl rollout restart deployment/web -n prod        # rolling restart, one pod
 # Compose: deploy a known-good tag instead of rebuilding on the server
 IMAGE_TAG=1.4.2 docker compose up -d
 ```
+
+**Predict first.** Why roll back before debugging? <details><summary>Check your prediction</summary>It restores service first. Not run here: needs a live host or cluster.</details>
+
+**Trace it.**
+1. See rollout.
+2. Undo.
+3. Verify.
+4. Then investigate.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl rollout ___ deployment/web
+```
+<details><summary>Check the blanks</summary><code>undo</code></details>
 
 ### Reproduce three classic incidents on minikube
 Practise for real before it is real. Use `minikube start --driver=docker`.
@@ -282,6 +496,20 @@ kubectl describe pod oom-demo | grep -A3 'Last State' # Reason: OOMKilled, exit 
 kubectl logs crash-demo --previous                    # shows the "missing DB_URL" message
 ```
 
+**Predict first.** Why practise on minikube? <details><summary>Check your prediction</summary>You learn failure signatures safely. Not run here: needs a live host or cluster.</details>
+
+**Trace it.**
+1. Start.
+2. Break.
+3. Observe.
+4. Fix.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+minikube ___
+```
+<details><summary>Check the blanks</summary><code>start</code></details>
+
 ### Define an SLI and SLO in PromQL
 Use when you have a counter of requests labelled by status code (Prometheus client libraries expose one).
 ```promql
@@ -301,6 +529,20 @@ histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{
 # Is a target even up? 1 = yes, 0 = no
 up{job="api"}
 ```
+
+**Predict first.** What does the SLI ratio compute? <details><summary>Check your prediction</summary>Good requests over total requests. Not run here: needs a live host or cluster.</details>
+
+**Trace it.**
+1. Count good.
+2. Count total.
+3. Divide.
+4. Compare to target.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+sum(rate(http_requests_total{code!~"5.."}[5m])) / sum(rate(http_requests_total[5m]))
+```
+<details><summary>Check the blanks</summary><code>rate</code></details>
 
 ### Alert rules: symptom, burn rate, saturation
 Use in a Prometheus rules file. A burn rate of 14.4 consumes 2 percent of a 30-day budget in one hour; this is the standard "page now" threshold for a 99.9 percent SLO.
@@ -331,6 +573,20 @@ groups:
     annotations: { summary: "{{ $labels.job }} on {{ $labels.instance }} is down" }
 ```
 
+**Predict first.** What does burn rate 14.4 mean? <details><summary>Check your prediction</summary>The budget runs out about 14 times faster than allowed, using 2 percent of a 30-day budget in one hour. Not run here: needs a live host or cluster.</details>
+
+**Trace it.**
+1. Compute rate.
+2. Compare to factor.
+3. Add for.
+4. Page.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+expr: error_ratio > 14.4 * ___
+```
+<details><summary>Check the blanks</summary><code>0.001</code> (the allowed error ratio for 99.9 percent)</details>
+
 ### Alertmanager routing: page versus ticket
 Use to send urgent alerts to a human and the rest to a quieter channel, repeating critical ones until acknowledged.
 ```yaml
@@ -350,6 +606,21 @@ receivers:
 - name: team-chat
   webhook_configs: [ { url: "http://chat.internal/hook" } ]
 ```
+
+**Predict first.** What goes to a ticket, not a page? <details><summary>Check your prediction</summary>Non-urgent alerts. Not run here: needs a live host or cluster.</details>
+
+**Trace it.**
+1. Route by severity.
+2. Page critical.
+3. Ticket warning.
+4. Group.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+match:
+  severity: ___
+```
+<details><summary>Check the blanks</summary><code>critical</code> (to the pager receiver)</details>
 
 ### Docker Compose that recovers by itself
 Use for a single-VM production stack: health-gated startup, restart policy, limits and log caps.
@@ -382,6 +653,20 @@ secrets:
   pg_pw: { file: ./secrets/pg_pw.txt }          # chmod 600, in .gitignore
 ```
 
+**Predict first.** What two layers make recovery work? <details><summary>Check your prediction</summary>A restart policy and health-gated start order. Not run here: needs a live host or cluster.</details>
+
+**Trace it.**
+1. Healthcheck.
+2. depends_on healthy.
+3. restart.
+4. Test.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+restart: ___
+```
+<details><summary>Check the blanks</summary><code>unless-stopped</code></details>
+
 ### systemd unit to bring the stack back after reboot
 Use together with restart policies. Verify with an actual reboot.
 ```ini
@@ -407,6 +692,20 @@ sudo reboot            # then, without touching anything:
 docker compose ps      # everything should be back and healthy
 ```
 
+**Predict first.** Why verify with a real reboot? <details><summary>Check your prediction</summary>Only a reboot proves the stack returns. Not run here: needs a live host or cluster.</details>
+
+**Trace it.**
+1. Write unit.
+2. Enable.
+3. Reboot.
+4. Check.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo systemctl ___ stack.service
+```
+<details><summary>Check the blanks</summary><code>enable</code></details>
+
 ### Capture packets safely
 Use when logs cannot explain network behaviour. Captures may hold credentials, so limit and protect them.
 ```bash
@@ -415,6 +714,20 @@ sudo tcpdump -n -i eth0 host 203.0.113.10 and port 443 -w /tmp/cap.pcap -C 10 -W
 tcpdump -n -r /tmp/cap.pcap | head                    # replay a saved capture
 chmod 600 /tmp/cap.pcap && shred -u /tmp/cap.pcap     # treat as sensitive; delete when done
 ```
+
+**Predict first.** Why must captures be handled carefully? <details><summary>Check your prediction</summary>They may contain passwords and personal data. Not run here: needs a live host or cluster.</details>
+
+**Trace it.**
+1. Pick interface.
+2. Filter.
+3. Limit size.
+4. Store safely.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo tcpdump -i eth0 -c 100 port ___
+```
+<details><summary>Check the blanks</summary><code>443</code> (or the port you investigate)</details>
 
 ### Error budget arithmetic
 Use to translate an SLO into minutes and to see how much of the budget an incident burned.
@@ -430,6 +743,20 @@ incident_min = 25                      # outage length
 used = incident_min / budget_minutes(0.999)
 print(f"A {incident_min} min outage used {used*100:.0f}% of a 99.9% monthly budget")
 ```
+
+**Predict first.** How many minutes in a 99.9 percent 30-day budget? <details><summary>Check your prediction</summary>About 43. Not run here: needs a live host or cluster.</details>
+
+**Trace it.**
+1. Minutes in 30 days.
+2. Times 0.001.
+3. Subtract downtime.
+4. Remaining.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+30*24*60*___
+```
+<details><summary>Check the blanks</summary><code>0.001</code> (43.2 minutes)</details>
 
 ### Postmortem template
 Use after every Sev 1 or 2, within a few days, once people have cooled down.
@@ -449,6 +776,20 @@ How did we find out? What slowed us down? What helped?
 - [ ] Add readiness probe to /health  - owner: ...  - due: ...
 - [ ] Add alert on queue depth        - owner: ...  - due: ...
 ```
+
+**Predict first.** Who writes a postmortem and when? <details><summary>Check your prediction</summary>The team, within days, once people have rested. Not run here: needs a live host or cluster.</details>
+
+**Trace it.**
+1. Summary.
+2. Timeline.
+3. Causes.
+4. Actions.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+Action | Owner | ___
+```
+<details><summary>Check the blanks</summary><code>Due date</code></details>
 
 ### Debug a failing pipeline without leaking secrets
 Use when a CI deploy fails with little output. Do not "just add curl -v and upload the log".
@@ -472,6 +813,20 @@ jobs:
       # Do NOT upload raw debug logs as artifacts: artifacts persist and are readable by
       # anyone with repo access, and secret masking does not clean files.
 ```
+
+**Predict first.** Why not just add a debug curl? <details><summary>Check your prediction</summary>It could print secrets into logs. Not run here: needs a live host or cluster.</details>
+
+**Trace it.**
+1. Read logs.
+2. Reproduce locally.
+3. Mask secrets.
+4. Fix.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+echo "::add-___::$SECRET"
+```
+<details><summary>Check the blanks</summary><code>mask</code></details>
 
 ## Try it
 ### Lab 1: Read a sick Linux box
@@ -694,6 +1049,27 @@ Goal: connect SRE to the running project (one app through build, ship, monitor, 
 - [ ] It scales the dependency to three replicas
 - [ ] It encrypts traffic between services
 > Plain depends_on only orders container start, which causes connection-refused races at boot.
+
+### Recall (Observability): what is an error budget?
+- [x] 100 percent minus the SLO
+- [ ] The cost of servers
+- [ ] Number of alerts
+- [ ] Disk free
+> It is how much unreliability you may spend.
+
+### Recall (Linux): which tool shows historical CPU use after the fact?
+- [x] sar
+- [ ] ls
+- [ ] mkdir
+- [ ] ping
+> sysstat records history.
+
+### Recall (Kubernetes): what is the first kubectl step for a failing pod?
+- [x] describe and read events
+- [ ] delete the node
+- [ ] rebuild the image
+- [ ] scale to zero
+> Events usually name the failure.
 
 ## Cheat sheet
 | Command / term | What it does |

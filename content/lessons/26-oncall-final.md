@@ -6,6 +6,7 @@ order: 26
 level: advanced
 time: 8h
 summary: Run a simulated on-call shift on a cluster you built. Take the handover, review the system map, handle three overlapping incidents, communicate clearly, hand over and write the postmortem. Ends with a build, repair and defend practical you can score yourself.
+clear: true
 ---
 ## Overview
 Everything in this course comes together on a shift. Being on call means that for a set period you are the first person who answers when something breaks. The skill is not knowing every command. It is staying calm, working in a fixed order, telling people what is happening and leaving the system better than you found it.
@@ -13,6 +14,14 @@ Everything in this course comes together on a shift. Being on call means that fo
 This module is a **simulated shift**. You use a small system that you built in earlier modules (a cluster or a Compose stack with a web app, a database, monitoring and a pipeline) and a partner, or a script, breaks it while you work. You practise four things: taking over and mapping the system, handling several incidents at once, communicating while you work and closing the shift with a handover and a postmortem. The module ends with a **final practical** with three parts: build, repair and defend. It comes with a rubric so you can mark your own work or have a friend mark it.
 
 You need the lab from Module 19 or Module 25, or any stack you can break safely. Break only your own systems.
+
+**You will be able to:**
+- Take over a shift with a proper handover and a system map.
+- Triage, mitigate first, then find the cause.
+- Communicate, escalate and write a blameless postmortem.
+- Look after yourself so you can respond well.
+
+**Before you start:** You know incidents and SLOs ([SRE](#sre)), monitoring ([Monitoring Deep Dive](#monitoring-deep)) and basic troubleshooting ([Linux](#linux)).
 
 ## Why it matters
 **Before:** an engineer gets paged, opens a terminal and starts typing commands. Twenty minutes later nobody knows what they changed, the manager is asking for an update and a second alert has arrived from the same cause.
@@ -39,44 +48,86 @@ Mitigate first (stop the harm), find the root cause second, and always keep peop
 ### What on-call really means
 You carry a phone and a laptop for a fixed period and respond within an agreed time (often five to fifteen minutes). You are not expected to solve everything alone. You are expected to triage, stabilise, ask for help early and leave good notes. A healthy rota has a primary and a backup, fair rotation, time to rest after a hard night and a shared view that pages are a cost to be reduced.
 
+<!-- simple: On-call means being reachable and able to act for a set time, with a plan. -->
+<!-- deep: A rota, an expected response time, access to tools and the authority to mitigate. -->
+
 ### The handover
 At the start of a shift, read the previous engineer's notes. They should list open incidents, recent changes, known flaky alerts, planned work and anything unusual. Ask questions while they are still available. At the end of your shift write the same for the next person. A handover that says "all quiet" without evidence is a risk, so list what you checked.
+
+<!-- simple: A handover is a short note that tells the next person what is going on. -->
+<!-- deep: Open incidents, recent changes, known risks and who to contact. -->
 
 ### The system map
 Before anything breaks, know the system. Draw or read a map with the user entry point, the load balancer, the services, the data stores, the queues, the third parties and the pipeline. For each part know where its dashboard, logs, runbook and owner are. Note the **dependencies**: what each service needs to work. During an incident the map tells you what else is likely affected.
 
+<!-- simple: Know the map before it breaks: where traffic enters and what each piece depends on. -->
+<!-- deep: Entry point, load balancer, app, database, queue and third parties, with owners. -->
+
 ### Triage and severity
 When a page arrives, answer three questions quickly: what is broken, who is affected and how badly. Use a simple severity scale. For example: SEV1 is a full outage or data loss, SEV2 is a major feature broken for many users, SEV3 is a minor or partial problem with a workaround. Severity decides who you wake up, how often you update and whether you start a formal incident. When unsure, start higher and lower it later.
+
+<!-- simple: Ask what is broken, who is hurt and how badly. -->
+<!-- deep: Severity from impact and scope sets who is woken and how often you update. -->
 
 ### Mitigate first, then find the cause
 The first goal is to reduce the harm, not to understand it. Common mitigations: roll back the last deploy, turn off a feature flag, scale up, restart a stuck process, fail over to a replica or block abusive traffic. They buy time. Once users are safe, investigate the root cause calmly. Resist the urge to debug live while users are still failing.
 
+<!-- simple: Stop the harm first, understand later. -->
+<!-- deep: Rollback, restart, scale, failover or disable a feature, then investigate. -->
+
 ### The first questions to ask
 What changed? Most incidents follow a change: a deploy, a config edit, a certificate expiry, a traffic spike or a dependency update. Check the deploy log, the infrastructure changes and the calendar of known events. Then ask what the metrics show (rate, errors, duration), what the logs say at the time it began and whether it is one component or many.
+
+<!-- simple: The first question is always what changed. -->
+<!-- deep: Deploys, config edits, certificate expiry, traffic spikes and dependency changes. -->
 
 ### Handling overlapping incidents
 Real shifts rarely bring one problem at a time. Keep a written list ordered by user impact. Work on the highest, hand off or park the others with a note, and tell stakeholders that you are doing so. Do not abandon a half-finished safe fix to chase a new alert unless the new one is worse. If you are overloaded, ask for the backup. Asking for help is part of the job.
 
+<!-- simple: When two problems arrive at once, rank them by user harm. -->
+<!-- deep: Keep a written list, handle highest harm first, ask for help early. -->
+
 ### Communication during an incident
 Post an update every fifteen to thirty minutes even if the news is "still investigating". A good update has four parts: what users see, what you know, what you are doing and when the next update comes. Keep it factual and short. Use one channel for the incident so people can follow it. Never guess the cause in public. Write timestamps for each action in the incident log; they become the timeline.
+
+<!-- simple: Tell people what you know, what you do not and when you will speak again. -->
+<!-- deep: Regular updates even when there is no news, in a fixed channel. -->
 
 ### Roles in a bigger incident
 For larger incidents split the work. The **incident lead** decides and coordinates but does not type commands. The **operator** runs the commands. The **communicator** updates stakeholders and users. A **scribe** keeps the timeline. In a small team one person may hold several roles, but know which hat you are wearing, so that nothing is dropped.
 
+<!-- simple: Large incidents need separate people for deciding, fixing and talking. -->
+<!-- deep: Incident lead, operations lead, communications lead, scribe. -->
+
 ### Safe changes under pressure
 Pressure leads to risky changes. Keep rules: change one thing at a time, say what you are about to do before you do it, prefer reversible actions, take a snapshot or backup before touching data and have a second person check any destructive command. Use `--dry-run`, `--check` and `kubectl diff` when they exist. Write down how you would undo a change before you make it.
+
+<!-- simple: Pressure makes people take risks, so keep rules. -->
+<!-- deep: One change at a time, say it aloud, have a way back, and verify. -->
 
 ### Runbooks
 A runbook is a short checklist for one known alert: what it means, how to confirm, the first safe actions, how to escalate and who owns it. Good runbooks are written by the people who have just handled the incident. After each incident, update or create the runbook. If a runbook is never used or is always wrong, fix or delete it.
 
+<!-- simple: A runbook is a short checklist for one alert. -->
+<!-- deep: What it means, how to confirm, first safe action, when to escalate. -->
+
 ### Escalation
 Escalate when you reach the limit of your knowledge, when the severity is higher than expected, when the time to resolve is longer than the agreed limit or when you suspect a security breach. Escalation is not failure. Say clearly what you know, what you tried and what you need. For a suspected security incident follow the security procedure and preserve evidence rather than cleaning up.
+
+<!-- simple: Escalate early when you reach your limit or severity rises. -->
+<!-- deep: Do it without shame; a quick call beats an hour of guessing. -->
 
 ### The blameless postmortem
 After the incident write a short document: a summary, the impact (who, how long, how much), a timeline with times, the root cause and the contributing factors, what went well, what went badly and where you were lucky, and **action items** with owners and dates. "Blameless" means you look for how the system allowed the error, not who made it. If the only action is "be more careful", the analysis is not finished. Good actions change tools, tests, alerts or process.
 
+<!-- simple: After the incident, write down what happened and what will change, without blame. -->
+<!-- deep: Summary, impact, timeline, causes, actions with owners. -->
+
 ### Looking after yourself
 Sleep, eat and take a break after a long incident. Tired people make mistakes. Share the load, and tell your team when a rota is unfair or the pager is too noisy. Reducing pages (by fixing causes and deleting bad alerts) is a core part of the work.
+
+<!-- simple: Tired people make mistakes, so rest and share the load. -->
+<!-- deep: Sleep, food, handover after long incidents and fair rotas. -->
 
 ## Commands and examples
 These examples assume the Module 25 monitoring lab or a Kubernetes cluster. Adapt names to your own stack.
@@ -104,6 +155,21 @@ cat > handover.md <<'EOF'
 - <anything unclear>
 EOF
 ```
+
+**Predict first.** What belongs at the top of a handover note? <details><summary>Check your prediction</summary>Open incidents and anything that might page you. Not run here: this is a document template.</details>
+
+**Trace it.**
+1. Copy the template.
+2. Fill open items.
+3. Add recent changes.
+4. Send to the next person.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+## Open incidents
+___
+```
+<details><summary>Check the blanks</summary><code>list each incident with status and owner</code></details>
 
 ### A first five minutes checklist
 Run the same read-only commands every time you are paged, and write the results in the incident log.
@@ -429,6 +495,27 @@ Goal: show that you can build, repair and defend a system. Do this over a day or
 - [x] Defend: explain your design, its weak points and your next steps
 - [ ] Deploy
 > The three parts are Build, Repair and Defend.
+
+### Recall (SRE): what comes first in an incident?
+- [x] Reduce harm
+- [ ] Find root cause
+- [ ] Write the postmortem
+- [ ] Refactor
+> Mitigate first.
+
+### Recall (Monitoring Deep Dive): what is a good alert based on?
+- [x] User-facing symptoms
+- [ ] Every metric
+- [ ] CPU only
+- [ ] Disk names
+> Symptoms reduce noise.
+
+### Recall (Linux): why capture evidence before rebooting?
+- [x] A reboot erases it
+- [ ] Reboots are slow
+- [ ] It saves power
+- [ ] It is polite
+> Evidence disappears on reboot.
 
 ## Cheat sheet
 | Step | What to do |

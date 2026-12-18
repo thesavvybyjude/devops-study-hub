@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">24. SRE, Incidents &amp; Troubleshooting</a></nav>
 <article><h1>The network isolation ladder</h1>
 <p class="meta">Module 24 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>When A cannot reach B, go layer by layer and stop when a step fails: test from another client (client problem or server problem?), link up, interface address, gateway, DNS, route, remote port, then on the remote host check that the service is listening on the right address and that no firewall rule blocks it. <code>nmap</code> or <code>nc</code> says <strong>closed</strong> (host replied with a reset, nothing listening) versus <strong>filtered</strong> (no reply, a firewall is dropping). Service bound to 127.0.0.1 works locally and fails remotely. Use <code>-n</code> on network tools so a broken DNS does not stall your diagnostics.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>When A cannot reach B, check layer by layer and stop at the first failure.</p></div>
+<div class="lead"><p>When A cannot reach B, go layer by layer and stop when a step fails: test from another client (client problem or server problem?), link up, interface address, gateway, DNS, route, remote port, then on the remote host check that the service is listening on the right address and that no firewall rule blocks it. <code>nmap</code> or <code>nc</code> says <strong>closed</strong> (host replied with a reset, nothing listening) versus <strong>filtered</strong> (no reply, a firewall is dropping). Service bound to 127.0.0.1 works locally and fails remotely. Use <code>-n</code> on network tools so a broken DNS does not stall your diagnostics.</p>
+<!-- simple: When A cannot reach B, check layer by layer and stop at the first failure. -->
+<!-- deep: Link, IP, route, DNS, port, TLS, application. Test from another host to see which side is broken. --></div>
 <p>When a parcel does not arrive, you check each step: was it posted, did it reach the depot, was it put on the van, is anyone home? You stop at the first step that fails. Network troubleshooting works the same way.</p>
 <p>When A cannot reach B, first test from another client. That tells you whether the problem is the client or the server. Then climb the ladder: is the link up, does the interface have an address, can you reach the gateway, does DNS resolve the name, is there a route, is the remote port open? On the remote host, check that the service is listening on the right address and that no firewall rule blocks it.</p>
 <p>Two words matter when you test a port. <strong>Closed</strong> means the host answered with a reset, so nothing is listening. <strong>Filtered</strong> means there was no answer at all, so a firewall is probably dropping packets.</p>
 <p>A service bound to 127.0.0.1 works on its own host and fails from anywhere else. Look at the address column of <code>ss -tlnp</code>.</p>
 <p>Use <code>-n</code> on network tools so a broken DNS does not stall your diagnostics. Do not trust ping alone, since ICMP is often blocked. Test the real TCP port instead.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Link, IP, route, DNS, port, TLS, application. Test from another host to see which side is broken.</p></div>
 <p class="flow"><b>The animation shows:</b> Client A → Gateway → DNS → Firewall → Server B :443. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Network ladder: A cannot reach B</h3><p>Work top to bottom and stop at the first failing step.</p>
@@ -50,12 +54,32 @@ nc -vz -w 3 example.com 443        # is the TCP port open? refused = closed, tim
 ss -tlnp                           # on the TARGET host: is it listening, and on 0.0.0.0 or 127.0.0.1?
 sudo ufw status verbose            # local firewall rules (Ubuntu)
 </code></pre>
+<p><strong>Predict first.</strong> Where do you stop? <details><summary>Check your prediction</summary>At the first failing step. Not run here: needs a live host or cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. IP up.
+2. Route.
+3. DNS.
+4. Port.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">ip -br ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>addr</code> (or <code>a</code>)</details>
 <h3>Capture packets safely</h3><p>Use when logs cannot explain network behaviour. Captures may hold credentials, so limit and protect them.</p>
 <pre tabindex="0"><code class="language-bash">sudo tcpdump -n -i any port 53 -c 20                  # watch 20 DNS packets, no name lookups
 sudo tcpdump -n -i eth0 host 203.0.113.10 and port 443 -w /tmp/cap.pcap -C 10 -W 5  # ring buffer: 5 files of 10 MB
 tcpdump -n -r /tmp/cap.pcap | head                    # replay a saved capture
 chmod 600 /tmp/cap.pcap &amp;&amp; shred -u /tmp/cap.pcap     # treat as sensitive; delete when done
 </code></pre>
+<p><strong>Predict first.</strong> Why must captures be handled carefully? <details><summary>Check your prediction</summary>They may contain passwords and personal data. Not run here: needs a live host or cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Pick interface.
+2. Filter.
+3. Limit size.
+4. Store safely.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo tcpdump -i eth0 -c 100 port ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>443</code> (or the port you investigate)</details>
 <h2>Try it</h2><p>Run <code>ip -br addr</code>, <code>ip route</code> and <code>dig +short example.com</code> in order. It worked if each command returns something and you can name the first rung you would check if one came back empty.</p>
 <h2>Exercise</h2><p>Test TCP port 443 with a 3 second timeout.</p><pre tabindex="0"><code>nc -vz -w 3 example.com ___</code></pre><p class="hint">Hint: The default port for HTTPS.</p>
 <p class="cta"><a class="btn" href="../../#sre/network-ladder">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

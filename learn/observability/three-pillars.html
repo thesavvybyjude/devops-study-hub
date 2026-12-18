@@ -30,12 +30,15 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">23. Monitoring, Logging &amp; Observability</a></nav>
 <article><h1>The three pillars: metrics, logs, traces</h1>
 <p class="meta">Module 23 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Metrics are numbers over time, logs are diary entries, traces follow one request through the system.</p></div>
 <div class="lead"><ul>
 <li><strong>Metrics</strong> are numbers over time (CPU percent, requests per second, p95 latency). Cheap to store, great for dashboards and alerts, bad at explaining a single odd request. Tools: Prometheus.</li>
 <li><strong>Logs</strong> are timestamped records of events ("user 42 failed login"). Rich in detail, expensive at volume, great for "what exactly happened". Tools: Loki, the ELK/EFK stack (Elasticsearch, Logstash or Fluentd, Kibana), <code>journalctl</code>.</li>
 <li><strong>Traces</strong> follow one request across many services, showing where the time went. Needed once you have more than one service. Tools: Tempo, Jaeger, via OpenTelemetry.</li>
 </ul>
-<p>Typical flow during an incident: an alert (metric) tells you something is wrong, a trace or dashboard narrows down which service, and logs tell you the exact error.</p></div>
+<p>Typical flow during an incident: an alert (metric) tells you something is wrong, a trace or dashboard narrows down which service, and logs tell you the exact error.</p>
+<!-- simple: Metrics are numbers over time, logs are diary entries, traces follow one request through the system. -->
+<!-- deep: Metrics are cheap and good for trends and alerts, logs hold detail for one event, traces show where time went across services. You usually need all three. --></div>
 <p>Imagine a hospital. Metrics are the vital signs on the monitor: pulse, temperature, blood pressure, small numbers over time. Logs are the doctor's notes, a detailed record of each event. Traces are the patient's journey from the front desk to the X-ray room to the pharmacy, showing where the waiting happened.</p>
 <p>In software the three pillars map the same way.</p>
 <table>
@@ -70,6 +73,7 @@
 </table>
 <p>Metrics are cheap to store but cannot explain one odd request. Logs carry rich detail but get expensive at volume. Traces matter once you have more than one service.</p>
 <p>During an incident you use them in order. An alert, which is a metric, says something is wrong. A dashboard or trace narrows down which service. The logs show the exact error message. Start with the cheap, broad signal and move toward the detailed, narrow one. On Ubuntu, <code>journalctl</code> and <code>docker logs</code> are your first log tools, with nothing extra to install.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Metrics are cheap and good for trends and alerts, logs hold detail for one event, traces show where time went across services. You usually need all three.</p></div>
 <p class="flow"><b>The animation shows:</b> Alert → Metrics → Traces → Logs → Slow service → Exact error. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Read system and service logs with journalctl</h3><p>Use on any systemd Ubuntu host. No extra install needed.</p>
@@ -80,12 +84,32 @@ sudo journalctl --disk-usage                     # how much space the journal us
 grep -i &quot;out of memory&quot; /var/log/syslog          # evidence the OOM killer ran
 sudo tail -n 50 /var/log/auth.log                # login attempts, sudo use
 </code></pre>
+<p><strong>Predict first.</strong> What does <code>--since</code> do? <details><summary>Check your prediction</summary>Limits output to a time window. Not run here: needs a live host or stack.</details></p>
+<p><strong>Trace it.</strong>
+1. Pick a unit.
+2. Limit time.
+3. Follow.
+4. Filter priority.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo journalctl -u docker --___ &quot;1 hour ago&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>since</code></details>
 <h3>Docker container logs and live resource use</h3><p>The fastest way to look at one container.</p>
 <pre tabindex="0"><code class="language-bash">docker logs --since 10m -f api            # last 10 minutes, then follow
 docker logs --tail 100 api 2&gt;&amp;1 | grep -i error
 docker stats --no-stream                  # CPU, memory, network per container
 docker inspect --format '{{json .State.Health}}' api   # healthcheck status
 </code></pre>
+<p><strong>Predict first.</strong> What does <code>-f</code> do on docker logs? <details><summary>Check your prediction</summary>Follows new lines as they arrive. Not run here: needs a live host or stack.</details></p>
+<p><strong>Trace it.</strong>
+1. Show recent logs.
+2. Follow.
+3. Check stats.
+4. Stop.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker logs --since 10m ___ api
+</code></pre>
+<details><summary>Check the blanks</summary><code>-f</code></details>
 <h2>Try it</h2><p>Run <code>sudo journalctl -p err -b | tail -n 20</code> and then <code>docker logs --tail 20 &lt;any container name&gt;</code> if you have Docker running. You succeeded if you can point at one line from each and say what happened.</p>
 <h2>Exercise</h2><p>Show logs of the docker service from the last hour.</p><pre tabindex="0"><code>sudo journalctl ___ docker --since &quot;1 hour ago&quot;</code></pre><p class="hint">Hint: The flag selects one systemd unit by name.</p>
 <p class="cta"><a class="btn" href="../../#observability/three-pillars">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

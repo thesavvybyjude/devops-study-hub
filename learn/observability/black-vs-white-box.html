@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">23. Monitoring, Logging &amp; Observability</a></nav>
 <article><h1>Black-box vs white-box monitoring</h1>
 <p class="meta">Module 23 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Black-box monitoring tests from the outside like a user: can I load the page over HTTPS, is the status 200, how long did it take? It catches DNS, routing, proxy and certificate failures. White-box monitoring looks inside: CPU, memory, queue depth, error counters. It explains causes. A site can show perfect internal metrics while being unreachable because the proxy or DNS is broken, so run both. Uptime Kuma and blackbox_exporter are black-box; node_exporter, cAdvisor and your app's <code>/metrics</code> are white-box.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Black-box checks test like a user from outside. White-box checks look inside using the app's own numbers.</p></div>
+<div class="lead"><p>Black-box monitoring tests from the outside like a user: can I load the page over HTTPS, is the status 200, how long did it take? It catches DNS, routing, proxy and certificate failures. White-box monitoring looks inside: CPU, memory, queue depth, error counters. It explains causes. A site can show perfect internal metrics while being unreachable because the proxy or DNS is broken, so run both. Uptime Kuma and blackbox_exporter are black-box; node_exporter, cAdvisor and your app's <code>/metrics</code> are white-box.</p>
+<!-- simple: Black-box checks test like a user from outside. White-box checks look inside using the app's own numbers. -->
+<!-- deep: Black-box catches what users feel (page loads, status, latency). White-box explains why (queue depth, error counters). Use both. --></div>
 <p>A restaurant owner can check the kitchen thermometers and the gas pressure, which is the inside view. Or the owner can walk in through the front door like a customer and see whether anyone serves them. A kitchen with perfect temperatures is no use if the front door is locked.</p>
 <p>Black-box monitoring is the customer's walk through the front door. It tests from the outside: can I load the page over HTTPS, is the status 200, how long did it take? It catches DNS, routing, proxy and certificate failures that internal numbers cannot see. Tools: Uptime Kuma and blackbox_exporter.</p>
 <p>White-box monitoring is the kitchen view. It looks inside at CPU, memory, queue depth and error counters, and it explains causes. Tools: node_exporter, cAdvisor and your app's own <code>/metrics</code>.</p>
@@ -61,6 +64,7 @@
 </tbody>
 </table>
 <p>Run both. A health endpoint such as <code>/health</code> gives both sides something cheap to check, and Compose can use it to mark a container healthy or unhealthy. Place at least one black-box check outside the system it watches.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Black-box catches what users feel (page loads, status, latency). White-box explains why (queue depth, error counters). Use both.</p></div>
 <p class="flow"><b>The animation shows:</b> Outside probe → DNS / proxy → App → Internal metrics → Alert. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Blackbox exporter module</h3><p>A named probe profile referenced by <code>module: [http_2xx]</code> above.</p>
@@ -76,6 +80,18 @@ modules:
       follow_redirects: true
       preferred_ip_protocol: ip4
 </code></pre>
+<p><strong>Predict first.</strong> What does the http_2xx module check? <details><summary>Check your prediction</summary>That a URL returns a 2xx status. Not run here: needs a live host or stack.</details></p>
+<p><strong>Trace it.</strong>
+1. Define module.
+2. Reference it.
+3. Probe.
+4. Read probe_success.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">modules:
+  ___:
+    prober: http
+</code></pre>
+<details><summary>Check the blanks</summary><code>http_2xx</code></details>
 <h3>Healthcheck endpoint and Compose healthcheck</h3><p>A cheap <code>/health</code> route lets monitors and Compose know the app is truly ready, not merely started.</p>
 <pre tabindex="0"><code class="language-yaml"># compose.yaml excerpt
 services:
@@ -97,6 +113,17 @@ services:
       interval: 10s
       retries: 5
 </code></pre>
+<p><strong>Predict first.</strong> What does a healthcheck prove that 'running' does not? <details><summary>Check your prediction</summary>The app is answering, not just started. Not run here: needs a live host or stack.</details></p>
+<p><strong>Trace it.</strong>
+1. Add /health.
+2. Add healthcheck.
+3. Compose waits.
+4. Check status.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">healthcheck:
+  ___: [&quot;CMD&quot;, &quot;curl&quot;, &quot;-f&quot;, &quot;http://localhost/health&quot;]
+</code></pre>
+<details><summary>Check the blanks</summary><code>test</code></details>
 <h2>Try it</h2><p>Run any container with a health endpoint, or <code>curl -f http://localhost:8000/health</code> against your own app, then stop the app and run the same curl again. You succeeded if the second run fails while your other host metrics still look normal.</p>
 <h2>Exercise</h2><p>Make Compose fail a health check if the endpoint gives no answer in 3 seconds.</p><pre tabindex="0"><code>___: 3s</code></pre><p class="hint">Hint: It is the healthcheck key that sets how long to wait for a reply.</p>
 <p class="cta"><a class="btn" href="../../#observability/black-vs-white-box">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

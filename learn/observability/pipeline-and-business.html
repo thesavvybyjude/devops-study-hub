@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">23. Monitoring, Logging &amp; Observability</a></nav>
 <article><h1>Monitoring the pipeline and the business</h1>
 <p class="meta">Module 23 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Monitor your delivery process too: chat notifications from CI on success and failure (Jenkins <code>post</code> blocks, GitHub Actions to Slack), deploy markers on graphs, and DORA metrics plotted in Grafana. Application-level tools complete the picture: Sentry for errors and performance, PostHog for product analytics. Black-box monitoring should live outside the system it watches, or it will go down together with it.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Monitor the delivery pipeline and the business too, not only servers.</p></div>
+<div class="lead"><p>Monitor your delivery process too: chat notifications from CI on success and failure (Jenkins <code>post</code> blocks, GitHub Actions to Slack), deploy markers on graphs, and DORA metrics plotted in Grafana. Application-level tools complete the picture: Sentry for errors and performance, PostHog for product analytics. Black-box monitoring should live outside the system it watches, or it will go down together with it.</p>
+<!-- simple: Monitor the delivery pipeline and the business too, not only servers. -->
+<!-- deep: CI notifications, deploy markers on dashboards and business metrics like orders per minute catch problems technical metrics miss. --></div>
 <p>A bakery tracks the temperature of its ovens, but the owner also counts loaves sold and checks whether the delivery van left on time. Your software has the same wider picture: the app, the delivery process and the business results.</p>
 <p>Monitor the delivery pipeline. Send a chat message from CI when a build succeeds or fails (a Jenkins <code>post</code> block, or a GitHub Actions step that posts to Slack). Add deploy markers to graphs so you can see whether a release changed latency or errors. Plot the DORA metrics, such as deployment frequency and time to restore, in Grafana.</p>
 <p>Add application-level tools to complete the picture. Sentry captures errors and performance with stack traces. PostHog shows product analytics: which features people use.</p>
 <p>Two rules keep this safe. First, the Slack webhook URL is a secret. Inject it from a CI credential store or a secret variable, never commit it to the repo. Second, black-box monitoring should live outside the system it watches, or it will go down together with it. A cheap second VPS or an external uptime service is enough.</p>
 <p>Send a test message after every change to the webhook or credential ID, because a silent notification path looks exactly like a quiet, healthy system.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>CI notifications, deploy markers on dashboards and business metrics like orders per minute catch problems technical metrics miss.</p></div>
 <p class="flow"><b>The animation shows:</b> Git push → CI pipeline → Webhook secret → Team chat → Grafana marker. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Notify Slack from a Jenkins or shell step</h3><p>Pipeline results are monitoring data too. Keep the webhook in a credential store, never in the repo.</p>
@@ -53,6 +57,16 @@ post {
   }
 }
 </code></pre>
+<p><strong>Predict first.</strong> Why keep the webhook in a credential store? <details><summary>Check your prediction</summary>A URL in a repo can be stolen and abused. Not run here: needs a live host or stack.</details></p>
+<p><strong>Trace it.</strong>
+1. Read env.
+2. Post JSON.
+3. Check reply.
+4. Rotate if leaked.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">curl -X ___ -H 'Content-type: application/json' --data '{&quot;text&quot;:&quot;done&quot;}' &quot;$SLACK_WEBHOOK&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>POST</code></details>
 <h2>Try it</h2><p>Create a free Slack or Discord test webhook, export it as <code>SLACK_WEBHOOK_URL</code> in your shell and run the curl command from the example. You succeeded if the message appears in the test channel and the URL is not saved in any file in Git.</p>
 <h2>Exercise</h2><p>Run this Jenkinsfile block only when the pipeline fails.</p><pre tabindex="0"><code>post { ___ { sh &#x27;notify.sh&#x27; } }</code></pre><p class="hint">Hint: The opposite of success.</p>
 <p class="cta"><a class="btn" href="../../#observability/pipeline-and-business">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

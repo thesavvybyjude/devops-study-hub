@@ -30,8 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">25. Monitoring Deep Dive: PromQL, Alertmanager, LogQL and Traces</a></nav>
 <article><h1>Traces and correlation</h1>
 <p class="meta">Module 25 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A <strong>trace</strong> follows one request through many services. It is made of <strong>spans</strong>: one per operation, with a start, a duration, a parent and attributes. A trace ID is passed between services in a header (the W3C <code>traceparent</code> header is the standard) so all spans join up. <strong>OpenTelemetry</strong> is the common standard and set of libraries for producing traces, metrics and logs. Put the trace ID in every log line, and you can jump from a slow request in a metric to its trace and from the trace to its logs.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Tracing follows one request across services, and a shared ID ties logs, metrics and traces together.</p></div>
+<div class="lead"><p>A <strong>trace</strong> follows one request through many services. It is made of <strong>spans</strong>: one per operation, with a start, a duration, a parent and attributes. A trace ID is passed between services in a header (the W3C <code>traceparent</code> header is the standard) so all spans join up. <strong>OpenTelemetry</strong> is the common standard and set of libraries for producing traces, metrics and logs. Put the trace ID in every log line, and you can jump from a slow request in a metric to its trace and from the trace to its logs.</p>
+<!-- simple: Tracing follows one request across services, and a shared ID ties logs, metrics and traces together. -->
+<!-- deep: Spans, trace IDs, context propagation, exemplars and correlation. --></div>
 <p>A <strong>trace</strong> follows one request through many services. It is made of <strong>spans</strong>: one per operation, with a start, a duration, a parent and attributes. A trace ID is passed between services in a header (the W3C <code>traceparent</code> header is the standard) so all spans join up. <strong>OpenTelemetry</strong> is the common standard and set of libraries for producing traces, metrics and logs. Put the trace ID in every log line, and you can jump from a slow request in a metric to its trace and from the trace to its logs.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Spans, trace IDs, context propagation, exemplars and correlation.</p></div>
 <p class="flow"><b>The animation shows:</b> Request → Span A → Span B → Trace ID. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Instrument an app with traces (OpenTelemetry)</h3><p>A tiny Python script that creates a parent span and a child span and prints them. In a real service the exporter sends spans to a backend such as Tempo or Jaeger.</p>
@@ -53,6 +57,16 @@ with tracer.start_as_current_span(&quot;checkout&quot;) as parent:
     with tracer.start_as_current_span(&quot;write-order&quot;):
         time.sleep(0.05)
 </code></pre>
+<p><strong>Predict first.</strong> How do spans relate? <details><summary>Check your prediction</summary>A child span has the parent's trace ID. Not run here: needs the local stack.</details></p>
+<p><strong>Trace it.</strong>
+1. Create tracer.
+2. Parent span.
+3. Child span.
+4. Print.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">with tracer.start_as_current_span(&quot;___&quot;):
+</code></pre>
+<details><summary>Check the blanks</summary><code>parent</code> (a span name)</details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which header carries the W3C trace context?</p><pre tabindex="0"><code>___</code></pre><p class="hint">Hint: One word, lowercase.</p>
 <p class="cta"><a class="btn" href="../../#monitoring-deep/traces">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

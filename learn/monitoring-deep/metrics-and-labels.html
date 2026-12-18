@@ -30,8 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">25. Monitoring Deep Dive: PromQL, Alertmanager, LogQL and Traces</a></nav>
 <article><h1>Metrics, time series and labels</h1>
 <p class="meta">Module 25 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A <strong>metric</strong> is a number measured over time. Each combination of a metric name and a set of <strong>labels</strong> is one <strong>time series</strong>: <code>http_requests_total{service="shop",status="500"}</code> is a different series from the one with <code>status="200"</code>. Prometheus <strong>scrapes</strong> (pulls) the <code>/metrics</code> page of each target every few seconds and stores the samples. Labels are the power and the danger: they let you slice data by service or pod, but every new label value creates a new series, so never use user IDs or request IDs as labels (this is called high cardinality and it can crash the server).</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A metric is a number over time, and labels are tags that split it into separate lines.</p></div>
+<div class="lead"><p>A <strong>metric</strong> is a number measured over time. Each combination of a metric name and a set of <strong>labels</strong> is one <strong>time series</strong>: <code>http_requests_total{service="shop",status="500"}</code> is a different series from the one with <code>status="200"</code>. Prometheus <strong>scrapes</strong> (pulls) the <code>/metrics</code> page of each target every few seconds and stores the samples. Labels are the power and the danger: they let you slice data by service or pod, but every new label value creates a new series, so never use user IDs or request IDs as labels (this is called high cardinality and it can crash the server).</p>
+<!-- simple: A metric is a number over time, and labels are tags that split it into separate lines. -->
+<!-- deep: Each name plus label set is a unique series. High-cardinality labels explode storage. --></div>
 <p>A <strong>metric</strong> is a number measured over time. Each combination of a metric name and a set of <strong>labels</strong> is one <strong>time series</strong>: <code>http_requests_total{service="shop",status="500"}</code> is a different series from the one with <code>status="200"</code>. Prometheus <strong>scrapes</strong> (pulls) the <code>/metrics</code> page of each target every few seconds and stores the samples. Labels are the power and the danger: they let you slice data by service or pod, but every new label value creates a new series, so never use user IDs or request IDs as labels (this is called high cardinality and it can crash the server).</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Each name plus label set is a unique series. High-cardinality labels explode storage.</p></div>
 <p class="flow"><b>The animation shows:</b> Target → Prometheus scrape → Series with labels. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A local stack: Prometheus, Alertmanager, Grafana and Loki</h3><p>Pin versions you have checked, and use your own passwords if you ever expose it. This is for a laptop only.</p>
@@ -63,6 +67,16 @@ services:
     image: quay.io/brancz/prometheus-example-app:v0.3.0
     ports: [&quot;8080:8080&quot;]
 </code></pre>
+<p><strong>Predict first.</strong> Why pin versions? <details><summary>Check your prediction</summary>So the lab behaves the same later. Not run here: needs the local stack.</details></p>
+<p><strong>Trace it.</strong>
+1. Write compose.
+2. Pin tags.
+3. Up.
+4. Open Grafana.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker compose ___ -d
+</code></pre>
+<details><summary>Check the blanks</summary><code>up</code></details>
 <h3>Prometheus config and an alert rule file</h3><p>Scrape the app and the node exporter every 5 seconds and load the rules.</p>
 <pre tabindex="0"><code class="language-yaml"># prometheus.yml
 global:
@@ -106,6 +120,17 @@ groups:
         annotations:
           summary: &quot;More than 2% errors for {{ $labels.job }}&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What does the scrape interval do? <details><summary>Check your prediction</summary>Sets how often targets are fetched. Not run here: needs the local stack.</details></p>
+<p><strong>Trace it.</strong>
+1. Add scrape.
+2. Add rule files.
+3. Reload.
+4. Check targets.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">rule_files:
+  - ___.yml
+</code></pre>
+<details><summary>Check the blanks</summary><code>alerts</code> (your rules file)</details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which property of labels can crash Prometheus if values are unbounded?</p><pre tabindex="0"><code>high ___</code></pre><p class="hint">Hint: Many unique values.</p>
 <p class="cta"><a class="btn" href="../../#monitoring-deep/metrics-and-labels">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

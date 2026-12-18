@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">24. SRE, Incidents &amp; Troubleshooting</a></nav>
 <article><h1>The troubleshooting method</h1>
 <p class="meta">Module 24 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Troubleshoot in a loop: define the symptom, make a guess, test it, change one thing, check.</p></div>
 <div class="lead"><ol>
 <li>Define the symptom precisely (what, since when, who is affected, what does "fixed" look like).</li>
 <li>Ask what changed: deploys, config, certificates, traffic, dependencies, the calendar. On a stable system the latest change is the first suspect.</li>
@@ -39,13 +40,16 @@
 <li>Change one thing at a time and be able to undo it.</li>
 <li>Mitigate before root-causing when users are hurting (roll back, fail over, scale out), but capture evidence first.</li>
 <li>Verify recovery with the same measurement that showed the failure.</li>
-</ol></div>
+</ol>
+<!-- simple: Troubleshoot in a loop: define the symptom, make a guess, test it, change one thing, check. -->
+<!-- deep: Define, gather evidence, hypothesise, test, fix, verify, record. Change one variable at a time. --></div>
 <p>A doctor does not start with surgery. They ask what hurts, since when, and what changed. Troubleshooting is the same discipline applied to servers.</p>
 <p>Start by defining the symptom precisely: what is wrong, since when, who is affected, and what 'fixed' looks like. Then ask what changed. Deploys, config edits, expired certificates, traffic spikes and dependency updates are the usual suspects. On a stable system the latest change is the first suspect.</p>
 <p>Next, divide the problem space like a binary search. Pick tests that rule out half the possibilities at once: does it fail for everyone or only one region, from another client, on another host? Prefer quick, cheap tests first, and start slow tests early if they can run unattended.</p>
 <p>Form a hypothesis, test it, write the result down and say what you ruled out. Change one thing at a time and make sure you can undo it. When users are hurting, mitigate first with a rollback, a failover or more capacity, but capture evidence before you do.</p>
 <p>Finish by checking recovery with the same measurement that showed the failure. If a timed <code>curl</code> showed 5 seconds before, run it again and compare.</p>
 <p>Use this method every time, even when you are sure you already know the answer.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Define, gather evidence, hypothesise, test, fix, verify, record. Change one variable at a time.</p></div>
 <p class="flow"><b>The animation shows:</b> Symptom → What changed? → Split in half → Mitigate → Verify. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Timed HTTP probe with curl</h3><p>Use to measure where time is spent and to confirm what status users really get.</p>
@@ -54,6 +58,16 @@
 curl -sv --resolve app.example.com:443:203.0.113.10 https://app.example.com/health -o /dev/null
 # Careful: -v prints request headers including Authorization. Never paste that output.
 </code></pre>
+<p><strong>Predict first.</strong> What does <code>-w</code> in curl print? <details><summary>Check your prediction</summary>A custom format with timing fields. Not run here: needs a live host or cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Time DNS.
+2. Connect.
+3. TLS.
+4. Total.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">curl -s -o /dev/null -w '%{time____}' https://example.com
+</code></pre>
+<details><summary>Check the blanks</summary><code>total</code></details>
 <h3>Services and logs with systemd</h3><p>Use on any Ubuntu server for a failing service.</p>
 <pre tabindex="0"><code class="language-bash">systemctl status nginx --no-pager          # state, last log lines, exit code
 journalctl -u nginx --since &quot;30 min ago&quot; --no-pager   # logs for one unit
@@ -63,6 +77,16 @@ sudo nginx -t                              # validate config BEFORE reload
 sudo systemctl reload nginx                # apply config without dropping connections
 systemctl cat myapp.service                # see the unit file actually in use
 </code></pre>
+<p><strong>Predict first.</strong> Which command shows a failing unit's state? <details><summary>Check your prediction</summary><code>systemctl status NAME</code>. Not run here: needs a live host or cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Status.
+2. Journal.
+3. Restart.
+4. Enable.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">systemctl ___ nginx
+</code></pre>
+<details><summary>Check the blanks</summary><code>status</code></details>
 <h2>Try it</h2><p>Run the timed curl probe from the example against any website and note the total time. It worked if you see one line with code=200 and the timing fields.</p>
 <h2>Exercise</h2><p>Complete the curl format so it prints the HTTP status code.</p><pre tabindex="0"><code>curl -s -o /dev/null -w &quot;code=%{___}\n&quot; https://example.com/</code></pre><p class="hint">Hint: It is the curl variable whose name says what it holds.</p>
 <p class="cta"><a class="btn" href="../../#sre/troubleshooting-method">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

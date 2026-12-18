@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">23. Monitoring, Logging &amp; Observability</a></nav>
 <article><h1>Observability on Kubernetes</h1>
 <p class="meta">Module 23 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>On Kubernetes the usual stack is the <code>kube-prometheus-stack</code> Helm chart: Prometheus Operator, Prometheus, Alertmanager, Grafana, node-exporter, kube-state-metrics and prebuilt dashboards in one install. Apps are discovered with <code>ServiceMonitor</code> resources instead of hand-edited scrape configs. For logs, run an agent (Alloy, Fluent Bit) as a DaemonSet that reads container stdout from each node. <code>kubectl top</code> needs metrics-server and gives quick CPU and memory numbers, but it keeps no history.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>On Kubernetes the usual shortcut is one Helm chart that installs the whole monitoring stack.</p></div>
+<div class="lead"><p>On Kubernetes the usual stack is the <code>kube-prometheus-stack</code> Helm chart: Prometheus Operator, Prometheus, Alertmanager, Grafana, node-exporter, kube-state-metrics and prebuilt dashboards in one install. Apps are discovered with <code>ServiceMonitor</code> resources instead of hand-edited scrape configs. For logs, run an agent (Alloy, Fluent Bit) as a DaemonSet that reads container stdout from each node. <code>kubectl top</code> needs metrics-server and gives quick CPU and memory numbers, but it keeps no history.</p>
+<!-- simple: On Kubernetes the usual shortcut is one Helm chart that installs the whole monitoring stack. -->
+<!-- deep: The kube-prometheus-stack chart installs the Prometheus Operator, Prometheus, Alertmanager, Grafana and exporters, configured by ServiceMonitor objects. --></div>
 <p>Setting up monitoring by hand on Kubernetes is like building a kitchen from loose bricks. The kube-prometheus-stack Helm chart is the pre-built kitchen: Prometheus Operator, Prometheus, Alertmanager, Grafana, node-exporter, kube-state-metrics and a set of ready dashboards arrive in one install.</p>
 <p>The key differences from the Compose lab:</p>
 <ul>
@@ -40,6 +43,7 @@
 <li><code>kubectl top</code> needs metrics-server and gives quick CPU and memory numbers, but it keeps no history.</li>
 </ul>
 <p>When you try this on minikube or kind, use <code>helm upgrade --install</code>, which works for the first install and for later upgrades, and run <code>helm repo update</code> first so you do not install an old chart. Reach Grafana with <code>kubectl port-forward</code> instead of exposing it publicly, and read the admin password from its Secret.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>The kube-prometheus-stack chart installs the Prometheus Operator, Prometheus, Alertmanager, Grafana and exporters, configured by ServiceMonitor objects.</p></div>
 <p class="flow"><b>The animation shows:</b> Helm install → Prom Operator → ServiceMonitor → Prometheus → Your pods → Grafana. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Install the full stack on Kubernetes with Helm</h3><p>For a minikube or kind cluster. Replaces hand-wiring every component.</p>
@@ -55,6 +59,16 @@ kubectl get secret -n monitoring monitoring-grafana \
   -o jsonpath=&quot;{.data.admin-password}&quot; | base64 --decode; echo
 kubectl top pods -A                               # quick view; needs metrics-server
 </code></pre>
+<p><strong>Predict first.</strong> What does the Helm chart replace? <details><summary>Check your prediction</summary>Hand-wiring each component. Not run here: needs a live host or stack.</details></p>
+<p><strong>Trace it.</strong>
+1. Add repo.
+2. Update.
+3. Install.
+4. Port-forward.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">helm ___ monitoring prometheus-community/kube-prometheus-stack
+</code></pre>
+<details><summary>Check the blanks</summary><code>install</code></details>
 <h2>Try it</h2><p>On a minikube or kind cluster run the Helm commands from the example, then <code>kubectl get pods -n monitoring</code>. You succeeded if all pods reach Running and <code>kubectl port-forward -n monitoring svc/monitoring-grafana 3000:80</code> opens Grafana.</p>
 <h2>Exercise</h2><p>Install or upgrade the chart with one command that works either way.</p><pre tabindex="0"><code>helm ___ --install monitoring prometheus-community/kube-prometheus-stack</code></pre><p class="hint">Hint: The subcommand name says what you do to an existing release, but --install makes it work for new ones too.</p>
 <p class="cta"><a class="btn" href="../../#observability/on-kubernetes">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

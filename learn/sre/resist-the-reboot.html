@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">24. SRE, Incidents &amp; Troubleshooting</a></nav>
 <article><h1>Resist the reboot</h1>
 <p class="meta">Module 24 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A reboot that makes the problem vanish destroys the evidence and guarantees recurrence. Capture first: <code>top</code>, <code>ps</code>, <code>dmesg</code>, logs, <code>ss</code>, <code>docker logs</code>, <code>kubectl describe</code>. Reboot only as a last resort or when mitigation matters more than learning, and then note that you chose that.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Rebooting makes the evidence vanish and the problem comes back. Capture first.</p></div>
+<div class="lead"><p>A reboot that makes the problem vanish destroys the evidence and guarantees recurrence. Capture first: <code>top</code>, <code>ps</code>, <code>dmesg</code>, logs, <code>ss</code>, <code>docker logs</code>, <code>kubectl describe</code>. Reboot only as a last resort or when mitigation matters more than learning, and then note that you chose that.</p>
+<!-- simple: Rebooting makes the evidence vanish and the problem comes back. Capture first. -->
+<!-- deep: Save logs, process lists and metrics before restarting. A reboot is a mitigation, not a diagnosis. --></div>
 <p>When a car makes a strange noise, a mechanic wants to hear it before it goes away. If you switch the engine off and on again, the noise may vanish, and so does the clue. A reboot does the same to a server.</p>
 <p>A reboot wipes running processes, memory state, open connections and many logs that live only in memory. The problem often disappears for a while, and it comes back next month because nobody learned what caused it. Teams that reboot first have the same outage again and again.</p>
 <p>So capture first. It costs a minute. Save the output of <code>top</code>, <code>ps</code>, <code>dmesg</code>, <code>ss</code>, the service logs, <code>docker logs</code> or <code>kubectl describe</code>. Pipe each one to a file with <code>tee</code>, for example <code>top -b -n 1 | tee top.txt</code>.</p>
 <p>Reboot only as a last resort, or when restoring service matters more than learning. When you do, write it down: 'rebooted at 03:14, evidence saved in /tmp/incident'. That keeps the choice honest and tells the next engineer what exists.</p>
 <p>Use the ten commands in the first-sixty-seconds example as your standard opening. They are read-only, they cost nothing, and they give you a record to work from.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Save logs, process lists and metrics before restarting. A reboot is a mitigation, not a diagnosis.</p></div>
 <p class="flow"><b>The animation shows:</b> Sick server → Capture first → Evidence → Find the cause → Reboot. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>First 60 seconds on an unknown Linux box</h3><p>Run these before touching anything; they cost nothing and capture evidence.</p>
@@ -50,6 +54,16 @@ ps aux --sort=-%mem | head -10    # top memory consumers
 sudo dmesg -T | tail -30          # kernel messages: OOM kills, disk errors, link flaps
 systemctl --failed                # units that are in a failed state
 </code></pre>
+<p><strong>Predict first.</strong> What do you want from the first 60 seconds? <details><summary>Check your prediction</summary>Who and what is running, load, memory, disk and recent errors, without changing anything. Not run here: needs a live host or cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Who is on.
+2. Uptime and load.
+3. Recent logs.
+4. Disk and memory.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">___ &amp;&amp; free -h &amp;&amp; df -h
+</code></pre>
+<details><summary>Check the blanks</summary><code>uptime</code></details>
 <h2>Try it</h2><p>Run the ten commands from 'First 60 seconds' on your own Ubuntu machine and save them with <code>| tee first60.txt</code>. It worked if you can open the file and see uptime, free and df output.</p>
 <h2>Exercise</h2><p>Show only the last 30 kernel messages with readable timestamps.</p><pre tabindex="0"><code>sudo dmesg -T | ___ -30</code></pre><p class="hint">Hint: The opposite of head.</p>
 <p class="cta"><a class="btn" href="../../#sre/resist-the-reboot">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

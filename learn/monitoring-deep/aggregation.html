@@ -30,8 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">25. Monitoring Deep Dive: PromQL, Alertmanager, LogQL and Traces</a></nav>
 <article><h1>Aggregation: sum, by and without</h1>
 <p class="meta">Module 25 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>One service has many pods, so you aggregate. <code>sum(rate(http_requests_total[5m]))</code> is the total request rate. <code>sum by (service) (...)</code> keeps one result per service. <code>sum without (pod) (...)</code> removes only the pod label and keeps the rest. Other aggregations are <code>avg</code>, <code>max</code>, <code>min</code>, <code>count</code> and <code>topk</code>. A common error rate is a ratio of two sums: errors divided by all requests, aggregated the same way on both sides.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Aggregation combines many series, like adding up every pod of one service.</p></div>
+<div class="lead"><p>One service has many pods, so you aggregate. <code>sum(rate(http_requests_total[5m]))</code> is the total request rate. <code>sum by (service) (...)</code> keeps one result per service. <code>sum without (pod) (...)</code> removes only the pod label and keeps the rest. Other aggregations are <code>avg</code>, <code>max</code>, <code>min</code>, <code>count</code> and <code>topk</code>. A common error rate is a ratio of two sums: errors divided by all requests, aggregated the same way on both sides.</p>
+<!-- simple: Aggregation combines many series, like adding up every pod of one service. -->
+<!-- deep: <code>sum</code>, <code>avg</code>, <code>max</code> with <code>by</code> or <code>without</code> to choose which labels stay. --></div>
 <p>One service has many pods, so you aggregate. <code>sum(rate(http_requests_total[5m]))</code> is the total request rate. <code>sum by (service) (...)</code> keeps one result per service. <code>sum without (pod) (...)</code> removes only the pod label and keeps the rest. Other aggregations are <code>avg</code>, <code>max</code>, <code>min</code>, <code>count</code> and <code>topk</code>. A common error rate is a ratio of two sums: errors divided by all requests, aggregated the same way on both sides.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>sum</code>, <code>avg</code>, <code>max</code> with <code>by</code> or <code>without</code> to choose which labels stay.</p></div>
 <p class="flow"><b>The animation shows:</b> Many pods → sum by service → One number. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>PromQL for errors, latency and saturation</h3><p>Reusable patterns. Replace the metric names with the ones your app exposes.</p>
@@ -47,6 +51,16 @@
 #   1 - avg by (instance) (rate(node_cpu_seconds_total{mode=&quot;idle&quot;}[5m]))
 echo &quot;copy a query from the comments into the Prometheus expression box&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What does the error ratio query divide? <details><summary>Check your prediction</summary>5xx requests by all requests. Not run here: needs the local stack.</details></p>
+<p><strong>Trace it.</strong>
+1. rate of errors.
+2. rate of total.
+3. divide.
+4. alert.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">sum(rate(http_requests_total{code=~&quot;5..&quot;}[5m])) / sum(rate(http_requests_total[5m]))
+</code></pre>
+<details><summary>Check the blanks</summary><code>rate</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which keyword keeps only the listed labels in an aggregation?</p><pre tabindex="0"><code>sum ___ (service) (rate(x[5m]))</code></pre><p class="hint">Hint: Opposite of without.</p>
 <p class="cta"><a class="btn" href="../../#monitoring-deep/aggregation">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

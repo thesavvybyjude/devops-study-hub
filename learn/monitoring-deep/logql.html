@@ -30,8 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">25. Monitoring Deep Dive: PromQL, Alertmanager, LogQL and Traces</a></nav>
 <article><h1>Logs with LogQL</h1>
 <p class="meta">Module 25 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p><strong>Loki</strong> stores logs indexed only by labels, so searching is a two-step: a stream selector chooses the logs, then filters narrow them. <code>{app="shop"} |= "error"</code> keeps lines containing "error". <code>| json</code> parses JSON lines into labels so you can filter <code>| level="error"</code> or <code>| status &gt;= 500</code>. A metric query such as <code>sum by (app) (rate({namespace="prod"} |= "error" [5m]))</code> turns logs into a rate you can graph or alert on. Keep label sets small and put detail in the log line.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>LogQL first picks streams by label, then filters text.</p></div>
+<div class="lead"><p><strong>Loki</strong> stores logs indexed only by labels, so searching is a two-step: a stream selector chooses the logs, then filters narrow them. <code>{app="shop"} |= "error"</code> keeps lines containing "error". <code>| json</code> parses JSON lines into labels so you can filter <code>| level="error"</code> or <code>| status &gt;= 500</code>. A metric query such as <code>sum by (app) (rate({namespace="prod"} |= "error" [5m]))</code> turns logs into a rate you can graph or alert on. Keep label sets small and put detail in the log line.</p>
+<!-- simple: LogQL first picks streams by label, then filters text. -->
+<!-- deep: Selector, line filters, parsers and metric queries over logs. --></div>
 <p><strong>Loki</strong> stores logs indexed only by labels, so searching is a two-step: a stream selector chooses the logs, then filters narrow them. <code>{app="shop"} |= "error"</code> keeps lines containing "error". <code>| json</code> parses JSON lines into labels so you can filter <code>| level="error"</code> or <code>| status &gt;= 500</code>. A metric query such as <code>sum by (app) (rate({namespace="prod"} |= "error" [5m]))</code> turns logs into a rate you can graph or alert on. Keep label sets small and put detail in the log line.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Selector, line filters, parsers and metric queries over logs.</p></div>
 <p class="flow"><b>The animation shows:</b> Stream selector → Line filter → Matching lines. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Send logs to Loki and query them with LogQL</h3><p>Push two log lines with <code>curl</code>, then query them. In real systems a collector such as Promtail or Grafana Alloy does this for you.</p>
@@ -52,6 +56,16 @@ curl -sG localhost:3100/loki/api/v1/query_range --data-urlencode 'query={app=&qu
 #   topk(5, sum by (msg) (count_over_time({app=&quot;shop&quot;} | json [15m])))   the five most common messages
 echo &quot;open Grafana at http://localhost:3000 and use Explore&quot;
 </code></pre>
+<p><strong>Predict first.</strong> Why curl a push? <details><summary>Check your prediction</summary>It shows the Loki API without extra tools. Not run here: needs the local stack.</details></p>
+<p><strong>Trace it.</strong>
+1. Push.
+2. Query.
+3. Read result.
+4. Use Grafana.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">curl -G localhost:3100/loki/api/v1/query --data-urlencode 'query={job=&quot;demo&quot;}' ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>-s</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which operator keeps log lines that contain a text?</p><pre tabindex="0"><code>{app=&quot;shop&quot;} ___ &quot;error&quot;</code></pre><p class="hint">Hint: Pipe equals.</p>
 <p class="cta"><a class="btn" href="../../#monitoring-deep/logql">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

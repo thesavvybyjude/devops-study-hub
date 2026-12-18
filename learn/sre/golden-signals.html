@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">24. SRE, Incidents &amp; Troubleshooting</a></nav>
 <article><h1>Golden signals and what to alert on</h1>
 <p class="meta">Module 24 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Four signals describe almost any service: <strong>latency</strong> (separate successes from errors), <strong>traffic</strong>, <strong>errors</strong>, and <strong>saturation</strong> (how full the most constrained resource is: CPU, memory, disk, connection pool). Alert on symptoms users feel, not on causes. Page a human only when the alert is urgent and actionable. Everything else becomes a ticket or an email. Do not page for one dead instance behind a load balancer. Too many alerts cause alert fatigue, which is how the real one gets ignored.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Watch four things: how slow, how busy, how often it fails and how full it is.</p></div>
+<div class="lead"><p>Four signals describe almost any service: <strong>latency</strong> (separate successes from errors), <strong>traffic</strong>, <strong>errors</strong>, and <strong>saturation</strong> (how full the most constrained resource is: CPU, memory, disk, connection pool). Alert on symptoms users feel, not on causes. Page a human only when the alert is urgent and actionable. Everything else becomes a ticket or an email. Do not page for one dead instance behind a load balancer. Too many alerts cause alert fatigue, which is how the real one gets ignored.</p>
+<!-- simple: Watch four things: how slow, how busy, how often it fails and how full it is. -->
+<!-- deep: Latency, traffic, errors, saturation. Alert on symptoms users feel, and use causes for diagnosis. --></div>
 <p>Picture the dashboard of a car. You do not need fifty dials. Speed, fuel, engine temperature and warning lights tell you almost everything. Four signals do the same job for a service.</p>
 <p><strong>Latency</strong> is how long requests take. Measure successful and failed requests separately, because a fast error is still an error. <strong>Traffic</strong> is how much demand the service gets. <strong>Errors</strong> are requests that fail. <strong>Saturation</strong> is how full the most constrained resource is: CPU, memory, disk or a connection pool.</p>
 <p>Now the golden rule of alerting: alert on symptoms users feel, not on causes. 'The error rate is high' is a symptom. 'One pod restarted' is a cause, and the service may be perfectly fine.</p>
 <p>Page a human only when the alert is urgent and actionable. Everything else becomes a ticket or an email. Do not page for one dead instance behind a load balancer, because the load balancer already routes around it.</p>
 <p>Too many alerts cause alert fatigue. People mute the channel, and then the one real alert is ignored. Fewer, better alerts are a reliability feature.</p>
 <p>Use the four signals as a checklist when you design a dashboard or review an alert list.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Latency, traffic, errors, saturation. Alert on symptoms users feel, and use causes for diagnosis.</p></div>
 <p class="flow"><b>The animation shows:</b> Service → Latency → Traffic → Errors → Saturation → Page a human → Ticket. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Alert rules: symptom, burn rate, saturation</h3><p>Use in a Prometheus rules file. A burn rate of 14.4 consumes 2 percent of a 30-day budget in one hour; this is the standard "page now" threshold for a 99.9 percent SLO.</p>
@@ -65,6 +69,16 @@
     labels: { severity: page }
     annotations: { summary: &quot;{{ $labels.job }} on {{ $labels.instance }} is down&quot; }
 </code></pre>
+<p><strong>Predict first.</strong> What does burn rate 14.4 mean? <details><summary>Check your prediction</summary>The budget runs out about 14 times faster than allowed, using 2 percent of a 30-day budget in one hour. Not run here: needs a live host or cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Compute rate.
+2. Compare to factor.
+3. Add for.
+4. Page.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">expr: error_ratio &gt; 14.4 * ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>0.001</code> (the allowed error ratio for 99.9 percent)</details>
 <h2>Try it</h2><p>Look at any alert you already have and ask: does a user feel this? Move one cause-based alert to a ticket and note it. You are done when each alert on your list is either a page or a ticket.</p>
 <h2>Exercise</h2><p>Make the fast-burn alert page a human.</p><pre tabindex="0"><code>labels: { severity: ___ }</code></pre><p class="hint">Hint: It is the same word as the receiver&#x27;s job: to page someone.</p>
 <p class="cta"><a class="btn" href="../../#sre/golden-signals">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

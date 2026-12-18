@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">24. SRE, Incidents &amp; Troubleshooting</a></nav>
 <article><h1>Change, release and rollback discipline</h1>
 <p class="meta">Module 24 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Most incidents are caused by change. Keep changes small and frequent, label and version every release artifact, deploy by tag from a registry (never build on the production server), and keep a one-command rollback. Roll back first, fix forward second. Use a risk-tiered change process: standard changes that are routine and pre-approved, medium changes that need review by affected teams, and high-risk changes touching fragile systems that need explicit approval and experts on standby. Level the change calendar so risky changes do not collide.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Most outages follow a change, so make changes small and reversible.</p></div>
+<div class="lead"><p>Most incidents are caused by change. Keep changes small and frequent, label and version every release artifact, deploy by tag from a registry (never build on the production server), and keep a one-command rollback. Roll back first, fix forward second. Use a risk-tiered change process: standard changes that are routine and pre-approved, medium changes that need review by affected teams, and high-risk changes touching fragile systems that need explicit approval and experts on standby. Level the change calendar so risky changes do not collide.</p>
+<!-- simple: Most outages follow a change, so make changes small and reversible. -->
+<!-- deep: Small frequent releases, canaries, feature flags, rollback plans and change freezes for risky periods. --></div>
 <p>When a recipe goes wrong, the easiest question is: what did I add last? Most incidents have the same answer. Something changed, and the change was usually small and recent.</p>
 <p>So make changes small and frequent. Small changes are easy to understand, review and undo. Label and version every release artifact, and deploy by tag from a registry. Never build on the production server, because you cannot be sure what you built. Keep a one-command rollback ready.</p>
 <p>The rule is: roll back first, fix forward second. If a release is clearly hurting users, go back to the last good version, then investigate calmly. Fixing forward under pressure adds a second untested change on top of the first.</p>
 <p>Use a risk-tiered process. <strong>Standard</strong> changes are routine and pre-approved. <strong>Medium</strong> changes need review by the affected teams. <strong>High-risk</strong> changes touch fragile systems and need explicit approval with experts on standby. Keep a change calendar and level it, so two risky changes do not land on the same day.</p>
 <p>When you debug a failing pipeline, do it quietly. Avoid <code>curl -v</code> with tokens and never upload raw debug logs as artifacts.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Small frequent releases, canaries, feature flags, rollback plans and change freezes for risky periods.</p></div>
 <p class="flow"><b>The animation shows:</b> CI build → Registry → Prod web 1.4.2 → Monitoring → Users. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Mitigate fast: roll back and scale</h3><p>Use when a recent release is the suspect and users are hurting. Roll back first, investigate second.</p>
@@ -47,6 +51,16 @@ kubectl rollout restart deployment/web -n prod        # rolling restart, one pod
 # Compose: deploy a known-good tag instead of rebuilding on the server
 IMAGE_TAG=1.4.2 docker compose up -d
 </code></pre>
+<p><strong>Predict first.</strong> Why roll back before debugging? <details><summary>Check your prediction</summary>It restores service first. Not run here: needs a live host or cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. See rollout.
+2. Undo.
+3. Verify.
+4. Then investigate.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl rollout ___ deployment/web
+</code></pre>
+<details><summary>Check the blanks</summary><code>undo</code></details>
 <h3>Debug a failing pipeline without leaking secrets</h3><p>Use when a CI deploy fails with little output. Do not "just add curl -v and upload the log".</p>
 <pre tabindex="0"><code class="language-yaml"># .github/workflows/deploy.yml (safe debugging)
 jobs:
@@ -67,6 +81,16 @@ jobs:
       # Do NOT upload raw debug logs as artifacts: artifacts persist and are readable by
       # anyone with repo access, and secret masking does not clean files.
 </code></pre>
+<p><strong>Predict first.</strong> Why not just add a debug curl? <details><summary>Check your prediction</summary>It could print secrets into logs. Not run here: needs a live host or cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Read logs.
+2. Reproduce locally.
+3. Mask secrets.
+4. Fix.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">echo &quot;::add-___::$SECRET&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>mask</code></details>
 <h2>Try it</h2><p>On minikube, create a deployment, set a bad image tag with <code>kubectl set image</code>, then run <code>kubectl rollout undo</code>. It worked if <code>kubectl rollout status</code> reports the deployment is successfully rolled out.</p>
 <h2>Exercise</h2><p>Roll the deployment back to the previous revision.</p><pre tabindex="0"><code>kubectl rollout ___ deployment/web -n prod</code></pre><p class="hint">Hint: It is the opposite of do.</p>
 <p class="cta"><a class="btn" href="../../#sre/change-and-rollback">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

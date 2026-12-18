@@ -6,6 +6,7 @@ order: 25
 level: intermediate → advanced
 time: 12h
 summary: Find outages before users do and find the cause fast. Read time series and labels, write PromQL with rates, aggregation and quantiles, route alerts with Alertmanager, search logs with LogQL, follow traces and watch Kubernetes with the USE method.
+clear: true
 ---
 ## Overview
 Module 23 introduced observability: metrics, logs and traces. This module is the hands-on deep dive. You run a small stack on your laptop (Prometheus, Alertmanager, Grafana, Loki and a sample app) and learn the four skills you use during every incident: reading metrics, writing queries, deciding what deserves an alert and searching logs and traces for the cause.
@@ -13,6 +14,14 @@ Module 23 introduced observability: metrics, logs and traces. This module is the
 You learn PromQL, the Prometheus query language, from first principles: what a time series is, what labels do, how `rate()` turns a counter into a speed, how to aggregate across many pods and how to compute a 95th-percentile latency from a histogram. You write alert rules that page people only for problems that matter and route them with Alertmanager. You search logs with LogQL and read a trace to see where one slow request spent its time. Finally you apply the USE method to a Kubernetes cluster so you can say whether a node or a pod is the bottleneck.
 
 You need Docker with Compose on a laptop with 4 GB of free memory. Everything is local and free. The sample queries use common metric names from the Prometheus ecosystem; your own metrics may be named differently, so look at what your exporters expose.
+
+**You will be able to:**
+- Read metric types, labels and PromQL ranges, rates and aggregations.
+- Write recording and alert rules and route them in Alertmanager.
+- Query logs with LogQL and read traces.
+- Investigate an incident with RED and USE.
+
+**Before you start:** You know the observability basics ([Observability](#observability)) and SRE concepts ([SRE](#sre)).
 
 ## Why it matters
 **Before:** an on-call engineer is paged "CPU high" at 3 a.m. They look at five dashboards, see nothing wrong and go back to sleep. At 7 a.m. users complain that checkout fails.
@@ -39,41 +48,80 @@ Metrics tell you that something is wrong, logs tell you what happened and traces
 ### Metrics, time series and labels
 A **metric** is a number measured over time. Each combination of a metric name and a set of **labels** is one **time series**: `http_requests_total{service="shop",status="500"}` is a different series from the one with `status="200"`. Prometheus **scrapes** (pulls) the `/metrics` page of each target every few seconds and stores the samples. Labels are the power and the danger: they let you slice data by service or pod, but every new label value creates a new series, so never use user IDs or request IDs as labels (this is called high cardinality and it can crash the server).
 
+<!-- simple: A metric is a number over time, and labels are tags that split it into separate lines. -->
+<!-- deep: Each name plus label set is a unique series. High-cardinality labels explode storage. -->
+
 ### Metric types: counter, gauge and histogram
 A **counter** only goes up (requests served, errors) and resets when a process restarts. A **gauge** goes up and down (memory in use, queue length). A **histogram** counts observations in buckets (how many requests took under 0.1 s, under 0.5 s and so on) and is what you use to compute latency percentiles. A raw counter value means little. What matters is how fast it changes, which is what `rate()` gives you.
+
+<!-- simple: Counters only go up, gauges move both ways, histograms count observations in buckets. -->
+<!-- deep: Use <code>rate</code> on counters, read gauges directly and use histograms for latency percentiles. -->
 
 ### PromQL: instant vectors, range vectors and rate
 A selector like `http_requests_total{service="shop"}` returns an **instant vector**: the latest value of every matching series. Adding a window like `[5m]` makes it a **range vector**: the last five minutes of samples per series. Functions such as `rate()` and `increase()` take a range vector. `rate(http_requests_total[5m])` is the per-second average speed over five minutes, calculated per series and tolerant of counter resets. Use a window of at least four times the scrape interval.
 
+<!-- simple: A selector gives the latest value, a range selector gives a window of values, and rate turns a counter into per-second speed. -->
+<!-- deep: Instant vectors, range vectors, <code>rate()</code>, <code>increase()</code>. -->
+
 ### Aggregation: sum, by and without
 One service has many pods, so you aggregate. `sum(rate(http_requests_total[5m]))` is the total request rate. `sum by (service) (...)` keeps one result per service. `sum without (pod) (...)` removes only the pod label and keeps the rest. Other aggregations are `avg`, `max`, `min`, `count` and `topk`. A common error rate is a ratio of two sums: errors divided by all requests, aggregated the same way on both sides.
+
+<!-- simple: Aggregation combines many series, like adding up every pod of one service. -->
+<!-- deep: <code>sum</code>, <code>avg</code>, <code>max</code> with <code>by</code> or <code>without</code> to choose which labels stay. -->
 
 ### Quantiles from histograms
 `histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))` computes the 95th-percentile latency: the time that 95% of requests are faster than. The `le` label ("less than or equal") must be kept when you aggregate. Percentiles matter more than averages because a few slow requests ruin the experience while hardly moving the mean. The quality of the answer depends on the bucket boundaries, so choose buckets around your latency goal.
 
+<!-- simple: Percentiles come from histogram buckets with histogram_quantile. -->
+<!-- deep: Aggregate bucket rates by <code>le</code> first, then call <code>histogram_quantile(0.95, ...)</code>. -->
+
 ### Recording rules and alert rules
 A **recording rule** pre-computes an expensive query and stores the result as a new series, such as `job:http_errors:ratio5m`, so dashboards and alerts stay fast. An **alert rule** is a PromQL expression plus a `for:` duration, labels and annotations. The `for` clause means the condition must hold continuously before the alert fires, which filters out spikes. Prometheus evaluates rules and sends firing alerts to Alertmanager.
+
+<!-- simple: A recording rule saves an expensive query result as a new series. An alert rule says when a condition is bad. -->
+<!-- deep: Recording rules speed dashboards; alert rules have expression, <code>for</code>, labels and annotations. -->
 
 ### What to alert on
 Alert on **symptoms users feel**: error rate, latency, and "is it up and answering". Use causes (CPU, disk) as warnings or dashboard material, except when they predict a certain outage (a disk that will be full in four hours). Every alert should say what is wrong, how bad it is, where to look and what to do first, and should link to a runbook. If an alert fires and nobody needs to act, delete or fix it.
 
+<!-- simple: Alert on what users feel, such as errors and slowness, and use causes for diagnosis. -->
+<!-- deep: Symptom-based alerts reduce noise; saturation alerts catch problems early. -->
+
 ### Alertmanager: routing, grouping, inhibition and silences
 Alertmanager receives alerts and decides who hears about them. A **route** tree matches labels (`severity=page` goes to the on-call phone, `severity=warning` goes to chat). **group_by** merges related alerts into one message so a failing cluster does not send two hundred notifications. **group_wait**, **group_interval** and **repeat_interval** control how long it waits to batch, how often it sends updates and how often it repeats. **Inhibition** mutes lower-level alerts when a higher-level one is firing (do not page for every pod when the whole node is down). A **silence** mutes matching alerts for a set time during planned maintenance. Test the config with `amtool`.
+
+<!-- simple: Alertmanager decides who is told, groups related alerts, silences planned noise and mutes duplicates. -->
+<!-- deep: Routing trees, group_by, inhibition (one alert suppresses another), silences. -->
 
 ### Logs with LogQL
 **Loki** stores logs indexed only by labels, so searching is a two-step: a stream selector chooses the logs, then filters narrow them. `{app="shop"} |= "error"` keeps lines containing "error". `| json` parses JSON lines into labels so you can filter `| level="error"` or `| status >= 500`. A metric query such as `sum by (app) (rate({namespace="prod"} |= "error" [5m]))` turns logs into a rate you can graph or alert on. Keep label sets small and put detail in the log line.
 
+<!-- simple: LogQL first picks streams by label, then filters text. -->
+<!-- deep: Selector, line filters, parsers and metric queries over logs. -->
+
 ### Traces and correlation
 A **trace** follows one request through many services. It is made of **spans**: one per operation, with a start, a duration, a parent and attributes. A trace ID is passed between services in a header (the W3C `traceparent` header is the standard) so all spans join up. **OpenTelemetry** is the common standard and set of libraries for producing traces, metrics and logs. Put the trace ID in every log line, and you can jump from a slow request in a metric to its trace and from the trace to its logs.
+
+<!-- simple: Tracing follows one request across services, and a shared ID ties logs, metrics and traces together. -->
+<!-- deep: Spans, trace IDs, context propagation, exemplars and correlation. -->
 
 ### The USE and RED methods
 The **USE method** checks every resource with three questions: **U**tilization (how busy), **S**aturation (how much work is waiting) and **E**rrors. Apply it to CPU, memory, disk and network. The **RED method** checks every service: **R**ate, **E**rrors and **D**uration. USE finds machine bottlenecks and RED finds user-facing symptoms. Between them, you can say which part is limited and whether users feel it.
 
+<!-- simple: USE is for machines, RED is for services. -->
+<!-- deep: USE: utilization, saturation, errors per resource. RED: rate, errors, duration per service. -->
+
 ### Investigating an incident with metrics
 Work in a fixed order. Start with the user-facing symptom (RED for the service). Find when it started and what else changed at that time (a deploy, a config change, a traffic spike). Narrow by label: which pod, which route, which dependency. Check the resource layer with USE. Then jump to logs and traces for the exact failing request. Write down each finding as you go, and when the cause is clear, fix it and confirm the metric recovers.
 
+<!-- simple: Investigate in order: symptom, scope, change, cause. -->
+<!-- deep: Start with RED, narrow by labels, compare with deploys, then drill into USE and logs. -->
+
 ### Watching Kubernetes with USE
 In Kubernetes, **node_exporter** gives machine metrics and **kube-state-metrics** gives the state of objects (restarts, pending pods, deployments not ready). Useful signals: container restarts, pods stuck pending, CPU throttling (a container hitting its CPU limit), memory near its limit, node disk pressure and network errors. For each resource ask the USE questions and confirm with a query.
+
+<!-- simple: On Kubernetes use node metrics for machines and kube-state-metrics for object state. -->
+<!-- deep: node_exporter for CPU, memory, disk and network; kube-state-metrics for pod phase, restarts and replicas. -->
 
 ## Commands and examples
 These examples run locally with Docker Compose. Create a folder `monitoring-lab` and put the files in it.
@@ -110,6 +158,20 @@ services:
     image: quay.io/brancz/prometheus-example-app:v0.3.0
     ports: ["8080:8080"]
 ```
+
+**Predict first.** Why pin versions? <details><summary>Check your prediction</summary>So the lab behaves the same later. Not run here: needs the local stack.</details>
+
+**Trace it.**
+1. Write compose.
+2. Pin tags.
+3. Up.
+4. Open Grafana.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker compose ___ -d
+```
+<details><summary>Check the blanks</summary><code>up</code></details>
 
 ### Prometheus config and an alert rule file
 Scrape the app and the node exporter every 5 seconds and load the rules.
@@ -160,6 +222,21 @@ groups:
           summary: "More than 2% errors for {{ $labels.job }}"
 ```
 
+**Predict first.** What does the scrape interval do? <details><summary>Check your prediction</summary>Sets how often targets are fetched. Not run here: needs the local stack.</details>
+
+**Trace it.**
+1. Add scrape.
+2. Add rule files.
+3. Reload.
+4. Check targets.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+rule_files:
+  - ___.yml
+```
+<details><summary>Check the blanks</summary><code>alerts</code> (your rules file)</details>
+
 ### Alertmanager routing, grouping and inhibition
 Page-level alerts go to one receiver, everything else to another, and a node-down alert mutes the instance alerts. The webhook is a placeholder URL.
 
@@ -196,6 +273,20 @@ docker run --rm -v "$PWD:/w" --entrypoint promtool prom/prometheus:latest check 
 docker run --rm -v "$PWD:/w" --entrypoint amtool prom/alertmanager:latest check-config /w/alertmanager.yml
 ```
 
+**Predict first.** What does inhibition do? <details><summary>Check your prediction</summary>Mutes warnings when a critical alert for the same thing is firing. Not run here: needs the local stack.</details>
+
+**Trace it.**
+1. Route.
+2. Group.
+3. Inhibit.
+4. Test.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+group_by: [___]
+```
+<details><summary>Check the blanks</summary><code>alertname</code></details>
+
 ### PromQL: first queries
 Type these into the Prometheus page at http://localhost:9090. Read the result type (instant vector or range vector) before you run each.
 
@@ -205,6 +296,20 @@ curl -s 'localhost:9090/api/v1/query' --data-urlencode 'query=rate(http_requests
 curl -s 'localhost:9090/api/v1/query' --data-urlencode 'query=sum by (code) (rate(http_requests_total[1m]))' | head -c 600; echo
 curl -s 'localhost:9090/api/v1/query' --data-urlencode 'query=http_requests_total[30s]' | head -c 600; echo
 ```
+
+**Predict first.** What does <code>up</code> return? <details><summary>Check your prediction</summary>1 for reachable targets and 0 for down ones. Not run here: needs the local stack.</details>
+
+**Trace it.**
+1. Type up.
+2. Read values.
+3. Filter job.
+4. Graph.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+up{job="___"}
+```
+<details><summary>Check the blanks</summary><code>app</code> (a job name)</details>
 
 ### PromQL for errors, latency and saturation
 Reusable patterns. Replace the metric names with the ones your app exposes.
@@ -223,6 +328,20 @@ Reusable patterns. Replace the metric names with the ones your app exposes.
 echo "copy a query from the comments into the Prometheus expression box"
 ```
 
+**Predict first.** What does the error ratio query divide? <details><summary>Check your prediction</summary>5xx requests by all requests. Not run here: needs the local stack.</details>
+
+**Trace it.**
+1. rate of errors.
+2. rate of total.
+3. divide.
+4. alert.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+sum(rate(http_requests_total{code=~"5.."}[5m])) / sum(rate(http_requests_total[5m]))
+```
+<details><summary>Check the blanks</summary><code>rate</code></details>
+
 ### Generate traffic and watch an alert fire
 Send requests, stop the app and watch `InstanceDown` go from pending to firing, then see it reach Alertmanager.
 
@@ -235,6 +354,20 @@ curl -s localhost:9093/api/v2/alerts | head -c 800; echo
 docker compose start app
 ```
 
+**Predict first.** What state does an alert enter before firing? <details><summary>Check your prediction</summary>Pending, while the for duration runs. Not run here: needs the local stack.</details>
+
+**Trace it.**
+1. Send traffic.
+2. Stop app.
+3. Pending.
+4. Firing.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+for i in $(seq 1 20); do curl -s ___ localhost:8000/; done
+```
+<details><summary>Check the blanks</summary><code>-o /dev/null</code> (discard the body)</details>
+
 ### Silence an alert and test routing
 Silence with `amtool`, and test which receiver a label set would reach.
 
@@ -246,6 +379,20 @@ docker run --rm --network host --entrypoint amtool prom/alertmanager:latest \
 docker run --rm -v "$PWD:/w" --entrypoint amtool prom/alertmanager:latest \
   config routes test --config.file=/w/alertmanager.yml severity=page alertname=HighErrorRatio
 ```
+
+**Predict first.** What does amtool silence do? <details><summary>Check your prediction</summary>Mutes matching alerts for a time. Not run here: needs the local stack.</details>
+
+**Trace it.**
+1. Create.
+2. List.
+3. Expire.
+4. Test.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+amtool silence add alertname=InstanceDown --duration=___
+```
+<details><summary>Check the blanks</summary><code>1h</code></details>
 
 ### Send logs to Loki and query them with LogQL
 Push two log lines with `curl`, then query them. In real systems a collector such as Promtail or Grafana Alloy does this for you.
@@ -271,6 +418,20 @@ curl -sG localhost:3100/loki/api/v1/query_range --data-urlencode 'query={app="sh
 echo "open Grafana at http://localhost:3000 and use Explore"
 ```
 
+**Predict first.** Why curl a push? <details><summary>Check your prediction</summary>It shows the Loki API without extra tools. Not run here: needs the local stack.</details>
+
+**Trace it.**
+1. Push.
+2. Query.
+3. Read result.
+4. Use Grafana.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+curl -G localhost:3100/loki/api/v1/query --data-urlencode 'query={job="demo"}' ___
+```
+<details><summary>Check the blanks</summary><code>-s</code></details>
+
 ### Instrument an app with traces (OpenTelemetry)
 A tiny Python script that creates a parent span and a child span and prints them. In a real service the exporter sends spans to a backend such as Tempo or Jaeger.
 
@@ -294,6 +455,20 @@ with tracer.start_as_current_span("checkout") as parent:
         time.sleep(0.05)
 ```
 
+**Predict first.** How do spans relate? <details><summary>Check your prediction</summary>A child span has the parent's trace ID. Not run here: needs the local stack.</details>
+
+**Trace it.**
+1. Create tracer.
+2. Parent span.
+3. Child span.
+4. Print.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+with tracer.start_as_current_span("___"):
+```
+<details><summary>Check the blanks</summary><code>parent</code> (a span name)</details>
+
 ### Kubernetes USE queries
 Queries for a cluster that runs node_exporter, kube-state-metrics and cAdvisor. Run them in Prometheus or Grafana.
 
@@ -312,6 +487,20 @@ Queries for a cluster that runs node_exporter, kube-state-metrics and cAdvisor. 
 #   kube_node_status_condition{condition="DiskPressure",status="true"} == 1
 echo "paste any query from the comments into the expression box"
 ```
+
+**Predict first.** What does saturation look like on a node? <details><summary>Check your prediction</summary>High load or memory pressure. Not run here: needs the local stack.</details>
+
+**Trace it.**
+1. CPU use.
+2. Memory.
+3. Disk.
+4. Network.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="___"}[5m])) * 100)
+```
+<details><summary>Check the blanks</summary><code>idle</code></details>
 
 ## Try it
 ### Lab 1: Read the numbers
@@ -494,6 +683,27 @@ Goal: say whether a machine is the bottleneck.
 - [ ] A new namespace
 - [ ] A changed label
 > Throttling means the container wanted more CPU than its limit allowed, which adds latency without any error.
+
+### Recall (Observability): which metric type only goes up?
+- [x] Counter
+- [ ] Gauge
+- [ ] Label
+- [ ] Dashboard
+> Counters increase and reset on restart.
+
+### Recall (SRE): which signal measures how slow requests are?
+- [x] Latency
+- [ ] Traffic
+- [ ] Saturation
+- [ ] Cost
+> Latency is time to respond.
+
+### Recall (Docker): why pin image versions in a lab?
+- [x] Reproducibility
+- [ ] Smaller images
+- [ ] Free storage
+- [ ] Faster CPU
+> Pinned versions stop surprise changes.
 
 ## Cheat sheet
 | Command / term | What it does |

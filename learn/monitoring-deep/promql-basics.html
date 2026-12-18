@@ -30,8 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">25. Monitoring Deep Dive: PromQL, Alertmanager, LogQL and Traces</a></nav>
 <article><h1>PromQL: instant vectors, range vectors and rate</h1>
 <p class="meta">Module 25 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A selector like <code>http_requests_total{service="shop"}</code> returns an <strong>instant vector</strong>: the latest value of every matching series. Adding a window like <code>[5m]</code> makes it a <strong>range vector</strong>: the last five minutes of samples per series. Functions such as <code>rate()</code> and <code>increase()</code> take a range vector. <code>rate(http_requests_total[5m])</code> is the per-second average speed over five minutes, calculated per series and tolerant of counter resets. Use a window of at least four times the scrape interval.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A selector gives the latest value, a range selector gives a window of values, and rate turns a counter into per-second speed.</p></div>
+<div class="lead"><p>A selector like <code>http_requests_total{service="shop"}</code> returns an <strong>instant vector</strong>: the latest value of every matching series. Adding a window like <code>[5m]</code> makes it a <strong>range vector</strong>: the last five minutes of samples per series. Functions such as <code>rate()</code> and <code>increase()</code> take a range vector. <code>rate(http_requests_total[5m])</code> is the per-second average speed over five minutes, calculated per series and tolerant of counter resets. Use a window of at least four times the scrape interval.</p>
+<!-- simple: A selector gives the latest value, a range selector gives a window of values, and rate turns a counter into per-second speed. -->
+<!-- deep: Instant vectors, range vectors, <code>rate()</code>, <code>increase()</code>. --></div>
 <p>A selector like <code>http_requests_total{service="shop"}</code> returns an <strong>instant vector</strong>: the latest value of every matching series. Adding a window like <code>[5m]</code> makes it a <strong>range vector</strong>: the last five minutes of samples per series. Functions such as <code>rate()</code> and <code>increase()</code> take a range vector. <code>rate(http_requests_total[5m])</code> is the per-second average speed over five minutes, calculated per series and tolerant of counter resets. Use a window of at least four times the scrape interval.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Instant vectors, range vectors, <code>rate()</code>, <code>increase()</code>.</p></div>
 <p class="flow"><b>The animation shows:</b> Counter → rate over 5m → Per-second speed. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>PromQL: first queries</h3><p>Type these into the Prometheus page at http://localhost:9090. Read the result type (instant vector or range vector) before you run each.</p>
@@ -40,6 +44,16 @@ curl -s 'localhost:9090/api/v1/query' --data-urlencode 'query=rate(http_requests
 curl -s 'localhost:9090/api/v1/query' --data-urlencode 'query=sum by (code) (rate(http_requests_total[1m]))' | head -c 600; echo
 curl -s 'localhost:9090/api/v1/query' --data-urlencode 'query=http_requests_total[30s]' | head -c 600; echo
 </code></pre>
+<p><strong>Predict first.</strong> What does <code>up</code> return? <details><summary>Check your prediction</summary>1 for reachable targets and 0 for down ones. Not run here: needs the local stack.</details></p>
+<p><strong>Trace it.</strong>
+1. Type up.
+2. Read values.
+3. Filter job.
+4. Graph.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">up{job=&quot;___&quot;}
+</code></pre>
+<details><summary>Check the blanks</summary><code>app</code> (a job name)</details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which function turns a counter into per-second speed?</p><pre tabindex="0"><code>___(http_requests_total[5m])</code></pre><p class="hint">Hint: Not increase.</p>
 <p class="cta"><a class="btn" href="../../#monitoring-deep/promql-basics">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

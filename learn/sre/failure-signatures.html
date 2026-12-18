@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">24. SRE, Incidents &amp; Troubleshooting</a></nav>
 <article><h1>Containers and Kubernetes failure signatures</h1>
 <p class="meta">Module 24 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Running does not mean Ready, and Ready does not mean healthy for users.</p></div>
 <div class="lead"><ul>
 <li><strong>Running is not Ready.</strong> A pod can be Running but receive no traffic if the readiness probe fails; then the Service endpoints are empty and the Ingress returns 503.</li>
 <li><strong>CrashLoopBackOff:</strong> the container keeps exiting. The live container has no useful log; the previous one does: <code>kubectl logs --previous</code>. Causes: bad config or missing env var, a too-aggressive liveness probe, a bad image.</li>
@@ -37,12 +38,15 @@
 <li><strong>ImagePullBackOff:</strong> wrong image name or tag, missing registry credentials, or a local image that the cluster cannot see (minikube needs <code>minikube image load</code>).</li>
 <li><strong>Pending:</strong> the scheduler cannot place the pod: not enough CPU or memory requested, taints, or an unbound volume. The Events section of <code>describe</code> says which.
 Always read Events first, then logs.</li>
-</ul></div>
+</ul>
+<!-- simple: Running does not mean Ready, and Ready does not mean healthy for users. -->
+<!-- deep: CrashLoopBackOff, ImagePullBackOff, Pending and readiness failures each point to a different layer; read <code>describe</code> and events first. --></div>
 <p>A doctor recognises a rash by its look. Pod failures also have recognisable looks, and each points to a short list of causes. Learn the faces and you save hours.</p>
 <p><strong>Running is not Ready.</strong> A pod can be Running while its readiness probe fails. Then the Service has no endpoints and the Ingress returns 503. <strong>CrashLoopBackOff</strong> means the container keeps exiting. The live container has no useful log yet, but the previous one does, so run <code>kubectl logs --previous</code>. Common causes are a missing environment variable, a bad config, a bad image or a liveness probe that is too strict.</p>
 <p><strong>OOMKilled</strong> means the container hit its memory limit. <code>kubectl describe pod</code> shows <code>Reason: OOMKilled</code> and exit code 137. <strong>ImagePullBackOff</strong> means a wrong image name or tag, missing registry credentials, or a local image the cluster cannot see. <strong>Pending</strong> means the scheduler cannot place the pod, perhaps because of resource requests, taints or an unbound volume.</p>
 <p>The habit that ties it together: always read the Events section of <code>kubectl describe</code> first, then the logs. For plain Docker, <code>docker logs</code> and <code>docker inspect</code> play the same roles.</p>
 <p>Practise on minikube so the first time you see these is not during a real outage.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>CrashLoopBackOff, ImagePullBackOff, Pending and readiness failures each point to a different layer; read <code>describe</code> and events first.</p></div>
 <p class="flow"><b>The animation shows:</b> web pod → Container → logs --previous → describe Events. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Docker triage</h3><p>Use for a container that restarts, hangs or misbehaves.</p>
@@ -55,6 +59,16 @@ docker compose ps                         # health column shows healthy or unhea
 docker compose logs --tail 100 api        # logs of one service in a stack
 docker history myimage:tag                # which layer made an image huge
 </code></pre>
+<p><strong>Predict first.</strong> What does <code>docker inspect</code> add? <details><summary>Check your prediction</summary>Full config and state including exit code. Not run here: needs a live host or cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. ps.
+2. logs.
+3. inspect.
+4. stats.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker ___ api
+</code></pre>
+<details><summary>Check the blanks</summary><code>inspect</code></details>
 <h3>Kubernetes triage in the right order</h3><p>Use when a pod is not Ready, restarting, or the app returns 503.</p>
 <pre tabindex="0"><code class="language-bash">kubectl get pods -o wide -n prod                      # status, restarts, which node
 kubectl describe pod mypod -n prod                    # read the Events section FIRST
@@ -67,6 +81,16 @@ kubectl top pods -n prod --sort-by=memory             # needs metrics-server (mi
 kubectl exec -it mypod -n prod -- sh                  # look from inside
 kubectl debug -it mypod -n prod --image=busybox:1.36 --target=app   # ephemeral debug container
 </code></pre>
+<p><strong>Predict first.</strong> What order do you check a pod? <details><summary>Check your prediction</summary>get, describe, logs, then deeper. Not run here: needs a live host or cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. get pods.
+2. describe.
+3. logs.
+4. exec.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl ___ pod web-1
+</code></pre>
+<details><summary>Check the blanks</summary><code>describe</code></details>
 <h3>Reproduce three classic incidents on minikube</h3><p>Practise for real before it is real. Use <code>minikube start --driver=docker</code>.</p>
 <pre tabindex="0"><code class="language-yaml"># oom.yaml: memory limit lower than what the process allocates -&gt; OOMKilled
 apiVersion: v1
@@ -96,6 +120,16 @@ kubectl get pods -w                                   # watch statuses change
 kubectl describe pod oom-demo | grep -A3 'Last State' # Reason: OOMKilled, exit 137
 kubectl logs crash-demo --previous                    # shows the &quot;missing DB_URL&quot; message
 </code></pre>
+<p><strong>Predict first.</strong> Why practise on minikube? <details><summary>Check your prediction</summary>You learn failure signatures safely. Not run here: needs a live host or cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Start.
+2. Break.
+3. Observe.
+4. Fix.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">minikube ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>start</code></details>
 <h2>Try it</h2><p>On minikube, apply crash.yaml from the examples and run <code>kubectl logs crash-demo --previous</code>. It worked if you see the 'missing DB_URL' message.</p>
 <h2>Exercise</h2><p>Read the logs of the crashed container instance, not the new one.</p><pre tabindex="0"><code>kubectl logs mypod -n prod ___</code></pre><p class="hint">Hint: A flag that names the instance that came before.</p>
 <p class="cta"><a class="btn" href="../../#sre/failure-signatures">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
