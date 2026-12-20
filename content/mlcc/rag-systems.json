@@ -1,0 +1,458 @@
+{
+ "the-rag-pipeline-and-when-to-use-it": {
+  "summary": "RAG retrieves relevant text and gives it to the model to answer from.",
+  "objectives": [
+   "List the pipeline",
+   "Decide when to use it"
+  ],
+  "terms": [
+   "RAG"
+  ],
+  "cyu": {
+   "q": "When is RAG a good fit?",
+   "options": [
+    {
+     "t": "When answers must come from changing or private documents",
+     "ok": true,
+     "why": "Retrieval brings facts in at question time."
+    },
+    {
+     "t": "When you need to change the model's style",
+     "ok": false,
+     "why": "Fine-tuning suits style better."
+    },
+    {
+     "t": "When the facts never change and fit in the prompt",
+     "ok": false,
+     "why": "A plain prompt may be enough then."
+    }
+   ]
+  }
+ },
+ "ingestion-and-chunking": {
+  "summary": "Garbage in, garbage out begins at ingestion, and chunk size shapes retrieval.",
+  "objectives": [
+   "Clean documents",
+   "Choose chunk size"
+  ],
+  "terms": [
+   "chunking"
+  ],
+  "cyu": {
+   "q": "What goes wrong with chunks that are too large?",
+   "options": [
+    {
+     "t": "They mix topics and dilute the match",
+     "ok": true,
+     "why": "Retrieval becomes less precise."
+    },
+    {
+     "t": "They cannot be embedded",
+     "ok": false,
+     "why": "They can be embedded."
+    },
+    {
+     "t": "They are cheaper to search",
+     "ok": false,
+     "why": "They are not cheaper."
+    }
+   ]
+  }
+ },
+ "embeddings-similarity-and-what-can-go-wrong": {
+  "summary": "Similar vectors are not always the right answer.",
+  "objectives": [
+   "Check similarity",
+   "Spot failures"
+  ],
+  "terms": [
+   "embedding",
+   "cosine similarity"
+  ],
+  "cyu": {
+   "q": "What can go wrong with embedding search?",
+   "options": [
+    {
+     "t": "It returns text that is similar but not relevant",
+     "ok": true,
+     "why": "Closeness is not correctness."
+    },
+    {
+     "t": "It always finds the exact answer",
+     "ok": false,
+     "why": "It can miss exact terms."
+    },
+    {
+     "t": "It needs no tuning",
+     "ok": false,
+     "why": "Chunking and models matter."
+    }
+   ]
+  }
+ },
+ "approximate-nearest-neighbour-indexes": {
+  "summary": "ANN indexes trade a little accuracy for large speed gains.",
+  "objectives": [
+   "Explain the trade-off",
+   "Pick an index"
+  ],
+  "terms": [
+   "ANN index"
+  ],
+  "cyu": {
+   "q": "Why use approximate search?",
+   "options": [
+    {
+     "t": "Exact search is too slow at large scale",
+     "ok": true,
+     "why": "A small accuracy loss buys speed."
+    },
+    {
+     "t": "It is always exact",
+     "ok": false,
+     "why": "It is approximate."
+    },
+    {
+     "t": "It needs no memory",
+     "ok": false,
+     "why": "Indexes use memory."
+    }
+   ]
+  }
+ },
+ "hybrid-search-and-rank-fusion": {
+  "summary": "Keyword and vector search catch different things, so combine them.",
+  "objectives": [
+   "Run both searches",
+   "Fuse the ranks"
+  ],
+  "terms": [
+   "hybrid search",
+   "reciprocal rank fusion"
+  ],
+  "cyu": {
+   "q": "Why combine keyword and vector search?",
+   "options": [
+    {
+     "t": "Each finds matches the other misses",
+     "ok": true,
+     "why": "Exact terms and meaning both matter."
+    },
+    {
+     "t": "Vector search is useless",
+     "ok": false,
+     "why": "It has strengths."
+    },
+    {
+     "t": "Keyword search is obsolete",
+     "ok": false,
+     "why": "It still helps with exact terms."
+    }
+   ]
+  }
+ },
+ "reranking-and-query-transformation": {
+  "summary": "A reranker re-scores the top results with a stronger model.",
+  "objectives": [
+   "Add a reranker",
+   "Rewrite queries"
+  ],
+  "terms": [
+   "reranking",
+   "query rewriting"
+  ],
+  "cyu": {
+   "q": "Why rerank only the top results?",
+   "options": [
+    {
+     "t": "A stronger model is slower and costlier",
+     "ok": true,
+     "why": "It refines a short list."
+    },
+    {
+     "t": "Reranking replaces search",
+     "ok": false,
+     "why": "It follows search."
+    },
+    {
+     "t": "Reranking trains embeddings",
+     "ok": false,
+     "why": "It scores pairs."
+    }
+   ]
+  }
+ },
+ "grounded-generation-with-citations": {
+  "summary": "Give the model sources and ask it to cite them.",
+  "objectives": [
+   "Require citations",
+   "Allow no answer"
+  ],
+  "terms": [
+   "grounded generation",
+   "citation"
+  ],
+  "cyu": {
+   "q": "Why require citations?",
+   "options": [
+    {
+     "t": "Readers can check each claim against a source",
+     "ok": true,
+     "why": "It exposes unsupported claims."
+    },
+    {
+     "t": "They make answers longer",
+     "ok": false,
+     "why": "Length is not the aim."
+    },
+    {
+     "t": "Models then never err",
+     "ok": false,
+     "why": "They can still err."
+    }
+   ]
+  }
+ },
+ "evaluating-rag-retrieval-first-then-the-answer": {
+  "summary": "Evaluate retrieval first, then the answer.",
+  "objectives": [
+   "Measure recall",
+   "Judge the answer"
+  ],
+  "terms": [
+   "recall@k"
+  ],
+  "cyu": {
+   "q": "Why measure retrieval before the final answer?",
+   "options": [
+    {
+     "t": "A bad answer often starts with bad retrieval",
+     "ok": true,
+     "why": "Finding the cause is easier."
+    },
+    {
+     "t": "The answer does not matter",
+     "ok": false,
+     "why": "The final answer matters, but a poor answer often traces back to poor retrieval, so check retrieval first."
+    },
+    {
+     "t": "Retrieval cannot be measured",
+     "ok": false,
+     "why": "Recall@k measures it."
+    }
+   ]
+  }
+ },
+ "production-rag-access-freshness-cost-and-failure": {
+  "summary": "Production RAG needs access control, freshness, cost control and failure handling.",
+  "objectives": [
+   "Respect permissions",
+   "Refresh the index"
+  ],
+  "terms": [
+   "incremental indexing"
+  ],
+  "cyu": {
+   "q": "Why filter retrieval by user permissions?",
+   "options": [
+    {
+     "t": "Otherwise it can reveal documents the user may not see",
+     "ok": true,
+     "why": "Retrieval must follow access control."
+    },
+    {
+     "t": "It makes search faster",
+     "ok": false,
+     "why": "Not the purpose."
+    },
+    {
+     "t": "Permissions belong only in the UI",
+     "ok": false,
+     "why": "Hiding in the UI does not stop retrieval."
+    }
+   ]
+  }
+ },
+ "query-translation-multi-query-fusion-decompositi": {
+  "summary": "Rewrite or split a question to retrieve better.",
+  "objectives": [
+   "Use multi-query",
+   "Decompose a question"
+  ],
+  "terms": [
+   "multi-query",
+   "query rewriting"
+  ],
+  "cyu": {
+   "q": "Why split a complex question into parts?",
+   "options": [
+    {
+     "t": "Each part can retrieve its own evidence",
+     "ok": true,
+     "why": "One search may miss several needs."
+    },
+    {
+     "t": "Search then becomes slower only",
+     "ok": false,
+     "why": "The aim is coverage."
+    },
+    {
+     "t": "It removes the need for retrieval",
+     "ok": false,
+     "why": "Retrieval is still used."
+    }
+   ]
+  }
+ },
+ "routing-and-query-construction-pick-the-source-w": {
+  "summary": "Route each question to the source that can answer it.",
+  "objectives": [
+   "Choose a source",
+   "Build a filter"
+  ],
+  "terms": [
+   "query routing"
+  ],
+  "cyu": {
+   "q": "What does query routing do?",
+   "options": [
+    {
+     "t": "Sends a question to the best data source",
+     "ok": true,
+     "why": "Not all sources suit all questions."
+    },
+    {
+     "t": "Rewrites the answer",
+     "ok": false,
+     "why": "It acts before retrieval."
+    },
+    {
+     "t": "Deletes old data",
+     "ok": false,
+     "why": "Routing does not delete anything. It picks which source should handle the question."
+    }
+   ]
+  }
+ },
+ "smarter-indexes-multi-representation-raptor-tree": {
+  "summary": "Index summaries and small chunks so retrieval can match at the right level.",
+  "objectives": [
+   "Use summaries",
+   "Link to parents"
+  ],
+  "terms": [
+   "chunking"
+  ],
+  "cyu": {
+   "q": "Why index more than one representation?",
+   "options": [
+    {
+     "t": "Questions match at different levels of detail",
+     "ok": true,
+     "why": "A summary and a detail both help."
+    },
+    {
+     "t": "It lowers storage",
+     "ok": false,
+     "why": "It raises it."
+    },
+    {
+     "t": "It removes the need for chunks",
+     "ok": false,
+     "why": "Chunks are still used."
+    }
+   ]
+  }
+ },
+ "corrective-and-self-checking-rag-grade-rewrite-f": {
+  "summary": "Corrective RAG grades retrieved text and retries when it is poor.",
+  "objectives": [
+   "Grade results",
+   "Retry with a rewrite"
+  ],
+  "terms": [
+   "corrective RAG"
+  ],
+  "cyu": {
+   "q": "What does corrective RAG do after poor retrieval?",
+   "options": [
+    {
+     "t": "Rewrites the query or tries another source",
+     "ok": true,
+     "why": "It does not answer from bad evidence."
+    },
+    {
+     "t": "Answers anyway",
+     "ok": false,
+     "why": "That risks a wrong answer."
+    },
+    {
+     "t": "Stops forever",
+     "ok": false,
+     "why": "It tries to recover."
+    }
+   ]
+  }
+ },
+ "context-aware-chunks-and-graph-retrieval-context": {
+  "summary": "Add context to chunks and use graphs to follow relationships.",
+  "objectives": [
+   "Add context",
+   "Use a graph"
+  ],
+  "terms": [
+   "knowledge graph"
+  ],
+  "cyu": {
+   "q": "When does a knowledge graph help retrieval?",
+   "options": [
+    {
+     "t": "When answers depend on relationships between entities",
+     "ok": true,
+     "why": "Graphs store links."
+    },
+    {
+     "t": "When there are no links",
+     "ok": false,
+     "why": "A graph adds little then."
+    },
+    {
+     "t": "When documents are tiny",
+     "ok": false,
+     "why": "Size is not the question."
+    }
+   ]
+  }
+ },
+ "deterministic-chunk-ids-and-incremental-updates": {
+  "summary": "Stable chunk ids let you update only what changed.",
+  "objectives": [
+   "Hash content",
+   "Update incrementally"
+  ],
+  "terms": [
+   "incremental indexing",
+   "content hash"
+  ],
+  "cyu": {
+   "q": "Why derive chunk ids from content?",
+   "options": [
+    {
+     "t": "Unchanged chunks keep the same id and are skipped",
+     "ok": true,
+     "why": "Updates stay small and safe."
+    },
+    {
+     "t": "Ids become random",
+     "ok": false,
+     "why": "They are deterministic."
+    },
+    {
+     "t": "Hashes encrypt the text",
+     "ok": false,
+     "why": "Hashing is not encryption."
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,308 @@
+{
+ "shapes-of-ai-endpoints-sync-streaming-and-asynch": {
+  "summary": "Choose sync, streaming or async by how long the work takes.",
+  "objectives": [
+   "Match shape to duration",
+   "Pick a shape"
+  ],
+  "terms": [
+   "streaming response"
+  ],
+  "cyu": {
+   "q": "When should an endpoint be asynchronous?",
+   "options": [
+    {
+     "t": "When the work takes long and the client can check later",
+     "ok": true,
+     "why": "A job id is returned."
+    },
+    {
+     "t": "When it takes milliseconds",
+     "ok": false,
+     "why": "Sync suits that."
+    },
+    {
+     "t": "Never",
+     "ok": false,
+     "why": "Long jobs need it."
+    }
+   ]
+  }
+ },
+ "api-and-schema-design-for-llm-endpoints": {
+  "summary": "Validate inputs and outputs with schemas.",
+  "objectives": [
+   "Define a schema",
+   "Validate output"
+  ],
+  "terms": [
+   "output handling",
+   "FastAPI"
+  ],
+  "cyu": {
+   "q": "Why validate model output against a schema?",
+   "options": [
+    {
+     "t": "Model output can be malformed or unsafe",
+     "ok": true,
+     "why": "Treat it as untrusted."
+    },
+    {
+     "t": "Models never err",
+     "ok": false,
+     "why": "Models do make mistakes, which is why their output is validated against a schema."
+    },
+    {
+     "t": "Schemas speed the model",
+     "ok": false,
+     "why": "A schema does not speed up the model. It checks that the output has the expected shape."
+    }
+   ]
+  }
+ },
+ "streaming-with-server-sent-events": {
+  "summary": "Server-sent events push text as it is generated.",
+  "objectives": [
+   "Stream tokens",
+   "Handle disconnects"
+  ],
+  "terms": [
+   "server-sent events"
+  ],
+  "cyu": {
+   "q": "Why stream an LLM response?",
+   "options": [
+    {
+     "t": "Users see output sooner",
+     "ok": true,
+     "why": "Perceived latency drops."
+    },
+    {
+     "t": "The model becomes faster",
+     "ok": false,
+     "why": "Total time is unchanged."
+    },
+    {
+     "t": "It lowers cost",
+     "ok": false,
+     "why": "Cost is unchanged."
+    }
+   ]
+  }
+ },
+ "long-running-work-queues-workers-idempotency-and": {
+  "summary": "Queues and workers handle long jobs, and idempotency makes retries safe.",
+  "objectives": [
+   "Use a queue",
+   "Make jobs idempotent"
+  ],
+  "terms": [
+   "message queue",
+   "idempotency"
+  ],
+  "cyu": {
+   "q": "Why make a job idempotent?",
+   "options": [
+    {
+     "t": "A retry will not repeat the effect",
+     "ok": true,
+     "why": "Duplicates are safe."
+    },
+    {
+     "t": "It runs faster",
+     "ok": false,
+     "why": "Idempotency does not speed a job. It makes a repeated request safe."
+    },
+    {
+     "t": "It removes the queue",
+     "ok": false,
+     "why": "The queue remains."
+    }
+   ]
+  }
+ },
+ "reliability-timeouts-retries-circuit-breakers-an": {
+  "summary": "Set timeouts, retry with backoff and break the circuit on repeated failure.",
+  "objectives": [
+   "Add backoff",
+   "Add a breaker"
+  ],
+  "terms": [
+   "circuit breaker",
+   "exponential backoff"
+  ],
+  "cyu": {
+   "q": "What does a circuit breaker do?",
+   "options": [
+    {
+     "t": "Stops calls to a failing service so it can recover",
+     "ok": true,
+     "why": "It prevents pile-ups."
+    },
+    {
+     "t": "Speeds up retries",
+     "ok": false,
+     "why": "It limits them."
+    },
+    {
+     "t": "Hides errors",
+     "ok": false,
+     "why": "Errors are surfaced."
+    }
+   ]
+  }
+ },
+ "rate-limiting-quotas-and-cost-control": {
+  "summary": "Limit requests and spend per user.",
+  "objectives": [
+   "Set quotas",
+   "Track tokens"
+  ],
+  "terms": [
+   "rate limiter",
+   "quota"
+  ],
+  "cyu": {
+   "q": "Why set a quota per user?",
+   "options": [
+    {
+     "t": "One user cannot exhaust the budget",
+     "ok": true,
+     "why": "It protects cost and fairness."
+    },
+    {
+     "t": "Users like limits",
+     "ok": false,
+     "why": "Liking is not the reason. A quota stops one user from using up the shared budget."
+    },
+    {
+     "t": "It improves accuracy",
+     "ok": false,
+     "why": "Not its effect."
+    }
+   ]
+  }
+ },
+ "caching-prompt-caching-exact-caches-and-semantic": {
+  "summary": "Caches cut cost and time, and semantic caches need care.",
+  "objectives": [
+   "Use exact caches",
+   "Weigh semantic caches"
+  ],
+  "terms": [
+   "prompt caching",
+   "semantic cache"
+  ],
+  "cyu": {
+   "q": "What is the risk of a semantic cache?",
+   "options": [
+    {
+     "t": "A similar question may get a wrong cached answer",
+     "ok": true,
+     "why": "Meaning matches can be inexact."
+    },
+    {
+     "t": "It is always exact",
+     "ok": false,
+     "why": "It is approximate."
+    },
+    {
+     "t": "It needs no storage",
+     "ok": false,
+     "why": "It stores answers."
+    }
+   ]
+  }
+ },
+ "authentication-authorisation-multi-tenancy-and-t": {
+  "summary": "Authenticate users, authorise actions and isolate tenants.",
+  "objectives": [
+   "Check identity",
+   "Check permission"
+  ],
+  "terms": [
+   "authorisation",
+   "multi-tenancy"
+  ],
+  "cyu": {
+   "q": "What is the difference between authentication and authorisation?",
+   "options": [
+    {
+     "t": "Who you are versus what you may do",
+     "ok": true,
+     "why": "They are separate checks."
+    },
+    {
+     "t": "They are the same",
+     "ok": false,
+     "why": "They are different checks. Authentication proves identity and authorisation decides what is allowed."
+    },
+    {
+     "t": "Authorisation comes first",
+     "ok": false,
+     "why": "Identity comes first."
+    }
+   ]
+  }
+ },
+ "observability-and-operating-the-service": {
+  "summary": "Log, trace and measure latency, errors and token cost.",
+  "objectives": [
+   "Log requests",
+   "Track cost"
+  ],
+  "terms": [
+   "OpenTelemetry"
+  ],
+  "cyu": {
+   "q": "Why track token cost per request?",
+   "options": [
+    {
+     "t": "Spend can rise unnoticed",
+     "ok": true,
+     "why": "Metrics expose it."
+    },
+    {
+     "t": "Tokens do not cost money",
+     "ok": false,
+     "why": "Tokens are billed by providers, so cost grows with use."
+    },
+    {
+     "t": "It speeds up logs",
+     "ok": false,
+     "why": "Cost tracking does not change logging speed. It shows where spending goes."
+    }
+   ]
+  }
+ },
+ "rest-in-practice-resources-methods-status-codes-": {
+  "summary": "REST uses resources, HTTP methods and status codes consistently.",
+  "objectives": [
+   "Name resources",
+   "Use status codes"
+  ],
+  "terms": [
+   "REST"
+  ],
+  "cyu": {
+   "q": "What should a failed validation return?",
+   "options": [
+    {
+     "t": "A client error status such as 400 or 422",
+     "ok": true,
+     "why": "The client sent a bad request."
+    },
+    {
+     "t": "A 200 with an error message",
+     "ok": false,
+     "why": "That hides failure."
+    },
+    {
+     "t": "A 500",
+     "ok": false,
+     "why": "That signals a server fault."
+    }
+   ]
+  }
+ }
+}

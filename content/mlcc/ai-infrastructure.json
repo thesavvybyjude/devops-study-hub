@@ -1,0 +1,308 @@
+{
+ "why-gpus-and-the-numbers-that-matter": {
+  "summary": "GPUs do many simple calculations at once, which suits model maths.",
+  "objectives": [
+   "Name key numbers",
+   "Compare to CPU"
+  ],
+  "terms": [
+   "GPU"
+  ],
+  "cyu": {
+   "q": "Why are GPUs good for model training?",
+   "options": [
+    {
+     "t": "They run many parallel calculations at once",
+     "ok": true,
+     "why": "Matrix maths parallelises well."
+    },
+    {
+     "t": "They have faster single-thread logic than CPUs",
+     "ok": false,
+     "why": "CPUs are often better at that."
+    },
+    {
+     "t": "They need no memory",
+     "ok": false,
+     "why": "They have their own memory."
+    }
+   ]
+  }
+ },
+ "memory-arithmetic-weights-kv-cache-and-training-": {
+  "summary": "Memory is weights plus the KV cache plus, in training, gradients and optimiser state.",
+  "objectives": [
+   "Estimate weight memory",
+   "Add the cache"
+  ],
+  "terms": [
+   "KV cache",
+   "quantization"
+  ],
+  "cyu": {
+   "q": "What takes memory besides model weights when serving?",
+   "options": [
+    {
+     "t": "The KV cache",
+     "ok": true,
+     "why": "It grows with context and batch size."
+    },
+    {
+     "t": "The login page",
+     "ok": false,
+     "why": "A login page is not part of the memory a model server holds. The KV cache grows with context."
+    },
+    {
+     "t": "The training data",
+     "ok": false,
+     "why": "Not loaded when serving."
+    }
+   ]
+  }
+ },
+ "prefill-and-decode-two-different-workloads": {
+  "summary": "Prefill reads the prompt in parallel and decode generates one token at a time.",
+  "objectives": [
+   "Compare the phases",
+   "Explain the bottleneck"
+  ],
+  "terms": [
+   "prefill",
+   "decode"
+  ],
+  "cyu": {
+   "q": "Why is decode usually slower per token than prefill?",
+   "options": [
+    {
+     "t": "It produces one token at a time and waits on memory",
+     "ok": true,
+     "why": "Less parallel work is available."
+    },
+    {
+     "t": "It reads a longer prompt",
+     "ok": false,
+     "why": "Prefill does that."
+    },
+    {
+     "t": "It uses no GPU",
+     "ok": false,
+     "why": "It does use the GPU."
+    }
+   ]
+  }
+ },
+ "the-kv-cache-fragmentation-and-paged-attention": {
+  "summary": "PagedAttention stores the cache in blocks to avoid wasted memory.",
+  "objectives": [
+   "Explain fragmentation",
+   "Use paging"
+  ],
+  "terms": [
+   "PagedAttention",
+   "KV cache"
+  ],
+  "cyu": {
+   "q": "What problem does PagedAttention solve?",
+   "options": [
+    {
+     "t": "Wasted cache memory from variable-length requests",
+     "ok": true,
+     "why": "Blocks are allocated as needed."
+    },
+    {
+     "t": "Slow tokenisation",
+     "ok": false,
+     "why": "Not its role."
+    },
+    {
+     "t": "Weak prompts",
+     "ok": false,
+     "why": "Not its role."
+    }
+   ]
+  }
+ },
+ "batching-static-dynamic-and-continuous": {
+  "summary": "Continuous batching adds requests as others finish.",
+  "objectives": [
+   "Compare batching types",
+   "Pick one"
+  ],
+  "terms": [
+   "continuous batching",
+   "throughput"
+  ],
+  "cyu": {
+   "q": "Why is continuous batching efficient?",
+   "options": [
+    {
+     "t": "The GPU stays busy as requests finish and join",
+     "ok": true,
+     "why": "Idle slots are filled."
+    },
+    {
+     "t": "It waits for all requests to end",
+     "ok": false,
+     "why": "That is static batching."
+    },
+    {
+     "t": "It reduces the model size",
+     "ok": false,
+     "why": "Not its effect."
+    }
+   ]
+  }
+ },
+ "quantization-and-other-ways-to-go-faster-or-smal": {
+  "summary": "Quantization and distillation make models smaller or faster at a cost to quality.",
+  "objectives": [
+   "Compare methods",
+   "Measure quality loss"
+  ],
+  "terms": [
+   "quantization",
+   "distillation"
+  ],
+  "cyu": {
+   "q": "What should you check after quantizing?",
+   "options": [
+    {
+     "t": "That quality is still acceptable on your tasks",
+     "ok": true,
+     "why": "Smaller can mean worse."
+    },
+    {
+     "t": "Nothing",
+     "ok": false,
+     "why": "Precision is lost."
+    },
+    {
+     "t": "Only file size",
+     "ok": false,
+     "why": "Quality matters too."
+    }
+   ]
+  }
+ },
+ "the-serving-stack-engines-containers-and-gpus-on": {
+  "summary": "A serving stack combines an engine, containers and GPU access.",
+  "objectives": [
+   "Pick an engine",
+   "Containerise"
+  ],
+  "terms": [
+   "GPU"
+  ],
+  "cyu": {
+   "q": "Why run a model server in a container?",
+   "options": [
+    {
+     "t": "The same environment runs anywhere",
+     "ok": true,
+     "why": "Dependencies are packaged."
+    },
+    {
+     "t": "GPUs are not needed",
+     "ok": false,
+     "why": "They may be needed."
+    },
+    {
+     "t": "Containers train models",
+     "ok": false,
+     "why": "They package them."
+    }
+   ]
+  }
+ },
+ "distributed-training-data-tensor-and-pipeline-pa": {
+  "summary": "Large models are split across GPUs in several ways.",
+  "objectives": [
+   "Compare parallelism",
+   "Pick for a size"
+  ],
+  "terms": [
+   "data parallelism",
+   "tensor parallelism"
+  ],
+  "cyu": {
+   "q": "What does data parallelism do?",
+   "options": [
+    {
+     "t": "Trains model copies on different data and combines gradients",
+     "ok": true,
+     "why": "Each GPU holds the whole model."
+    },
+    {
+     "t": "Splits each layer across GPUs",
+     "ok": false,
+     "why": "That is tensor parallelism."
+    },
+    {
+     "t": "Shares one batch",
+     "ok": false,
+     "why": "Batches are split."
+    }
+   ]
+  }
+ },
+ "capacity-cost-and-the-build-or-buy-decision": {
+  "summary": "Compare running your own models with paying a provider.",
+  "objectives": [
+   "Estimate cost",
+   "Decide build or buy"
+  ],
+  "terms": [
+   "build or buy"
+  ],
+  "cyu": {
+   "q": "When does buying from a provider make sense?",
+   "options": [
+    {
+     "t": "When usage is low or varies and you lack operations capacity",
+     "ok": true,
+     "why": "You avoid fixed costs."
+    },
+    {
+     "t": "When you have constant heavy load",
+     "ok": false,
+     "why": "Owning may be cheaper."
+    },
+    {
+     "t": "Never",
+     "ok": false,
+     "why": "It suits many cases."
+    }
+   ]
+  }
+ },
+ "latency-metrics-that-matter-time-to-first-token-": {
+  "summary": "Time to first token and tokens per second describe responsiveness.",
+  "objectives": [
+   "Measure TTFT",
+   "Measure throughput"
+  ],
+  "terms": [
+   "time to first token"
+  ],
+  "cyu": {
+   "q": "What does time to first token measure?",
+   "options": [
+    {
+     "t": "How long until the first output appears",
+     "ok": true,
+     "why": "It shapes perceived speed."
+    },
+    {
+     "t": "Total cost",
+     "ok": false,
+     "why": "Not its measure."
+    },
+    {
+     "t": "Model size",
+     "ok": false,
+     "why": "Not its measure."
+    }
+   ]
+  }
+ }
+}
