@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">9. Container Security</a></nav>
 <article><h1>Resource limits (cgroups)</h1>
 <p class="meta">Module 9 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Docker sets no limits by default. One runaway container can eat all memory.</p><p><b>After this page you can:</b></p><ul><li>Set memory and CPU limits</li><li>Explain why limits matter</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Without limits, one noisy tenant can use all the electricity. Cgroups set the cap on memory, CPU and number of processes.</p></div>
 <div class="lead"><p>Docker sets <strong>no limits by default</strong>; a value of 0 in <code>docker inspect</code> means unlimited. One runaway or malicious container can eat all RAM or fork until the host dies. Set <code>--memory</code>, <code>--cpus</code> and <code>--pids-limit</code> (fork-bomb protection) for every container, and in Kubernetes set <code>requests</code> and <code>limits</code> plus a <code>ResourceQuota</code> and <code>LimitRange</code> per namespace. Limits turn "the whole server died" into "one container was OOM-killed and restarted".</p>
 <!-- simple: Without limits, one noisy tenant can use all the electricity. Cgroups set the cap on memory, CPU and number of processes. -->
@@ -66,8 +67,10 @@
 <p class="flow"><b>The animation shows:</b> Healthy app → Runaway app → Memory limit → Host. Open the interactive page to watch it move.</p>
 <h2>Try it</h2><p>Run <code>docker run -d --name lim --memory 128m --cpus 0.5 --pids-limit 50 nginx:1.27</code>, then <code>docker stats --no-stream lim</code>. The MEM USAGE / LIMIT column should show a limit of 128MiB.</p>
 <h2>Exercise</h2><p>Limit a container to at most 100 processes to stop fork bombs.</p><pre tabindex="0"><code>docker run -d ___ 100 nginx:1.27</code></pre><p class="hint">Hint: The name says what is limited: process IDs.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>What happens with no memory limit?</p><ul><li>A runaway container can use all host memory<details><summary>Why?</summary><p>Correct. Zero means unlimited.</p></details></li><li>Docker picks a safe default<details><summary>Why?</summary><p>Not this one. By default there is no limit, so the container can use as much as the host has.</p></details></li><li>The kernel blocks it<details><summary>Why?</summary><p>Not this one. Without a cgroup limit, the kernel allows the use until the whole host runs out of memory.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#cgroup">cgroup</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#container-security/resource-limits">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="caps-and-filters.html">❮ Caps and filters · 7 min</a><a rel="next" href="daemon-and-socket.html">Daemon and socket · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="caps-and-filters.html">❮ Caps and filters · 8 min</a><a rel="next" href="daemon-and-socket.html">Daemon and socket · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

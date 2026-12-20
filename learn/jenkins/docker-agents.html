@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">12. Jenkins</a></nav>
 <article><h1>Docker agents (ephemeral build environments)</h1>
 <p class="meta">Module 12 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>A stage can run inside a throwaway container so tools need not be installed on the agent.</p><p><b>After this page you can:</b></p><ul><li>Run a stage in a container</li><li>Explain why it helps</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>A Docker agent is a disposable workbench: each stage gets a fresh container with exactly the tools it needs, then it is thrown away.</p></div>
 <div class="lead"><p>With the <strong>Docker Pipeline</strong> plugin, a stage can run inside a throwaway container: <code>agent { docker { image 'node:22-alpine' } }</code>. Jenkins starts the container, runs the steps, and deletes it. There is nothing to patch, no idle VM, and upgrading Node is a one-word tag change. Use <code>agent none</code> at the top and give each stage its own agent when stages need different toolchains (Maven for the API, Node for the UI). Pin tags (<code>maven:3.9-eclipse-temurin-21</code>), never <code>:latest</code>, or builds stop being reproducible. Docker is not ideal for heavy stateful workloads such as a production database.</p>
 <!-- simple: A Docker agent is a disposable workbench: each stage gets a fresh container with exactly the tools it needs, then it is thrown away. -->
@@ -129,8 +130,10 @@ sudo -u jenkins docker run --rm hello-world   # proves it works as the jenkins u
 <details><summary>Check the blanks</summary><code>jenkins</code></details>
 <h2>Try it</h2><p>Build a pipeline whose agent is <code>docker { image 'node:22-alpine' }</code> and whose step runs <code>node --version</code>. The console shows a version like v22.x.x, and <code>docker ps -a --filter ancestor=node:22-alpine</code> lists nothing afterwards.</p>
 <h2>Exercise</h2><p>Run this stage inside the node:22-alpine container.</p><pre tabindex="0"><code>agent { docker { ___ &#x27;node:22-alpine&#x27; } }</code></pre><p class="hint">Hint: Docker calls the packaged filesystem an ... .</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Why run a stage in a Docker agent?</p><ul><li>The exact toolchain is pinned and discarded afterwards<details><summary>Why?</summary><p>Correct. Clean each time.</p></details></li><li>It is slower always<details><summary>Why?</summary><p>Not this one. A fresh container adds a little start-up time but gives a clean, consistent toolchain.</p></details></li><li>It saves credentials<details><summary>Why?</summary><p>Not this one. Docker agents do not store credentials. Their benefit is a pinned, disposable toolchain.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#jenkins-agent">Jenkins agent</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#jenkins/docker-agents">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="variables-and-parameters.html">❮ Variables and parameters · 7 min</a><a rel="next" href="credentials.html">Credentials · 7 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="variables-and-parameters.html">❮ Variables and parameters · 8 min</a><a rel="next" href="credentials.html">Credentials · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

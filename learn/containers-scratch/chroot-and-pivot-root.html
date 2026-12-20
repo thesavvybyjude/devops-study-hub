@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">10. Containers from Scratch: Namespaces, cgroups and Layers</a></nav>
 <article><h1>Root folder: chroot and pivot_root</h1>
 <p class="meta">Module 10 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>chroot changes what a process treats as /, so it cannot name files outside. pivot_root is the stronger form.</p><p><b>After this page you can:</b></p><ul><li>Use chroot on a small filesystem</li><li>Explain why a container needs its own root</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>chroot tells a process that a chosen folder is the whole world. It can only name files inside that folder. It is a start, but it is easy to escape without the other fences.</p></div>
 <div class="lead"><p><code>chroot</code> changes the folder a process treats as <code>/</code>. If you point it at a folder that holds a small Linux filesystem, the process cannot name any file outside it. That is the second half of the box: a private filesystem.</p>
 <p><code>chroot</code> alone is weak, because a root process inside can sometimes climb out. Real runtimes combine a new mount namespace with <code>pivot_root</code>, which swaps the root and drops the old one, so there is nothing left to climb back to. For learning, <code>chroot</code> is enough.</p>
@@ -77,8 +78,10 @@ sudo unshare --fork --pid --mount --uts --ipc --net \
 <details><summary>Check the blanks</summary><code>sh</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which command changes the apparent root directory?</p><pre tabindex="0"><code>sudo ___ ./rootfs /bin/sh</code></pre><p class="hint">Hint: It has root in the name.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>What does chroot change?</p><ul><li>The folder a process treats as /<details><summary>Why?</summary><p>Correct. It limits which files can be named.</p></details></li><li>The user ID<details><summary>Why?</summary><p>Not this one. User IDs are handled by user namespaces. chroot only moves the filesystem root.</p></details></li><li>The network<details><summary>Why?</summary><p>Not this one. The network belongs to the net namespace. chroot affects which files a process can name.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#chroot">chroot</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#containers-scratch/chroot-and-pivot-root">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="namespaces.html">❮ Namespaces · 7 min</a><a rel="next" href="cgroups.html">cgroups · 7 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="namespaces.html">❮ Namespaces · 8 min</a><a rel="next" href="cgroups.html">cgroups · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

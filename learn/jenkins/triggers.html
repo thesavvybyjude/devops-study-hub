@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">12. Jenkins</a></nav>
 <article><h1>Triggers: webhook versus polling</h1>
 <p class="meta">Module 12 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Polling asks Git every few minutes. A webhook makes Git call Jenkins when code changes.</p><p><b>After this page you can:</b></p><ul><li>Compare polling and webhooks</li><li>Set up a webhook</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Polling is calling the shop every five minutes to ask if there is news. A webhook is the shop calling you when something changes.</p></div>
 <div class="lead"><p>Jenkins needs to learn that code changed. <strong>Poll SCM</strong> (<code>H/5 * * * *</code>) asks Git every few minutes, which wastes API calls and delays builds. A <strong>webhook</strong> makes Git call Jenkins the moment a push or pull request happens, which is faster and cheaper. The <code>H</code> in a cron spec means "hash": Jenkins picks a stable minute so 50 jobs do not all fire at :00. Use webhooks in real setups. Polling is acceptable on a laptop lab that has no public URL. Your Jenkins must be reachable from the Git host for a webhook (a reverse proxy, a VPN, or a tunnel such as <code>cloudflared</code> for a lab).</p>
 <!-- simple: Polling is calling the shop every five minutes to ask if there is news. A webhook is the shop calling you when something changes. -->
@@ -91,8 +92,10 @@
 <details><summary>Check the blanks</summary><code>githubPush</code></details>
 <h2>Try it</h2><p>In a lab job, tick Poll SCM with <code>H/2 * * * *</code>, push a small change to your repo and wait. Build 2 should start on its own without you clicking anything.</p>
 <h2>Exercise</h2><p>Start a build on every GitHub push using the webhook trigger.</p><pre tabindex="0"><code>triggers { ___() }</code></pre><p class="hint">Hint: It is the word github followed by the word push, in camelCase.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Why is a webhook better than polling?</p><ul><li>It starts the build immediately and wastes no requests<details><summary>Why?</summary><p>Correct. Push beats poll.</p></details></li><li>It is free<details><summary>Why?</summary><p>Not this one. Cost is not the point. A webhook removes the polling delay and wasted calls.</p></details></li><li>It needs no network<details><summary>Why?</summary><p>Not this one. A webhook needs network access so Git can call Jenkins.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#webhook">webhook</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#jenkins/triggers">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="jenkinsfile-and-scm.html">❮ Jenkinsfile and SCM · 7 min</a><a rel="next" href="variables-and-parameters.html">Variables and parameters · 7 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="jenkinsfile-and-scm.html">❮ Jenkinsfile and SCM · 8 min</a><a rel="next" href="variables-and-parameters.html">Variables and parameters · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

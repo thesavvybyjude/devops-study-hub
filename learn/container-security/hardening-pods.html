@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">9. Container Security</a></nav>
 <article><h1>Kubernetes workload hardening</h1>
 <p class="meta">Module 9 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>The same ideas appear in a pod&#x27;s securityContext.</p><p><b>After this page you can:</b></p><ul><li>Map flags to securityContext fields</li><li>Set runAsNonRoot</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Kubernetes has the same locks, set in the pod's securityContext instead of docker flags.</p></div>
 <div class="lead"><p>The same ideas appear in a pod's <code>securityContext</code>: <code>runAsNonRoot: true</code>, <code>runAsUser</code>, <code>allowPrivilegeEscalation: false</code>, <code>readOnlyRootFilesystem: true</code>, <code>capabilities.drop: [ALL]</code> and <code>seccompProfile.type: RuntimeDefault</code>. <strong>Pod Security Standards</strong> define three levels (privileged, baseline, restricted) and the built-in <strong>Pod Security Admission</strong> controller enforces them per namespace using labels; try <code>restricted</code> first and fall back to <code>baseline</code> only with a reason. (PodSecurityPolicy was removed in Kubernetes 1.25; ignore old blog posts about it.) Also set <code>automountServiceAccountToken: false</code> for pods that never call the API.</p>
 <!-- simple: Kubernetes has the same locks, set in the pod's securityContext instead of docker flags. -->
@@ -129,8 +130,10 @@ kubectl -n shop get pod &lt;api-pod&gt; -o jsonpath='{.spec.containers[0].securi
 <details><summary>Check the blanks</summary><code>target</code></details>
 <h2>Try it</h2><p>On a kind cluster, run <code>kubectl create namespace shop</code> and label it <code>pod-security.kubernetes.io/enforce=restricted</code>. Then try <code>kubectl -n shop run bad --image=nginx:1.27 --restart=Never</code>. You should see an error mentioning PodSecurity.</p>
 <h2>Exercise</h2><p>Set the pod&#x27;s container setting that blocks writing to the root filesystem.</p><pre tabindex="0"><code>readOnlyRootFilesystem: ___</code></pre><p class="hint">Hint: A yes or no value: you want it on.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Which securityContext field stops a process gaining extra privileges?</p><ul><li>allowPrivilegeEscalation: false<details><summary>Why?</summary><p>Correct. It blocks setuid-style gains.</p></details></li><li>runAsUser: 0<details><summary>Why?</summary><p>Not this one. That runs as root.</p></details></li><li>privileged: true<details><summary>Why?</summary><p>Not this one. That grants wide power.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#securitycontext">securityContext</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#container-security/hardening-pods">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="runtime-checklist.html">❮ Runtime checklist · 8 min</a><a rel="next" href="network-and-rbac.html">Network and RBAC · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="runtime-checklist.html">❮ Runtime checklist · 9 min</a><a rel="next" href="network-and-rbac.html">Network and RBAC · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

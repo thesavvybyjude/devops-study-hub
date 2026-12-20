@@ -1,0 +1,363 @@
+{
+ "controller-and-agents": {
+  "summary": "The controller holds config, credentials and history. Agents run the builds.",
+  "objectives": [
+   "Say what the controller stores",
+   "Say why builds run on agents"
+  ],
+  "terms": [
+   "Jenkins controller",
+   "Jenkins agent"
+  ],
+  "cyu": {
+   "q": "Why run builds on agents, not the controller?",
+   "options": [
+    {
+     "t": "It keeps the controller safe and responsive",
+     "ok": true,
+     "why": "Build code is untrusted."
+    },
+    {
+     "t": "Agents are faster",
+     "ok": false,
+     "why": "Speed is not the reason. Build code is untrusted, so running it away from the controller protects credentials and config."
+    },
+    {
+     "t": "The controller cannot run",
+     "ok": false,
+     "why": "It can, but should not."
+    }
+   ]
+  }
+ },
+ "freestyle-vs-pipeline": {
+  "summary": "Freestyle jobs are configured by clicking, while pipelines are code that can be reviewed.",
+  "objectives": [
+   "Prefer pipeline for real work",
+   "Say what freestyle lacks"
+  ],
+  "terms": [
+   "Jenkinsfile"
+  ],
+  "cyu": {
+   "q": "Why prefer a pipeline over a freestyle job?",
+   "options": [
+    {
+     "t": "It is code that can be reviewed and versioned",
+     "ok": true,
+     "why": "Changes are tracked."
+    },
+    {
+     "t": "It is faster",
+     "ok": false,
+     "why": "A pipeline is not necessarily quicker. Its advantage is that it is code you can review and roll back."
+    },
+    {
+     "t": "It needs no agent",
+     "ok": false,
+     "why": "Still needs one."
+    }
+   ]
+  }
+ },
+ "pipeline-skeleton": {
+  "summary": "A declarative pipeline has agent, environment, stages and post in a fixed validated structure.",
+  "objectives": [
+   "Name the sections",
+   "Write a minimal pipeline"
+  ],
+  "terms": [
+   "declarative pipeline"
+  ],
+  "cyu": {
+   "q": "What does a declarative pipeline give you?",
+   "options": [
+    {
+     "t": "A fixed structure that Jenkins validates",
+     "ok": true,
+     "why": "Errors show early."
+    },
+    {
+     "t": "Free servers",
+     "ok": false,
+     "why": "Declarative syntax gives no free servers. It gives a validated structure."
+    },
+    {
+     "t": "No code",
+     "ok": false,
+     "why": "A pipeline is code. The declarative form is simply stricter and easier to check."
+    }
+   ]
+  }
+ },
+ "jenkinsfile-and-scm": {
+  "summary": "Keep the Jenkinsfile in the repo so it changes with the code and can be rolled back.",
+  "objectives": [
+   "Store the Jenkinsfile in Git",
+   "Configure the job to read it"
+  ],
+  "terms": [
+   "Jenkinsfile"
+  ],
+  "cyu": {
+   "q": "Why keep the Jenkinsfile in the repository?",
+   "options": [
+    {
+     "t": "The pipeline changes with the code and can be rolled back",
+     "ok": true,
+     "why": "Versioned together."
+    },
+    {
+     "t": "Jenkins requires a web form",
+     "ok": false,
+     "why": "Pipelines can read the Jenkinsfile from Git, which is the better practice."
+    },
+    {
+     "t": "It runs faster",
+     "ok": false,
+     "why": "Where the file lives does not change speed. Keeping it in Git keeps it versioned with the code."
+    }
+   ]
+  }
+ },
+ "triggers": {
+  "summary": "Polling asks Git every few minutes. A webhook makes Git call Jenkins when code changes.",
+  "objectives": [
+   "Compare polling and webhooks",
+   "Set up a webhook"
+  ],
+  "terms": [
+   "webhook"
+  ],
+  "cyu": {
+   "q": "Why is a webhook better than polling?",
+   "options": [
+    {
+     "t": "It starts the build immediately and wastes no requests",
+     "ok": true,
+     "why": "Push beats poll."
+    },
+    {
+     "t": "It is free",
+     "ok": false,
+     "why": "Cost is not the point. A webhook removes the polling delay and wasted calls."
+    },
+    {
+     "t": "It needs no network",
+     "ok": false,
+     "why": "A webhook needs network access so Git can call Jenkins."
+    }
+   ]
+  }
+ },
+ "variables-and-parameters": {
+  "summary": "environment sets variables for all steps. parameters add a Build with Parameters form.",
+  "objectives": [
+   "Set an environment variable",
+   "Add a parameter"
+  ],
+  "terms": [
+   "declarative pipeline"
+  ],
+  "cyu": {
+   "q": "Which block asks the user for input at build time?",
+   "options": [
+    {
+     "t": "parameters",
+     "ok": true,
+     "why": "The parameters block adds a Build with Parameters form so the person starting the build can supply values."
+    },
+    {
+     "t": "environment",
+     "ok": false,
+     "why": "Sets fixed variables."
+    },
+    {
+     "t": "post",
+     "ok": false,
+     "why": "Runs after the stages."
+    }
+   ]
+  }
+ },
+ "docker-agents": {
+  "summary": "A stage can run inside a throwaway container so tools need not be installed on the agent.",
+  "objectives": [
+   "Run a stage in a container",
+   "Explain why it helps"
+  ],
+  "terms": [
+   "Jenkins agent"
+  ],
+  "cyu": {
+   "q": "Why run a stage in a Docker agent?",
+   "options": [
+    {
+     "t": "The exact toolchain is pinned and discarded afterwards",
+     "ok": true,
+     "why": "Clean each time."
+    },
+    {
+     "t": "It is slower always",
+     "ok": false,
+     "why": "A fresh container adds a little start-up time but gives a clean, consistent toolchain."
+    },
+    {
+     "t": "It saves credentials",
+     "ok": false,
+     "why": "Docker agents do not store credentials. Their benefit is a pinned, disposable toolchain."
+    }
+   ]
+  }
+ },
+ "credentials": {
+  "summary": "Jenkins stores secrets encrypted, masks them in logs and refers to each by ID.",
+  "objectives": [
+   "Use a credential by ID",
+   "Say why masking helps"
+  ],
+  "terms": [
+   "Jenkins credential"
+  ],
+  "cyu": {
+   "q": "How does a Jenkinsfile use a secret?",
+   "options": [
+    {
+     "t": "By referencing its credential ID",
+     "ok": true,
+     "why": "The value stays out of code."
+    },
+    {
+     "t": "By pasting it",
+     "ok": false,
+     "why": "Pasting the secret into the Jenkinsfile commits it to Git where anyone can read it."
+    },
+    {
+     "t": "By emailing it",
+     "ok": false,
+     "why": "Email is not a secure channel and Jenkins does not read secrets from it."
+    }
+   ]
+  }
+ },
+ "plugins": {
+  "summary": "Plugins are Jenkins' strength and its main maintenance burden, so keep them few and updated.",
+  "objectives": [
+   "Name useful plugins",
+   "Explain the upkeep cost"
+  ],
+  "terms": [
+   "Jenkins controller"
+  ],
+  "cyu": {
+   "q": "Why are plugins a risk?",
+   "options": [
+    {
+     "t": "They are separate software needing updates and can have vulnerabilities",
+     "ok": true,
+     "why": "Upkeep matters."
+    },
+    {
+     "t": "They are always paid",
+     "ok": false,
+     "why": "Most plugins are free. The risk is the upkeep and the vulnerabilities they may carry."
+    },
+    {
+     "t": "They cannot be removed",
+     "ok": false,
+     "why": "Plugins can be removed. The risk is that unmaintained ones remain installed and exposed."
+    }
+   ]
+  }
+ },
+ "post-and-gates": {
+  "summary": "post runs after stages for notifications and cleanup, and gates stop risky builds.",
+  "objectives": [
+   "Use post always",
+   "Add an approval gate"
+  ],
+  "terms": [
+   "stage"
+  ],
+  "cyu": {
+   "q": "What is post always for?",
+   "options": [
+    {
+     "t": "Steps that must run whatever the result, such as cleanup",
+     "ok": true,
+     "why": "It runs on success or failure."
+    },
+    {
+     "t": "Only on success",
+     "ok": false,
+     "why": "That is post success."
+    },
+    {
+     "t": "Only on failure",
+     "ok": false,
+     "why": "That is post failure."
+    }
+   ]
+  }
+ },
+ "push-vs-pull": {
+  "summary": "Pushing from Jenkins gives it production credentials. Pull-based GitOps keeps them in the cluster.",
+  "objectives": [
+   "Say the risk of push",
+   "Say why pull sees drift"
+  ],
+  "terms": [
+   "GitOps"
+  ],
+  "cyu": {
+   "q": "What is a risk of Jenkins pushing to production?",
+   "options": [
+    {
+     "t": "Jenkins must hold production credentials",
+     "ok": true,
+     "why": "A compromise spreads."
+    },
+    {
+     "t": "It is slower",
+     "ok": false,
+     "why": "Speed is not the concern. A compromised Jenkins holding production credentials puts production at risk."
+    },
+    {
+     "t": "It cannot run tests",
+     "ok": false,
+     "why": "Jenkins can run tests. The risk is where the production credentials are kept."
+    }
+   ]
+  }
+ },
+ "libraries-and-jcasc": {
+  "summary": "Shared libraries remove copy-pasted pipeline code, and JCasC describes Jenkins configuration in a file.",
+  "objectives": [
+   "Create a shared library",
+   "Describe Jenkins as code"
+  ],
+  "terms": [
+   "shared library"
+  ],
+  "cyu": {
+   "q": "What does a shared library solve?",
+   "options": [
+    {
+     "t": "Repeating the same pipeline code in many repos",
+     "ok": true,
+     "why": "Reuse in one place."
+    },
+    {
+     "t": "Slow builds",
+     "ok": false,
+     "why": "Shared libraries do not speed builds. They remove duplicated pipeline code."
+    },
+    {
+     "t": "Plugin updates",
+     "ok": false,
+     "why": "Plugins are updated separately. A library holds shared pipeline code."
+    }
+   ]
+  }
+ }
+}

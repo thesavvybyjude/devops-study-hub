@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">14. Release Strategies &amp; GitOps</a></nav>
 <article><h1>Blue-green</h1>
 <p class="meta">Module 14 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Two identical environments. Deploy to the idle one, test privately and switch traffic.</p><p><b>After this page you can:</b></p><ul><li>Describe the switch</li><li>State the cost</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Blue-green has two stages. Audience watches blue while you set up green, then you flip a switch. Flipping back is instant.</p></div>
 <div class="lead"><p>Keep two identical production environments. Blue serves users now. Deploy the new version to green, test it privately with real infrastructure, then switch traffic from blue to green in one step (a load balancer rule, a DNS change, or in Kubernetes a Service selector change). The old blue stays running as an instant rollback: switch back. Strengths: near-zero downtime, full pre-release testing, fastest rollback. Costs: roughly double the capacity during the switch, and the database is shared, so schema changes must work for both versions. Long-lived sessions and in-flight transactions need care at the moment of switch. Note that both stacks are production-grade copies, not "development" environments.</p>
 <!-- simple: Blue-green has two stages. Audience watches blue while you set up green, then you flip a switch. Flipping back is instant. -->
@@ -114,8 +115,10 @@ kubectl patch service web -p '{&quot;spec&quot;:{&quot;selector&quot;:{&quot;app
 <details><summary>Check the blanks</summary><code>green</code></details>
 <h2>Try it</h2><p>Apply the blue-green manifest on kind, then run ten requests from a probe pod before and after the patch. The lines should change from <code>BLUE v1</code> to <code>GREEN v2</code> all at once.</p>
 <h2>Exercise</h2><p>Cut traffic over to the new version by pointing the selector at green.</p><pre tabindex="0"><code>kubectl patch service web -p &#x27;{&quot;spec&quot;:{&quot;selector&quot;:{&quot;app&quot;:&quot;web&quot;,&quot;version&quot;:&quot;___&quot;}}}&#x27;</code></pre><p class="hint">Hint: It is the colour of the new stack.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>What is a cost of blue-green?</p><ul><li>Running two full environments<details><summary>Why?</summary><p>Correct. Double the capacity.</p></details></li><li>Slower rollback<details><summary>Why?</summary><p>Not this one. Rollback is instant.</p></details></li><li>No testing<details><summary>Why?</summary><p>Not this one. You can test green first.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#blue-green-deployment">blue-green deployment</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#releases-gitops/blue-green">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="rolling-updates.html">❮ Rolling updates · 8 min</a><a rel="next" href="canary.html">Canary · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="rolling-updates.html">❮ Rolling updates · 9 min</a><a rel="next" href="canary.html">Canary · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

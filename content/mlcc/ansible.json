@@ -1,0 +1,394 @@
+{
+ "idempotency": {
+  "summary": "Configuration management keeps servers in the declared state and tasks are idempotent.",
+  "objectives": [
+   "Explain idempotency",
+   "Say why it matters"
+  ],
+  "terms": [
+   "configuration management",
+   "idempotent"
+  ],
+  "cyu": {
+   "q": "A task ran ten times with no change after the first. What property is that?",
+   "options": [
+    {
+     "t": "Idempotency",
+     "ok": true,
+     "why": "Idempotent tasks leave the system unchanged when it already matches the declared state, so repeat runs are safe."
+    },
+    {
+     "t": "Atomicity",
+     "ok": false,
+     "why": "Atomicity is about a change happening fully or not at all. The property described here is repeat runs ending in the same state."
+    },
+    {
+     "t": "Isolation",
+     "ok": false,
+     "why": "Isolation is a database idea about concurrent transactions and has nothing to do with repeating an automation run."
+    }
+   ]
+  }
+ },
+ "agentless-push": {
+  "summary": "The control node runs Ansible and connects over SSH, with no agent on managed nodes.",
+  "objectives": [
+   "Name control and managed nodes",
+   "Say why agentless"
+  ],
+  "terms": [
+   "Ansible"
+  ],
+  "cyu": {
+   "q": "What does Ansible need on managed nodes?",
+   "options": [
+    {
+     "t": "SSH and Python, no agent",
+     "ok": true,
+     "why": "Ansible connects over SSH and runs modules with Python on the node, so there is nothing resident to install or maintain."
+    },
+    {
+     "t": "A daemon",
+     "ok": false,
+     "why": "Ansible is agentless: it connects over SSH and runs modules temporarily, so no resident daemon is installed on the node."
+    },
+    {
+     "t": "A database",
+     "ok": false,
+     "why": "Ansible keeps no database on managed nodes. The control node holds the playbooks and inventory."
+    }
+   ]
+  }
+ },
+ "inventory": {
+  "summary": "The inventory groups hosts by role and environment. Never hard-code IPs in playbooks.",
+  "objectives": [
+   "Write an inventory",
+   "Group hosts"
+  ],
+  "terms": [
+   "inventory"
+  ],
+  "cyu": {
+   "q": "Why group hosts in the inventory?",
+   "options": [
+    {
+     "t": "To target roles and environments by name",
+     "ok": true,
+     "why": "Cleaner plays."
+    },
+    {
+     "t": "To speed SSH",
+     "ok": false,
+     "why": "Grouping does not change connection speed. Its value is that a play can target web or prod by name."
+    },
+    {
+     "t": "To hide IPs in plays",
+     "ok": false,
+     "why": "Part, not the reason."
+    }
+   ]
+  }
+ },
+ "modules-ad-hoc": {
+  "summary": "A module is a packaged action. Ad hoc commands run one module on many hosts at once.",
+  "objectives": [
+   "Run an ad hoc ping",
+   "Name common modules"
+  ],
+  "terms": [
+   "Ansible module"
+  ],
+  "cyu": {
+   "q": "What is an Ansible module?",
+   "options": [
+    {
+     "t": "A small packaged action such as apt or copy",
+     "ok": true,
+     "why": "Tasks call them."
+    },
+    {
+     "t": "A server",
+     "ok": false,
+     "why": "A module is not a machine. It is a small action, such as installing a package, that a task calls on a machine."
+    },
+    {
+     "t": "A group",
+     "ok": false,
+     "why": "Groups live in the inventory. A module is the action a task performs, such as copy or apt."
+    }
+   ]
+  }
+ },
+ "playbooks": {
+  "summary": "A playbook is a YAML list of plays. A play maps hosts to tasks.",
+  "objectives": [
+   "Read a playbook",
+   "Write a task"
+  ],
+  "terms": [
+   "playbook"
+  ],
+  "cyu": {
+   "q": "What does a play map?",
+   "options": [
+    {
+     "t": "Hosts to tasks",
+     "ok": true,
+     "why": "The core idea."
+    },
+    {
+     "t": "Users to groups",
+     "ok": false,
+     "why": "A play ties hosts to tasks, not users to groups. User management is something a task can do."
+    },
+    {
+     "t": "Roles to files",
+     "ok": false,
+     "why": "Roles are a way of packaging tasks. A play itself maps hosts to the tasks to run on them."
+    }
+   ]
+  }
+ },
+ "variables-and-facts": {
+  "summary": "Variables make playbooks reusable. Facts are details gathered from each host.",
+  "objectives": [
+   "Use group_vars",
+   "Read a fact"
+  ],
+  "terms": [
+   "inventory"
+  ],
+  "cyu": {
+   "q": "What are facts?",
+   "options": [
+    {
+     "t": "Details Ansible gathers about each host",
+     "ok": true,
+     "why": "Facts such as OS, addresses and memory are collected at the start of a play and can be used in conditions and templates."
+    },
+    {
+     "t": "Passwords",
+     "ok": false,
+     "why": "Facts are gathered system details such as the OS and IP addresses, not credentials."
+    },
+    {
+     "t": "Tasks",
+     "ok": false,
+     "why": "Tasks are what you write. Facts are what Ansible discovers about each host before the tasks run."
+    }
+   ]
+  }
+ },
+ "when-loop-register": {
+  "summary": "when conditions a task, loop repeats it and register saves its result.",
+  "objectives": [
+   "Use when",
+   "Register a result"
+  ],
+  "terms": [
+   "playbook"
+  ],
+  "cyu": {
+   "q": "What does register do?",
+   "options": [
+    {
+     "t": "Saves a task result for later tasks",
+     "ok": true,
+     "why": "register stores a task's output in a variable so later tasks can test it or print it."
+    },
+    {
+     "t": "Starts a loop",
+     "ok": false,
+     "why": "A loop is set with the loop keyword. register only stores the result of a task in a variable."
+    },
+    {
+     "t": "Encrypts it",
+     "ok": false,
+     "why": "Encryption is Ansible Vault's job. register just keeps the output so later tasks can use it."
+    }
+   ]
+  }
+ },
+ "templates": {
+  "summary": "A template is a config file with placeholders rendered per host using the template module.",
+  "objectives": [
+   "Render a .j2 file",
+   "Say why templates help"
+  ],
+  "terms": [
+   "Ansible module"
+  ],
+  "cyu": {
+   "q": "What does the template module produce?",
+   "options": [
+    {
+     "t": "A file rendered per host from placeholders",
+     "ok": true,
+     "why": "The template module fills Jinja2 placeholders with each host's variables and copies the finished file to that host."
+    },
+    {
+     "t": "A role",
+     "ok": false,
+     "why": "A role is a folder structure for reusable tasks. The template module only renders a single file."
+    },
+    {
+     "t": "A secret",
+     "ok": false,
+     "why": "Templates make config files from placeholders. They are not a way of hiding secret values."
+    }
+   ]
+  }
+ },
+ "handlers": {
+  "summary": "A handler runs only when another task reports changed, once at the end of the play.",
+  "objectives": [
+   "Restart a service only on change",
+   "Say when handlers run"
+  ],
+  "terms": [
+   "handler"
+  ],
+  "cyu": {
+   "q": "When does a handler run?",
+   "options": [
+    {
+     "t": "When notified by a changed task, at the end of the play",
+     "ok": true,
+     "why": "Only on change."
+    },
+    {
+     "t": "On every run",
+     "ok": false,
+     "why": "A handler runs only when the task that notifies it reports a change. An unchanged run triggers nothing."
+    },
+    {
+     "t": "At the start",
+     "ok": false,
+     "why": "Handlers are queued and run at the end of the play, so a service restarts once after all changes."
+    }
+   ]
+  }
+ },
+ "roles": {
+  "summary": "A role is a reusable unit with a fixed layout for tasks, handlers, templates and variables.",
+  "objectives": [
+   "Create a role",
+   "Say why roles scale"
+  ],
+  "terms": [
+   "Ansible role"
+  ],
+  "cyu": {
+   "q": "Why use roles?",
+   "options": [
+    {
+     "t": "They keep big playbooks organised and reusable",
+     "ok": true,
+     "why": "Fixed layout."
+    },
+    {
+     "t": "They are faster",
+     "ok": false,
+     "why": "Roles organise code and do not speed it up. Their benefit is that big playbooks stay manageable."
+    },
+    {
+     "t": "They replace inventory",
+     "ok": false,
+     "why": "Roles say what to do. The inventory still says which hosts to do it on, so neither replaces the other."
+    }
+   ]
+  }
+ },
+ "vault": {
+  "summary": "Vault encrypts secret values so they can live in Git safely.",
+  "objectives": [
+   "Encrypt a value",
+   "Supply the password at run time"
+  ],
+  "terms": [
+   "Ansible Vault"
+  ],
+  "cyu": {
+   "q": "What does Ansible Vault protect?",
+   "options": [
+    {
+     "t": "Secret variables stored in the repository",
+     "ok": true,
+     "why": "Vault encrypts secret values, so they can be committed to Git while remaining unreadable without the vault password."
+    },
+    {
+     "t": "SSH speed",
+     "ok": false,
+     "why": "Vault does not affect SSH. It encrypts values so secrets can sit in Git safely."
+    },
+    {
+     "t": "Playbook syntax",
+     "ok": false,
+     "why": "Syntax checking is a separate command. Vault protects the contents of secret variables."
+    }
+   ]
+  }
+ },
+ "terraform-ansible": {
+  "summary": "Terraform answers what should exist, and Ansible answers how it is configured.",
+  "objectives": [
+   "Split the work",
+   "Pass outputs to inventory"
+  ],
+  "terms": [
+   "Terraform resource",
+   "Ansible"
+  ],
+  "cyu": {
+   "q": "Which tool decides what servers exist?",
+   "options": [
+    {
+     "t": "Terraform",
+     "ok": true,
+     "why": "Provisions them."
+    },
+    {
+     "t": "Ansible",
+     "ok": false,
+     "why": "Configures them."
+    },
+    {
+     "t": "Both equally",
+     "ok": false,
+     "why": "They overlap little: Terraform creates and tracks infrastructure and Ansible configures it afterwards."
+    }
+   ]
+  }
+ },
+ "pull-and-testing": {
+  "summary": "Push is instant and explicit. Pull runs from cron on each host, and testing uses check mode and Molecule.",
+  "objectives": [
+   "Compare push and pull",
+   "Use check mode"
+  ],
+  "terms": [
+   "configuration management"
+  ],
+  "cyu": {
+   "q": "What is a benefit of pull mode?",
+   "options": [
+    {
+     "t": "Hosts correct drift on their own schedule",
+     "ok": true,
+     "why": "Cron on the host."
+    },
+    {
+     "t": "It needs no Git",
+     "ok": false,
+     "why": "Pull mode normally fetches the playbooks from Git, so Git is still needed."
+    },
+    {
+     "t": "It is instant",
+     "ok": false,
+     "why": "Instant, explicit runs are the strength of push. Pull waits for each host's schedule."
+    }
+   ]
+  }
+ }
+}

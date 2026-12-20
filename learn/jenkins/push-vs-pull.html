@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">12. Jenkins</a></nav>
 <article><h1>Push versus pull delivery (GitOps hand-off)</h1>
 <p class="meta">Module 12 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>Pushing from Jenkins gives it production credentials. Pull-based GitOps keeps them in the cluster.</p><p><b>After this page you can:</b></p><ul><li>Say the risk of push</li><li>Say why pull sees drift</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>In the old way Jenkins went out and changed servers itself. In the GitOps way it only updates a note in Git, and a separate agent in the cluster makes the change.</p></div>
 <div class="lead"><p>In the old model Jenkins ran Ansible or <code>kubectl apply</code> to push changes to servers, which means Jenkins holds production credentials and cannot see drift. In the GitOps model Jenkins finishes CI by pushing an image and committing the new tag into a manifest repository. A controller inside the cluster (Argo CD or Flux) pulls from Git and makes the cluster match, even reverting hand edits. Result: no cluster credentials in Jenkins, an audit trail of every deploy in Git history, and clean rollbacks with <code>git revert</code>. Typical layout: repo A holds app code, Dockerfile and Jenkinsfile; repo B holds Kubernetes manifests or a Helm chart.</p>
 <!-- simple: In the old way Jenkins went out and changed servers itself. In the GitOps way it only updates a note in Git, and a separate agent in the cluster makes the change. -->
@@ -138,8 +139,10 @@
 <details><summary>Check the blanks</summary><code>GIT_COMMIT</code></details>
 <h2>Try it</h2><p>Start a local registry with <code>docker run -d --name registry -p 5000:5000 registry:2</code>, push an image tagged localhost:5000/myapp:1, and run <code>curl -s http://localhost:5000/v2/myapp/tags/list</code>. The reply lists tag 1.</p>
 <h2>Exercise</h2><p>Undo a bad deploy by reversing the commit in the manifest repo.</p><pre tabindex="0"><code>git ___ &lt;commit&gt;</code></pre><p class="hint">Hint: It makes a new commit that cancels an old one.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>What is a risk of Jenkins pushing to production?</p><ul><li>Jenkins must hold production credentials<details><summary>Why?</summary><p>Correct. A compromise spreads.</p></details></li><li>It is slower<details><summary>Why?</summary><p>Not this one. Speed is not the concern. A compromised Jenkins holding production credentials puts production at risk.</p></details></li><li>It cannot run tests<details><summary>Why?</summary><p>Not this one. Jenkins can run tests. The risk is where the production credentials are kept.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#gitops">GitOps</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#jenkins/push-vs-pull">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="post-and-gates.html">❮ Post and gates · 8 min</a><a rel="next" href="libraries-and-jcasc.html">Libraries and JCasC · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="post-and-gates.html">❮ Post and gates · 9 min</a><a rel="next" href="libraries-and-jcasc.html">Libraries and JCasC · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">10. Containers from Scratch: Namespaces, cgroups and Layers</a></nav>
 <article><h1>Images and layers: overlayfs</h1>
 <p class="meta">Module 10 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>An image is a stack of read-only layers plus a small JSON file. A container adds a thin writable layer.</p><p><b>After this page you can:</b></p><ul><li>Describe image layers</li><li>Say where writes go</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>An image is a stack of transparent sheets. The container gets a thin writable sheet on top, and writing a file only touches that sheet.</p></div>
 <div class="lead"><p>An image is a stack of read-only layers, each one a tarball of file changes, plus a small JSON file that lists them and the default command. When a container starts, the runtime mounts the layers with <strong>overlayfs</strong>: lower read-only layers and an upper writable layer on top. Reading a file finds it in the topmost layer that has it. Writing copies the file up into the writable layer first (copy-on-write). Deleting a file hides it with a marker called a whiteout.</p>
 <p>This is why layers are shared between images, why deleting a big file in a later <code>RUN</code> does not shrink the image and why a container's own writes disappear when it is removed.</p>
@@ -85,8 +86,10 @@ docker inspect busybox:1.36 --format '{{json .RootFS.Layers}}'
 <details><summary>Check the blanks</summary><code>save</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which filesystem type stacks layers into one view?</p><pre tabindex="0"><code>mount -t ___ overlay -o lowerdir=...</code></pre><p class="hint">Hint: The type is named after the idea.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Where does a running container write new files?</p><ul><li>Into a thin writable layer on top of the image<details><summary>Why?</summary><p>Correct. The image layers stay read-only.</p></details></li><li>Into the image layers<details><summary>Why?</summary><p>Not this one. They are read-only.</p></details></li><li>Directly to the host disk<details><summary>Why?</summary><p>Not this one. Not without a mount.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#container-image">container image</a></li><li><a href="../glossary/#image-layer">image layer</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#containers-scratch/images-and-layers">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="capabilities-seccomp-users.html">❮ Capabilities, seccomp, users · 6 min</a><a rel="next" href="networking-by-hand.html">Networking by hand · 7 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="capabilities-seccomp-users.html">❮ Capabilities, seccomp, users · 7 min</a><a rel="next" href="networking-by-hand.html">Networking by hand · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

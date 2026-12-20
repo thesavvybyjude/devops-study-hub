@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">11. CI/CD &amp; GitHub Actions</a></nav>
 <article><h1>Securing the pipeline itself</h1>
 <p class="meta">Module 11 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>The build system is a high-value target, so use least-privilege tokens, pinned actions and protected secrets.</p><p><b>After this page you can:</b></p><ul><li>Restrict GITHUB_TOKEN</li><li>Pin third-party actions</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>The build system can ship code to every environment, so it is a prime target. Give it the smallest keys, pin what it runs and never trust code from strangers.</p></div>
 <div class="lead"><p>The build system is a high-value target: whoever controls it can ship code to every environment. Core controls: least-privilege <code>GITHUB_TOKEN</code> permissions, protected branches with required reviews, CODEOWNERS on workflow files, separate runners per trust level (dev vs prod), short-lived cloud credentials through OIDC instead of stored keys, pinned third-party actions, and no secrets in logs. Treat <code>.github/workflows/*.yml</code> as code with deploy rights, because it is.</p>
 <!-- simple: The build system can ship code to every environment, so it is a prime target. Give it the smallest keys, pin what it runs and never trust code from strangers. -->
@@ -75,8 +76,10 @@ jobs:
 <details><summary>Check the blanks</summary><code>write</code></details>
 <h2>Try it</h2><p>Open one of your own workflow files and check the top. If there is no <code>permissions:</code> block, add <code>permissions: { contents: read }</code>, push, and confirm the run still goes green.</p>
 <h2>Exercise</h2><p>Give the workflow token read-only access to repository contents.</p><pre tabindex="0"><code>permissions: { ___: read }</code></pre><p class="hint">Hint: It names the thing a checkout step needs to read: the repo&#x27;s files.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Why restrict the GITHUB_TOKEN permissions?</p><ul><li>So a compromised workflow can do less harm<details><summary>Why?</summary><p>Correct. Least privilege.</p></details></li><li>So builds run faster<details><summary>Why?</summary><p>Not this one. Limiting permissions does not speed anything up. It reduces what an attacker can do if the workflow is abused.</p></details></li><li>So it never expires<details><summary>Why?</summary><p>Not this one. The token is short-lived by design. Restricting permissions is about limiting damage, not its lifetime.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#github-token">GITHUB_TOKEN</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#cicd/pipeline-security">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="scan-types.html">❮ Scan types · 9 min</a><a rel="next" href="../jenkins/controller-and-agents.html">Controller and agents · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="scan-types.html">❮ Scan types · 10 min</a><a rel="next" href="../jenkins/controller-and-agents.html">Controller and agents · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

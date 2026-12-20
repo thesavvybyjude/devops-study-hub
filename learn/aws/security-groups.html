@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">15. AWS for DevOps</a></nav>
 <article><h1>Security groups vs network ACLs</h1>
 <p class="meta">Module 15 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>A security group is a stateful firewall on the instance&#x27;s interface with allow rules only.</p><p><b>After this page you can:</b></p><ul><li>Write an inbound rule</li><li>Explain stateful</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>A security group is a bouncer at each instance's door who remembers who went in. A network ACL is a gate at the street entrance that checks each person in and out separately.</p></div>
 <div class="lead"><p>A <strong>security group</strong> (SG) is a stateful firewall on the instance's network interface: allow rules only, inbound denied by default, return traffic automatically allowed. A rule's source can be a CIDR or <strong>another security group</strong>, which is the clean way to say "only the app tier may reach the database on 5432" without caring about IPs. A <strong>network ACL</strong> sits on the subnet, is stateless (open both directions), supports Allow and Deny, and evaluates numbered rules in order. Use SGs for almost everything and an NACL only as an extra layer such as blocking a bad IP range. Never leave SSH (22) open to <code>0.0.0.0/0</code>.</p>
 <!-- simple: A security group is a bouncer at each instance's door who remembers who went in. A network ACL is a gate at the street entrance that checks each person in and out separately. -->
@@ -88,8 +89,10 @@ aws ec2 authorize-security-group-ingress --group-id &quot;$SG&quot; --protocol t
 <details><summary>Check the blanks</summary><code>32</code></details>
 <h2>Try it</h2><p>Open your default security group in the console and read its inbound rules. It worked if you can say, in one sentence, who is allowed in and on which port.</p>
 <h2>Exercise</h2><p>Allow SSH from exactly one address by finishing the CIDR.</p><pre tabindex="0"><code>aws ec2 authorize-security-group-ingress --group-id &quot;$SG&quot; --protocol tcp --port 22 --cidr &quot;$MYIP/___&quot;</code></pre><p class="hint">Hint: A single IPv4 address uses all of its bits.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>What is the default for inbound traffic in a security group?</p><ul><li>Denied unless a rule allows it<details><summary>Why?</summary><p>Correct. Allow rules only.</p></details></li><li>Allowed<details><summary>Why?</summary><p>Not this one. Security groups deny all inbound traffic until you add an allow rule.</p></details></li><li>Logged only<details><summary>Why?</summary><p>Not this one. Security groups enforce rules rather than just logging. Logging is a separate feature such as flow logs.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#security-group">security group</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#aws/security-groups">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="vpc-and-subnets.html">❮ VPC and subnets · 7 min</a><a rel="next" href="ec2-servers.html">EC2 servers · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="vpc-and-subnets.html">❮ VPC and subnets · 8 min</a><a rel="next" href="ec2-servers.html">EC2 servers · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

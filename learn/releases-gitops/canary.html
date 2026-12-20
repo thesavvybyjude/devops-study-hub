@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">14. Release Strategies &amp; GitOps</a></nav>
 <article><h1>Canary</h1>
 <p class="meta">Module 14 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>Send a small share of real traffic to the new version and widen only if metrics stay healthy.</p><p><b>After this page you can:</b></p><ul><li>Describe canary steps</li><li>Pick metrics to watch</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>A canary is a small test audience. Send a few real users to the new version and watch for trouble before everyone gets it.</p></div>
 <div class="lead"><p>Send a small percentage of real traffic to the new version, watch error rate and latency, then increase (for example 5%, 25%, 50%, 100%) or abort. The name comes from the canary in the coal mine. It limits the blast radius of a bad release to a small slice of users. With plain Kubernetes you can approximate a canary by running a second Deployment with the same label the Service selects: traffic splits in proportion to pod counts, so 1 canary pod beside 9 stable pods is about 10%. That is coarse, because one canary among three pods exposes about 33% of users. For precise percentages (1%) you need weighted routing from an ingress controller, a service mesh, or Argo Rollouts. A canary is only as good as the metrics you watch; without alerts you are just doing a slow rollout.</p>
 <!-- simple: A canary is a small test audience. Send a few real users to the new version and watch for trouble before everyone gets it. -->
@@ -109,8 +110,10 @@ server {
 <details><summary>Check the blanks</summary><code>1</code> (compared with a larger stable weight)</details>
 <h2>Try it</h2><p>Apply the canary manifest, then run <code>kubectl exec probe -- sh -c 'for i in $(seq 50); do curl -s web; done' | sort | uniq -c</code>. Expect roughly 5 <code>canary v2</code> lines against 45 <code>stable v1</code>.</p>
 <h2>Exercise</h2><p>With 9 stable pods and 1 canary pod behind one Service, about what percent of requests hit the canary?</p><pre tabindex="0"><code>canary share is about ___ percent</code></pre><p class="hint">Hint: One pod out of ten.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>What do you watch during a canary?</p><ul><li>Error rate and latency against the old version<details><summary>Why?</summary><p>Correct. They decide to continue or abort.</p></details></li><li>The commit message<details><summary>Why?</summary><p>Not this one. A commit message tells you nothing about how the new version behaves in production.</p></details></li><li>CPU colour<details><summary>Why?</summary><p>Not this one. There is no such metric. Watch error rate and latency to decide whether to go on.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#canary-release">canary release</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#releases-gitops/canary">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="blue-green.html">❮ Blue-green · 7 min</a><a rel="next" href="feature-flags.html">Feature flags · 7 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="blue-green.html">❮ Blue-green · 8 min</a><a rel="next" href="feature-flags.html">Feature flags · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

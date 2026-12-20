@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">17. Terraform &amp; Infrastructure as Code</a></nav>
 <article><h1>Backends, locking and environments</h1>
 <p class="meta">Module 17 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>A remote backend stores state for a team, with locking to stop two applies at once.</p><p><b>After this page you can:</b></p><ul><li>Pick a remote backend</li><li>Explain locking</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Local state is fine for learning. A team needs one shared notebook with a lock so two people do not write at once.</p></div>
 <div class="lead"><p>A backend decides where state lives. Local is fine for learning. For teams use a remote backend (S3, Azure Storage, GCS, HCP Terraform, a Postgres or Kubernetes backend) that gives sharing, encryption, versioning and <strong>locking</strong> so two applies cannot run at once. For S3, Terraform 1.10+ supports native locking with <code>use_lockfile = true</code>; the older DynamoDB lock table still works but is deprecated. Backend blocks cannot use variables, so pass values with <code>terraform init -backend-config=...</code>. Isolate state per environment and per component (dev, stage, prod, network, app): a smaller blast radius means a mistake cannot take down everything. Two patterns: separate folders or separate backend keys per environment (explicit, recommended), or <strong>workspaces</strong> (<code>terraform workspace</code>), which share one config with separate state files and are easy to forget which one you are in.</p>
 <!-- simple: Local state is fine for learning. A team needs one shared notebook with a lock so two people do not write at once. -->
@@ -70,8 +71,10 @@ terraform init -backend-config=&quot;key=stage/network/terraform.tfstate&quot;  
 <details><summary>Check the blanks</summary><code>true</code></details>
 <h2>Try it</h2><p>After an apply in your local lab, run <code>ls</code>. You will see <code>terraform.tfstate</code> in the folder, which proves you are using the local backend.</p>
 <h2>Exercise</h2><p>Turn on S3 native state locking (Terraform 1.10+).</p><pre tabindex="0"><code>use_lockfile = ___</code></pre><p class="hint">Hint: A boolean, not a table name.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>What does state locking prevent?</p><ul><li>Two people changing state at once<details><summary>Why?</summary><p>Correct. Avoids corruption.</p></details></li><li>Slow plans<details><summary>Why?</summary><p>Not this one. Locking has no effect on speed. It stops simultaneous writes from corrupting state.</p></details></li><li>Provider updates<details><summary>Why?</summary><p>Not this one. Provider versions are controlled by the lock file, not by state locking.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#remote-backend">remote backend</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#terraform/backends-and-locking">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="state.html">❮ State · 7 min</a><a rel="next" href="modules.html">Modules · 7 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="state.html">❮ State · 8 min</a><a rel="next" href="modules.html">Modules · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

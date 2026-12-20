@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">14. Release Strategies &amp; GitOps</a></nav>
 <article><h1>Recreate and rolling updates</h1>
 <p class="meta">Module 14 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>Rolling replaces instances a few at a time. Recreate stops all old ones first and causes downtime.</p><p><b>After this page you can:</b></p><ul><li>Compare recreate and rolling</li><li>Set maxUnavailable</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Recreate turns everything off, then on, with a gap. Rolling swaps a few at a time so service never stops.</p></div>
 <div class="lead"><p><strong>Recreate</strong> stops all old instances, then starts new ones. It is simple and needs no spare capacity, but there is downtime. Use it for batch jobs or when two versions truly cannot run together.</p>
 <p><strong>Rolling update</strong> replaces instances a few at a time, so some old and some new serve traffic during the rollout. Kubernetes Deployments do this by default. Two knobs matter: <code>maxSurge</code> (how many extra pods may exist above the desired count) and <code>maxUnavailable</code> (how many may be missing). Setting <code>maxUnavailable: 0</code> with <code>maxSurge: 1</code> means capacity never drops. A rolling update only protects you if readiness probes are correct: a pod joins the Service only when its probe passes, and if new pods never become ready the rollout stalls and the old pods keep serving. Requirement: old and new versions must be able to run side by side, including against the same database.</p>
@@ -147,8 +148,10 @@ kubectl rollout resume deployment/web     # continue the rollout
 <details><summary>Check the blanks</summary><code>undo</code></details>
 <h2>Try it</h2><p>Create a kind cluster and apply the web Deployment, then run <code>kubectl set image deployment/web web=nginx:1.27</code> while <code>kubectl get pods -l app=web -w</code> runs in another terminal. You should see pods replaced one at a time and never fewer than 4 ready.</p>
 <h2>Exercise</h2><p>Keep full capacity during a rolling update by allowing no missing pods.</p><pre tabindex="0"><code>maxUnavailable: ___</code></pre><p class="hint">Hint: Zero pods may be missing.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Which strategy has downtime?</p><ul><li>Recreate<details><summary>Why?</summary><p>Correct. All old instances stop first.</p></details></li><li>Rolling<details><summary>Why?</summary><p>Not this one. Keeps some running.</p></details></li><li>Blue-green<details><summary>Why?</summary><p>Not this one. Switches traffic instead.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#rolling-update">rolling update</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#releases-gitops/rolling-updates">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="environments-and-gates.html">❮ Environments and gates · 7 min</a><a rel="next" href="blue-green.html">Blue-green · 7 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="environments-and-gates.html">❮ Environments and gates · 8 min</a><a rel="next" href="blue-green.html">Blue-green · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

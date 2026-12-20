@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">11. CI/CD &amp; GitHub Actions</a></nav>
 <article><h1>Deployment strategies: push, pull and GitOps</h1>
 <p class="meta">Module 11 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>Push CD has the pipeline change servers. GitOps lets an in-cluster agent pull from Git.</p><p><b>After this page you can:</b></p><ul><li>Compare push and pull</li><li>Say why GitOps reduces credentials</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Push deploys are a courier who goes out and changes the server. GitOps is a server that watches a recipe in Git and makes itself match.</p></div>
 <div class="lead"><p>Push-based CD means the pipeline reaches out (SSH, <code>kubectl</code>, Ansible) and changes the server. It is simple but couples build to deploy and requires cluster credentials inside CI. Pull-based CD (GitOps) means a controller inside the cluster, such as Argo CD or Flux, watches a Git repo of manifests and makes the cluster match it. CI's last step only updates the image tag in the manifest repo. Benefits: Git is the single source of truth, config changes are reviewed and auditable, rollback is <code>git revert</code>, and hand edits to the cluster are reverted (drift correction). Release patterns: rolling update (default in Kubernetes), blue-green (two environments, switch traffic) and canary (a small percentage first).</p>
 <!-- simple: Push deploys are a courier who goes out and changes the server. GitOps is a server that watches a recipe in Git and makes itself match. -->
@@ -100,8 +101,10 @@ spec:
 <details><summary>Check the blanks</summary><code>GITHUB_SHA</code></details>
 <h2>Try it</h2><p>Look at the Argo CD Application YAML in the lesson and find the three places that point to Git: <code>repoURL</code>, <code>targetRevision</code> and <code>path</code>. Say aloud which one is the branch.</p>
 <h2>Exercise</h2><p>Make Argo CD revert any manual edits made to the cluster.</p><pre tabindex="0"><code>syncPolicy: { automated: { prune: true, ___: true } }</code></pre><p class="hint">Hint: The cluster heals itself, written in camelCase.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Who applies changes in GitOps?</p><ul><li>An agent inside the cluster that pulls from Git<details><summary>Why?</summary><p>Correct. The cluster holds the keys.</p></details></li><li>The CI pipeline pushing in<details><summary>Why?</summary><p>Not this one. That is push.</p></details></li><li>A developer by hand<details><summary>Why?</summary><p>Not this one. A manual change is the opposite of GitOps. The agent applies what Git declares so changes are reviewed and repeatable.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#gitops">GitOps</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#cicd/push-pull-gitops">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="registry-and-tags.html">❮ Registry and tags · 7 min</a><a rel="next" href="jenkins.html">Jenkins · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="registry-and-tags.html">❮ Registry and tags · 8 min</a><a rel="next" href="jenkins.html">Jenkins · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

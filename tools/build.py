@@ -115,6 +115,11 @@ def build():
             if cy:
                 if sum(1 for o in cy['options'] if o['ok']) != 1: problems.append(f'{f}: page {s}: check-your-understanding needs exactly one right option')
                 if len(cy['options']) < 3 or any(not o.get('why') for o in cy['options']): problems.append(f'{f}: page {s}: check-your-understanding needs 3+ options, each with a reason')
+                FILLER = {'no','unrelated','irrelevant','not the reason','not the point','not the risk','not related','unsafe','wrong order'}
+                for o in cy['options']:
+                    w = (o.get('why') or '').strip().rstrip('.').lower()
+                    if w in FILLER or len(w) < 12:
+                        problems.append(f'{f}: page {s}: option "{o["t"]}" has a thin reason; say why it is right or wrong')
             if ml and not (ml.get('summary') and 2 <= len(ml.get('objectives', [])) <= 4 and cy and ml.get('terms')):
                 problems.append(f'{f}: page {s}: MLCC block needs summary, 2-4 objectives, a check-your-understanding question and key terms')
             words = len((md + ' ' + p.get('body', '')).split()) + sum(len(x['md'].split()) for x in exs) // 2

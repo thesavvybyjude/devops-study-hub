@@ -1,0 +1,434 @@
+{
+ "shared-responsibility": {
+  "summary": "The provider secures the cloud, you secure what you put in it, and the split shifts between IaaS, PaaS and SaaS.",
+  "objectives": [
+   "State who secures what",
+   "Place a service on IaaS, PaaS or SaaS"
+  ],
+  "terms": [
+   "shared responsibility",
+   "IaaS",
+   "PaaS"
+  ],
+  "cyu": {
+   "q": "Who patches the guest operating system on an EC2 instance?",
+   "options": [
+    {
+     "t": "You, the customer",
+     "ok": true,
+     "why": "On IaaS the OS is yours."
+    },
+    {
+     "t": "AWS always",
+     "ok": false,
+     "why": "That applies to managed services."
+    },
+    {
+     "t": "Nobody",
+     "ok": false,
+     "why": "Unpatched servers are a classic breach cause. Under the shared responsibility model the customer must patch EC2."
+    }
+   ]
+  }
+ },
+ "regions-and-azs": {
+  "summary": "A region has several isolated availability zones. Spread across zones to survive a data centre failure.",
+  "objectives": [
+   "Define region and AZ",
+   "Place a workload for resilience"
+  ],
+  "terms": [
+   "region",
+   "availability zone"
+  ],
+  "cyu": {
+   "q": "Why deploy across two availability zones?",
+   "options": [
+    {
+     "t": "To survive the failure of one zone",
+     "ok": true,
+     "why": "They are isolated."
+    },
+    {
+     "t": "To lower cost",
+     "ok": false,
+     "why": "Using two zones usually costs more, because you run more capacity. The gain is resilience."
+    },
+    {
+     "t": "To change region",
+     "ok": false,
+     "why": "They are inside a region."
+    }
+   ]
+  }
+ },
+ "root-and-iam": {
+  "summary": "The root user can do everything. Enable MFA, create no keys for it and use IAM for daily work.",
+  "objectives": [
+   "Protect the root user",
+   "Use IAM identities"
+  ],
+  "terms": [
+   "root user",
+   "MFA",
+   "IAM"
+  ],
+  "cyu": {
+   "q": "What should you do with the root user?",
+   "options": [
+    {
+     "t": "Enable MFA and avoid using it daily",
+     "ok": true,
+     "why": "It can close the account."
+    },
+    {
+     "t": "Use it for daily work",
+     "ok": false,
+     "why": "Root can do anything including closing the account, so a stolen root session is catastrophic. Use IAM identities for daily tasks."
+    },
+    {
+     "t": "Create access keys for it",
+     "ok": false,
+     "why": "Root access keys are unrestricted and long-lived, which is the riskiest credential in the account. AWS advises against creating them."
+    }
+   ]
+  }
+ },
+ "least-privilege": {
+  "summary": "A policy statement has Effect, Action, Resource and optional Condition. Grant only what is needed.",
+  "objectives": [
+   "Read a policy statement",
+   "Apply least privilege"
+  ],
+  "terms": [
+   "IAM policy",
+   "least privilege"
+  ],
+  "cyu": {
+   "q": "Why avoid Action: * with Resource: *?",
+   "options": [
+    {
+     "t": "It grants every permission on everything",
+     "ok": true,
+     "why": "Far too broad."
+    },
+    {
+     "t": "It is slow",
+     "ok": false,
+     "why": "Policies are not evaluated slowly because of wildcards. The danger is the scope of access they hand out."
+    },
+    {
+     "t": "It is invalid",
+     "ok": false,
+     "why": "It is valid, but unsafe."
+    }
+   ]
+  }
+ },
+ "roles-and-sts": {
+  "summary": "A role has a trust policy for who may assume it and permissions for what it can do. STS issues short-lived credentials.",
+  "objectives": [
+   "Name the two parts of a role",
+   "Say why temporary credentials are safer"
+  ],
+  "terms": [
+   "IAM role",
+   "STS"
+  ],
+  "cyu": {
+   "q": "What does a role's trust policy say?",
+   "options": [
+    {
+     "t": "Who may assume the role",
+     "ok": true,
+     "why": "The other half is permissions."
+    },
+    {
+     "t": "What the role may do",
+     "ok": false,
+     "why": "That is the permission policy."
+    },
+    {
+     "t": "When it expires",
+     "ok": false,
+     "why": "STS handles that."
+    }
+   ]
+  }
+ },
+ "vpc-and-subnets": {
+  "summary": "A VPC is your private network in a region, defined by a CIDR block and split into subnets.",
+  "objectives": [
+   "Read 10.0.0.0/16",
+   "Tell public from private subnets"
+  ],
+  "terms": [
+   "VPC",
+   "CIDR"
+  ],
+  "cyu": {
+   "q": "What makes a subnet public?",
+   "options": [
+    {
+     "t": "A route to an internet gateway",
+     "ok": true,
+     "why": "The route table decides."
+    },
+    {
+     "t": "Its name",
+     "ok": false,
+     "why": "Naming a subnet public changes nothing. What makes it public is its route table sending traffic to an internet gateway."
+    },
+    {
+     "t": "Its size",
+     "ok": false,
+     "why": "The CIDR size controls how many addresses it has. It does not decide whether the subnet can reach the internet."
+    }
+   ]
+  }
+ },
+ "security-groups": {
+  "summary": "A security group is a stateful firewall on the instance's interface with allow rules only.",
+  "objectives": [
+   "Write an inbound rule",
+   "Explain stateful"
+  ],
+  "terms": [
+   "security group"
+  ],
+  "cyu": {
+   "q": "What is the default for inbound traffic in a security group?",
+   "options": [
+    {
+     "t": "Denied unless a rule allows it",
+     "ok": true,
+     "why": "Allow rules only."
+    },
+    {
+     "t": "Allowed",
+     "ok": false,
+     "why": "Security groups deny all inbound traffic until you add an allow rule."
+    },
+    {
+     "t": "Logged only",
+     "ok": false,
+     "why": "Security groups enforce rules rather than just logging. Logging is a separate feature such as flow logs."
+    }
+   ]
+  }
+ },
+ "ec2-servers": {
+  "summary": "EC2 rents servers. Pick an AMI, an instance type, a key pair and security group.",
+  "objectives": [
+   "Launch an instance",
+   "Pick an instance type"
+  ],
+  "terms": [
+   "EC2",
+   "AMI"
+  ],
+  "cyu": {
+   "q": "What does an AMI provide?",
+   "options": [
+    {
+     "t": "The operating system image the instance boots from",
+     "ok": true,
+     "why": "The starting disk."
+    },
+    {
+     "t": "The firewall",
+     "ok": false,
+     "why": "That is a security group."
+    },
+    {
+     "t": "The IP address",
+     "ok": false,
+     "why": "An IP address comes from the subnet. The AMI only supplies the image the disk starts from."
+    }
+   ]
+  }
+ },
+ "s3-buckets": {
+  "summary": "S3 stores objects in buckets. Block public access by default and encrypt.",
+  "objectives": [
+   "Create a private bucket",
+   "Say how S3 is priced"
+  ],
+  "terms": [
+   "S3"
+  ],
+  "cyu": {
+   "q": "What is the safe default for a new S3 bucket?",
+   "options": [
+    {
+     "t": "Block all public access",
+     "ok": true,
+     "why": "Make public deliberately."
+    },
+    {
+     "t": "Public read",
+     "ok": false,
+     "why": "Public buckets are a leading cause of data leaks, so access should be opened only on purpose."
+    },
+    {
+     "t": "No encryption",
+     "ok": false,
+     "why": "Encrypting at rest is a standard default, and S3 now does it automatically. Turning it off weakens protection."
+    }
+   ]
+  }
+ },
+ "infrastructure-as-code": {
+  "summary": "The ladder is console, CLI, SDK, IaC. IaC makes infrastructure repeatable and reviewable.",
+  "objectives": [
+   "Climb the automation ladder",
+   "Name an AWS-native IaC tool"
+  ],
+  "terms": [
+   "infrastructure as code",
+   "CloudFormation"
+  ],
+  "cyu": {
+   "q": "Why prefer IaC over clicking in the console?",
+   "options": [
+    {
+     "t": "It is repeatable, reviewable and versioned",
+     "ok": true,
+     "why": "Code can be stored in Git, reviewed like any change and run again to create the same environment, which clicking cannot do."
+    },
+    {
+     "t": "It is faster to learn",
+     "ok": false,
+     "why": "The console is usually quicker for a first try. IaC pays off later through repeatability and review."
+    },
+    {
+     "t": "It costs less",
+     "ok": false,
+     "why": "IaC does not reduce the bill by itself. It reduces mistakes and makes environments repeatable."
+    }
+   ]
+  }
+ },
+ "ecr-ecs-and-eks": {
+  "summary": "ECR stores images, ECS is AWS's orchestrator and EKS is managed Kubernetes.",
+  "objectives": [
+   "Match each service to its job",
+   "Pick ECS or EKS"
+  ],
+  "terms": [
+   "ECS",
+   "EKS"
+  ],
+  "cyu": {
+   "q": "Which service stores private container images?",
+   "options": [
+    {
+     "t": "ECR",
+     "ok": true,
+     "why": "The AWS registry."
+    },
+    {
+     "t": "ECS",
+     "ok": false,
+     "why": "ECS runs containers as tasks. It does not store images, which is the registry job done by ECR."
+    },
+    {
+     "t": "EKS",
+     "ok": false,
+     "why": "Managed Kubernetes."
+    }
+   ]
+  }
+ },
+ "cloudwatch-and-cloudtrail": {
+  "summary": "CloudWatch is monitoring. CloudTrail is the audit log of API calls.",
+  "objectives": [
+   "Tell them apart",
+   "Choose one for a question"
+  ],
+  "terms": [
+   "CloudWatch",
+   "CloudTrail"
+  ],
+  "cyu": {
+   "q": "Who deleted this bucket? Which service answers?",
+   "options": [
+    {
+     "t": "CloudTrail",
+     "ok": true,
+     "why": "It records API calls."
+    },
+    {
+     "t": "CloudWatch",
+     "ok": false,
+     "why": "It shows metrics and logs."
+    },
+    {
+     "t": "S3",
+     "ok": false,
+     "why": "Does not keep audit."
+    }
+   ]
+  }
+ },
+ "cost-control": {
+  "summary": "Set an AWS Budget with alerts first, tag resources and delete what you do not use.",
+  "objectives": [
+   "Create a budget",
+   "Tag resources"
+  ],
+  "terms": [
+   "AWS Budget"
+  ],
+  "cyu": {
+   "q": "What is the first cost control to set?",
+   "options": [
+    {
+     "t": "A budget with email alerts",
+     "ok": true,
+     "why": "Warns before bills grow."
+    },
+    {
+     "t": "A bigger instance",
+     "ok": false,
+     "why": "A larger instance raises cost. Controls such as budgets and alerts exist to catch overspending early."
+    },
+    {
+     "t": "A new region",
+     "ok": false,
+     "why": "A new region adds resources and cost. It is not a control and might hide spend in a place you forget to watch."
+    }
+   ]
+  }
+ },
+ "keyless-pipelines": {
+  "summary": "Long-lived access keys are the biggest risk. Prefer roles, SSO and OIDC for pipelines.",
+  "objectives": [
+   "Replace keys with roles",
+   "Explain OIDC for CI"
+  ],
+  "terms": [
+   "OIDC federation"
+  ],
+  "cyu": {
+   "q": "How can a GitHub workflow reach AWS without stored keys?",
+   "options": [
+    {
+     "t": "OIDC federation to assume a role",
+     "ok": true,
+     "why": "Short-lived tokens."
+    },
+    {
+     "t": "A key in the repo",
+     "ok": false,
+     "why": "Keys committed to Git get scraped quickly. Federation avoids storing any secret at all."
+    },
+    {
+     "t": "A shared password",
+     "ok": false,
+     "why": "Shared passwords cannot be traced or rotated safely. Short-lived role credentials solve both."
+    }
+   ]
+  }
+ }
+}

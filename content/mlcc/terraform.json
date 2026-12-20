@@ -1,0 +1,424 @@
+{
+ "declarative-and-idempotent": {
+  "summary": "You state the end result, and the tool works out the steps. Running again changes nothing if it already matches.",
+  "objectives": [
+   "Define declarative",
+   "Define idempotent"
+  ],
+  "terms": [
+   "declarative",
+   "infrastructure as code"
+  ],
+  "cyu": {
+   "q": "What does idempotent mean?",
+   "options": [
+    {
+     "t": "Running it again gives the same result",
+     "ok": true,
+     "why": "No extra change."
+    },
+    {
+     "t": "It only runs once",
+     "ok": false,
+     "why": "Idempotent actually means you can run it many times safely, with the same end result."
+    },
+    {
+     "t": "It deletes things",
+     "ok": false,
+     "why": "Idempotence says nothing about deletion. It means repeat runs do not change a correct system."
+    }
+   ]
+  }
+ },
+ "providers": {
+  "summary": "A provider translates your HCL into one platform's API calls.",
+  "objectives": [
+   "Name providers",
+   "Pin a provider version"
+  ],
+  "terms": [
+   "Terraform provider"
+  ],
+  "cyu": {
+   "q": "What does a provider do?",
+   "options": [
+    {
+     "t": "Translates configuration into API calls for a platform",
+     "ok": true,
+     "why": "A provider is the plugin that turns your declared resources into calls to one platform's API, such as AWS or Docker."
+    },
+    {
+     "t": "Stores state",
+     "ok": false,
+     "why": "State is kept in the state file or backend. The provider talks to the platform API."
+    },
+    {
+     "t": "Runs tests",
+     "ok": false,
+     "why": "Provider plugins do not run tests. They translate configuration into API calls."
+    }
+   ]
+  }
+ },
+ "resources": {
+  "summary": "A resource block declares one real object with a type from the provider and a local name.",
+  "objectives": [
+   "Read a resource block",
+   "Reference another resource"
+  ],
+  "terms": [
+   "Terraform resource"
+  ],
+  "cyu": {
+   "q": "What does resource \"aws_instance\" \"web\" declare?",
+   "options": [
+    {
+     "t": "One EC2 instance named web in the code",
+     "ok": true,
+     "why": "Type and name."
+    },
+    {
+     "t": "A module",
+     "ok": false,
+     "why": "A module is a reusable folder. This block declares a single resource."
+    },
+    {
+     "t": "A variable",
+     "ok": false,
+     "why": "Variables use the variable block. This line declares a resource."
+    }
+   ]
+  }
+ },
+ "data-sources": {
+  "summary": "A data block is a read-only query of existing things.",
+  "objectives": [
+   "Look up an AMI",
+   "Tell data from resource"
+  ],
+  "terms": [
+   "data source"
+  ],
+  "cyu": {
+   "q": "What does a data source do?",
+   "options": [
+    {
+     "t": "Reads something that already exists",
+     "ok": true,
+     "why": "A data block is a read-only lookup, useful for values such as the latest image ID, and it creates nothing."
+    },
+    {
+     "t": "Creates a resource",
+     "ok": false,
+     "why": "Creating things is what resource blocks do. A data source only reads what exists."
+    },
+    {
+     "t": "Deletes state",
+     "ok": false,
+     "why": "Data sources never touch state's contents that way. They only query."
+    }
+   ]
+  }
+ },
+ "variables-and-outputs": {
+  "summary": "Variables are inputs with types and defaults, and outputs expose values.",
+  "objectives": [
+   "Define a variable",
+   "Mark a value sensitive"
+  ],
+  "terms": [
+   "terraform plan"
+  ],
+  "cyu": {
+   "q": "What is an output for?",
+   "options": [
+    {
+     "t": "Exposing a value, such as an IP address",
+     "ok": true,
+     "why": "Visible after apply."
+    },
+    {
+     "t": "Reading a secret from the user",
+     "ok": false,
+     "why": "Reading input is the job of variables. Outputs publish values after apply."
+    },
+    {
+     "t": "Starting a server",
+     "ok": false,
+     "why": "Servers are started by resources. An output only exposes a value."
+    }
+   ]
+  }
+ },
+ "init-plan-apply": {
+  "summary": "init prepares the folder, plan shows the difference and apply makes it.",
+  "objectives": [
+   "Run the three steps",
+   "Read a plan"
+  ],
+  "terms": [
+   "terraform plan"
+  ],
+  "cyu": {
+   "q": "Why read the plan before apply?",
+   "options": [
+    {
+     "t": "To see what will change or be destroyed",
+     "ok": true,
+     "why": "The plan is the safety check. It lists creations, changes and destroys so a mistake is caught before apply."
+    },
+    {
+     "t": "To start the build",
+     "ok": false,
+     "why": "Plan does not build anything. It only previews changes."
+    },
+    {
+     "t": "To save state",
+     "ok": false,
+     "why": "Plan does not save state. Apply updates it."
+    }
+   ]
+  }
+ },
+ "state": {
+  "summary": "The state file maps each resource block to the real object and is Terraform's memory.",
+  "objectives": [
+   "Say what state holds",
+   "Protect it"
+  ],
+  "terms": [
+   "terraform state"
+  ],
+  "cyu": {
+   "q": "Why must state be protected?",
+   "options": [
+    {
+     "t": "It can contain sensitive values and is essential",
+     "ok": true,
+     "why": "Treat as secret."
+    },
+    {
+     "t": "It is public",
+     "ok": false,
+     "why": "State is not public and often contains secrets, so it needs protecting."
+    },
+    {
+     "t": "It is optional",
+     "ok": false,
+     "why": "State is essential. Without it Terraform cannot map code to real objects."
+    }
+   ]
+  }
+ },
+ "backends-and-locking": {
+  "summary": "A remote backend stores state for a team, with locking to stop two applies at once.",
+  "objectives": [
+   "Pick a remote backend",
+   "Explain locking"
+  ],
+  "terms": [
+   "remote backend"
+  ],
+  "cyu": {
+   "q": "What does state locking prevent?",
+   "options": [
+    {
+     "t": "Two people changing state at once",
+     "ok": true,
+     "why": "Avoids corruption."
+    },
+    {
+     "t": "Slow plans",
+     "ok": false,
+     "why": "Locking has no effect on speed. It stops simultaneous writes from corrupting state."
+    },
+    {
+     "t": "Provider updates",
+     "ok": false,
+     "why": "Provider versions are controlled by the lock file, not by state locking."
+    }
+   ]
+  }
+ },
+ "modules": {
+  "summary": "A module is a folder of Terraform files called like a function.",
+  "objectives": [
+   "Call a module",
+   "Say why reuse"
+  ],
+  "terms": [
+   "Terraform module"
+  ],
+  "cyu": {
+   "q": "What is a Terraform module?",
+   "options": [
+    {
+     "t": "A reusable folder of configuration called with inputs",
+     "ok": true,
+     "why": "Like a function."
+    },
+    {
+     "t": "A provider",
+     "ok": false,
+     "why": "A provider is a plugin. A module is your own reusable folder of configuration."
+    },
+    {
+     "t": "A state file",
+     "ok": false,
+     "why": "State is the record of real objects. A module is reusable configuration."
+    }
+   ]
+  }
+ },
+ "count-and-for-each": {
+  "summary": "count indexes by number and can shift. Prefer for_each with stable keys.",
+  "objectives": [
+   "Choose for_each",
+   "Explain index shifting"
+  ],
+  "terms": [
+   "Terraform resource"
+  ],
+  "cyu": {
+   "q": "Why prefer for_each over count?",
+   "options": [
+    {
+     "t": "Stable keys avoid destroying the wrong item when one is removed",
+     "ok": true,
+     "why": "Shifted indexes cause damage."
+    },
+    {
+     "t": "It is faster",
+     "ok": false,
+     "why": "Speed is not the reason. for_each uses stable keys so removing one item does not shift the others."
+    },
+    {
+     "t": "It needs no state",
+     "ok": false,
+     "why": "Both count and for_each record their resources in state."
+    }
+   ]
+  }
+ },
+ "drift-and-lifecycle": {
+  "summary": "Drift is when real infrastructure differs from state, usually after hand changes.",
+  "objectives": [
+   "Detect drift",
+   "Use lifecycle rules"
+  ],
+  "terms": [
+   "drift"
+  ],
+  "cyu": {
+   "q": "What usually causes drift?",
+   "options": [
+    {
+     "t": "Someone changing things by hand in the console",
+     "ok": true,
+     "why": "Out-of-band edits."
+    },
+    {
+     "t": "Running plan",
+     "ok": false,
+     "why": "Plan only reads and compares, so it cannot cause drift."
+    },
+    {
+     "t": "Using modules",
+     "ok": false,
+     "why": "Modules organise code and do not cause drift. Hand edits outside Terraform do."
+    }
+   ]
+  }
+ },
+ "provisioners": {
+  "summary": "local-exec and remote-exec run scripts but are not tracked, so use them as a last resort.",
+  "objectives": [
+   "Say why provisioners are discouraged",
+   "Pick an alternative"
+  ],
+  "terms": [
+   "Terraform resource"
+  ],
+  "cyu": {
+   "q": "Why are provisioners a last resort?",
+   "options": [
+    {
+     "t": "Terraform cannot track or roll back what they do",
+     "ok": true,
+     "why": "Not in state."
+    },
+    {
+     "t": "They are slow",
+     "ok": false,
+     "why": "Speed is not the main objection. Terraform cannot see or undo what a script does."
+    },
+    {
+     "t": "They cost money",
+     "ok": false,
+     "why": "Provisioners are free features. The concern is that they are untracked and hard to roll back."
+    }
+   ]
+  }
+ },
+ "testing-and-scanning": {
+  "summary": "Layer checks cheapest first: fmt, validate, tflint, a plan, then a security scan.",
+  "objectives": [
+   "Order the checks",
+   "Add a scanner"
+  ],
+  "terms": [
+   "terraform plan"
+  ],
+  "cyu": {
+   "q": "Which check is cheapest?",
+   "options": [
+    {
+     "t": "terraform fmt -check",
+     "ok": true,
+     "why": "It only compares formatting, takes a moment and needs no cloud access, so it is the cheapest check to run first."
+    },
+    {
+     "t": "A full apply",
+     "ok": false,
+     "why": "An apply creates real resources and costs time and money, so it is the most expensive way to find a mistake."
+    },
+    {
+     "t": "A security audit",
+     "ok": false,
+     "why": "An audit takes far longer and costs more. fmt -check runs in a second."
+    }
+   ]
+  }
+ },
+ "terraform-vs-others": {
+  "summary": "Terraform declares infrastructure with state. Ansible configures servers, and they work together.",
+  "objectives": [
+   "Contrast the tools",
+   "Pick for a task"
+  ],
+  "terms": [
+   "infrastructure as code",
+   "Ansible"
+  ],
+  "cyu": {
+   "q": "Which tool is best for creating a VPS and network?",
+   "options": [
+    {
+     "t": "Terraform",
+     "ok": true,
+     "why": "Provisions infrastructure."
+    },
+    {
+     "t": "Ansible",
+     "ok": false,
+     "why": "Configures servers."
+    },
+    {
+     "t": "A shell script",
+     "ok": false,
+     "why": "Not declarative."
+    }
+   ]
+  }
+ }
+}

@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">10. Containers from Scratch: Namespaces, cgroups and Layers</a></nav>
 <article><h1>Container networking by hand</h1>
 <p class="meta">Module 10 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>A network namespace joined by a veth pair to a bridge is what Docker builds for each container.</p><p><b>After this page you can:</b></p><ul><li>Build a veth pair</li><li>Explain how the bridge connects containers</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>A veth pair is a virtual cable with a plug at each end. Put one plug in the container's network room and the other in the host's bridge, and they can talk.</p></div>
 <div class="lead"><p>A container's network is a <strong>network namespace</strong> plus a virtual cable. A <code>veth</code> pair is two linked virtual network cards: whatever goes into one comes out of the other. Put one end inside the container's namespace, plug the other into a <strong>bridge</strong> on the host (Docker's <code>docker0</code> is exactly that) and give each side an IP. The container reaches the internet through <strong>NAT</strong>: the host rewrites the source address with a masquerade rule, and sends replies back.</p>
 <p>Port publishing (<code>-p 8080:80</code>) is one more NAT rule, a DNAT that sends traffic for host port 8080 to the container's IP and port 80.</p>
@@ -83,8 +84,10 @@ sudo ip link del veth-host 2&gt;/dev/null || true
 <details><summary>Check the blanks</summary><code>ip_forward</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which interface type is a virtual cable with two ends?</p><pre tabindex="0"><code>ip link add a type ___ peer name b</code></pre><p class="hint">Hint: Short for virtual ethernet.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>What is a veth pair?</p><ul><li>Two linked virtual network cards, where what enters one leaves the other<details><summary>Why?</summary><p>Correct. Like a virtual cable.</p></details></li><li>A physical switch<details><summary>Why?</summary><p>Not this one. A veth pair is software, a virtual cable between two interfaces.</p></details></li><li>A DNS record<details><summary>Why?</summary><p>Not this one. DNS records map names to addresses. A veth pair links two network interfaces.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#veth-pair">veth pair</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#containers-scratch/networking-by-hand">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="images-and-layers.html">❮ Images and layers · 7 min</a><a rel="next" href="the-runtime-chain.html">The runtime chain · 7 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="images-and-layers.html">❮ Images and layers · 8 min</a><a rel="next" href="the-runtime-chain.html">The runtime chain · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

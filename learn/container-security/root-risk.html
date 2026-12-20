@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">9. Container Security</a></nav>
 <article><h1>Why root in a container is dangerous</h1>
 <p class="meta">Module 9 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>The process in a container runs as UID 0 by default, which is the same root number as on the host.</p><p><b>After this page you can:</b></p><ul><li>Explain why root is risky</li><li>Run as a non-root user</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Root inside a container is a master key to a room, but with the right extra weakness the same key opens the house, because UID 0 is the same number on the host.</p></div>
 <div class="lead"><p>By default the process inside a container runs as UID 0. That UID 0 is the same root number as on the host, only fenced in. With any extra weakness (a writable host bind mount, a granted capability, a kernel bug) container root can become host root. Root also lets an attacker install tools, change files and spawn processes to starve the host. The fix is cheap: run as a non-root numeric user (<code>USER 10001</code>). Even better, use <strong>rootless Docker</strong> or <strong>user namespace remapping</strong> so that "root in the container" maps to an unprivileged UID on the host.</p>
 <!-- simple: Root inside a container is a master key to a room, but with the right extra weakness the same key opens the house, because UID 0 is the same number on the host. -->
@@ -83,8 +84,10 @@ docker info --format '{{.SecurityOptions}}'            # should include rootless
 <details><summary>Check the blanks</summary><code>install</code></details>
 <h2>Try it</h2><p>Run <code>docker run --rm alpine id</code> and read the output. It should show <code>uid=0(root)</code>, which is the default you are learning to change. Then run <code>docker run --rm --user 10001:10001 alpine id</code> and see the UID change.</p>
 <h2>Exercise</h2><p>Add the Dockerfile instruction that runs the app as numeric user 10001.</p><pre tabindex="0"><code>___ 10001:10001</code></pre><p class="hint">Hint: It names the user the process runs as.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Why should containers run as a non-root user?</p><ul><li>If something fails, root would hold more power on the host<details><summary>Why?</summary><p>Correct. Least privilege shrinks the damage.</p></details></li><li>Non-root is faster<details><summary>Why?</summary><p>Not this one. Speed does not change. The reason is that a process running as root has more power to abuse.</p></details></li><li>Root cannot run in a container<details><summary>Why?</summary><p>Not this one. It can, which is the problem.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#least-privilege">least privilege</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#container-security/root-risk">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="threat-model.html">❮ Threat model · 7 min</a><a rel="next" href="minimal-images.html">Minimal images · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="threat-model.html">❮ Threat model · 8 min</a><a rel="next" href="minimal-images.html">Minimal images · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

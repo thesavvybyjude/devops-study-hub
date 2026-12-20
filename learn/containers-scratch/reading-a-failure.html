@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">10. Containers from Scratch: Namespaces, cgroups and Layers</a></nav>
 <article><h1>Reading a failure from the box</h1>
 <p class="meta">Module 10 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Most container failures map to one part of the box. Exit code 137 is SIGKILL, often the OOM killer.</p><p><b>After this page you can:</b></p><ul><li>Interpret exit code 137</li><li>Check OOMKilled</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Most container failures point at one part of the box. A sudden exit 137 usually means memory, a network error points at the namespace or NAT, and a permission error at the user or capabilities.</p></div>
 <div class="lead"><p>Most container failures map to one part of the box. Exit code 137 is SIGKILL, often the OOM killer, so check <code>docker inspect</code> for <code>OOMKilled</code> and the cgroup memory limit. Exit code 143 is SIGTERM, a clean stop. A process that cannot bind a port may be in a different network namespace than you think. "No space left on device" can be the overlay's disk or an inode shortage. A process that ignores <code>docker stop</code> is probably PID 1 without a signal handler, so use <code>--init</code>.</p>
 <p>When you do not know which part, check them in order: namespaces (<code>ls -l /proc/&lt;pid&gt;/ns</code>), cgroup limits (<code>cat /sys/fs/cgroup/.../memory.max</code>), mounts (<code>findmnt</code>) and network (<code>nsenter -t &lt;pid&gt; -n ip a</code>).</p>
@@ -41,8 +42,10 @@
 <p class="flow"><b>The animation shows:</b> Symptom → Check limits → Check namespace → Cause. Open the interactive page to watch it move.</p>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>A container dies with exit code 137. Which signal killed it?</p><pre tabindex="0"><code>137 = 128 + ___ (SIGKILL)</code></pre><p class="hint">Hint: SIGKILL is signal number 9.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>A container exits with code 137. What is a likely cause?</p><ul><li>It was killed, often for exceeding its memory limit<details><summary>Why?</summary><p>Correct. 137 is SIGKILL.</p></details></li><li>The image was too small<details><summary>Why?</summary><p>Not this one. Image size does not cause a 137 exit. Being killed for memory usually does.</p></details></li><li>A DNS failure<details><summary>Why?</summary><p>Not this one. A DNS failure gives a different symptom. 137 means the process received SIGKILL.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#oom-killer">OOM killer</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#containers-scratch/reading-a-failure">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="the-runtime-chain.html">❮ The runtime chain · 7 min</a><a rel="next" href="../cicd/ci-cd-and-cd.html">CI, CD and CD · 7 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="the-runtime-chain.html">❮ The runtime chain · 8 min</a><a rel="next" href="../cicd/ci-cd-and-cd.html">CI, CD and CD · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

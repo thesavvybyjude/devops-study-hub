@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">18. Ansible &amp; Configuration Management</a></nav>
 <article><h1>Push versus pull, and testing your automation</h1>
 <p class="meta">Module 18 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>Push is instant and explicit. Pull runs from cron on each host, and testing uses check mode and Molecule.</p><p><b>After this page you can:</b></p><ul><li>Compare push and pull</li><li>Use check mode</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Push means you send changes now. Pull means each server checks in on a schedule. Test automation like code, before it touches real servers.</p></div>
 <div class="lead"><p><strong>Push</strong> (<code>ansible-playbook</code>) is instant and explicit but hosts you forget will drift. <strong>Pull</strong> (<code>ansible-pull</code>, run from cron on each node, fetching playbooks from Git) keeps a fleet converging by itself; add a <code>--sleep</code> so restarts are spread out. Use push for deploys and pull for baseline config on fleets.</p>
 <p>Test infrastructure code like code: <code>--syntax-check</code>, <code>--check --diff</code> (dry run showing file diffs), <code>ansible-lint</code>, Molecule (spins up containers or VMs, applies a role, runs it twice and checks idempotence), and a canary run on one host (<code>--limit web1</code>) before the rest. Dry run cannot simulate everything: a task that needs a package not yet installed may fail in <code>--check</code> mode, which is expected.</p>
@@ -139,8 +140,10 @@ molecule test                                                # create, converge,
 <details><summary>Check the blanks</summary><code>test</code></details>
 <h2>Try it</h2><p>Run <code>ansible-playbook local.yml --syntax-check</code>, then <code>ansible-playbook -i inventory.ini local.yml --check --diff -K</code>. You should see what would change, and nothing is actually modified.</p>
 <h2>Exercise</h2><p>Run the playbook on web1 only, as a canary.</p><pre tabindex="0"><code>ansible-playbook site.yml ___ web1</code></pre><p class="hint">Hint: The flag that restricts which hosts run.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>What is a benefit of pull mode?</p><ul><li>Hosts correct drift on their own schedule<details><summary>Why?</summary><p>Correct. Cron on the host.</p></details></li><li>It needs no Git<details><summary>Why?</summary><p>Not this one. Pull mode normally fetches the playbooks from Git, so Git is still needed.</p></details></li><li>It is instant<details><summary>Why?</summary><p>Not this one. Instant, explicit runs are the strength of push. Pull waits for each host&#x27;s schedule.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#configuration-management">configuration management</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#ansible/pull-and-testing">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="terraform-ansible.html">❮ Terraform + Ansible · 8 min</a><a rel="next" href="../iac-cluster/providers-resources-plan.html">Providers, resources, plan · 7 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="terraform-ansible.html">❮ Terraform + Ansible · 9 min</a><a rel="next" href="../iac-cluster/providers-resources-plan.html">Providers, resources, plan · 7 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

@@ -1,0 +1,454 @@
+{
+ "pipelines-and-stages": {
+  "summary": "A pipeline is the run triggered by an event, made of jobs grouped into stages that run in order.",
+  "objectives": [
+   "Define pipeline, stage and job",
+   "Say how stages run"
+  ],
+  "terms": [
+   "pipeline",
+   "stage"
+  ],
+  "cyu": {
+   "q": "How do stages run?",
+   "options": [
+    {
+     "t": "One after another, with jobs in a stage in parallel",
+     "ok": true,
+     "why": "Order between, parallel within."
+    },
+    {
+     "t": "All at once",
+     "ok": false,
+     "why": "Stages are ordered. Only the jobs inside a single stage run in parallel."
+    },
+    {
+     "t": "Randomly",
+     "ok": false,
+     "why": "Stage order is defined in the file, so it is predictable."
+    }
+   ]
+  }
+ },
+ "the-ci-file-and-yaml": {
+  "summary": "The file must be named .gitlab-ci.yml at the root, or no pipeline is created.",
+  "objectives": [
+   "Name the file correctly",
+   "Mind YAML indentation"
+  ],
+  "terms": [
+   "pipeline"
+  ],
+  "cyu": {
+   "q": "No pipeline appears after a push. What could be wrong?",
+   "options": [
+    {
+     "t": "The file name or location is not exactly .gitlab-ci.yml at the root",
+     "ok": true,
+     "why": "It must be exact."
+    },
+    {
+     "t": "The branch name",
+     "ok": false,
+     "why": "Branch names do not stop a pipeline from being created. The file name does."
+    },
+    {
+     "t": "The runner is a VM",
+     "ok": false,
+     "why": "The runner type does not matter. If no file is found, no pipeline is created."
+    }
+   ]
+  }
+ },
+ "exit-codes": {
+  "summary": "Each command returns an exit code. 0 means success and any other value fails the job.",
+  "objectives": [
+   "Read an exit code",
+   "Say what stops a job"
+  ],
+  "terms": [
+   "exit code"
+  ],
+  "cyu": {
+   "q": "What happens when a script command returns 1?",
+   "options": [
+    {
+     "t": "The job fails and stops",
+     "ok": true,
+     "why": "Non-zero is failure."
+    },
+    {
+     "t": "It continues",
+     "ok": false,
+     "why": "A non-zero exit code stops the job by default, which prevents later steps running after a failure."
+    },
+    {
+     "t": "The runner restarts",
+     "ok": false,
+     "why": "The runner does nothing special. The job is marked failed."
+    }
+   ]
+  }
+ },
+ "runners": {
+  "summary": "GitLab orchestrates and runners execute. Shared runners are provided, or you can register your own.",
+  "objectives": [
+   "Say what a runner does",
+   "Pick shared or own"
+  ],
+  "terms": [
+   "GitLab runner"
+  ],
+  "cyu": {
+   "q": "What does a GitLab runner do?",
+   "options": [
+    {
+     "t": "Runs the jobs the server schedules",
+     "ok": true,
+     "why": "The server only orchestrates."
+    },
+    {
+     "t": "Stores code",
+     "ok": false,
+     "why": "The GitLab server stores the repository. Runners only execute the jobs."
+    },
+    {
+     "t": "Reviews merge requests",
+     "ok": false,
+     "why": "Review is done by people. A runner just runs commands."
+    }
+   ]
+  }
+ },
+ "images-and-services": {
+  "summary": "image names the container for your script, and services start sidecars such as a database.",
+  "objectives": [
+   "Pick an image",
+   "Add a database service"
+  ],
+  "terms": [
+   "pipeline"
+  ],
+  "cyu": {
+   "q": "What is services: used for?",
+   "options": [
+    {
+     "t": "Sidecar containers such as a database for tests",
+     "ok": true,
+     "why": "On the same network."
+    },
+    {
+     "t": "Choosing the runner",
+     "ok": false,
+     "why": "Runner selection uses tags. services: starts extra containers such as a database."
+    },
+    {
+     "t": "Storing secrets",
+     "ok": false,
+     "why": "Secrets belong in CI variables. services: starts helper containers."
+    }
+   ]
+  }
+ },
+ "artifacts-and-cache": {
+  "summary": "Artifacts are outputs passed to later jobs. A cache speeds up repeated downloads.",
+  "objectives": [
+   "Tell artifacts from cache",
+   "Pass a build output"
+  ],
+  "terms": [
+   "artifact",
+   "CI cache"
+  ],
+  "cyu": {
+   "q": "A test job needs the build output. What do you use?",
+   "options": [
+    {
+     "t": "An artifact",
+     "ok": true,
+     "why": "Passes results forward."
+    },
+    {
+     "t": "A cache",
+     "ok": false,
+     "why": "Cache is for speed, not guaranteed."
+    },
+    {
+     "t": "A variable",
+     "ok": false,
+     "why": "Variables hold small text values. Files such as build output need to be stored as artifacts."
+    }
+   ]
+  }
+ },
+ "variables": {
+  "summary": "Variables avoid hard-coded values. Predefined ones such as CI_COMMIT_REF_NAME are free.",
+  "objectives": [
+   "Use a predefined variable",
+   "Protect a secret variable"
+  ],
+  "terms": [
+   "CI secret"
+  ],
+  "cyu": {
+   "q": "How should a deploy token be stored in GitLab CI?",
+   "options": [
+    {
+     "t": "As a masked, protected CI variable",
+     "ok": true,
+     "why": "Never in the file."
+    },
+    {
+     "t": "In the YAML",
+     "ok": false,
+     "why": "The YAML is in the repository and visible to everyone with access, so a token there is leaked."
+    },
+    {
+     "t": "In the README",
+     "ok": false,
+     "why": "A README is public documentation, so a token there is exposed."
+    }
+   ]
+  }
+ },
+ "rules-and-when": {
+  "summary": "rules decides whether a job is created, and when: manual turns a job into a button.",
+  "objectives": [
+   "Write a rules condition",
+   "Make a manual deploy"
+  ],
+  "terms": [
+   "pipeline"
+  ],
+  "cyu": {
+   "q": "What does when: manual do?",
+   "options": [
+    {
+     "t": "Makes the job wait for a person to start it",
+     "ok": true,
+     "why": "A button in the UI."
+    },
+    {
+     "t": "Runs it twice",
+     "ok": false,
+     "why": "manual does not duplicate anything. It waits for a person to press play."
+    },
+    {
+     "t": "Skips it",
+     "ok": false,
+     "why": "The job is created and waits, rather than being skipped."
+    }
+   ]
+  }
+ },
+ "needs-and-dag": {
+  "summary": "needs lets a job start as soon as named jobs finish, giving a DAG.",
+  "objectives": [
+   "Use needs",
+   "Say why a DAG is faster"
+  ],
+  "terms": [
+   "DAG pipeline"
+  ],
+  "cyu": {
+   "q": "Why can needs make a pipeline faster?",
+   "options": [
+    {
+     "t": "Jobs start as soon as their dependencies finish",
+     "ok": true,
+     "why": "No waiting for the whole stage."
+    },
+    {
+     "t": "Jobs run twice",
+     "ok": false,
+     "why": "needs changes the order, not the number of runs."
+    },
+    {
+     "t": "Stages vanish",
+     "ok": false,
+     "why": "Stages still exist for display and default ordering. needs lets jobs jump ahead."
+    }
+   ]
+  }
+ },
+ "templates-and-include": {
+  "summary": "Hidden jobs starting with a dot are templates used by extends, and include pulls in shared YAML.",
+  "objectives": [
+   "Create a hidden job",
+   "Include a shared file"
+  ],
+  "terms": [
+   "pipeline"
+  ],
+  "cyu": {
+   "q": "What is a job whose name starts with a dot?",
+   "options": [
+    {
+     "t": "A hidden template that never runs on its own",
+     "ok": true,
+     "why": "Used with extends."
+    },
+    {
+     "t": "A failed job",
+     "ok": false,
+     "why": "A dot only hides the job from running. It has nothing to do with failure."
+    },
+    {
+     "t": "A manual job",
+     "ok": false,
+     "why": "Manual jobs use when: manual. A dot-prefixed job is a template."
+    }
+   ]
+  }
+ },
+ "environments": {
+  "summary": "environment ties a job to a target such as staging with a URL, and GitLab records deployments.",
+  "objectives": [
+   "Declare an environment",
+   "Say what GitLab records"
+  ],
+  "terms": [
+   "pipeline"
+  ],
+  "cyu": {
+   "q": "What does environment: add to a deploy job?",
+   "options": [
+    {
+     "t": "A named target with deployment history",
+     "ok": true,
+     "why": "Visible in the UI."
+    },
+    {
+     "t": "A faster runner",
+     "ok": false,
+     "why": "environment does not change the runner. It labels the deployment target and records history."
+    },
+    {
+     "t": "A secret",
+     "ok": false,
+     "why": "Secrets use variables. environment names the target such as staging."
+    }
+   ]
+  }
+ },
+ "merge-requests": {
+  "summary": "The feature-branch workflow is branch, push, merge request, review and merge when green.",
+  "objectives": [
+   "Follow the workflow",
+   "Say what a merge request holds"
+  ],
+  "terms": [
+   "merge request"
+  ],
+  "cyu": {
+   "q": "When should a merge request be merged?",
+   "options": [
+    {
+     "t": "After review and a green pipeline",
+     "ok": true,
+     "why": "Review and passing checks are the conditions the process exists to enforce. Merging earlier skips them."
+    },
+    {
+     "t": "As soon as opened",
+     "ok": false,
+     "why": "Merging before review and a green pipeline skips the checks the process exists for."
+    },
+    {
+     "t": "Never",
+     "ok": false,
+     "why": "The purpose of a merge request is to be merged once it is ready."
+    }
+   ]
+  }
+ },
+ "docker-builds": {
+  "summary": "GitLab has a registry per project, and building images in CI needs a Docker daemon or a rootless builder.",
+  "objectives": [
+   "Build an image in CI",
+   "Log in to the registry"
+  ],
+  "terms": [
+   "container registry"
+  ],
+  "cyu": {
+   "q": "How does a job sign in to the project registry?",
+   "options": [
+    {
+     "t": "With CI_REGISTRY_USER and CI_REGISTRY_PASSWORD",
+     "ok": true,
+     "why": "Provided to the job."
+    },
+    {
+     "t": "With your personal password",
+     "ok": false,
+     "why": "A personal password in a job would be exposed in logs and config. GitLab provides a short-lived job credential instead."
+    },
+    {
+     "t": "It needs no login",
+     "ok": false,
+     "why": "A private registry needs authentication, which GitLab provides automatically to the job."
+    }
+   ]
+  }
+ },
+ "pipeline-security": {
+  "summary": "A pipeline runs code with deploy rights, so the runner is a high-value target.",
+  "objectives": [
+   "Protect runners and variables",
+   "Name a build-chain attack"
+  ],
+  "terms": [
+   "least privilege"
+  ],
+  "cyu": {
+   "q": "Why protect pipeline runners?",
+   "options": [
+    {
+     "t": "They run code that holds deploy rights",
+     "ok": true,
+     "why": "A high-value target."
+    },
+    {
+     "t": "They store images",
+     "ok": false,
+     "why": "The registry stores images. Runners matter because they execute code that holds deploy rights."
+    },
+    {
+     "t": "They are slow",
+     "ok": false,
+     "why": "Speed is not the security concern. The risk is that they run powerful code."
+    }
+   ]
+  }
+ },
+ "other-ci-tools": {
+  "summary": "All CI tools share trigger, agent, steps, artifacts, stages, secrets and approvals.",
+  "objectives": [
+   "Map ideas across tools",
+   "Pick a tool"
+  ],
+  "terms": [
+   "pipeline"
+  ],
+  "cyu": {
+   "q": "What do all CI tools have in common?",
+   "options": [
+    {
+     "t": "The same core ideas such as trigger, agent, steps and stages",
+     "ok": true,
+     "why": "Learn once, move easily."
+    },
+    {
+     "t": "The same YAML",
+     "ok": false,
+     "why": "Each tool has its own syntax, even though the ideas are shared."
+    },
+    {
+     "t": "The same price",
+     "ok": false,
+     "why": "Pricing varies widely between tools and is unrelated to the core concepts."
+    }
+   ]
+  }
+ }
+}

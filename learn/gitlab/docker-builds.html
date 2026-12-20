@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">13. GitLab CI &amp; Other Pipelines</a></nav>
 <article><h1>Docker builds, registry and Docker-in-Docker</h1>
 <p class="meta">Module 13 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>GitLab has a registry per project, and building images in CI needs a Docker daemon or a rootless builder.</p><p><b>After this page you can:</b></p><ul><li>Build an image in CI</li><li>Log in to the registry</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Building an image in a pipeline needs a Docker daemon. Docker-in-Docker gives the job its own, and the project's built-in registry stores the result.</p></div>
 <div class="lead"><p>GitLab includes a private container registry per project, authenticated inside jobs by <code>CI_REGISTRY_USER</code> and <code>CI_REGISTRY_PASSWORD</code>. To build an image inside a job running in a container, the usual pattern is a <code>docker</code> client image plus a <code>docker:dind</code> service that acts as the daemon. Tag images with a version (<code>$CI_PIPELINE_IID</code> or <code>$CI_COMMIT_SHORT_SHA</code>), not just <code>latest</code>. Daemonless builders such as Buildah are an alternative that avoids privileged mode.</p>
 <!-- simple: Building an image in a pipeline needs a Docker daemon. Docker-in-Docker gives the job its own, and the project's built-in registry stores the result. -->
@@ -72,8 +73,10 @@ COPY build /usr/share/nginx/html
 <details><summary>Check the blanks</summary><code>dind</code></details>
 <h2>Try it</h2><p>Locally, create a folder with a one-line Dockerfile <code>FROM nginx:1.27-alpine</code> and run <code>docker build -t demo:1 .</code> then <code>docker images demo</code>. You should see the demo image with the tag 1.</p>
 <h2>Exercise</h2><p>Finish the build command by adding the build context, the current folder.</p><pre tabindex="0"><code>docker build -t &quot;$CI_REGISTRY_IMAGE:$CI_PIPELINE_IID&quot; ___</code></pre><p class="hint">Hint: It is a single dot.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>How does a job sign in to the project registry?</p><ul><li>With CI_REGISTRY_USER and CI_REGISTRY_PASSWORD<details><summary>Why?</summary><p>Correct. Provided to the job.</p></details></li><li>With your personal password<details><summary>Why?</summary><p>Not this one. A personal password in a job would be exposed in logs and config. GitLab provides a short-lived job credential instead.</p></details></li><li>It needs no login<details><summary>Why?</summary><p>Not this one. A private registry needs authentication, which GitLab provides automatically to the job.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#container-registry">container registry</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#gitlab/docker-builds">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="merge-requests.html">❮ Merge requests · 7 min</a><a rel="next" href="pipeline-security.html">Pipeline security · 7 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="merge-requests.html">❮ Merge requests · 8 min</a><a rel="next" href="pipeline-security.html">Pipeline security · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

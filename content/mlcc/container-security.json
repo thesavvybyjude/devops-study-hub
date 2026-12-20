@@ -1,0 +1,487 @@
+{
+ "shared-kernel": {
+  "summary": "A container shares the host kernel, and isolation comes from namespaces, cgroups and capabilities.",
+  "objectives": [
+   "Explain why a kernel flaw affects every container",
+   "List the isolation features"
+  ],
+  "terms": [
+   "shared kernel",
+   "namespace"
+  ],
+  "cyu": {
+   "q": "Why does a kernel vulnerability matter to every container on a host?",
+   "options": [
+    {
+     "t": "They all share the same kernel",
+     "ok": true,
+     "why": "One flaw can break the fence for all."
+    },
+    {
+     "t": "Each has its own copy of the bug",
+     "ok": false,
+     "why": "They have no own kernel."
+    },
+    {
+     "t": "Containers are only files",
+     "ok": false,
+     "why": "They are processes."
+    }
+   ]
+  }
+ },
+ "threat-model": {
+  "summary": "Attackers aim to run code in a container, steal secrets or escape to the host.",
+  "objectives": [
+   "List attacker goals",
+   "Link each goal to a defence"
+  ],
+  "terms": [
+   "container escape"
+  ],
+  "cyu": {
+   "q": "What is a container escape?",
+   "options": [
+    {
+     "t": "Code in a container reaching the host",
+     "ok": true,
+     "why": "This is the worst outcome."
+    },
+    {
+     "t": "A container restarting",
+     "ok": false,
+     "why": "That is a restart."
+    },
+    {
+     "t": "An image being deleted",
+     "ok": false,
+     "why": "Deleting an image is housekeeping. An escape is an attacker crossing the isolation boundary."
+    }
+   ]
+  }
+ },
+ "root-risk": {
+  "summary": "The process in a container runs as UID 0 by default, which is the same root number as on the host.",
+  "objectives": [
+   "Explain why root is risky",
+   "Run as a non-root user"
+  ],
+  "terms": [
+   "least privilege"
+  ],
+  "cyu": {
+   "q": "Why should containers run as a non-root user?",
+   "options": [
+    {
+     "t": "If something fails, root would hold more power on the host",
+     "ok": true,
+     "why": "Least privilege shrinks the damage."
+    },
+    {
+     "t": "Non-root is faster",
+     "ok": false,
+     "why": "Speed does not change. The reason is that a process running as root has more power to abuse."
+    },
+    {
+     "t": "Root cannot run in a container",
+     "ok": false,
+     "why": "It can, which is the problem."
+    }
+   ]
+  }
+ },
+ "minimal-images": {
+  "summary": "Every package is code that can have a CVE and a tool an attacker can use. Smaller images shrink the attack surface.",
+  "objectives": [
+   "Climb the image-size ladder",
+   "Say why fewer packages means fewer risks"
+  ],
+  "terms": [
+   "minimal image",
+   "CVE"
+  ],
+  "cyu": {
+   "q": "Why is a smaller base image safer?",
+   "options": [
+    {
+     "t": "Fewer packages mean fewer vulnerabilities and fewer tools for an attacker",
+     "ok": true,
+     "why": "Less to attack."
+    },
+    {
+     "t": "It is signed by default",
+     "ok": false,
+     "why": "Signing is separate."
+    },
+    {
+     "t": "It runs without a kernel",
+     "ok": false,
+     "why": "Every container uses the kernel."
+    }
+   ]
+  }
+ },
+ "multi-stage-builds": {
+  "summary": "Only the last stage becomes the image, so compilers and secrets used in earlier stages are left behind.",
+  "objectives": [
+   "Keep build tools out of the image",
+   "Say how this helps security"
+  ],
+  "terms": [
+   "multi-stage build"
+  ],
+  "cyu": {
+   "q": "How do multi-stage builds help security?",
+   "options": [
+    {
+     "t": "Build tools stay out of the final image",
+     "ok": true,
+     "why": "An attacker finds less to use."
+    },
+    {
+     "t": "They scan the image",
+     "ok": false,
+     "why": "Scanning is a separate step."
+    },
+    {
+     "t": "They sign the image",
+     "ok": false,
+     "why": "Signing is separate."
+    }
+   ]
+  }
+ },
+ "image-layers": {
+  "summary": "A file added then deleted in a later layer is still in the earlier one. Never COPY secrets into an image.",
+  "objectives": [
+   "Explain why rm does not remove a secret",
+   "Use build secrets instead"
+  ],
+  "terms": [
+   "image layer"
+  ],
+  "cyu": {
+   "q": "You COPY .env then RUN rm .env. Is the secret gone?",
+   "options": [
+    {
+     "t": "No, it remains in the earlier layer and can be read",
+     "ok": true,
+     "why": "Layers are immutable."
+    },
+    {
+     "t": "Yes, the file is deleted",
+     "ok": false,
+     "why": "Only hidden in the top layer."
+    },
+    {
+     "t": "Only if the image is small",
+     "ok": false,
+     "why": "Size does not matter."
+    }
+   ]
+  }
+ },
+ "pin-and-verify": {
+  "summary": "latest moves, so builds are not reproducible. Pin versions, and for high trust pin the digest.",
+  "objectives": [
+   "Pin a base image",
+   "Explain why digests are stronger than tags"
+  ],
+  "terms": [
+   "image signing"
+  ],
+  "cyu": {
+   "q": "Why is pinning to a digest stronger than a tag?",
+   "options": [
+    {
+     "t": "A tag can move to different content, but a digest names exact content",
+     "ok": true,
+     "why": "The hash identifies the bytes."
+    },
+    {
+     "t": "Digests are shorter",
+     "ok": false,
+     "why": "They are longer."
+    },
+    {
+     "t": "Tags are encrypted",
+     "ok": false,
+     "why": "Tags are plain labels. They can be re-pointed, which is why digests are safer."
+    }
+   ]
+  }
+ },
+ "scanning-and-gate": {
+  "summary": "A scanner compares packages to vulnerability databases. A CI gate fails the build above a chosen severity.",
+  "objectives": [
+   "Read a CVSS score",
+   "Set a gate in CI"
+  ],
+  "terms": [
+   "image scanning",
+   "CVSS"
+  ],
+  "cyu": {
+   "q": "What is a CI gate for scanning?",
+   "options": [
+    {
+     "t": "A rule that fails the build when findings exceed a set severity",
+     "ok": true,
+     "why": "It stops risky images shipping."
+    },
+    {
+     "t": "A scanner",
+     "ok": false,
+     "why": "The scanner finds, the gate decides."
+    },
+    {
+     "t": "An image tag",
+     "ok": false,
+     "why": "A tag labels an image. A gate decides whether a build passes or fails."
+    }
+   ]
+  }
+ },
+ "caps-and-filters": {
+  "summary": "Capabilities split root into small pieces. Drop all and add back only what is needed, with seccomp filtering system calls.",
+  "objectives": [
+   "Use --cap-drop=ALL",
+   "Say what seccomp filters"
+  ],
+  "terms": [
+   "Linux capabilities",
+   "seccomp"
+  ],
+  "cyu": {
+   "q": "What is the safest way to use capabilities?",
+   "options": [
+    {
+     "t": "Drop all and add only those needed",
+     "ok": true,
+     "why": "Least privilege applied."
+    },
+    {
+     "t": "Add them all",
+     "ok": false,
+     "why": "That is the opposite."
+    },
+    {
+     "t": "Ignore them",
+     "ok": false,
+     "why": "Defaults still give extra power."
+    }
+   ]
+  }
+ },
+ "resource-limits": {
+  "summary": "Docker sets no limits by default. One runaway container can eat all memory.",
+  "objectives": [
+   "Set memory and CPU limits",
+   "Explain why limits matter"
+  ],
+  "terms": [
+   "cgroup"
+  ],
+  "cyu": {
+   "q": "What happens with no memory limit?",
+   "options": [
+    {
+     "t": "A runaway container can use all host memory",
+     "ok": true,
+     "why": "Zero means unlimited."
+    },
+    {
+     "t": "Docker picks a safe default",
+     "ok": false,
+     "why": "By default there is no limit, so the container can use as much as the host has."
+    },
+    {
+     "t": "The kernel blocks it",
+     "ok": false,
+     "why": "Without a cgroup limit, the kernel allows the use until the whole host runs out of memory."
+    }
+   ]
+  }
+ },
+ "daemon-and-socket": {
+  "summary": "Anyone who can use the Docker socket can start a container with the host filesystem, which is as good as root.",
+  "objectives": [
+   "Explain the risk of the socket",
+   "Avoid mounting it"
+  ],
+  "terms": [
+   "Docker socket"
+  ],
+  "cyu": {
+   "q": "Why is mounting the Docker socket into a container dangerous?",
+   "options": [
+    {
+     "t": "It lets that container start others with host access, equal to root",
+     "ok": true,
+     "why": "The socket controls the daemon."
+    },
+    {
+     "t": "It slows the daemon",
+     "ok": false,
+     "why": "Speed is not the issue. The socket gives control of the daemon, which means control of the host."
+    },
+    {
+     "t": "It deletes images",
+     "ok": false,
+     "why": "Image deletion is possible, but the major risk is starting a privileged container to take over the host."
+    }
+   ]
+  }
+ },
+ "runtime-checklist": {
+  "summary": "Run as non-root with a read-only filesystem, drop capabilities and block privilege escalation.",
+  "objectives": [
+   "Apply the runtime checklist",
+   "Say what --read-only adds"
+  ],
+  "terms": [
+   "read-only root filesystem"
+  ],
+  "cyu": {
+   "q": "What does a read-only root filesystem prevent?",
+   "options": [
+    {
+     "t": "An attacker changing files inside the container",
+     "ok": true,
+     "why": "With the root filesystem read-only, writes fail, so an intruder cannot drop tools or alter binaries. Scratch space goes in a tmpfs."
+    },
+    {
+     "t": "The container starting",
+     "ok": false,
+     "why": "A read-only root filesystem does not stop a container starting. It stops writes."
+    },
+    {
+     "t": "Network access",
+     "ok": false,
+     "why": "Network rules are separate. The read-only flag only affects file writes."
+    }
+   ]
+  }
+ },
+ "hardening-pods": {
+  "summary": "The same ideas appear in a pod's securityContext.",
+  "objectives": [
+   "Map flags to securityContext fields",
+   "Set runAsNonRoot"
+  ],
+  "terms": [
+   "securityContext"
+  ],
+  "cyu": {
+   "q": "Which securityContext field stops a process gaining extra privileges?",
+   "options": [
+    {
+     "t": "allowPrivilegeEscalation: false",
+     "ok": true,
+     "why": "It blocks setuid-style gains."
+    },
+    {
+     "t": "runAsUser: 0",
+     "ok": false,
+     "why": "That runs as root."
+    },
+    {
+     "t": "privileged: true",
+     "ok": false,
+     "why": "That grants wide power."
+    }
+   ]
+  }
+ },
+ "network-and-rbac": {
+  "summary": "By default every pod can reach every pod. A default-deny NetworkPolicy fixes that.",
+  "objectives": [
+   "Write a default-deny policy",
+   "Say why RBAC matters"
+  ],
+  "terms": [
+   "NetworkPolicy"
+  ],
+  "cyu": {
+   "q": "What does default-deny mean in a NetworkPolicy?",
+   "options": [
+    {
+     "t": "No pod traffic is allowed until a rule allows it",
+     "ok": true,
+     "why": "Then you open what is needed."
+    },
+    {
+     "t": "All traffic allowed",
+     "ok": false,
+     "why": "That is the default without policy."
+    },
+    {
+     "t": "Only DNS allowed",
+     "ok": false,
+     "why": "Default-deny blocks everything including DNS until you add a rule for it."
+    }
+   ]
+  }
+ },
+ "sbom-and-signing": {
+  "summary": "An SBOM lists every package so a new CVE can be searched quickly. Signing proves who built an image.",
+  "objectives": [
+   "Say what an SBOM is for",
+   "Verify an image signature"
+  ],
+  "terms": [
+   "SBOM",
+   "image signing"
+  ],
+  "cyu": {
+   "q": "Why keep an SBOM?",
+   "options": [
+    {
+     "t": "So you can quickly find which images contain a newly disclosed package",
+     "ok": true,
+     "why": "The list is searchable."
+    },
+    {
+     "t": "It speeds up builds",
+     "ok": false,
+     "why": "An SBOM is only a list, so it does not change build speed."
+    },
+    {
+     "t": "It encrypts the image",
+     "ok": false,
+     "why": "An SBOM encrypts nothing. It is an inventory of what the image contains."
+    }
+   ]
+  }
+ },
+ "detect-and-respond": {
+  "summary": "Prevention fails sometimes. Falco watches system calls and alerts on odd behaviour such as a shell in a web container.",
+  "objectives": [
+   "Say what runtime detection adds",
+   "Name a suspicious event"
+  ],
+  "terms": [
+   "Falco"
+  ],
+  "cyu": {
+   "q": "Why add runtime detection to prevention?",
+   "options": [
+    {
+     "t": "Prevention can fail, and detection tells you when it did",
+     "ok": true,
+     "why": "Defence in depth."
+    },
+    {
+     "t": "It replaces scanning",
+     "ok": false,
+     "why": "It complements it."
+    },
+    {
+     "t": "It speeds up the app",
+     "ok": false,
+     "why": "Runtime detection watches for odd behaviour and slows nothing down in a meaningful way. Its job is spotting attacks."
+    }
+   ]
+  }
+ }
+}

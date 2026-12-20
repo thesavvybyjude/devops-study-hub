@@ -1,0 +1,398 @@
+{
+ "ci-cd-and-cd": {
+  "summary": "CI merges often and checks each change. Delivery keeps each change releasable. Deployment ships every one automatically.",
+  "objectives": [
+   "Tell delivery from deployment",
+   "Say what CI checks"
+  ],
+  "terms": [
+   "continuous integration",
+   "continuous delivery",
+   "continuous deployment"
+  ],
+  "cyu": {
+   "q": "What is the difference between continuous delivery and continuous deployment?",
+   "options": [
+    {
+     "t": "Delivery needs a human to release, deployment releases automatically",
+     "ok": true,
+     "why": "Both keep changes releasable."
+    },
+    {
+     "t": "They are the same",
+     "ok": false,
+     "why": "They differ at the release step."
+    },
+    {
+     "t": "Delivery has no tests",
+     "ok": false,
+     "why": "Both have tests."
+    }
+   ]
+  }
+ },
+ "branches-and-gates": {
+  "summary": "A common flow uses main, dev and short-lived feature branches, with checks as gates before merging.",
+  "objectives": [
+   "Describe a feature branch flow",
+   "Say what a gate is"
+  ],
+  "terms": [
+   "pipeline"
+  ],
+  "cyu": {
+   "q": "What is a gate in a pipeline?",
+   "options": [
+    {
+     "t": "A condition that must pass before the change moves on",
+     "ok": true,
+     "why": "Such as tests or a review."
+    },
+    {
+     "t": "A server",
+     "ok": false,
+     "why": "A gate is not a machine. It is a rule such as passing tests or an approval that stops a change moving on."
+    },
+    {
+     "t": "A branch name",
+     "ok": false,
+     "why": "Branches carry the code. A gate is the check that decides whether a change may continue."
+    }
+   ]
+  }
+ },
+ "actions-anatomy": {
+  "summary": "A workflow is a YAML file in .github/workflows that starts on an event and runs jobs of steps.",
+  "objectives": [
+   "Name the parts of a workflow",
+   "Say why the folder name matters"
+  ],
+  "terms": [
+   "workflow"
+  ],
+  "cyu": {
+   "q": "Where must a GitHub Actions workflow file live?",
+   "options": [
+    {
+     "t": "In .github/workflows",
+     "ok": true,
+     "why": "The folder name must be exact."
+    },
+    {
+     "t": "In the repository root",
+     "ok": false,
+     "why": "It will not run there."
+    },
+    {
+     "t": "In /actions",
+     "ok": false,
+     "why": "There is no such special folder. The exact path is .github/workflows."
+    }
+   ]
+  }
+ },
+ "runners": {
+  "summary": "A hosted runner is a fresh VM for each job and is destroyed afterwards, so nothing persists.",
+  "objectives": [
+   "Say what a hosted runner is",
+   "Explain why files do not persist"
+  ],
+  "terms": [
+   "GitHub Actions runner"
+  ],
+  "cyu": {
+   "q": "Why does nothing persist between hosted-runner jobs?",
+   "options": [
+    {
+     "t": "The VM is created for the job and destroyed afterwards",
+     "ok": true,
+     "why": "Fresh every time."
+    },
+    {
+     "t": "Files are encrypted",
+     "ok": false,
+     "why": "Encryption is not the reason. The hosted VM is simply destroyed after the job, taking its files with it."
+    },
+    {
+     "t": "GitHub deletes the repository",
+     "ok": false,
+     "why": "Your repository is untouched. Only the temporary runner machine is thrown away."
+    }
+   ]
+  }
+ },
+ "secrets-and-contexts": {
+  "summary": "Use ${{ secrets.NAME }} for secrets and contexts like github.sha for run facts.",
+  "objectives": [
+   "Reference a secret",
+   "Name a context"
+  ],
+  "terms": [
+   "CI secret"
+  ],
+  "cyu": {
+   "q": "Where should a deploy password live?",
+   "options": [
+    {
+     "t": "In the CI secret store, referenced as secrets.NAME",
+     "ok": true,
+     "why": "Never in the YAML."
+    },
+    {
+     "t": "In the workflow file",
+     "ok": false,
+     "why": "It would be visible to anyone."
+    },
+    {
+     "t": "In the README",
+     "ok": false,
+     "why": "A README is public documentation, so a password there is shared with the world."
+    }
+   ]
+  }
+ },
+ "needs-and-if": {
+  "summary": "needs makes a job wait for another, and if adds conditions.",
+  "objectives": [
+   "Order jobs with needs",
+   "Add an if condition"
+  ],
+  "terms": [
+   "job dependency"
+  ],
+  "cyu": {
+   "q": "What happens to a job that needs a failed job?",
+   "options": [
+    {
+     "t": "It is skipped",
+     "ok": true,
+     "why": "The dependency did not succeed."
+    },
+    {
+     "t": "It runs anyway",
+     "ok": false,
+     "why": "A job that needs another is skipped when that job fails, which saves time and avoids deploying a broken build."
+    },
+    {
+     "t": "It repeats",
+     "ok": false,
+     "why": "needs only sets ordering and a skip condition. Nothing makes the job run again."
+    }
+   ]
+  }
+ },
+ "cache-and-matrix": {
+  "summary": "Caching skips repeated downloads. A matrix runs the same job over combinations.",
+  "objectives": [
+   "Cache dependencies",
+   "Run a matrix"
+  ],
+  "terms": [
+   "matrix build",
+   "CI cache"
+  ],
+  "cyu": {
+   "q": "What does a matrix build do?",
+   "options": [
+    {
+     "t": "Runs one job over several combinations such as Node versions",
+     "ok": true,
+     "why": "It saves duplicating jobs."
+    },
+    {
+     "t": "Merges branches",
+     "ok": false,
+     "why": "Merging is a Git operation. A matrix just repeats a job across a set of values."
+    },
+    {
+     "t": "Caches files",
+     "ok": false,
+     "why": "Caching is a separate feature that stores downloads. A matrix runs the job several times with different values."
+    }
+   ]
+  }
+ },
+ "reuse-and-triggers": {
+  "summary": "A reusable workflow is called with uses and workflow_call so teams share one pipeline.",
+  "objectives": [
+   "Call a reusable workflow",
+   "Name a trigger"
+  ],
+  "terms": [
+   "reusable workflow"
+  ],
+  "cyu": {
+   "q": "Why use a reusable workflow?",
+   "options": [
+    {
+     "t": "So many repos share one maintained pipeline",
+     "ok": true,
+     "why": "Fix once, benefit everywhere."
+    },
+    {
+     "t": "To run faster",
+     "ok": false,
+     "why": "Reuse saves maintenance, not run time. The pipeline runs the same speed whether copied or shared."
+    },
+    {
+     "t": "To hide secrets",
+     "ok": false,
+     "why": "Reusable workflows do not hide secrets. They share pipeline logic, and secrets still need proper handling."
+    }
+   ]
+  }
+ },
+ "registry-and-tags": {
+  "summary": "A registry stores images. Tags are labels that can move, so release by an immutable tag or digest.",
+  "objectives": [
+   "Push an image to a registry",
+   "Say why tags can be risky"
+  ],
+  "terms": [
+   "container registry",
+   "image tag"
+  ],
+  "cyu": {
+   "q": "Why is a mutable tag like latest risky?",
+   "options": [
+    {
+     "t": "It can point to different content over time",
+     "ok": true,
+     "why": "Builds become unrepeatable."
+    },
+    {
+     "t": "It is too long",
+     "ok": false,
+     "why": "Length is not the issue. The danger is that the tag can be moved to different content later."
+    },
+    {
+     "t": "It is encrypted",
+     "ok": false,
+     "why": "Tags are plain labels. They are risky because they can move, not because of encryption."
+    }
+   ]
+  }
+ },
+ "push-pull-gitops": {
+  "summary": "Push CD has the pipeline change servers. GitOps lets an in-cluster agent pull from Git.",
+  "objectives": [
+   "Compare push and pull",
+   "Say why GitOps reduces credentials"
+  ],
+  "terms": [
+   "GitOps"
+  ],
+  "cyu": {
+   "q": "Who applies changes in GitOps?",
+   "options": [
+    {
+     "t": "An agent inside the cluster that pulls from Git",
+     "ok": true,
+     "why": "The cluster holds the keys."
+    },
+    {
+     "t": "The CI pipeline pushing in",
+     "ok": false,
+     "why": "That is push."
+    },
+    {
+     "t": "A developer by hand",
+     "ok": false,
+     "why": "A manual change is the opposite of GitOps. The agent applies what Git declares so changes are reviewed and repeatable."
+    }
+   ]
+  }
+ },
+ "jenkins": {
+  "summary": "Jenkins is a self-hosted automation server with jobs, builds and pipelines.",
+  "objectives": [
+   "Define job, build and pipeline",
+   "Say what Jenkins is"
+  ],
+  "terms": [
+   "Jenkins controller"
+  ],
+  "cyu": {
+   "q": "In Jenkins, what is a build?",
+   "options": [
+    {
+     "t": "One numbered run of a job",
+     "ok": true,
+     "why": "Each run gets a number."
+    },
+    {
+     "t": "The server",
+     "ok": false,
+     "why": "The server is the Jenkins controller. A build is one numbered execution of a job."
+    },
+    {
+     "t": "The plugin",
+     "ok": false,
+     "why": "Plugins add features. A build is a single run of a job, such as build number 42."
+    }
+   ]
+  }
+ },
+ "scan-types": {
+  "summary": "SCA checks dependencies, SAST reads source, and DAST attacks a running app.",
+  "objectives": [
+   "Match scan to what it checks",
+   "Pick scans for a pipeline"
+  ],
+  "terms": [
+   "SCA",
+   "SAST",
+   "DAST"
+  ],
+  "cyu": {
+   "q": "Which scan checks your dependencies for known CVEs?",
+   "options": [
+    {
+     "t": "SCA",
+     "ok": true,
+     "why": "Software composition analysis."
+    },
+    {
+     "t": "SAST",
+     "ok": false,
+     "why": "Reads your own source."
+    },
+    {
+     "t": "DAST",
+     "ok": false,
+     "why": "Tests the running app."
+    }
+   ]
+  }
+ },
+ "pipeline-security": {
+  "summary": "The build system is a high-value target, so use least-privilege tokens, pinned actions and protected secrets.",
+  "objectives": [
+   "Restrict GITHUB_TOKEN",
+   "Pin third-party actions"
+  ],
+  "terms": [
+   "GITHUB_TOKEN"
+  ],
+  "cyu": {
+   "q": "Why restrict the GITHUB_TOKEN permissions?",
+   "options": [
+    {
+     "t": "So a compromised workflow can do less harm",
+     "ok": true,
+     "why": "Least privilege."
+    },
+    {
+     "t": "So builds run faster",
+     "ok": false,
+     "why": "Limiting permissions does not speed anything up. It reduces what an attacker can do if the workflow is abused."
+    },
+    {
+     "t": "So it never expires",
+     "ok": false,
+     "why": "The token is short-lived by design. Restricting permissions is about limiting damage, not its lifetime."
+    }
+   ]
+  }
+ }
+}

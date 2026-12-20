@@ -1,0 +1,248 @@
+{
+ "images-containers": {
+  "summary": "A container is a Linux process with limits, not a small VM. An image is the template it starts from.",
+  "objectives": [
+   "Contrast a container with a VM",
+   "Say what an image is"
+  ],
+  "terms": [
+   "container",
+   "container image"
+  ],
+  "cyu": {
+   "q": "What is the main difference between a VM and a container?",
+   "options": [
+    {
+     "t": "A VM runs its own kernel, while a container shares the host kernel",
+     "ok": true,
+     "why": "That is why containers start fast and are small."
+    },
+    {
+     "t": "A container always has more memory",
+     "ok": false,
+     "why": "Containers are not larger."
+    },
+    {
+     "t": "A VM cannot run Linux",
+     "ok": false,
+     "why": "VMs run many operating systems."
+    }
+   ]
+  }
+ },
+ "layers-cache": {
+  "summary": "Each instruction makes a layer. Order instructions so rarely changing steps come first and the cache is reused.",
+  "objectives": [
+   "Explain layer caching",
+   "Order a Dockerfile for fast rebuilds"
+  ],
+  "terms": [
+   "Dockerfile",
+   "image layer",
+   "build cache"
+  ],
+  "cyu": {
+   "q": "Why copy the dependency file before the rest of the source?",
+   "options": [
+    {
+     "t": "Dependencies change rarely, so that layer stays cached",
+     "ok": true,
+     "why": "A source edit then only rebuilds later layers."
+    },
+    {
+     "t": "It is required by Docker",
+     "ok": false,
+     "why": "It is a speed choice, not a rule."
+    },
+    {
+     "t": "It makes the image smaller",
+     "ok": false,
+     "why": "It does not change size."
+    }
+   ]
+  }
+ },
+ "cmd-entrypoint": {
+  "summary": "FROM picks the base, RUN executes at build time, and CMD or ENTRYPOINT define what runs at start.",
+  "objectives": [
+   "Tell build time from run time",
+   "Contrast CMD and ENTRYPOINT"
+  ],
+  "terms": [
+   "CMD",
+   "ENTRYPOINT"
+  ],
+  "cyu": {
+   "q": "What is the difference between RUN and CMD?",
+   "options": [
+    {
+     "t": "RUN executes during the build, CMD sets the command at container start",
+     "ok": true,
+     "why": "RUN changes the image and CMD is for runtime."
+    },
+    {
+     "t": "They are identical",
+     "ok": false,
+     "why": "They run at different moments."
+    },
+    {
+     "t": "CMD runs at build time",
+     "ok": false,
+     "why": "Build-time commands use RUN. CMD only records the default command that runs when a container starts."
+    }
+   ]
+  }
+ },
+ "volumes": {
+  "summary": "Container data disappears with the container. A named volume or bind mount keeps it.",
+  "objectives": [
+   "Persist database data",
+   "Choose between a volume and a bind mount"
+  ],
+  "terms": [
+   "volume",
+   "bind mount"
+  ],
+  "cyu": {
+   "q": "A database container is deleted and its data is gone. What was missing?",
+   "options": [
+    {
+     "t": "A volume to hold the data outside the container",
+     "ok": true,
+     "why": "Data in the container layer dies with it."
+    },
+    {
+     "t": "A bigger image",
+     "ok": false,
+     "why": "Size is not the issue."
+    },
+    {
+     "t": "A CMD instruction",
+     "ok": false,
+     "why": "CMD does not persist data."
+    }
+   ]
+  }
+ },
+ "networks-ports": {
+  "summary": "A container has its own network namespace. Publish a port with -p HOST:CONTAINER so outsiders can reach it.",
+  "objectives": [
+   "Read -p 8080:80",
+   "Explain why a container is not reachable by default"
+  ],
+  "terms": [
+   "port publishing"
+  ],
+  "cyu": {
+   "q": "What does -p 8080:80 mean?",
+   "options": [
+    {
+     "t": "Host port 8080 forwards to container port 80",
+     "ok": true,
+     "why": "The left side is the host."
+    },
+    {
+     "t": "Container 8080 to host 80",
+     "ok": false,
+     "why": "The order is host first."
+    },
+    {
+     "t": "Open both ports on the internet",
+     "ok": false,
+     "why": "It maps the two, nothing else."
+    }
+   ]
+  }
+ },
+ "multi-stage-builds": {
+  "summary": "Early stages hold compilers and source and only the last stage becomes the image.",
+  "objectives": [
+   "Write a two-stage Dockerfile",
+   "Say why the final image is smaller"
+  ],
+  "terms": [
+   "multi-stage build"
+  ],
+  "cyu": {
+   "q": "Why is a multi-stage image smaller?",
+   "options": [
+    {
+     "t": "Build tools and source stay in earlier stages and are not copied",
+     "ok": true,
+     "why": "Only the artifact is copied across."
+    },
+    {
+     "t": "It compresses every layer more",
+     "ok": false,
+     "why": "Compression is not the reason."
+    },
+    {
+     "t": "It deletes the base image",
+     "ok": false,
+     "why": "The final stage has its own base."
+    }
+   ]
+  }
+ },
+ "compose": {
+  "summary": "Compose describes services, networks and volumes in one YAML file. It does not replace Dockerfiles.",
+  "objectives": [
+   "Write a simple compose file",
+   "Say what Compose adds"
+  ],
+  "terms": [
+   "Docker Compose"
+  ],
+  "cyu": {
+   "q": "What does Compose not replace?",
+   "options": [
+    {
+     "t": "The Dockerfile, which still builds the image",
+     "ok": true,
+     "why": "build points at a Dockerfile."
+    },
+    {
+     "t": "The YAML file",
+     "ok": false,
+     "why": "It is the Compose input."
+    },
+    {
+     "t": "Docker itself",
+     "ok": false,
+     "why": "Compose runs on Docker."
+    }
+   ]
+  }
+ },
+ "limits-isolation": {
+  "summary": "Docker uses namespaces to limit what a process sees and cgroups to limit what it uses.",
+  "objectives": [
+   "Name the two Linux building blocks",
+   "Set a memory limit"
+  ],
+  "terms": [
+   "namespace",
+   "cgroup"
+  ],
+  "cyu": {
+   "q": "Which feature limits how much memory a container may use?",
+   "options": [
+    {
+     "t": "cgroups",
+     "ok": true,
+     "why": "They count and cap resources."
+    },
+    {
+     "t": "Namespaces",
+     "ok": false,
+     "why": "They limit what a process can see."
+    },
+    {
+     "t": "chroot",
+     "ok": false,
+     "why": "It limits the visible filesystem only."
+    }
+   ]
+  }
+ }
+}

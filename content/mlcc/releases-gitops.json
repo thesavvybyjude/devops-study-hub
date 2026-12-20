@@ -1,0 +1,362 @@
+{
+ "deploy-vs-release": {
+  "summary": "Deploying puts code on production. Releasing exposes it to users. They are separate decisions.",
+  "objectives": [
+   "Separate deploy from release",
+   "Say why that helps"
+  ],
+  "terms": [
+   "deploy versus release"
+  ],
+  "cyu": {
+   "q": "Can you deploy without releasing?",
+   "options": [
+    {
+     "t": "Yes, for example behind a feature flag",
+     "ok": true,
+     "why": "Code can be live yet hidden."
+    },
+    {
+     "t": "No, they are the same",
+     "ok": false,
+     "why": "They are separate."
+    },
+    {
+     "t": "Only in staging",
+     "ok": false,
+     "why": "Also in production."
+    }
+   ]
+  }
+ },
+ "build-once": {
+  "summary": "Build one image and move that exact image through every environment.",
+  "objectives": [
+   "Promote the same image",
+   "Say why not to rebuild"
+  ],
+  "terms": [
+   "build once"
+  ],
+  "cyu": {
+   "q": "Why not rebuild for each environment?",
+   "options": [
+    {
+     "t": "A rebuild can pull different dependencies and differ from what you tested",
+     "ok": true,
+     "why": "Same bytes everywhere."
+    },
+    {
+     "t": "Rebuilds are free",
+     "ok": false,
+     "why": "Rebuilding costs time and, worse, may pull newer dependencies, giving a different artifact than you tested."
+    },
+    {
+     "t": "Staging needs no image",
+     "ok": false,
+     "why": "Staging runs the same image that will go to production, which is why it is useful."
+    }
+   ]
+  }
+ },
+ "environments-and-gates": {
+  "summary": "Changes pass dev, staging and production, with automated checks and sometimes approvals as gates.",
+  "objectives": [
+   "Describe the path",
+   "Add an approval"
+  ],
+  "terms": [
+   "continuous delivery"
+  ],
+  "cyu": {
+   "q": "What is staging for?",
+   "options": [
+    {
+     "t": "A production-like place to test before release",
+     "ok": true,
+     "why": "Close to real."
+    },
+    {
+     "t": "A backup",
+     "ok": false,
+     "why": "Staging is a test environment. It is not meant to hold backups."
+    },
+    {
+     "t": "Developer laptops",
+     "ok": false,
+     "why": "Laptops are for development. Staging should resemble production, not a laptop."
+    }
+   ]
+  }
+ },
+ "rolling-updates": {
+  "summary": "Rolling replaces instances a few at a time. Recreate stops all old ones first and causes downtime.",
+  "objectives": [
+   "Compare recreate and rolling",
+   "Set maxUnavailable"
+  ],
+  "terms": [
+   "rolling update"
+  ],
+  "cyu": {
+   "q": "Which strategy has downtime?",
+   "options": [
+    {
+     "t": "Recreate",
+     "ok": true,
+     "why": "All old instances stop first."
+    },
+    {
+     "t": "Rolling",
+     "ok": false,
+     "why": "Keeps some running."
+    },
+    {
+     "t": "Blue-green",
+     "ok": false,
+     "why": "Switches traffic instead."
+    }
+   ]
+  }
+ },
+ "blue-green": {
+  "summary": "Two identical environments. Deploy to the idle one, test privately and switch traffic.",
+  "objectives": [
+   "Describe the switch",
+   "State the cost"
+  ],
+  "terms": [
+   "blue-green deployment"
+  ],
+  "cyu": {
+   "q": "What is a cost of blue-green?",
+   "options": [
+    {
+     "t": "Running two full environments",
+     "ok": true,
+     "why": "Double the capacity."
+    },
+    {
+     "t": "Slower rollback",
+     "ok": false,
+     "why": "Rollback is instant."
+    },
+    {
+     "t": "No testing",
+     "ok": false,
+     "why": "You can test green first."
+    }
+   ]
+  }
+ },
+ "canary": {
+  "summary": "Send a small share of real traffic to the new version and widen only if metrics stay healthy.",
+  "objectives": [
+   "Describe canary steps",
+   "Pick metrics to watch"
+  ],
+  "terms": [
+   "canary release"
+  ],
+  "cyu": {
+   "q": "What do you watch during a canary?",
+   "options": [
+    {
+     "t": "Error rate and latency against the old version",
+     "ok": true,
+     "why": "They decide to continue or abort."
+    },
+    {
+     "t": "The commit message",
+     "ok": false,
+     "why": "A commit message tells you nothing about how the new version behaves in production."
+    },
+    {
+     "t": "CPU colour",
+     "ok": false,
+     "why": "There is no such metric. Watch error rate and latency to decide whether to go on."
+    }
+   ]
+  }
+ },
+ "feature-flags": {
+  "summary": "A feature flag is a runtime switch, so unfinished work can be merged and turned on later.",
+  "objectives": [
+   "Use a flag",
+   "Say how it helps trunk-based work"
+  ],
+  "terms": [
+   "feature flag"
+  ],
+  "cyu": {
+   "q": "How do feature flags help trunk-based development?",
+   "options": [
+    {
+     "t": "Unfinished work can merge to main hidden behind a flag",
+     "ok": true,
+     "why": "Deploy is separate from release."
+    },
+    {
+     "t": "They speed up builds",
+     "ok": false,
+     "why": "Flags do not change build time. They let unfinished code sit in main without being active."
+    },
+    {
+     "t": "They replace tests",
+     "ok": false,
+     "why": "Flags control who sees a feature. They do not check that it works."
+    }
+   ]
+  }
+ },
+ "rollback-and-database": {
+  "summary": "Rollback returns to the previous version, but database changes need an expand-and-contract plan.",
+  "objectives": [
+   "Roll back a Deployment",
+   "Explain the database problem"
+  ],
+  "terms": [
+   "rollback"
+  ],
+  "cyu": {
+   "q": "Why is rollback harder with database changes?",
+   "options": [
+    {
+     "t": "The old code may not work with the new schema",
+     "ok": true,
+     "why": "Data does not roll back with code."
+    },
+    {
+     "t": "Databases are faster",
+     "ok": false,
+     "why": "Speed is not the issue. A schema change cannot be undone by redeploying old code."
+    },
+    {
+     "t": "Tags move",
+     "ok": false,
+     "why": "Not the issue."
+    }
+   ]
+  }
+ },
+ "gitops-principles": {
+  "summary": "GitOps rests on declarative, versioned, automatically pulled and continuously reconciled state.",
+  "objectives": [
+   "List the four principles",
+   "Say what reconciliation does"
+  ],
+  "terms": [
+   "GitOps"
+  ],
+  "cyu": {
+   "q": "What does a GitOps agent do continuously?",
+   "options": [
+    {
+     "t": "Compares the cluster with Git and corrects drift",
+     "ok": true,
+     "why": "Reconciliation."
+    },
+    {
+     "t": "Deletes Git history",
+     "ok": false,
+     "why": "A GitOps agent reads Git and never rewrites it."
+    },
+    {
+     "t": "Sends emails",
+     "ok": false,
+     "why": "It may notify, but its core loop is comparing the cluster to Git and fixing drift."
+    }
+   ]
+  }
+ },
+ "two-repos": {
+  "summary": "Keep application source and deployment configuration in separate repositories.",
+  "objectives": [
+   "Separate app and config repos",
+   "Say why"
+  ],
+  "terms": [
+   "GitOps"
+  ],
+  "cyu": {
+   "q": "Why separate application and config repos?",
+   "options": [
+    {
+     "t": "Different review rules and no build loop on config changes",
+     "ok": true,
+     "why": "Cleaner control."
+    },
+    {
+     "t": "Faster Git",
+     "ok": false,
+     "why": "Repository layout does not change Git speed. Separate repos allow separate review and avoid build loops."
+    },
+    {
+     "t": "Smaller images",
+     "ok": false,
+     "why": "Splitting repos does not shrink images."
+    }
+   ]
+  }
+ },
+ "argo-cd-and-flux": {
+  "summary": "Argo CD and Flux pull from Git and apply to the cluster, with Argo CD adding a UI.",
+  "objectives": [
+   "Define an Application",
+   "Compare the two tools"
+  ],
+  "terms": [
+   "Argo CD"
+  ],
+  "cyu": {
+   "q": "What does an Argo CD Application describe?",
+   "options": [
+    {
+     "t": "Which Git repo, path and revision go to which cluster namespace",
+     "ok": true,
+     "why": "The link between Git and cluster."
+    },
+    {
+     "t": "A Docker image",
+     "ok": false,
+     "why": "The image is referenced in the manifests. The Application points the controller at a repo, path and target cluster."
+    },
+    {
+     "t": "A user",
+     "ok": false,
+     "why": "An Application is not a person. It links a Git source to a cluster destination."
+    }
+   ]
+  }
+ },
+ "argo-rollouts": {
+  "summary": "Argo Rollouts replaces a Deployment with steps that pause and check metrics for canary or blue-green.",
+  "objectives": [
+   "Describe a rollout step",
+   "Say what it adds"
+  ],
+  "terms": [
+   "Argo Rollouts"
+  ],
+  "cyu": {
+   "q": "What can Argo Rollouts do that a plain Deployment cannot?",
+   "options": [
+    {
+     "t": "Hold at a traffic percentage and wait for a metric",
+     "ok": true,
+     "why": "Progressive delivery."
+    },
+    {
+     "t": "Run containers",
+     "ok": false,
+     "why": "A plain Deployment runs containers too. Rollouts adds staged traffic and metric checks."
+    },
+    {
+     "t": "Store images",
+     "ok": false,
+     "why": "Image storage is the registry's job. Rollouts handles progressive delivery."
+    }
+   ]
+  }
+ }
+}

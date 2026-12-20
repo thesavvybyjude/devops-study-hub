@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">9. Container Security</a></nav>
 <article><h1>Multi-stage builds</h1>
 <p class="meta">Module 9 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Only the last stage becomes the image, so compilers and secrets used in earlier stages are left behind.</p><p><b>After this page you can:</b></p><ul><li>Keep build tools out of the image</li><li>Say how this helps security</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>A multi-stage build is a workshop and a shop window. You build in the workshop with all the tools, then move only the finished product into the shop window.</p></div>
 <div class="lead"><p>A Dockerfile can have several <code>FROM</code> lines. Early stages hold compilers, dev dependencies and source; only the last stage becomes the image, and you copy just the artifact across with <code>COPY --from=builder</code>. Result: smaller image, no build tools in production. It is pointless if the last stage copies the whole previous stage anyway. Order instructions for layer caching: copy <code>package*.json</code> first, install, then copy source, so a code change does not redo <code>npm ci</code>.</p>
 <!-- simple: A multi-stage build is a workshop and a shop window. You build in the workshop with all the tools, then move only the finished product into the shop window. -->
@@ -90,8 +91,10 @@ USER ___
 <details><summary>Check the blanks</summary><code>from</code>, <code>node</code> (or a numeric non-root UID)</details>
 <h2>Try it</h2><p>Take any small Node or Go project, build it once with a single stage and once with two stages, then run <code>docker images</code>. The multi-stage image should be clearly smaller.</p>
 <h2>Exercise</h2><p>Copy the built files from the builder stage into the final stage.</p><pre tabindex="0"><code>COPY ___=builder /build/node_modules ./node_modules</code></pre><p class="hint">Hint: The flag says where to copy from.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>How do multi-stage builds help security?</p><ul><li>Build tools stay out of the final image<details><summary>Why?</summary><p>Correct. An attacker finds less to use.</p></details></li><li>They scan the image<details><summary>Why?</summary><p>Not this one. Scanning is a separate step.</p></details></li><li>They sign the image<details><summary>Why?</summary><p>Not this one. Signing is separate.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#multi-stage-build">multi-stage build</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#container-security/multi-stage-builds">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="minimal-images.html">❮ Minimal images · 8 min</a><a rel="next" href="image-layers.html">Image layers · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="minimal-images.html">❮ Minimal images · 9 min</a><a rel="next" href="image-layers.html">Image layers · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

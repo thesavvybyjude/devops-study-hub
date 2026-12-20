@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">16. Azure, GCP &amp; Serverless</a></nav>
 <article><h1>Identity without passwords</h1>
 <p class="meta">Module 16 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>Prefer an identity attached to the workload over stored keys.</p><p><b>After this page you can:</b></p><ul><li>Use a managed identity</li><li>Say why no keys is safer</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Give the app its own identity instead of a password. The cloud checks who the app is, so nothing secret is stored.</p></div>
 <div class="lead"><p>Prefer an identity attached to the workload over stored keys. Azure calls it a managed identity (system-assigned lives and dies with the resource; user-assigned is reusable). GCP attaches a service account to a Cloud Run service or VM. AWS attaches an IAM role to a Lambda or instance. Scope permissions with RBAC or IAM roles at the smallest level (one resource group, one bucket). For CI/CD, use workload identity federation (OIDC): GitHub proves who it is with a short-lived token, and the cloud trusts it, so no long-lived key sits in repository secrets.</p>
 <!-- simple: Give the app its own identity instead of a password. The cloud checks who the app is, so nothing secret is stored. -->
@@ -99,8 +100,10 @@ jobs:
 <h2>Try it</h2><p>Open a repository's Settings, Secrets and variables page and check that no service account key is stored there. Run az functionapp identity show on a function app to see its principal ID.</p>
 <h2>Exercise</h2><p>Allow the GitHub job to request an OIDC token.</p><pre tabindex="0"><code>permissions:
   id-token: ___</code></pre><p class="hint">Hint: The job must be allowed to create a token, not just read one.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Why is a managed identity safer than a stored key?</p><ul><li>There is no secret to leak or rotate<details><summary>Why?</summary><p>Correct. The platform supplies credentials.</p></details></li><li>It is faster<details><summary>Why?</summary><p>Not this one. Speed is not the gain. Managed identity removes stored secrets and the chore of rotating them.</p></details></li><li>It is free<details><summary>Why?</summary><p>Not this one. Cost is not the point. The benefit is that there is no key to leak.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#managed-identity">managed identity</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#cloud-other/keyless-identity">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="event-routing.html">❮ Event routing · 7 min</a><a rel="next" href="iac-choices.html">IaC choices · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="event-routing.html">❮ Event routing · 8 min</a><a rel="next" href="iac-choices.html">IaC choices · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

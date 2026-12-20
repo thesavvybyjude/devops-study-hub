@@ -1,0 +1,274 @@
+{
+ "a-process-in-a-box": {
+  "summary": "A container is a normal host process with restrictions, visible from the host with ps.",
+  "objectives": [
+   "Find a container's process on the host",
+   "Say what the box is made of"
+  ],
+  "terms": [
+   "container"
+  ],
+  "cyu": {
+   "q": "Run sleep 300 in a container. What do you see on the host?",
+   "options": [
+    {
+     "t": "A normal process with a host PID",
+     "ok": true,
+     "why": "The box is only restrictions."
+    },
+    {
+     "t": "A virtual machine",
+     "ok": false,
+     "why": "No VM is involved."
+    },
+    {
+     "t": "Nothing at all",
+     "ok": false,
+     "why": "The host can see it with ps, because it is an ordinary process with a host PID."
+    }
+   ]
+  }
+ },
+ "namespaces": {
+  "summary": "A namespace gives a process a private view of one resource, such as PIDs, mounts or network.",
+  "objectives": [
+   "Name common namespaces",
+   "Create one with unshare"
+  ],
+  "terms": [
+   "namespace"
+  ],
+  "cyu": {
+   "q": "What does a PID namespace change?",
+   "options": [
+    {
+     "t": "The process IDs a process can see",
+     "ok": true,
+     "why": "It starts a private numbering."
+    },
+    {
+     "t": "The amount of memory",
+     "ok": false,
+     "why": "That is a cgroup."
+    },
+    {
+     "t": "The disk size",
+     "ok": false,
+     "why": "Disk size is unrelated. A PID namespace gives the process its own numbering."
+    }
+   ]
+  }
+ },
+ "chroot-and-pivot-root": {
+  "summary": "chroot changes what a process treats as /, so it cannot name files outside. pivot_root is the stronger form.",
+  "objectives": [
+   "Use chroot on a small filesystem",
+   "Explain why a container needs its own root"
+  ],
+  "terms": [
+   "chroot"
+  ],
+  "cyu": {
+   "q": "What does chroot change?",
+   "options": [
+    {
+     "t": "The folder a process treats as /",
+     "ok": true,
+     "why": "It limits which files can be named."
+    },
+    {
+     "t": "The user ID",
+     "ok": false,
+     "why": "User IDs are handled by user namespaces. chroot only moves the filesystem root."
+    },
+    {
+     "t": "The network",
+     "ok": false,
+     "why": "The network belongs to the net namespace. chroot affects which files a process can name."
+    }
+   ]
+  }
+ },
+ "cgroups": {
+  "summary": "Control groups limit and count resources. Write limits into files such as memory.max.",
+  "objectives": [
+   "Set a memory limit by hand",
+   "Read a cgroup value"
+  ],
+  "terms": [
+   "cgroup"
+  ],
+  "cyu": {
+   "q": "Where do you write a cgroup v2 memory limit?",
+   "options": [
+    {
+     "t": "Into memory.max inside a cgroup folder",
+     "ok": true,
+     "why": "Limits are plain files."
+    },
+    {
+     "t": "Into /etc/passwd",
+     "ok": false,
+     "why": "That file holds user accounts. cgroup limits go into files inside /sys/fs/cgroup."
+    },
+    {
+     "t": "Into the Dockerfile",
+     "ok": false,
+     "why": "That is not how the kernel sets it."
+    }
+   ]
+  }
+ },
+ "capabilities-seccomp-users": {
+  "summary": "Capabilities split root. seccomp filters system calls. User namespaces map container root to an unprivileged host user.",
+  "objectives": [
+   "Explain root in a container",
+   "Name three restrictions"
+  ],
+  "terms": [
+   "Linux capabilities",
+   "seccomp"
+  ],
+  "cyu": {
+   "q": "Why is root in a container not all-powerful?",
+   "options": [
+    {
+     "t": "Capabilities and seccomp strip most of its power",
+     "ok": true,
+     "why": "Runtimes drop most capabilities."
+    },
+    {
+     "t": "It is not root",
+     "ok": false,
+     "why": "Inside the container it really is UID 0. It is restricted by capabilities, not demoted."
+    },
+    {
+     "t": "Root is disabled in Linux",
+     "ok": false,
+     "why": "Root exists everywhere. Containers fence it in with capabilities and filters."
+    }
+   ]
+  }
+ },
+ "images-and-layers": {
+  "summary": "An image is a stack of read-only layers plus a small JSON file. A container adds a thin writable layer.",
+  "objectives": [
+   "Describe image layers",
+   "Say where writes go"
+  ],
+  "terms": [
+   "container image",
+   "image layer"
+  ],
+  "cyu": {
+   "q": "Where does a running container write new files?",
+   "options": [
+    {
+     "t": "Into a thin writable layer on top of the image",
+     "ok": true,
+     "why": "The image layers stay read-only."
+    },
+    {
+     "t": "Into the image layers",
+     "ok": false,
+     "why": "They are read-only."
+    },
+    {
+     "t": "Directly to the host disk",
+     "ok": false,
+     "why": "Not without a mount."
+    }
+   ]
+  }
+ },
+ "networking-by-hand": {
+  "summary": "A network namespace joined by a veth pair to a bridge is what Docker builds for each container.",
+  "objectives": [
+   "Build a veth pair",
+   "Explain how the bridge connects containers"
+  ],
+  "terms": [
+   "veth pair"
+  ],
+  "cyu": {
+   "q": "What is a veth pair?",
+   "options": [
+    {
+     "t": "Two linked virtual network cards, where what enters one leaves the other",
+     "ok": true,
+     "why": "Like a virtual cable."
+    },
+    {
+     "t": "A physical switch",
+     "ok": false,
+     "why": "A veth pair is software, a virtual cable between two interfaces."
+    },
+    {
+     "t": "A DNS record",
+     "ok": false,
+     "why": "DNS records map names to addresses. A veth pair links two network interfaces."
+    }
+   ]
+  }
+ },
+ "the-runtime-chain": {
+  "summary": "docker run goes from the CLI to dockerd, containerd, a shim and runc, which creates the process.",
+  "objectives": [
+   "Order the runtime components",
+   "Say which one creates the process"
+  ],
+  "terms": [
+   "containerd"
+  ],
+  "cyu": {
+   "q": "Which component actually starts the container process?",
+   "options": [
+    {
+     "t": "runc, started through containerd and its shim",
+     "ok": true,
+     "why": "It does the low-level work."
+    },
+    {
+     "t": "The Docker CLI",
+     "ok": false,
+     "why": "The CLI only asks."
+    },
+    {
+     "t": "The kernel alone",
+     "ok": false,
+     "why": "It needs a runtime."
+    }
+   ]
+  }
+ },
+ "reading-a-failure": {
+  "summary": "Most container failures map to one part of the box. Exit code 137 is SIGKILL, often the OOM killer.",
+  "objectives": [
+   "Interpret exit code 137",
+   "Check OOMKilled"
+  ],
+  "terms": [
+   "OOM killer"
+  ],
+  "cyu": {
+   "q": "A container exits with code 137. What is a likely cause?",
+   "options": [
+    {
+     "t": "It was killed, often for exceeding its memory limit",
+     "ok": true,
+     "why": "137 is SIGKILL."
+    },
+    {
+     "t": "The image was too small",
+     "ok": false,
+     "why": "Image size does not cause a 137 exit. Being killed for memory usually does."
+    },
+    {
+     "t": "A DNS failure",
+     "ok": false,
+     "why": "A DNS failure gives a different symptom. 137 means the process received SIGKILL."
+    }
+   ]
+  }
+ }
+}

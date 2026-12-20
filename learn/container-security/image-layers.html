@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">9. Container Security</a></nav>
 <article><h1>Image layers remember everything</h1>
 <p class="meta">Module 9 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>A file added then deleted in a later layer is still in the earlier one. Never COPY secrets into an image.</p><p><b>After this page you can:</b></p><ul><li>Explain why rm does not remove a secret</li><li>Use build secrets instead</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Image layers are like a stack of transparent sheets. Draw a secret on one sheet, and a later sheet that wipes it still sits on top of the old one, which anyone can lift off.</p></div>
 <div class="lead"><p>Each Dockerfile instruction is an immutable layer. If you <code>COPY .env .</code> and then <code>RUN rm .env</code>, the file is only hidden in the top layer; anyone who pulls the image can read it from the earlier layer. The same goes for tokens passed with <code>ARG</code> (visible in <code>docker history</code>). Rules: never copy secrets in, use BuildKit secret mounts for build-time secrets, use a <code>.dockerignore</code> to keep <code>.git</code>, <code>.env</code> and <code>node_modules</code> out of the build context, and inject runtime secrets at run time from a secret manager or orchestrator.</p>
 <!-- simple: Image layers are like a stack of transparent sheets. Draw a secret on one sheet, and a later sheet that wipes it still sits on top of the old one, which anyone can lift off. -->
@@ -115,8 +116,10 @@ EOF
 <details><summary>Check the blanks</summary><code>.env</code></details>
 <h2>Try it</h2><p>In a throwaway folder, create a file called <code>.env</code> and a <code>.dockerignore</code> that lists <code>.env</code>. Build an image with <code>COPY . .</code>, then run <code>docker run --rm IMAGE ls -a /app</code>. The <code>.env</code> file should be missing.</p>
 <h2>Exercise</h2><p>Fill in the mount type that gives one RUN step a build secret.</p><pre tabindex="0"><code>RUN --mount=type=___,id=npmrc,target=/root/.npmrc npm ci</code></pre><p class="hint">Hint: It is the very thing you want to keep hidden.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>You COPY .env then RUN rm .env. Is the secret gone?</p><ul><li>No, it remains in the earlier layer and can be read<details><summary>Why?</summary><p>Correct. Layers are immutable.</p></details></li><li>Yes, the file is deleted<details><summary>Why?</summary><p>Not this one. Only hidden in the top layer.</p></details></li><li>Only if the image is small<details><summary>Why?</summary><p>Not this one. Size does not matter.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#image-layer">image layer</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#container-security/image-layers">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="multi-stage-builds.html">❮ Multi-stage builds · 7 min</a><a rel="next" href="pin-and-verify.html">Pin and verify · 7 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="multi-stage-builds.html">❮ Multi-stage builds · 8 min</a><a rel="next" href="pin-and-verify.html">Pin and verify · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

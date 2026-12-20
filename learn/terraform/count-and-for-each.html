@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">17. Terraform &amp; Infrastructure as Code</a></nav>
 <article><h1>count, for_each, dynamic blocks and expressions</h1>
 <p class="meta">Module 17 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>count indexes by number and can shift. Prefer for_each with stable keys.</p><p><b>After this page you can:</b></p><ul><li>Choose for_each</li><li>Explain index shifting</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>count makes numbered copies, and removing the middle one renumbers the rest, which can destroy the wrong thing. for_each uses names, which is safer.</p></div>
 <div class="lead"><p><code>count = 3</code> makes N copies indexed by number; removing the middle one shifts indexes and can destroy the wrong things. <strong>Prefer <code>for_each</code></strong>, which keys instances by a string (<code>docker_container.web["a"]</code>), so adding or removing one item touches only that item. <code>dynamic</code> blocks generate repeated nested blocks (like several <code>ingress</code> rules) from a list. Useful functions: <code>file()</code>, <code>templatefile()</code>, <code>join()</code>, <code>merge()</code>, <code>lookup()</code>, <code>cidrsubnet()</code>, and the conditional <code>condition ? a : b</code>. Try them in <code>terraform console</code>.</p>
 <!-- simple: count makes numbered copies, and removing the middle one renumbers the rest, which can destroy the wrong thing. for_each uses names, which is safer. -->
@@ -76,8 +77,10 @@ output &quot;site_ports&quot; { value = { for k, c in docker_container.site : k 
 <details><summary>Check the blanks</summary><code>sites</code></details>
 <h2>Try it</h2><p>Use the <code>for_each</code> example with <code>blog = 8081</code> and <code>docs = 8082</code>, then run <code>terraform output site_ports</code>. It prints both names with their ports.</p>
 <h2>Exercise</h2><p>Use the current map key to name each container.</p><pre tabindex="0"><code>name = &quot;site-${___.key}&quot;</code></pre><p class="hint">Hint: The object that for_each gives you inside the block.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Why prefer for_each over count?</p><ul><li>Stable keys avoid destroying the wrong item when one is removed<details><summary>Why?</summary><p>Correct. Shifted indexes cause damage.</p></details></li><li>It is faster<details><summary>Why?</summary><p>Not this one. Speed is not the reason. for_each uses stable keys so removing one item does not shift the others.</p></details></li><li>It needs no state<details><summary>Why?</summary><p>Not this one. Both count and for_each record their resources in state.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#terraform-resource">Terraform resource</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#terraform/count-and-for-each">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="modules.html">❮ Modules · 7 min</a><a rel="next" href="drift-and-lifecycle.html">Drift and lifecycle · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="modules.html">❮ Modules · 8 min</a><a rel="next" href="drift-and-lifecycle.html">Drift and lifecycle · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

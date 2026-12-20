@@ -1,0 +1,392 @@
+{
+ "shared-model": {
+  "summary": "Every cloud has a billing boundary that holds resources, with different names on each.",
+  "objectives": [
+   "Map account, subscription and project",
+   "Say what holds resources"
+  ],
+  "terms": [
+   "IAM"
+  ],
+  "cyu": {
+   "q": "What is the Azure equivalent of an AWS account?",
+   "options": [
+    {
+     "t": "A subscription",
+     "ok": true,
+     "why": "Both are billing boundaries."
+    },
+    {
+     "t": "A region",
+     "ok": false,
+     "why": "A region is a geographic area. The billing boundary Azure uses is the subscription."
+    },
+    {
+     "t": "A VPC",
+     "ok": false,
+     "why": "A VPC is a network. It lives inside an account, so it is not the account-level boundary."
+    }
+   ]
+  }
+ },
+ "service-mapping": {
+  "summary": "Learn one cloud deeply and translate using rough equivalents, such as EC2, Azure VM and Compute Engine.",
+  "objectives": [
+   "Map services across clouds",
+   "Spot differences in details"
+  ],
+  "terms": [
+   "EC2"
+  ],
+  "cyu": {
+   "q": "Which is the GCP equivalent of EC2?",
+   "options": [
+    {
+     "t": "Compute Engine",
+     "ok": true,
+     "why": "Both are virtual machines."
+    },
+    {
+     "t": "Cloud Storage",
+     "ok": false,
+     "why": "Cloud Storage is the object store, comparable to S3. The VM service is Compute Engine."
+    },
+    {
+     "t": "Cloud Run",
+     "ok": false,
+     "why": "Cloud Run runs containers, closer to Fargate. Compute Engine is the equivalent of a plain virtual machine."
+    }
+   ]
+  }
+ },
+ "azure-blocks": {
+  "summary": "An Azure VM silently creates a network interface, public IP, virtual network and a network security group.",
+  "objectives": [
+   "List companion resources",
+   "Delete them with the VM"
+  ],
+  "terms": [
+   "security group"
+  ],
+  "cyu": {
+   "q": "What is a network security group?",
+   "options": [
+    {
+     "t": "Azure's rule-based firewall for a subnet or interface",
+     "ok": true,
+     "why": "Like a security group."
+    },
+    {
+     "t": "A user group",
+     "ok": false,
+     "why": "Despite the name, it filters network traffic and is not about people."
+    },
+    {
+     "t": "A storage account",
+     "ok": false,
+     "why": "A storage account holds data. The NSG is the firewall rule set for network traffic."
+    }
+   ]
+  }
+ },
+ "gcp-blocks": {
+  "summary": "GCP is project-centric. Enable an API before using it, and VPCs are global.",
+  "objectives": [
+   "Enable an API",
+   "Say what a project holds"
+  ],
+  "terms": [
+   "VPC"
+  ],
+  "cyu": {
+   "q": "What must you do before using a GCP service?",
+   "options": [
+    {
+     "t": "Enable its API in the project",
+     "ok": true,
+     "why": "GCP services are switched on per project through their API, so the API must be enabled before the first call works."
+    },
+    {
+     "t": "Buy a licence",
+     "ok": false,
+     "why": "GCP does not ask for licences. It asks you to enable the service's API in the project."
+    },
+    {
+     "t": "Create a region",
+     "ok": false,
+     "why": "Regions belong to Google. You choose one for resources, but you never create one."
+    }
+   ]
+  }
+ },
+ "who-patches-what": {
+  "summary": "The more managed the service, the more the provider patches.",
+  "objectives": [
+   "Rank VM, container and function",
+   "Say who patches each"
+  ],
+  "terms": [
+   "shared responsibility"
+  ],
+  "cyu": {
+   "q": "Who patches the OS under a function?",
+   "options": [
+    {
+     "t": "The provider",
+     "ok": true,
+     "why": "Most managed."
+    },
+    {
+     "t": "You",
+     "ok": false,
+     "why": "On a VM you patch the guest OS. With functions the provider owns the OS and runtime."
+    },
+    {
+     "t": "Nobody",
+     "ok": false,
+     "why": "Someone always patches. In serverless the provider takes that duty."
+    }
+   ]
+  }
+ },
+ "serverless": {
+  "summary": "Serverless is a degree: elastic scaling, no servers to manage and billing by use.",
+  "objectives": [
+   "List serverless traits",
+   "Judge a service"
+  ],
+  "terms": [
+   "serverless"
+  ],
+  "cyu": {
+   "q": "Which is a trait of serverless?",
+   "options": [
+    {
+     "t": "Scale to zero and pay per use",
+     "ok": true,
+     "why": "No idle cost."
+    },
+    {
+     "t": "Always on servers",
+     "ok": false,
+     "why": "Always-on servers you pay for are the opposite of serverless, which scales to zero."
+    },
+    {
+     "t": "Manual patching",
+     "ok": false,
+     "why": "Patching the platform is the provider's job in serverless, so you do not do it manually."
+    }
+   ]
+  }
+ },
+ "triggers-bindings": {
+  "summary": "A function runs when an event arrives. The event source is the trigger.",
+  "objectives": [
+   "Name a trigger",
+   "Say what a binding does"
+  ],
+  "terms": [
+   "trigger"
+  ],
+  "cyu": {
+   "q": "What starts a function?",
+   "options": [
+    {
+     "t": "An event, called the trigger",
+     "ok": true,
+     "why": "Such as an upload."
+    },
+    {
+     "t": "A cron on your laptop",
+     "ok": false,
+     "why": "A laptop cron is not how the platform invokes functions. Functions respond to events such as uploads, HTTP calls or timers defined in the platform."
+    },
+    {
+     "t": "A password",
+     "ok": false,
+     "why": "A password does not trigger anything. A trigger is an event source such as a file upload."
+    }
+   ]
+  }
+ },
+ "cold-starts": {
+  "summary": "A cold start is the delay while a fresh environment is created for the first request after idle.",
+  "objectives": [
+   "Explain a cold start",
+   "List mitigations"
+  ],
+  "terms": [
+   "cold start"
+  ],
+  "cyu": {
+   "q": "When does a cold start happen?",
+   "options": [
+    {
+     "t": "For the first request after idle",
+     "ok": true,
+     "why": "A new environment."
+    },
+    {
+     "t": "On every request",
+     "ok": false,
+     "why": "Warm environments are reused. A cold start only happens when a new environment has to be created."
+    },
+    {
+     "t": "Only on deploy",
+     "ok": false,
+     "why": "Also after idle."
+    }
+   ]
+  }
+ },
+ "stateless-design": {
+  "summary": "Functions are stateless and short-lived, so keep state in a database or storage.",
+  "objectives": [
+   "Design a stateless function",
+   "State the limits"
+  ],
+  "terms": [
+   "stateless"
+  ],
+  "cyu": {
+   "q": "Where should a function keep data between runs?",
+   "options": [
+    {
+     "t": "In external storage or a database",
+     "ok": true,
+     "why": "The function is stateless."
+    },
+    {
+     "t": "In memory",
+     "ok": false,
+     "why": "Memory is lost when the environment is recycled, and another copy may serve the next request."
+    },
+    {
+     "t": "In a local variable",
+     "ok": false,
+     "why": "A local variable disappears at the end of the call, so nothing survives to the next run."
+    }
+   ]
+  }
+ },
+ "pick-the-compute": {
+  "summary": "Use functions for short event tasks and containers when you already have an image or long runs.",
+  "objectives": [
+   "Choose compute for a case",
+   "Compare cost"
+  ],
+  "terms": [
+   "serverless"
+  ],
+  "cyu": {
+   "q": "Which fits a long-running job with an existing image?",
+   "options": [
+    {
+     "t": "A container service",
+     "ok": true,
+     "why": "Not a function."
+    },
+    {
+     "t": "A function",
+     "ok": false,
+     "why": "Functions have time limits, so a long job may be cut off. A container service has no such short limit."
+    },
+    {
+     "t": "A static site",
+     "ok": false,
+     "why": "A static site only serves files. It cannot run a long-running job."
+    }
+   ]
+  }
+ },
+ "event-routing": {
+  "summary": "Event services route discrete events with retries, and streaming services ingest high-volume flows.",
+  "objectives": [
+   "Name an event router",
+   "Tell events from streams"
+  ],
+  "terms": [
+   "trigger"
+  ],
+  "cyu": {
+   "q": "What does an event router add?",
+   "options": [
+    {
+     "t": "Delivery to handlers with retries",
+     "ok": true,
+     "why": "Reliable fan-out."
+    },
+    {
+     "t": "Storage",
+     "ok": false,
+     "why": "Routers pass events along but do not keep them long term. Storage services keep data."
+    },
+    {
+     "t": "Compute",
+     "ok": false,
+     "why": "The router moves events to handlers. The handlers do the compute."
+    }
+   ]
+  }
+ },
+ "keyless-identity": {
+  "summary": "Prefer an identity attached to the workload over stored keys.",
+  "objectives": [
+   "Use a managed identity",
+   "Say why no keys is safer"
+  ],
+  "terms": [
+   "managed identity"
+  ],
+  "cyu": {
+   "q": "Why is a managed identity safer than a stored key?",
+   "options": [
+    {
+     "t": "There is no secret to leak or rotate",
+     "ok": true,
+     "why": "The platform supplies credentials."
+    },
+    {
+     "t": "It is faster",
+     "ok": false,
+     "why": "Speed is not the gain. Managed identity removes stored secrets and the chore of rotating them."
+    },
+    {
+     "t": "It is free",
+     "ok": false,
+     "why": "Cost is not the point. The benefit is that there is no key to leak."
+    }
+   ]
+  }
+ },
+ "iac-choices": {
+  "summary": "Native tools support new services first. Multi-cloud teams often pick Terraform.",
+  "objectives": [
+   "Pick a native or neutral tool",
+   "Say the trade-off"
+  ],
+  "terms": [
+   "infrastructure as code"
+  ],
+  "cyu": {
+   "q": "Why choose a cloud-neutral IaC tool?",
+   "options": [
+    {
+     "t": "One workflow across several clouds",
+     "ok": true,
+     "why": "Terraform style."
+    },
+    {
+     "t": "It is always faster",
+     "ok": false,
+     "why": "Speed is not the deciding factor. The gain is one workflow and language across providers."
+    },
+    {
+     "t": "It needs no state",
+     "ok": false,
+     "why": "Terraform still keeps state. The cloud-neutral benefit is the same tool across providers."
+    }
+   ]
+  }
+ }
+}

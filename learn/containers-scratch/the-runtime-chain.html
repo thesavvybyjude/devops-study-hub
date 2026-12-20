@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">10. Containers from Scratch: Namespaces, cgroups and Layers</a></nav>
 <article><h1>The runtime chain: dockerd, containerd and runc</h1>
 <p class="meta">Module 10 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>docker run goes from the CLI to dockerd, containerd, a shim and runc, which creates the process.</p><p><b>After this page you can:</b></p><ul><li>Order the runtime components</li><li>Say which one creates the process</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>docker run is a chain of delegations: the CLI asks the daemon, the daemon asks containerd, containerd uses a shim, and runc finally sets up the box and starts the process.</p></div>
 <div class="lead"><p>After <code>docker run</code>, the CLI asks <code>dockerd</code>. The daemon asks <code>containerd</code> to manage the container. <code>containerd</code> starts a small <code>containerd-shim</code> process for it, and the shim calls <code>runc</code>. <code>runc</code> reads an <strong>OCI bundle</strong>, which is a folder with a <code>rootfs/</code> and a <code>config.json</code> describing namespaces, mounts, cgroup limits and the command, creates the box and starts your process. Then <code>runc</code> exits, and the shim stays as the parent so the container survives a daemon restart.</p>
 <p>Kubernetes talks to <code>containerd</code> (or CRI-O) directly through the CRI, with no Docker daemon in between. That is why <code>docker ps</code> shows nothing on a modern Kubernetes node and you use <code>crictl ps</code> instead.</p>
@@ -77,8 +78,10 @@ docker stop chain-demo
 <details><summary>Check the blanks</summary><code>Pid</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which low-level tool creates the container process from an OCI bundle?</p><pre tabindex="0"><code>sudo ___ run mybox</code></pre><p class="hint">Hint: Docker and containerd both call it.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Which component actually starts the container process?</p><ul><li>runc, started through containerd and its shim<details><summary>Why?</summary><p>Correct. It does the low-level work.</p></details></li><li>The Docker CLI<details><summary>Why?</summary><p>Not this one. The CLI only asks.</p></details></li><li>The kernel alone<details><summary>Why?</summary><p>Not this one. It needs a runtime.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#containerd">containerd</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#containers-scratch/the-runtime-chain">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="networking-by-hand.html">❮ Networking by hand · 7 min</a><a rel="next" href="reading-a-failure.html">Reading a failure · 7 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="networking-by-hand.html">❮ Networking by hand · 8 min</a><a rel="next" href="reading-a-failure.html">Reading a failure · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

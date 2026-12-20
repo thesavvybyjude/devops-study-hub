@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">11. CI/CD &amp; GitHub Actions</a></nav>
 <article><h1>Dependencies between jobs, and conditions</h1>
 <p class="meta">Module 11 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>needs makes a job wait for another, and if adds conditions.</p><p><b>After this page you can:</b></p><ul><li>Order jobs with needs</li><li>Add an if condition</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Jobs normally run side by side. 'needs' says wait for that one, and 'if' says only when this condition is true.</p></div>
 <div class="lead"><p><code>needs: [build]</code> makes a job wait for another and skip itself if that one fails. <code>if:</code> adds conditions, for example <code>if: github.event_name == 'push' &amp;&amp; github.ref == 'refs/heads/main'</code> so deploys never run for pull requests. Jobs do not share a filesystem; pass files with artifacts and small values with job <code>outputs</code>. Beware <code>continue-on-error: true</code>: fine in a demo that wants to show every job, but in production it silently turns failures into green ticks.</p>
 <!-- simple: Jobs normally run side by side. 'needs' says wait for that one, and 'if' says only when this condition is true. -->
@@ -76,8 +77,10 @@
 <details><summary>Check the blanks</summary><code>build</code></details>
 <h2>Try it</h2><p>In a test workflow, add a second job without needs and push. In the run graph both jobs start together. Add <code>needs: first-job</code> and push again to see them run in sequence.</p>
 <h2>Exercise</h2><p>Make the deploy job wait for the build and test jobs.</p><pre tabindex="0"><code>___: [build, test]</code></pre><p class="hint">Hint: The key is a verb that says what the job requires first.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>What happens to a job that needs a failed job?</p><ul><li>It is skipped<details><summary>Why?</summary><p>Correct. The dependency did not succeed.</p></details></li><li>It runs anyway<details><summary>Why?</summary><p>Not this one. A job that needs another is skipped when that job fails, which saves time and avoids deploying a broken build.</p></details></li><li>It repeats<details><summary>Why?</summary><p>Not this one. needs only sets ordering and a skip condition. Nothing makes the job run again.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#job-dependency">job dependency</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#cicd/needs-and-if">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="secrets-and-contexts.html">❮ Secrets and contexts · 7 min</a><a rel="next" href="cache-and-matrix.html">Cache and matrix · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="secrets-and-contexts.html">❮ Secrets and contexts · 8 min</a><a rel="next" href="cache-and-matrix.html">Cache and matrix · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>
