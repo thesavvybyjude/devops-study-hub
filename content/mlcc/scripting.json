@@ -1,0 +1,395 @@
+{
+ "the-shebang": {
+  "summary": "The first line of a script names the interpreter. Be explicit about bash because /bin/sh may be dash.",
+  "objectives": [
+   "Write a correct shebang",
+   "Explain why bash-only syntax can fail under sh"
+  ],
+  "terms": [
+   "shebang"
+  ],
+  "cyu": {
+   "q": "Why start a script with #!/usr/bin/env bash?",
+   "options": [
+    {
+     "t": "It tells the system to run the file with bash, not whatever shell guesses",
+     "ok": true,
+     "why": "Without it, bash-only syntax may run under a different shell and fail."
+    },
+    {
+     "t": "It makes the script executable",
+     "ok": false,
+     "why": "Executable needs the permission bit as well."
+    },
+    {
+     "t": "It adds comments to the script",
+     "ok": false,
+     "why": "The first line is an instruction, not a comment."
+    }
+   ]
+  }
+ },
+ "permissions": {
+  "summary": "A new file will not run until it has the execute bit. Use chmod u+x then ./script.sh.",
+  "objectives": [
+   "Make a script executable",
+   "Run it with and without the execute bit"
+  ],
+  "terms": [
+   "file permissions"
+  ],
+  "cyu": {
+   "q": "A new script gives 'Permission denied'. What is the usual fix?",
+   "options": [
+    {
+     "t": "chmod u+x script.sh",
+     "ok": true,
+     "why": "The execute bit is missing and chmod adds it."
+    },
+    {
+     "t": "Install bash",
+     "ok": false,
+     "why": "Bash is already there. The permission is the problem."
+    },
+    {
+     "t": "Rename it to .exe",
+     "ok": false,
+     "why": "Linux does not use file extensions to run programs."
+    }
+   ]
+  }
+ },
+ "variables-and-quotes": {
+  "summary": "Assign with no spaces around the equals sign and always quote expansions such as \"$file\".",
+  "objectives": [
+   "Assign and expand variables correctly",
+   "Capture command output with $(...)"
+  ],
+  "terms": [
+   "variable quoting"
+  ],
+  "cyu": {
+   "q": "Which line assigns a variable correctly?",
+   "options": [
+    {
+     "t": "name=\"Jude\"",
+     "ok": true,
+     "why": "No spaces around the equals sign."
+    },
+    {
+     "t": "name = \"Jude\"",
+     "ok": false,
+     "why": "Spaces make the shell treat name as a command."
+    },
+    {
+     "t": "$name=\"Jude\"",
+     "ok": false,
+     "why": "You do not use the dollar sign when assigning."
+    }
+   ]
+  }
+ },
+ "arguments-exit-codes": {
+  "summary": "Scripts receive arguments as $1, $2 and signal success or failure with an exit code, where zero means success.",
+  "objectives": [
+   "Read script arguments",
+   "Use exit codes so CI knows a step failed"
+  ],
+  "terms": [
+   "exit code"
+  ],
+  "cyu": {
+   "q": "How does CI know a script step failed?",
+   "options": [
+    {
+     "t": "The script exits with a non-zero code",
+     "ok": true,
+     "why": "Anything other than 0 means failure."
+    },
+    {
+     "t": "It prints the word failed",
+     "ok": false,
+     "why": "Output text is not what CI checks."
+    },
+    {
+     "t": "It takes longer than a minute",
+     "ok": false,
+     "why": "Duration is not the failure signal."
+    }
+   ]
+  }
+ },
+ "conditions": {
+  "summary": "if checks a command's exit code. The old [ ] needs spaces inside the brackets, while [[ ]] is safer in bash.",
+  "objectives": [
+   "Write an if test with correct spacing",
+   "Pick numeric comparison operators"
+  ],
+  "terms": [
+   "conditional"
+  ],
+  "cyu": {
+   "q": "Which test is written correctly?",
+   "options": [
+    {
+     "t": "[ $n -gt 5 ]",
+     "ok": true,
+     "why": "Spaces inside the brackets are mandatory."
+    },
+    {
+     "t": "[$n -gt 5]",
+     "ok": false,
+     "why": "Without spaces, [$n is parsed as one word and fails."
+    },
+    {
+     "t": "[ $n > 5 ]",
+     "ok": false,
+     "why": "Inside [ ], > is a redirect, so use -gt for numbers."
+    }
+   ]
+  }
+ },
+ "loops": {
+  "summary": "for walks a list, while repeats while a command succeeds and until repeats until it succeeds. Read files with while read.",
+  "objectives": [
+   "Loop over a list and over lines",
+   "Avoid looping over $(ls)"
+  ],
+  "terms": [
+   "conditional"
+  ],
+  "cyu": {
+   "q": "What is the safe way to read a file line by line?",
+   "options": [
+    {
+     "t": "while IFS= read -r line; do ... done < file",
+     "ok": true,
+     "why": "It preserves each line exactly."
+    },
+    {
+     "t": "for line in $(cat file)",
+     "ok": false,
+     "why": "That splits on spaces, not lines."
+    },
+    {
+     "t": "for line in $(ls)",
+     "ok": false,
+     "why": "Looping over ls output breaks on spaces in names."
+    }
+   ]
+  }
+ },
+ "functions": {
+  "summary": "Functions name groups of steps. Use local variables and echo to return data while the return code reports success.",
+  "objectives": [
+   "Write a function with arguments",
+   "Return data from a function"
+  ],
+  "terms": [
+   "function"
+  ],
+  "cyu": {
+   "q": "How does a shell function usually return data?",
+   "options": [
+    {
+     "t": "It echoes the value and the caller captures it with $(...)",
+     "ok": true,
+     "why": "The numeric return value is only an exit code."
+    },
+    {
+     "t": "return \"text\"",
+     "ok": false,
+     "why": "return accepts only a number from 0 to 255."
+    },
+    {
+     "t": "A global print statement",
+     "ok": false,
+     "why": "There is no such statement. Capture output instead."
+    }
+   ]
+  }
+ },
+ "pipes-and-filters": {
+  "summary": "A pipe sends one command's output to the next one's input. Redirection sends output to files.",
+  "objectives": [
+   "Chain commands with pipes",
+   "Redirect output and errors"
+  ],
+  "terms": [
+   "pipe",
+   "redirection"
+  ],
+  "cyu": {
+   "q": "Why does date | echo \"now\" print only now?",
+   "options": [
+    {
+     "t": "echo ignores standard input",
+     "ok": true,
+     "why": "Only commands that read stdin use piped data."
+    },
+    {
+     "t": "The pipe is broken",
+     "ok": false,
+     "why": "The pipe works. echo simply does not read it."
+    },
+    {
+     "t": "date has no output",
+     "ok": false,
+     "why": "date prints a value, but echo discards it."
+    }
+   ]
+  }
+ },
+ "safe-mode": {
+  "summary": "set -e, set -u and set -o pipefail make a script stop on errors, unset variables and failed pipes.",
+  "objectives": [
+   "Turn on strict mode",
+   "Explain what each switch catches"
+  ],
+  "terms": [
+   "strict mode"
+  ],
+  "cyu": {
+   "q": "What does set -u catch?",
+   "options": [
+    {
+     "t": "Use of an unset variable, such as a typo like $DIRR",
+     "ok": true,
+     "why": "It treats unset variables as errors."
+    },
+    {
+     "t": "A command that fails",
+     "ok": false,
+     "why": "That is set -e."
+    },
+    {
+     "t": "A failing step in the middle of a pipe",
+     "ok": false,
+     "why": "That is set -o pipefail."
+    }
+   ]
+  }
+ },
+ "curl-and-jq": {
+  "summary": "curl makes HTTP calls and jq reshapes the JSON that comes back, which covers most API automation.",
+  "objectives": [
+   "Call an API with curl",
+   "Pick fields out of JSON with jq"
+  ],
+  "terms": [
+   "curl",
+   "jq"
+  ],
+  "cyu": {
+   "q": "What does jq do in a curl pipeline?",
+   "options": [
+    {
+     "t": "It filters and extracts fields from JSON",
+     "ok": true,
+     "why": "jq slices JSON responses."
+    },
+    {
+     "t": "It sends the HTTP request",
+     "ok": false,
+     "why": "That is curl's job."
+    },
+    {
+     "t": "It encrypts the connection",
+     "ok": false,
+     "why": "TLS does that."
+    }
+   ]
+  }
+ },
+ "trap-and-cleanup": {
+  "summary": "trap runs your handler when a signal arrives, and the EXIT pseudo-signal runs it however the script ends, ideal for cleanup.",
+  "objectives": [
+   "Use trap EXIT to delete temp files",
+   "Say which signals cannot be caught"
+  ],
+  "terms": [
+   "trap"
+  ],
+  "cyu": {
+   "q": "Which trap makes cleanup run however the script ends?",
+   "options": [
+    {
+     "t": "trap 'rm -f \"$tmp\"' EXIT",
+     "ok": true,
+     "why": "EXIT fires on normal end, error and most signals."
+    },
+    {
+     "t": "trap 'rm -f \"$tmp\"' SIGKILL",
+     "ok": false,
+     "why": "SIGKILL cannot be caught."
+    },
+    {
+     "t": "trap with no handler",
+     "ok": false,
+     "why": "It would run nothing."
+    }
+   ]
+  }
+ },
+ "cron-scheduling": {
+  "summary": "Cron runs commands on five time fields. Use absolute paths because its environment is minimal.",
+  "objectives": [
+   "Read a crontab time pattern",
+   "Explain why cron jobs need absolute paths"
+  ],
+  "terms": [
+   "cron"
+  ],
+  "cyu": {
+   "q": "What does */5 * * * * mean?",
+   "options": [
+    {
+     "t": "Run every five minutes",
+     "ok": true,
+     "why": "The first field is minutes and */5 repeats every five."
+    },
+    {
+     "t": "Run at 5 o'clock daily",
+     "ok": false,
+     "why": "That would be 0 5 * * *."
+    },
+    {
+     "t": "Run five times a day",
+     "ok": false,
+     "why": "The pattern fires every five minutes, not five times a day."
+    }
+   ]
+  }
+ },
+ "quality-and-linting": {
+  "summary": "shellcheck catches missing quotes and bad tests. Write idempotent scripts that give the same result when run twice.",
+  "objectives": [
+   "Run shellcheck locally and in CI",
+   "Make a script idempotent"
+  ],
+  "terms": [
+   "linter",
+   "idempotent"
+  ],
+  "cyu": {
+   "q": "Which command is idempotent?",
+   "options": [
+    {
+     "t": "mkdir -p /opt/app",
+     "ok": true,
+     "why": "It succeeds whether or not the folder already exists."
+    },
+    {
+     "t": "mkdir /opt/app",
+     "ok": false,
+     "why": "A second run fails because it already exists."
+    },
+    {
+     "t": "echo x >> file",
+     "ok": false,
+     "why": "Appending changes the file each time it runs."
+    }
+   ]
+  }
+ }
+}

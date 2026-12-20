@@ -1,0 +1,426 @@
+{
+ "kernel-and-shell": {
+  "summary": "The kernel manages processes, memory and devices. The shell is a normal program that reads your commands and starts others.",
+  "objectives": [
+   "Distinguish the kernel from the shell",
+   "Say why servers are managed from the shell"
+  ],
+  "terms": [
+   "kernel",
+   "shell"
+  ],
+  "cyu": {
+   "q": "What is the shell?",
+   "options": [
+    {
+     "t": "A program that reads your typed commands and starts other programs",
+     "ok": true,
+     "why": "The shell is just a program, which is why it can be replaced or scripted."
+    },
+    {
+     "t": "The core of the operating system",
+     "ok": false,
+     "why": "That describes the kernel, not the shell."
+    },
+    {
+     "t": "A graphical desktop",
+     "ok": false,
+     "why": "Servers usually have no desktop. The shell is the interface."
+    }
+   ]
+  }
+ },
+ "files-and-paths": {
+  "summary": "Everything appears as a file on Linux. Absolute paths start at the root, relative paths start where you are.",
+  "objectives": [
+   "Read absolute and relative paths",
+   "Use special locations such as ~ and /proc"
+  ],
+  "terms": [
+   "absolute path"
+  ],
+  "cyu": {
+   "q": "You are in /home/jude. What does ../logs mean?",
+   "options": [
+    {
+     "t": "The logs folder next to your current folder",
+     "ok": true,
+     "why": "Two dots mean the parent, so this is /home/logs relative to where you stand."
+    },
+    {
+     "t": "A folder called logs inside your current folder",
+     "ok": false,
+     "why": "That would be ./logs or just logs."
+    },
+    {
+     "t": "The root-level /logs folder",
+     "ok": false,
+     "why": "A leading slash would be required for that."
+    }
+   ]
+  }
+ },
+ "permissions": {
+  "summary": "Each file has owner, group and others sets of read 4, write 2 and execute 1, added together into numbers such as 750.",
+  "objectives": [
+   "Read a numeric mode like 750",
+   "Set permissions with chmod"
+  ],
+  "terms": [
+   "file permissions"
+  ],
+  "cyu": {
+   "q": "What does chmod 750 script.sh give?",
+   "options": [
+    {
+     "t": "Owner full access, group read and execute, others nothing",
+     "ok": true,
+     "why": "7 is rwx, 5 is r-x and 0 is no access."
+    },
+    {
+     "t": "Everyone full access",
+     "ok": false,
+     "why": "That would be 777."
+    },
+    {
+     "t": "Owner read only",
+     "ok": false,
+     "why": "That would be 400."
+    }
+   ]
+  }
+ },
+ "users-and-sudo": {
+  "summary": "Avoid logging in as root. Use sudo to borrow admin rights for a single logged command.",
+  "objectives": [
+   "Explain why root login is avoided",
+   "Tell sudo and su apart"
+  ],
+  "terms": [
+   "sudo"
+  ],
+  "cyu": {
+   "q": "Why use sudo instead of logging in as root?",
+   "options": [
+    {
+     "t": "It elevates one command at a time and records that it happened",
+     "ok": true,
+     "why": "Limited elevation with a log trail reduces mistakes and aids auditing."
+    },
+    {
+     "t": "It makes commands run faster",
+     "ok": false,
+     "why": "Speed is unchanged."
+    },
+    {
+     "t": "It removes the need for passwords everywhere",
+     "ok": false,
+     "why": "It does not remove authentication. It scopes rights."
+    }
+   ]
+  }
+ },
+ "processes-and-signals": {
+  "summary": "A process has a PID. SIGTERM asks politely to stop and SIGKILL ends it at once without cleanup.",
+  "objectives": [
+   "List processes and stop one safely",
+   "Explain SIGTERM versus SIGKILL"
+  ],
+  "terms": [
+   "process",
+   "signal",
+   "pipe"
+  ],
+  "cyu": {
+   "q": "Which should you try first to stop a stuck service?",
+   "options": [
+    {
+     "t": "kill with SIGTERM, so it can clean up",
+     "ok": true,
+     "why": "SIGTERM lets the program close files and remove locks. SIGKILL is the last resort."
+    },
+    {
+     "t": "kill -9 straight away",
+     "ok": false,
+     "why": "SIGKILL can leave lock files and half-written data."
+    },
+    {
+     "t": "Reboot the machine",
+     "ok": false,
+     "why": "That is far more disruptive than needed."
+    }
+   ]
+  }
+ },
+ "text-tools": {
+  "summary": "grep, awk, sed, sort and uniq chained with pipes can answer real questions from logs in one line.",
+  "objectives": [
+   "Chain tools to count and rank lines",
+   "Pick the right tool for filtering, columns and replacing"
+  ],
+  "terms": [
+   "pipe"
+  ],
+  "cyu": {
+   "q": "Which pipeline ranks the most frequent lines?",
+   "options": [
+    {
+     "t": "sort | uniq -c | sort -rn",
+     "ok": true,
+     "why": "Sorting groups equal lines, uniq -c counts them and the final sort ranks them."
+    },
+    {
+     "t": "uniq | sort",
+     "ok": false,
+     "why": "uniq only collapses neighbouring duplicates, so unsorted input gives wrong counts."
+    },
+    {
+     "t": "cut | head",
+     "ok": false,
+     "why": "These do not count or rank."
+    }
+   ]
+  }
+ },
+ "packages-with-apt": {
+  "summary": "apt installs and updates software on Debian and Ubuntu. Keep servers patched, since security updates are a cheap defence.",
+  "objectives": [
+   "Refresh, install and upgrade with apt",
+   "Explain why unattended security updates help"
+  ],
+  "terms": [
+   "package manager"
+  ],
+  "cyu": {
+   "q": "What does apt update do?",
+   "options": [
+    {
+     "t": "Refreshes the list of available packages",
+     "ok": true,
+     "why": "It downloads current package lists but does not install upgrades."
+    },
+    {
+     "t": "Installs all available upgrades",
+     "ok": false,
+     "why": "That is apt upgrade."
+    },
+    {
+     "t": "Removes unused software",
+     "ok": false,
+     "why": "That is a different command."
+    }
+   ]
+  }
+ },
+ "systemd-services": {
+  "summary": "systemd starts everything. A unit file describes a service, and systemctl controls it.",
+  "objectives": [
+   "Read the three sections of a unit file",
+   "Start, stop, enable and check a service"
+  ],
+  "terms": [
+   "systemd"
+  ],
+  "cyu": {
+   "q": "Which section of a unit file says how to run the program?",
+   "options": [
+    {
+     "t": "[Service]",
+     "ok": true,
+     "why": "It holds the command, user and restart policy."
+    },
+    {
+     "t": "[Install]",
+     "ok": false,
+     "why": "That section says when to start at boot."
+    },
+    {
+     "t": "[Unit]",
+     "ok": false,
+     "why": "That section holds the description and ordering."
+    }
+   ]
+  }
+ },
+ "logs-and-rotation": {
+  "summary": "Use journalctl for service logs and /var/log for text logs. Rotation stops logs filling the disk.",
+  "objectives": [
+   "Follow a service log and filter by time or level",
+   "Find login and kernel messages"
+  ],
+  "terms": [
+   "journal"
+  ],
+  "cyu": {
+   "q": "Which command follows the nginx service log live?",
+   "options": [
+    {
+     "t": "journalctl -u nginx -f",
+     "ok": true,
+     "why": "-u selects the unit and -f follows new lines."
+    },
+    {
+     "t": "journalctl -b",
+     "ok": false,
+     "why": "That shows messages since boot."
+    },
+    {
+     "t": "dmesg",
+     "ok": false,
+     "why": "That shows the kernel ring buffer."
+    }
+   ]
+  }
+ },
+ "networking-ladder": {
+  "summary": "Check networking from the bottom: link, IP, gateway, DNS, route and remote port, using modern tools such as ip and ss.",
+  "objectives": [
+   "Walk the networking ladder in order",
+   "Use ip, ss, dig and curl"
+  ],
+  "terms": [
+   "firewall"
+  ],
+  "cyu": {
+   "q": "A website will not load. What is the best first approach?",
+   "options": [
+    {
+     "t": "Work up the ladder: link, IP, gateway, DNS, route, then port",
+     "ok": true,
+     "why": "Testing in order finds the lowest broken layer quickly."
+    },
+    {
+     "t": "Reinstall the browser",
+     "ok": false,
+     "why": "It guesses without evidence."
+    },
+    {
+     "t": "Restart every service",
+     "ok": false,
+     "why": "That is disruptive and not diagnostic."
+    }
+   ]
+  }
+ },
+ "ssh-keys-and-tunnels": {
+  "summary": "Use SSH key pairs instead of passwords. The private key stays on your laptop with a passphrase.",
+  "objectives": [
+   "Create and install a key pair",
+   "Say why a private key is never shared"
+  ],
+  "terms": [
+   "SSH key pair"
+  ],
+  "cyu": {
+   "q": "Where does the public key go?",
+   "options": [
+    {
+     "t": "In ~/.ssh/authorized_keys on the server",
+     "ok": true,
+     "why": "The server checks logins against its authorised public keys."
+    },
+    {
+     "t": "In a public repository next to the private key",
+     "ok": false,
+     "why": "Never publish the private key. Only the public key may be shared and belongs on servers."
+    },
+    {
+     "t": "On your laptop only",
+     "ok": false,
+     "why": "Then the server could not recognise you."
+    }
+   ]
+  }
+ },
+ "safe-scripts": {
+  "summary": "Start scripts with a shebang, quote variables and test carefully so they fail safely.",
+  "objectives": [
+   "Write a script with a shebang",
+   "Quote variables and use spaces inside tests"
+  ],
+  "terms": [
+   "shell"
+  ],
+  "cyu": {
+   "q": "Why should you always quote variables as \"$name\"?",
+   "options": [
+    {
+     "t": "Spaces or special characters in the value will not split it into several words",
+     "ok": true,
+     "why": "Quoting keeps the value as one argument."
+    },
+    {
+     "t": "It makes the script run faster",
+     "ok": false,
+     "why": "Quoting does not affect speed."
+    },
+    {
+     "t": "It is only needed for numbers",
+     "ok": false,
+     "why": "Strings with spaces are the main reason to quote."
+    }
+   ]
+  }
+ },
+ "reading-the-machine": {
+  "summary": "Load average counts running and waiting processes. Compare it with the number of CPU cores and read the trend.",
+  "objectives": [
+   "Read the three load average numbers",
+   "Compare load with core count"
+  ],
+  "terms": [
+   "load average"
+  ],
+  "cyu": {
+   "q": "Load average is 4 on a machine with 1 core. What does it mean?",
+   "options": [
+    {
+     "t": "A queue: about four processes are competing for one core",
+     "ok": true,
+     "why": "Load above the core count means work is waiting."
+    },
+    {
+     "t": "The machine is idle",
+     "ok": false,
+     "why": "Idle would be near zero."
+    },
+    {
+     "t": "The machine is fully used but healthy",
+     "ok": false,
+     "why": "On four cores that would be full. On one core it is a backlog."
+    }
+   ]
+  }
+ },
+ "hardening": {
+  "summary": "A new public server is scanned within minutes. Baseline hardening means key-only SSH, a firewall, updates and least privilege.",
+  "objectives": [
+   "List baseline hardening steps",
+   "Explain the SSH settings that block password attacks"
+  ],
+  "terms": [
+   "hardening",
+   "firewall"
+  ],
+  "cyu": {
+   "q": "Which pair of SSH settings reduces password guessing and root attacks?",
+   "options": [
+    {
+     "t": "PasswordAuthentication no and PermitRootLogin no",
+     "ok": true,
+     "why": "Keys only and no direct root login remove two common attack routes."
+    },
+    {
+     "t": "PasswordAuthentication yes and PermitRootLogin yes",
+     "ok": false,
+     "why": "This opens both routes."
+    },
+    {
+     "t": "Port 22 only",
+     "ok": false,
+     "why": "The port number does not remove either weakness."
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,373 @@
+{
+ "path-of-a-url": {
+  "summary": "Opening a URL runs in order: DNS, route, ARP, TCP, TLS, HTTP. Knowing the order tells you where to look.",
+  "objectives": [
+   "List the steps behind opening a URL",
+   "Match a symptom to a step"
+  ],
+  "terms": [
+   "URL"
+  ],
+  "cyu": {
+   "q": "The page does not load and ping to the IP works but the name fails. Which step is broken?",
+   "options": [
+    {
+     "t": "DNS name resolution",
+     "ok": true,
+     "why": "The network path works, so the name lookup is the likely fault."
+    },
+    {
+     "t": "TLS certificate checking",
+     "ok": false,
+     "why": "That step comes after a connection exists."
+    },
+    {
+     "t": "The physical cable",
+     "ok": false,
+     "why": "Pinging the IP shows the link works."
+    }
+   ]
+  }
+ },
+ "arp": {
+  "summary": "On the local network machines are reached by MAC address. ARP asks who has a given IP.",
+  "objectives": [
+   "Explain why a MAC address is needed",
+   "Read the neighbour table"
+  ],
+  "terms": [
+   "MAC address",
+   "ARP"
+  ],
+  "cyu": {
+   "q": "What does ARP find out?",
+   "options": [
+    {
+     "t": "The MAC address that owns an IP on the local network",
+     "ok": true,
+     "why": "It maps an IP to a hardware address."
+    },
+    {
+     "t": "The public IP of a website",
+     "ok": false,
+     "why": "That is DNS's job."
+    },
+    {
+     "t": "Which port a service uses",
+     "ok": false,
+     "why": "Ports are not part of ARP."
+    }
+   ]
+  }
+ },
+ "ip-and-routing": {
+  "summary": "An IP and prefix tell you which addresses are on your network. Everything else goes to the gateway in the routing table.",
+  "objectives": [
+   "Read an address with a prefix",
+   "Use ip route to find the gateway"
+  ],
+  "terms": [
+   "routing table",
+   "default gateway"
+  ],
+  "cyu": {
+   "q": "With 192.168.1.25/24, which address is on the same network?",
+   "options": [
+    {
+     "t": "192.168.1.200",
+     "ok": true,
+     "why": "The first three octets match the /24 network."
+    },
+    {
+     "t": "192.168.2.200",
+     "ok": false,
+     "why": "The third octet differs, so it is another network."
+    },
+    {
+     "t": "10.0.0.5",
+     "ok": false,
+     "why": "A different range entirely."
+    }
+   ]
+  }
+ },
+ "dhcp": {
+  "summary": "DHCP gives a machine its address, gateway and DNS automatically using the four DORA steps.",
+  "objectives": [
+   "Name the DORA steps",
+   "Spot a DHCP failure from a 169.254 address"
+  ],
+  "terms": [
+   "DHCP",
+   "DORA"
+  ],
+  "cyu": {
+   "q": "What are the four DHCP steps?",
+   "options": [
+    {
+     "t": "Discover, Offer, Request, Acknowledge",
+     "ok": true,
+     "why": "The client discovers, a server offers, the client requests, the server acknowledges."
+    },
+    {
+     "t": "Detect, Open, Resolve, Accept",
+     "ok": false,
+     "why": "These are not DHCP steps."
+    },
+    {
+     "t": "Dial, Order, Route, Ack",
+     "ok": false,
+     "why": "Not the DHCP exchange."
+    }
+   ]
+  }
+ },
+ "dns": {
+  "summary": "DNS answers come from a resolver, and dig shows the answer, the server and the time. dig +trace shows the full walk.",
+  "objectives": [
+   "Use dig to check a record",
+   "Spot common DNS faults"
+  ],
+  "terms": [
+   "DNS",
+   "TTL"
+  ],
+  "cyu": {
+   "q": "Which dig option shows the whole walk from the root servers?",
+   "options": [
+    {
+     "t": "dig +trace",
+     "ok": true,
+     "why": "It follows delegation step by step."
+    },
+    {
+     "t": "dig -x",
+     "ok": false,
+     "why": "That is a reverse lookup."
+    },
+    {
+     "t": "dig +short",
+     "ok": false,
+     "why": "That only shortens the output."
+    }
+   ]
+  }
+ },
+ "tcp-and-ports": {
+  "summary": "A TCP connection starts with a handshake. Refused means something answered with no listener, and timeout means no answer.",
+  "objectives": [
+   "Tell refused from timeout",
+   "Read the three-way handshake"
+  ],
+  "terms": [
+   "connection refused",
+   "timeout",
+   "SYN"
+  ],
+  "cyu": {
+   "q": "A connection attempt times out. What is the most likely cause?",
+   "options": [
+    {
+     "t": "A firewall silently dropping the packets or a wrong route",
+     "ok": true,
+     "why": "No reply at all usually means the packets never got an answer."
+    },
+    {
+     "t": "Nothing is listening on the port",
+     "ok": false,
+     "why": "That would give connection refused."
+    },
+    {
+     "t": "The certificate expired",
+     "ok": false,
+     "why": "TLS comes after a connection exists."
+    }
+   ]
+  }
+ },
+ "nat-and-firewall": {
+  "summary": "A router rewrites private addresses to a public one. Port forwarding maps a public port to a private machine.",
+  "objectives": [
+   "Explain port forwarding",
+   "Find firewall rules on Linux"
+  ],
+  "terms": [
+   "NAT",
+   "firewall"
+  ],
+  "cyu": {
+   "q": "What does a port forward (DNAT) rule do?",
+   "options": [
+    {
+     "t": "Maps a public port to a private machine",
+     "ok": true,
+     "why": "Incoming traffic is rewritten to reach the private host."
+    },
+    {
+     "t": "Hides outgoing traffic",
+     "ok": false,
+     "why": "That describes source NAT."
+    },
+    {
+     "t": "Blocks all inbound traffic",
+     "ok": false,
+     "why": "A forward permits traffic to one host."
+    }
+   ]
+  }
+ },
+ "tls-and-certificates": {
+  "summary": "TLS proves who the server is. The client checks the name, expiry and chain of trust.",
+  "objectives": [
+   "List what a client checks in a certificate",
+   "Inspect a certificate with openssl"
+  ],
+  "terms": [
+   "TLS certificate"
+  ],
+  "cyu": {
+   "q": "A browser warns about a certificate. Which problem could cause it?",
+   "options": [
+    {
+     "t": "The name does not match, it has expired, or it does not chain to a trusted authority",
+     "ok": true,
+     "why": "These are the three checks a client makes."
+    },
+    {
+     "t": "The page has too many images",
+     "ok": false,
+     "why": "Content is not part of certificate validation."
+    },
+    {
+     "t": "The DNS TTL is long",
+     "ok": false,
+     "why": "TTL does not affect certificate trust."
+    }
+   ]
+  }
+ },
+ "502-versus-504": {
+  "summary": "A 502 means the proxy got a bad reply from the backend. A 504 means it waited and got none in time.",
+  "objectives": [
+   "Tell 502 from 504",
+   "Say which side to investigate for each"
+  ],
+  "terms": [
+   "502 Bad Gateway",
+   "504 Gateway Timeout",
+   "HTTP status code"
+  ],
+  "cyu": {
+   "q": "A proxy returns 504. What does it tell you?",
+   "options": [
+    {
+     "t": "The backend did not answer in time",
+     "ok": true,
+     "why": "Gateway timeout means the proxy waited and received nothing."
+    },
+    {
+     "t": "The backend sent an invalid reply",
+     "ok": false,
+     "why": "That is 502."
+    },
+    {
+     "t": "The user lacks permission",
+     "ok": false,
+     "why": "That is 403."
+    }
+   ]
+  }
+ },
+ "vpns-and-tunnels": {
+  "summary": "A VPN wraps traffic in other traffic. In WireGuard each side lists the other's public key and allowed addresses.",
+  "objectives": [
+   "Describe what WireGuard needs on each side",
+   "Spot the pattern of tunnel failures"
+  ],
+  "terms": [
+   "VPN",
+   "WireGuard"
+  ],
+  "cyu": {
+   "q": "In WireGuard, what must each side know about the other?",
+   "options": [
+    {
+     "t": "Its public key and the addresses it may send",
+     "ok": true,
+     "why": "These identify the peer and limit routing."
+    },
+    {
+     "t": "Its private key",
+     "ok": false,
+     "why": "Private keys are never shared."
+    },
+    {
+     "t": "Its password",
+     "ok": false,
+     "why": "WireGuard uses keys, not passwords."
+    }
+   ]
+  }
+ },
+ "layer-by-layer-method": {
+  "summary": "Work from the bottom: link, address and route, neighbour, DNS, TCP, TLS, then HTTP.",
+  "objectives": [
+   "Apply the bottom-up order",
+   "Pick the tool for each layer"
+  ],
+  "terms": [
+   "OSI model"
+  ],
+  "cyu": {
+   "q": "Why start troubleshooting at the lowest layer?",
+   "options": [
+    {
+     "t": "A fault low down breaks everything above it, so you find it first",
+     "ok": true,
+     "why": "Each layer depends on the one below."
+    },
+    {
+     "t": "It is the easiest to fix",
+     "ok": false,
+     "why": "Ease is not the reason."
+    },
+    {
+     "t": "Higher layers never fail",
+     "ok": false,
+     "why": "They often do, but only after the lower ones work."
+    }
+   ]
+  }
+ },
+ "tcpdump": {
+  "summary": "When commands disagree with theory, look at the packets. A SYN without a SYN-ACK means the packet is lost or dropped.",
+  "objectives": [
+   "Capture packets with a filter",
+   "Read a SYN with no reply"
+  ],
+  "terms": [
+   "packet capture",
+   "SYN"
+  ],
+  "cyu": {
+   "q": "tcpdump shows a SYN and no SYN-ACK. What does that mean?",
+   "options": [
+    {
+     "t": "The packet is lost or dropped before a reply came back",
+     "ok": true,
+     "why": "No answer to the opening packet points to a drop or a blocked path."
+    },
+    {
+     "t": "The connection succeeded",
+     "ok": false,
+     "why": "A successful handshake shows a SYN-ACK."
+    },
+    {
+     "t": "The certificate is invalid",
+     "ok": false,
+     "why": "TLS has not started yet."
+    }
+   ]
+  }
+ }
+}
