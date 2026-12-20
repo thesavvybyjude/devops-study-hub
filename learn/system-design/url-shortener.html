@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
 <article><h1>Case study: URL shortener</h1>
 <p class="meta">Module 47 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>A URL shortener is a fast dictionary from short code to long URL.</p><p><b>After this page you can:</b></p><ul><li>Generate codes</li><li>Handle reads</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>A URL shortener is a giant, fast dictionary.</p></div>
 <div class="lead"><p>This is a giant, fast dictionary: short code in, long URL out. It is read about 100 times for each write, so the design is about cheap reads and unique codes. Assume 100 million new links a month and a 100 to 1 read ratio. Writes are about 40 per second, reads about 4,000 per second with peaks several times higher, and five years of rows is about 6 billion, or about 3 TB at 500 bytes each.</p>
 <p>Generating the code is the heart of it. Hashing the URL and truncating can collide. Random codes need a collision check. A counter turned into <strong>base62</strong> (digits 0 to 9, letters a to z and A to Z) never collides: seven characters give 62 to the power 7, about 3.5 trillion codes. The remaining problem is who hands out the counter. The answer is <strong>range allocation</strong>: each app server asks an allocator for a block of, say, 1,000 numbers and hands them out from memory.</p>
@@ -104,8 +105,10 @@ print(encode(125_000_000))
 <details><summary>Check the blanks</summary><code>ALPHABET</code></details>
 <h2>Try it</h2><p>Encode the numbers 0, 61, 62 and 125 with the base62 script and compare with the asserts. You know it worked when the script runs without an assertion error.</p>
 <h2>Exercise</h2><p>What is the base62 code for the number 62? Write the two characters.</p><pre tabindex="0"><code>encode(62) == &quot;___&quot;</code></pre><p class="hint">Hint: 62 is one group of sixty-two and zero ones.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Why is a URL shortener read-heavy?</p><ul><li>Many people click each link after one creation<details><summary>Why?</summary><p>Correct. Reads far outnumber writes.</p></details></li><li>Links are created constantly<details><summary>Why?</summary><p>Not this one. Creation is rarer.</p></details></li><li>It stores no data<details><summary>Why?</summary><p>Not this one. It stores mappings.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#cache">cache</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#system-design/url-shortener">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="consistency.html">❮ Consistency · 7 min</a><a rel="next" href="rate-limiter.html">Rate limiter · 9 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="consistency.html">❮ Consistency · 8 min</a><a rel="next" href="rate-limiter.html">Rate limiter · 10 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

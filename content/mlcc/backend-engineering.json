@@ -1,0 +1,475 @@
+{
+ "stage-1-distributed-systems-consistency-consensu": {
+  "summary": "The network can drop messages, and an unreachable machine may be dead or only slow.",
+  "objectives": [
+   "State CAP",
+   "Explain consensus"
+  ],
+  "terms": [
+   "PACELC",
+   "consensus"
+  ],
+  "cyu": {
+   "q": "What does PACELC add to CAP?",
+   "options": [
+    {
+     "t": "The latency and consistency trade-off when there is no partition",
+     "ok": true,
+     "why": "CAP covers only partitions."
+    },
+    {
+     "t": "A fourth letter for cost",
+     "ok": false,
+     "why": "Not its meaning."
+    },
+    {
+     "t": "Nothing",
+     "ok": false,
+     "why": "It extends CAP."
+    }
+   ]
+  }
+ },
+ "stage-2-database-internals-b-trees-lsm-trees-the": {
+  "summary": "B-trees update pages in place, LSM trees buffer writes and merge later.",
+  "objectives": [
+   "Compare B-tree and LSM",
+   "Explain the log"
+  ],
+  "terms": [
+   "B-tree",
+   "LSM tree",
+   "write-ahead log",
+   "MVCC"
+  ],
+  "cyu": {
+   "q": "Why write to a log before changing data?",
+   "options": [
+    {
+     "t": "So the database can recover after a crash",
+     "ok": true,
+     "why": "Replaying the log restores state."
+    },
+    {
+     "t": "To make reads faster",
+     "ok": false,
+     "why": "Not its purpose."
+    },
+    {
+     "t": "To save space",
+     "ok": false,
+     "why": "It uses space."
+    }
+   ]
+  }
+ },
+ "stage-3-event-driven-architecture-streaming-and-": {
+  "summary": "A partitioned log keeps order within a partition, so related events share a key.",
+  "objectives": [
+   "Choose a key",
+   "Use consumer groups"
+  ],
+  "terms": [
+   "Kafka",
+   "consumer group"
+  ],
+  "cyu": {
+   "q": "Why use the same key for events about one entity?",
+   "options": [
+    {
+     "t": "Order is guaranteed only within a partition",
+     "ok": true,
+     "why": "The same key lands on the same partition."
+    },
+    {
+     "t": "Keys encrypt data",
+     "ok": false,
+     "why": "Not their purpose."
+    },
+    {
+     "t": "Keys speed up disks",
+     "ok": false,
+     "why": "Keys do not change disk speed. They decide which partition receives an event."
+    }
+   ]
+  }
+ },
+ "stage-4-high-performance-api-design-grpc-protobu": {
+  "summary": "REST is the default for public APIs and gRPC suits internal calls.",
+  "objectives": [
+   "Compare REST and gRPC",
+   "Evolve a schema"
+  ],
+  "terms": [
+   "gRPC",
+   "Protocol Buffers"
+  ],
+  "cyu": {
+   "q": "Why are Protobuf fields numbered?",
+   "options": [
+    {
+     "t": "Fields are found by number so names can change safely",
+     "ok": true,
+     "why": "The number is the wire identity."
+    },
+    {
+     "t": "Numbers compress text",
+     "ok": false,
+     "why": "Field numbers identify fields on the wire. Compression is a separate matter."
+    },
+    {
+     "t": "Numbers set order",
+     "ok": false,
+     "why": "Order of fields in a message is not what the numbers define. They identify the field."
+    }
+   ]
+  }
+ },
+ "stage-5-caching-strategies-invalidation-stampede": {
+  "summary": "A cache trades freshness for speed, and a stampede is many rebuilds at once.",
+  "objectives": [
+   "Pick a pattern",
+   "Prevent a stampede"
+  ],
+  "terms": [
+   "cache-aside",
+   "cache stampede",
+   "consistent hashing"
+  ],
+  "cyu": {
+   "q": "What is a cache stampede?",
+   "options": [
+    {
+     "t": "Many requests rebuild the same expired entry together",
+     "ok": true,
+     "why": "The database can be overwhelmed."
+    },
+    {
+     "t": "A full cache",
+     "ok": false,
+     "why": "A full cache needs eviction, which is a different problem from many rebuilds at once."
+    },
+    {
+     "t": "A cache with no data",
+     "ok": false,
+     "why": "An empty cache just causes misses. A stampede needs many requests rebuilding the same key together."
+    }
+   ]
+  }
+ },
+ "stage-6-concurrency-async-i-o-connection-pools-a": {
+  "summary": "An event loop waits on many sockets, but one blocking call stalls everyone.",
+  "objectives": [
+   "Avoid blocking",
+   "Add backpressure"
+  ],
+  "terms": [
+   "event loop",
+   "backpressure",
+   "connection pool"
+  ],
+  "cyu": {
+   "q": "What is backpressure?",
+   "options": [
+    {
+     "t": "Slowing or refusing input when you cannot keep up",
+     "ok": true,
+     "why": "It protects the service."
+    },
+    {
+     "t": "A database error",
+     "ok": false,
+     "why": "Backpressure is a flow-control idea, not an error from a database."
+    },
+    {
+     "t": "Faster workers",
+     "ok": false,
+     "why": "Backpressure does not speed up workers. It limits input so they are not overloaded."
+    }
+   ]
+  }
+ },
+ "stage-7-infrastructure-as-code-and-orchestration": {
+  "summary": "Terraform state maps code to real resources, so store it remotely and lock it.",
+  "objectives": [
+   "Protect state",
+   "Package with Helm"
+  ],
+  "terms": [
+   "Terraform state"
+  ],
+  "cyu": {
+   "q": "Why must Terraform state never be edited by hand?",
+   "options": [
+    {
+     "t": "A wrong edit breaks the map to real resources",
+     "ok": true,
+     "why": "State is managed by tools."
+    },
+    {
+     "t": "State is a log",
+     "ok": false,
+     "why": "State is a map from code to real resources, not an event log."
+    },
+    {
+     "t": "State is public",
+     "ok": false,
+     "why": "It may contain secrets."
+    }
+   ]
+  }
+ },
+ "stage-8-observability-tracing-and-sre-slis-slos-": {
+  "summary": "Metrics show trends, logs show detail and traces show a request's path.",
+  "objectives": [
+   "Define an SLO",
+   "Track burn rate"
+  ],
+  "terms": [
+   "OpenTelemetry",
+   "SLO",
+   "error budget",
+   "burn rate"
+  ],
+  "cyu": {
+   "q": "What does a burn rate tell you?",
+   "options": [
+    {
+     "t": "How fast the error budget is being spent",
+     "ok": true,
+     "why": "A high rate means trouble soon."
+    },
+    {
+     "t": "How many users exist",
+     "ok": false,
+     "why": "Burn rate measures spending of the error budget, not the number of users."
+    },
+    {
+     "t": "CPU temperature",
+     "ok": false,
+     "why": "Burn rate is about reliability targets, and it has nothing to do with hardware temperature."
+    }
+   ]
+  }
+ },
+ "stage-9-security-authentication-and-cryptography": {
+  "summary": "Most API breaches are authorisation failures such as broken object-level authorisation.",
+  "objectives": [
+   "Separate authn from authz",
+   "Check ownership"
+  ],
+  "terms": [
+   "JWT",
+   "OAuth 2",
+   "BOLA"
+  ],
+  "cyu": {
+   "q": "What does a JWT carry?",
+   "options": [
+    {
+     "t": "Signed claims about the user",
+     "ok": true,
+     "why": "The signature lets servers verify them."
+    },
+    {
+     "t": "The user's password",
+     "ok": false,
+     "why": "It should not."
+    },
+    {
+     "t": "A database",
+     "ok": false,
+     "why": "A JWT is a token and not a store. It carries signed claims that servers can verify."
+    }
+   ]
+  }
+ },
+ "stage-10-deployment-strategies-and-zero-downtime": {
+  "summary": "Canary, blue/green and flags let you release safely.",
+  "objectives": [
+   "Compare strategies",
+   "Migrate safely"
+  ],
+  "terms": [
+   "blue/green deployment",
+   "canary release",
+   "feature flag",
+   "expand and contract"
+  ],
+  "cyu": {
+   "q": "What is the expand and contract pattern?",
+   "options": [
+    {
+     "t": "Add the new structure, migrate, then remove the old",
+     "ok": true,
+     "why": "It avoids downtime."
+    },
+    {
+     "t": "Delete the old first",
+     "ok": false,
+     "why": "That breaks running code."
+    },
+    {
+     "t": "Rename in place",
+     "ok": false,
+     "why": "That breaks old readers."
+    }
+   ]
+  }
+ },
+ "stage-11-finops-scaling-and-profiling-sharding-l": {
+  "summary": "Scale up first, then add replicas, then shard when one primary cannot cope.",
+  "objectives": [
+   "Order the steps",
+   "Handle a hot shard"
+  ],
+  "terms": [
+   "sharding",
+   "hot shard",
+   "FinOps"
+  ],
+  "cyu": {
+   "q": "What is a hot shard?",
+   "options": [
+    {
+     "t": "A shard receiving much more load than the others",
+     "ok": true,
+     "why": "One tenant can overload it."
+    },
+    {
+     "t": "A warm backup",
+     "ok": false,
+     "why": "A warm backup is a standby copy. A hot shard is about uneven load."
+    },
+    {
+     "t": "A fast disk",
+     "ok": false,
+     "why": "Disk speed does not define a hot shard. Uneven load on one shard does."
+    }
+   ]
+  }
+ },
+ "stage-12-open-source-and-system-design-portfolio": {
+  "summary": "A backend portfolio is a few repositories with a design, benchmarks and honest limits.",
+  "objectives": [
+   "Write an ADR",
+   "Show reproducible numbers"
+  ],
+  "terms": [
+   "ADR"
+  ],
+  "cyu": {
+   "q": "What makes a backend portfolio credible?",
+   "options": [
+    {
+     "t": "A clear problem, a design and reproducible benchmarks",
+     "ok": true,
+     "why": "Evidence can be checked."
+    },
+    {
+     "t": "Many unfinished repos",
+     "ok": false,
+     "why": "They show little."
+    },
+    {
+     "t": "Only screenshots",
+     "ok": false,
+     "why": "They cannot be verified."
+    }
+   ]
+  }
+ },
+ "cpu-bound-against-i-o-bound-work-threads-process": {
+  "summary": "Ask what the work is waiting for before choosing threads, processes or asyncio.",
+  "objectives": [
+   "Classify the work",
+   "Know the GIL"
+  ],
+  "terms": [
+   "GIL",
+   "event loop"
+  ],
+  "cyu": {
+   "q": "Which work do threads help most in Python?",
+   "options": [
+    {
+     "t": "I/O-bound work",
+     "ok": true,
+     "why": "The GIL is released while waiting."
+    },
+    {
+     "t": "CPU-bound loops",
+     "ok": false,
+     "why": "The GIL blocks parallel Python code."
+    },
+    {
+     "t": "Pure maths",
+     "ok": false,
+     "why": "Processes suit that better."
+    }
+   ]
+  }
+ },
+ "the-lsm-read-path-bloom-filters-and-tombstones": {
+  "summary": "A Bloom filter says a key is definitely absent or maybe present.",
+  "objectives": [
+   "Read the path",
+   "Explain a tombstone"
+  ],
+  "terms": [
+   "Bloom filter",
+   "tombstone",
+   "compaction"
+  ],
+  "cyu": {
+   "q": "What does a Bloom filter never do?",
+   "options": [
+    {
+     "t": "Say a present key is absent",
+     "ok": true,
+     "why": "It has no false negatives."
+    },
+    {
+     "t": "Say a key is present with certainty",
+     "ok": false,
+     "why": "It can give false positives."
+    },
+    {
+     "t": "Store the value",
+     "ok": false,
+     "why": "It stores bits."
+    }
+   ]
+  }
+ },
+ "clocks-causality-and-process-pauses": {
+  "summary": "Clocks disagree, so last write wins can keep the wrong value.",
+  "objectives": [
+   "Avoid wall-clock ordering",
+   "Use logical clocks"
+  ],
+  "terms": [
+   "last write wins"
+  ],
+  "cyu": {
+   "q": "Why can last write wins lose data?",
+   "options": [
+    {
+     "t": "A fast clock can make an older write look newer",
+     "ok": true,
+     "why": "Machine clocks differ."
+    },
+    {
+     "t": "Writes are too fast",
+     "ok": false,
+     "why": "Speed of writes is not the problem. The problem is disagreeing clocks deciding which write wins."
+    },
+    {
+     "t": "Disks are slow",
+     "ok": false,
+     "why": "Disk speed is unrelated to timestamp ordering. Disagreeing clocks cause the lost write."
+    }
+   ]
+  }
+ }
+}

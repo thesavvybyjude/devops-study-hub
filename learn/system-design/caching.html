@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
 <article><h1>Caching</h1>
 <p class="meta">Module 47 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>A cache keeps popular data close, and invalidation is the hard part.</p><p><b>After this page you can:</b></p><ul><li>Say what to cache</li><li>Explain invalidation</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>A cache keeps popular things close.</p></div>
 <div class="lead"><p>A cache is the popular bread kept at the front counter so you do not walk to the store room each time. It keeps hot data in fast memory, such as Redis, in front of a slower store, such as a database. It pays off when reads far outnumber writes and when a small part of the data gets most of the traffic.</p>
 <p>The usual pattern is <strong>cache-aside</strong>: read the cache, and on a miss read the database, store the result in the cache with a <strong>TTL</strong> (time to live) and return it. The two classic problems are staleness (the cache holds an old value after the database changed) and the <strong>thundering herd</strong> (a hot key expires and thousands of requests hit the database at once). Fixes include short TTLs, deleting the key on update, adding random jitter to TTLs and letting only one request rebuild the value.</p>
@@ -112,8 +113,10 @@ redis-cli INFO stats | awk -F: '
 <details><summary>Check the blanks</summary><code>stats</code></details>
 <h2>Try it</h2><p>Run the cache-aside example against a pretend slow database and request the same code ten times. You know it worked when the database function is called only once.</p>
 <h2>Exercise</h2><p>Set a time to live of 3600 seconds on a Redis key named url:ab12X.</p><pre tabindex="0"><code>redis-cli SET url:ab12X https://example.com ___ 3600</code></pre><p class="hint">Hint: It is a two-letter option meaning expire in seconds.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Why is cache invalidation hard?</p><ul><li>Stale data can be served after the source changes<details><summary>Why?</summary><p>Correct. Knowing when to refresh is tricky.</p></details></li><li>Caches are too slow<details><summary>Why?</summary><p>Not this one. They are fast.</p></details></li><li>Caches cannot store data<details><summary>Why?</summary><p>Not this one. They store data.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#cache">cache</a></li><li><a href="../glossary/#cache-invalidation">cache invalidation</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#system-design/caching">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="load-balancing.html">❮ Load balancing · 7 min</a><a rel="next" href="data-at-scale.html">Data at scale · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="load-balancing.html">❮ Load balancing · 8 min</a><a rel="next" href="data-at-scale.html">Data at scale · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
 <article><h1>Latency budgets, percentiles and hedging</h1>
 <p class="meta">Module 47 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 10 min</p><p>Percentiles describe the slow tail, and hedging helps avoid it.</p><p><b>After this page you can:</b></p><ul><li>Read p99</li><li>Use a budget</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Every step spends part of a time budget.</p></div>
 <div class="lead"><p>A user-facing request has a time budget, and every step spends part of it. Say a page must feel instant at 300 ms: the network takes some, the database takes some, and whatever is left is all your code and your other services may use. Calls made one after another add up, calls made in parallel cost only the slowest one, and a loop that makes one small call per item (the N+1 pattern) quietly burns the whole budget. Batching the loop into one call is often the cheapest fix there is.</p>
 <p>The mean hides the users who suffer. When one request in a hundred is very slow, the mean barely moves but <strong>p99</strong> shows it plainly. Fan-out makes this worse: if a page calls 40 services and each is slow 1% of the time, about a third of page loads (1 minus 0.99 to the power 40) contain at least one slow call. <strong>Hedging</strong> attacks that tail: if a read has not answered after roughly your p95 time, send a second copy to another replica and use whichever answers first. Do it only for idempotent reads, and cap it at a few percent of traffic so the hedges do not become the overload.</p>
@@ -92,8 +93,10 @@ assert max(calls) &lt; sum(calls)
 <details><summary>Check the blanks</summary><code>random</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Three independent calls of 80, 120 and 50 ms run in parallel. How long does the page wait?</p><pre tabindex="0"><code>wait_ms = ___(80, 120, 50)</code></pre><p class="hint">Hint: Parallel work costs the slowest call.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Why does p99 matter more than the average?</p><ul><li>It shows what the slowest users experience<details><summary>Why?</summary><p>Correct. Averages hide the tail.</p></details></li><li>It is always lower<details><summary>Why?</summary><p>Not this one. It is higher than the average.</p></details></li><li>It measures CPU<details><summary>Why?</summary><p>Not this one. It measures time.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#p99-latency">p99 latency</a></li><li><a href="../glossary/#hedged-request">hedged request</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#system-design/latency-budgets-percentiles-and-hedging">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="reliability-and-ai-design.html">❮ Reliability and AI design · 9 min</a><a rel="next" href="bulkheads-and-load-shedding.html">Bulkheads and load shedding · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="reliability-and-ai-design.html">❮ Reliability and AI design · 10 min</a><a rel="next" href="bulkheads-and-load-shedding.html">Bulkheads and load shedding · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>
