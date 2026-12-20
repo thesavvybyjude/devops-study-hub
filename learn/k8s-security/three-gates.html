@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">21. Kubernetes Security</a></nav>
 <article><h1>Authentication, authorization, admission</h1>
 <p class="meta">Module 21 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Every request passes authentication, authorization and admission, in that order.</p><p><b>After this page you can:</b></p><ul><li>Order the three gates</li><li>Say what each decides</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Every request passes three doors: who are you, are you allowed, and does the request itself look acceptable.</p></div>
 <div class="lead"><p>Every API request passes three gates in order. <strong>Authentication</strong> answers "who are you?" (client certificate, OIDC token, ServiceAccount token). <strong>Authorization</strong> answers "may you do this?" (RBAC). <strong>Admission control</strong> answers "is this object acceptable?" (Pod Security Admission, Kyverno, OPA Gatekeeper) and can reject or modify the request. Only after all three is the object saved to etcd.</p>
 <p>Kubernetes has <strong>no user object</strong> and no <code>useradd</code>. Human identity comes from outside: OIDC and SSO providers such as Keycloak or Okta, AWS IAM on EKS, Entra ID on AKS. It is like "Login with Google": the cluster trusts the identity provider and then applies its own RBAC. Workloads use <strong>ServiceAccounts</strong>, which are plain YAML resources.</p>
@@ -69,8 +70,10 @@ kubectl auth whoami
 <details><summary>Check the blanks</summary><code>list</code></details>
 <h2>Try it</h2><p>Run kubectl auth whoami. The output shows the username and groups the API server associates with your kubeconfig.</p>
 <h2>Exercise</h2><p>Show which identity the API server sees for you.</p><pre tabindex="0"><code>kubectl ___ whoami</code></pre><p class="hint">Hint: It is the same subcommand that holds can-i.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>What does authorization decide?</p><ul><li>What an identified caller may do<details><summary>Why?</summary><p>Correct. It follows authentication.</p></details></li><li>Who the caller is<details><summary>Why?</summary><p>Not this one. That is authentication.</p></details></li><li>Whether the object is valid<details><summary>Why?</summary><p>Not this one. That is admission control.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#authentication">authentication</a></li><li><a href="../glossary/#authorization">authorization</a></li><li><a href="../glossary/#admission-control">admission control</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#k8s-security/three-gates">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="the-4cs.html">❮ The 4Cs · 7 min</a><a rel="next" href="rbac-basics.html">RBAC basics · 7 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="the-4cs.html">❮ The 4Cs · 8 min</a><a rel="next" href="rbac-basics.html">RBAC basics · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

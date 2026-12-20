@@ -1,0 +1,460 @@
+{
+ "monitor-vs-observe": {
+  "summary": "Monitoring checks known questions. Observability lets you ask new ones.",
+  "objectives": [
+   "Contrast the two",
+   "Say what makes a system observable"
+  ],
+  "terms": [
+   "observability"
+  ],
+  "cyu": {
+   "q": "What is observability?",
+   "options": [
+    {
+     "t": "Being able to ask new questions of a system from its outputs",
+     "ok": true,
+     "why": "It extends monitoring."
+    },
+    {
+     "t": "Checking a list of known failures",
+     "ok": false,
+     "why": "That is monitoring."
+    },
+    {
+     "t": "Having many dashboards",
+     "ok": false,
+     "why": "Dashboards alone do not give it."
+    }
+   ]
+  }
+ },
+ "three-pillars": {
+  "summary": "Metrics, logs and traces answer different questions.",
+  "objectives": [
+   "Match pillar to question",
+   "Pick one for a symptom"
+  ],
+  "terms": [
+   "metrics",
+   "log",
+   "trace"
+  ],
+  "cyu": {
+   "q": "Which pillar follows one request across services?",
+   "options": [
+    {
+     "t": "Traces",
+     "ok": true,
+     "why": "Spans show the path."
+    },
+    {
+     "t": "Metrics",
+     "ok": false,
+     "why": "They aggregate numbers."
+    },
+    {
+     "t": "Logs",
+     "ok": false,
+     "why": "They record events per component."
+    }
+   ]
+  }
+ },
+ "black-vs-white-box": {
+  "summary": "Black-box tests from outside like a user, white-box uses internal signals.",
+  "objectives": [
+   "Contrast them",
+   "Use both"
+  ],
+  "terms": [
+   "metrics"
+  ],
+  "cyu": {
+   "q": "What does black-box monitoring tell you?",
+   "options": [
+    {
+     "t": "Whether users can reach the service from outside",
+     "ok": true,
+     "why": "It tests like a user."
+    },
+    {
+     "t": "Why an internal queue is slow",
+     "ok": false,
+     "why": "That needs white-box data."
+    },
+    {
+     "t": "Which line of code failed",
+     "ok": false,
+     "why": "That needs traces or logs."
+    }
+   ]
+  }
+ },
+ "metric-types": {
+  "summary": "Counters only rise, gauges move both ways and histograms record distributions.",
+  "objectives": [
+   "Pick a metric type",
+   "Read a label"
+  ],
+  "terms": [
+   "Prometheus"
+  ],
+  "cyu": {
+   "q": "Which type fits requests served so far?",
+   "options": [
+    {
+     "t": "A counter",
+     "ok": true,
+     "why": "It only goes up."
+    },
+    {
+     "t": "A gauge",
+     "ok": false,
+     "why": "For values that move both ways."
+    },
+    {
+     "t": "A histogram",
+     "ok": false,
+     "why": "For distributions such as latency."
+    }
+   ]
+  }
+ },
+ "scraping": {
+  "summary": "Prometheus pulls the /metrics page of each target on an interval.",
+  "objectives": [
+   "Describe scraping",
+   "Say why pull helps"
+  ],
+  "terms": [
+   "scrape",
+   "Prometheus"
+  ],
+  "cyu": {
+   "q": "What does Prometheus do every scrape interval?",
+   "options": [
+    {
+     "t": "Fetches the /metrics page of each target",
+     "ok": true,
+     "why": "Prometheus pulls the page on every interval, which makes it easy to tell when a target is down."
+    },
+    {
+     "t": "Receives pushed data",
+     "ok": false,
+     "why": "Push needs a gateway."
+    },
+    {
+     "t": "Deletes old data",
+     "ok": false,
+     "why": "Retention handles that."
+    }
+   ]
+  }
+ },
+ "prometheus-grafana": {
+  "summary": "Prometheus collects and answers queries. Grafana draws them.",
+  "objectives": [
+   "Split their roles",
+   "Add a data source"
+  ],
+  "terms": [
+   "Prometheus",
+   "Grafana"
+  ],
+  "cyu": {
+   "q": "Which tool stores the time series?",
+   "options": [
+    {
+     "t": "Prometheus",
+     "ok": true,
+     "why": "Its local database."
+    },
+    {
+     "t": "Grafana",
+     "ok": false,
+     "why": "Grafana draws charts from data sources. It does not store the time series itself."
+    },
+    {
+     "t": "Alertmanager",
+     "ok": false,
+     "why": "It routes alerts."
+    }
+   ]
+  }
+ },
+ "promql": {
+  "summary": "PromQL selects series and applies functions such as rate.",
+  "objectives": [
+   "Write a rate query",
+   "Filter with labels"
+  ],
+  "terms": [
+   "PromQL"
+  ],
+  "cyu": {
+   "q": "Why use rate() on a counter?",
+   "options": [
+    {
+     "t": "Raw counters only grow, so you want the per-second change",
+     "ok": true,
+     "why": "Rate turns totals into speed."
+    },
+    {
+     "t": "To make it a gauge",
+     "ok": false,
+     "why": "It stays a series of values."
+    },
+    {
+     "t": "To reset it",
+     "ok": false,
+     "why": "rate does not reset anything."
+    }
+   ]
+  }
+ },
+ "good-logging": {
+  "summary": "Good logs are structured, timestamped in UTC and written to stdout.",
+  "objectives": [
+   "Write structured logs",
+   "Say why stdout"
+  ],
+  "terms": [
+   "log"
+  ],
+  "cyu": {
+   "q": "Why write logs to stdout in containers?",
+   "options": [
+    {
+     "t": "The platform collects them without custom files",
+     "ok": true,
+     "why": "Simple collection."
+    },
+    {
+     "t": "It is faster than disk",
+     "ok": false,
+     "why": "Speed is not the reason. Platforms collect stdout streams so the app needs no log-file handling."
+    },
+    {
+     "t": "It encrypts them",
+     "ok": false,
+     "why": "Writing to stdout does nothing to encrypt. Protection is handled when logs are shipped and stored."
+    }
+   ]
+  }
+ },
+ "loki-and-alloy": {
+  "summary": "Loki indexes only labels and stores the text compressed. Alloy ships logs.",
+  "objectives": [
+   "Query logs by label",
+   "Say why it is cheap"
+  ],
+  "terms": [
+   "Loki"
+  ],
+  "cyu": {
+   "q": "Why is Loki cheaper than full-text indexing?",
+   "options": [
+    {
+     "t": "It indexes only labels, not every word",
+     "ok": true,
+     "why": "Less index to store."
+    },
+    {
+     "t": "It deletes logs",
+     "ok": false,
+     "why": "Loki keeps logs for the retention period. It is cheap because it indexes only labels."
+    },
+    {
+     "t": "It uses no disk",
+     "ok": false,
+     "why": "It stores compressed text."
+    }
+   ]
+  }
+ },
+ "good-alerts": {
+  "summary": "An alert should mean a human must act now. Page on symptoms, not causes.",
+  "objectives": [
+   "Judge an alert",
+   "Reduce noise"
+  ],
+  "terms": [
+   "alert"
+  ],
+  "cyu": {
+   "q": "What makes an alert good?",
+   "options": [
+    {
+     "t": "A human must act on it now",
+     "ok": true,
+     "why": "Otherwise it is noise."
+    },
+    {
+     "t": "It fires often",
+     "ok": false,
+     "why": "Noise trains people to ignore it."
+    },
+    {
+     "t": "It shows CPU",
+     "ok": false,
+     "why": "A cause alone may need no action."
+    }
+   ]
+  }
+ },
+ "golden-signals": {
+  "summary": "Latency, traffic, errors and saturation cover most services.",
+  "objectives": [
+   "List the four signals",
+   "Use them as a dashboard"
+  ],
+  "terms": [
+   "golden signals"
+  ],
+  "cyu": {
+   "q": "Which is not a golden signal?",
+   "options": [
+    {
+     "t": "Disk colour",
+     "ok": true,
+     "why": "It is not a measurement."
+    },
+    {
+     "t": "Latency",
+     "ok": false,
+     "why": "Latency is the first golden signal, so it does belong. The odd one out was not a measurement."
+    },
+    {
+     "t": "Saturation",
+     "ok": false,
+     "why": "Saturation is one of the four signals, measuring how full a resource is."
+    }
+   ]
+  }
+ },
+ "sli-slo-budget": {
+  "summary": "An SLI is a measure, an SLO a target and the budget what is left.",
+  "objectives": [
+   "Define SLI and SLO",
+   "Compute a budget"
+  ],
+  "terms": [
+   "SLI",
+   "SLO",
+   "error budget"
+  ],
+  "cyu": {
+   "q": "What is an SLO?",
+   "options": [
+    {
+     "t": "The target for an SLI over a period",
+     "ok": true,
+     "why": "Such as 99.9 percent."
+    },
+    {
+     "t": "The measurement itself",
+     "ok": false,
+     "why": "That is the SLI."
+    },
+    {
+     "t": "A customer contract",
+     "ok": false,
+     "why": "That is an SLA."
+    }
+   ]
+  }
+ },
+ "tracing-and-otel": {
+  "summary": "A trace is a tree of spans. OpenTelemetry standardises producing them.",
+  "objectives": [
+   "Describe a span",
+   "Say why OTel helps"
+  ],
+  "terms": [
+   "trace",
+   "OpenTelemetry"
+  ],
+  "cyu": {
+   "q": "Why use OpenTelemetry?",
+   "options": [
+    {
+     "t": "It is a vendor-neutral way to produce telemetry",
+     "ok": true,
+     "why": "Switch backends without recoding."
+    },
+    {
+     "t": "It stores traces",
+     "ok": false,
+     "why": "It ships them, backends store."
+    },
+    {
+     "t": "It replaces Prometheus",
+     "ok": false,
+     "why": "They cooperate."
+    }
+   ]
+  }
+ },
+ "on-kubernetes": {
+  "summary": "The kube-prometheus-stack chart bundles Prometheus, Alertmanager and Grafana.",
+  "objectives": [
+   "Install the stack",
+   "Add a ServiceMonitor"
+  ],
+  "terms": [
+   "Helm",
+   "Prometheus"
+  ],
+  "cyu": {
+   "q": "What does a ServiceMonitor do?",
+   "options": [
+    {
+     "t": "Tells Prometheus which Services to scrape",
+     "ok": true,
+     "why": "Target discovery as an object."
+    },
+    {
+     "t": "Creates a dashboard",
+     "ok": false,
+     "why": "Dashboards are Grafana."
+    },
+    {
+     "t": "Sends alerts",
+     "ok": false,
+     "why": "Alertmanager does."
+    }
+   ]
+  }
+ },
+ "pipeline-and-business": {
+  "summary": "Monitor delivery and business numbers too, not just servers.",
+  "objectives": [
+   "Alert on pipeline failures",
+   "Track a business metric"
+  ],
+  "terms": [
+   "alert"
+  ],
+  "cyu": {
+   "q": "Why monitor the pipeline?",
+   "options": [
+    {
+     "t": "A broken pipeline blocks delivery and may go unnoticed",
+     "ok": true,
+     "why": "It is part of the system."
+    },
+    {
+     "t": "Servers do not need it",
+     "ok": false,
+     "why": "They do, but delivery health also matters: a broken pipeline stops fixes reaching users."
+    },
+    {
+     "t": "It speeds builds",
+     "ok": false,
+     "why": "Not its purpose."
+    }
+   ]
+  }
+ }
+}

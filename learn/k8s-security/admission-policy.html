@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">21. Kubernetes Security</a></nav>
 <article><h1>Admission control and policy as code</h1>
 <p class="meta">Module 21 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Admission controllers reject or change bad objects before they are stored.</p><p><b>After this page you can:</b></p><ul><li>Tell validating from mutating</li><li>Name a policy engine</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Admission control is a bouncer who checks the request before it is stored. Policy as code writes the bouncer's rules in YAML.</p></div>
 <div class="lead"><p>Admission controllers can stop bad objects before they are stored. <strong>Validating</strong> webhooks reject; <strong>mutating</strong> webhooks change objects (for example, adding a default securityContext). <strong>Kyverno</strong> writes policies as plain Kubernetes YAML (no Go controller needed), <strong>OPA Gatekeeper</strong> uses the Rego language, and Kubernetes now has built-in <strong>ValidatingAdmissionPolicy</strong> using CEL expressions. Typical rules: no <code>:latest</code> tags, images only from your registry, required resource limits, no privileged pods, required labels.</p>
 <p>Kubernetes itself happily accepts a Deployment with a plaintext password. Nothing validates security unless you add a policy or scanner. This is why you run the same rules both in CI (shift left) and in the cluster (last line of defence).</p>
@@ -103,8 +104,10 @@ kubectl run ok  --image=nginx:1.27     # admitted by this policy
 <details><summary>Check the blanks</summary><code>latest</code></details>
 <h2>Try it</h2><p>Install Kyverno on minikube, apply the disallow-latest-tag policy, then run kubectl run bad --image=nginx:latest. It worked if the request is rejected with your own message.</p>
 <h2>Exercise</h2><p>Make the Kyverno rule reject bad objects instead of only reporting them.</p><pre tabindex="0"><code>failureAction: ___</code></pre><p class="hint">Hint: The other choice is Audit, which only logs.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>What does a validating admission webhook do?</p><ul><li>Rejects objects that break a rule<details><summary>Why?</summary><p>Correct. It blocks bad requests.</p></details></li><li>Edits the object<details><summary>Why?</summary><p>Not this one. That is mutating.</p></details></li><li>Stores the object<details><summary>Why?</summary><p>Not this one. The API server stores it after admission.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#admission-control">admission control</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#k8s-security/admission-policy">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="networkpolicy.html">❮ NetworkPolicy · 8 min</a><a rel="next" href="namespaces.html">Namespaces · 7 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="networkpolicy.html">❮ NetworkPolicy · 9 min</a><a rel="next" href="namespaces.html">Namespaces · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

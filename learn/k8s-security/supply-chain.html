@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">21. Kubernetes Security</a></nav>
 <article><h1>Supply chain: images, manifests and GitOps</h1>
 <p class="meta">Module 21 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Use small pinned images, scan, sign and admit only trusted ones.</p><p><b>After this page you can:</b></p><ul><li>Pin and sign images</li><li>Enforce at admission</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Most attacks arrive through what you deploy. Use small pinned images, scan, sign and let only Git change production.</p></div>
 <div class="lead"><p>Most real attacks arrive through what you deploy. Use small, pinned base images (multi-stage builds, distroless; image size is a security metric because fewer packages mean fewer CVEs). Scan images with <strong>Trivy</strong> and fail the build on <code>CRITICAL,HIGH</code>. Scan manifests with <strong>Checkov, Kubescape or kubesec</strong>. Pin images by <strong>digest</strong> for production, and <strong>sign</strong> them with cosign so an admission policy can verify the signature.</p>
 <p>With <strong>GitOps</strong> (Argo CD or Flux) the cluster pulls its desired state from Git, so every change is a reviewed pull request with an audit trail, and manual edits are reverted. Treat the manifest repo and the GitOps controller as high-value targets: protect the repo with branch protection, and give Argo CD only the namespaces it needs.</p>
@@ -93,8 +94,10 @@ jobs:
 <details><summary>Check the blanks</summary><code>HIGH</code></details>
 <h2>Try it</h2><p>Run trivy image --severity CRITICAL,HIGH --exit-code 1 python:3.12-slim, then echo $?. A result of 1 means findings would fail your CI, and 0 means the image is clean.</p>
 <h2>Exercise</h2><p>Make the Trivy action check only the two worst severities. Remember: no space.</p><pre tabindex="0"><code>severity: ___</code></pre><p class="hint">Hint: Two words in capitals, joined by a comma.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Where can the cluster enforce only signed images?</p><ul><li>At admission, by rejecting unsigned ones<details><summary>Why?</summary><p>Correct. Admission can verify signatures.</p></details></li><li>In the scheduler<details><summary>Why?</summary><p>Not this one. It does not check images.</p></details></li><li>In the kubelet only<details><summary>Why?</summary><p>Not this one. Admission is the standard policy point.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#sbom">SBOM</a></li><li><a href="../glossary/#image-signing">image signing</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#k8s-security/supply-chain">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="namespaces.html">❮ Namespaces · 7 min</a><a rel="next" href="control-plane.html">Control plane · 7 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="namespaces.html">❮ Namespaces · 8 min</a><a rel="next" href="control-plane.html">Control plane · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

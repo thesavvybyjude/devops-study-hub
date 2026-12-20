@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">21. Kubernetes Security</a></nav>
 <article><h1>Hardening the control plane and nodes</h1>
 <p class="meta">Module 21 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>On managed clusters the provider handles most of the control plane. Otherwise protect etcd and the API server.</p><p><b>After this page you can:</b></p><ul><li>Restrict API access</li><li>Secure etcd</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>The control plane and nodes need locking down too, unless a provider does it for you.</p></div>
 <div class="lead"><p>On managed clusters (EKS, AKS, GKE) the provider handles most of this; on self-built clusters you own it. Key controls: API server with <code>--authorization-mode=Node,RBAC</code> and <code>--anonymous-auth=false</code>; the API endpoint private or IP-restricted; etcd reachable only by the API server over mutual TLS and encrypted at rest; kubelet with anonymous auth disabled and the read-only port off; supported Kubernetes versions only (end-of-support versions get no security fixes); minimal node OS patched regularly. Benchmark with <strong>CIS Kubernetes Benchmark</strong> using <code>kube-bench</code>.</p>
 <!-- simple: The control plane and nodes need locking down too, unless a provider does it for you. -->
@@ -95,8 +96,10 @@ kubectl get events -A --field-selector type=Warning --sort-by=.lastTimestamp | t
 <details><summary>Check the blanks</summary><code>bench</code></details>
 <h2>Try it</h2><p>On minikube, run kubectl version and check your server version against the list of supported Kubernetes releases at kubernetes.io. Note how many minor versions old it is, if any.</p>
 <h2>Exercise</h2><p>Turn off anonymous requests to the API server.</p><pre tabindex="0"><code>--anonymous-auth=___</code></pre><p class="hint">Hint: You want the setting to be switched off.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Why protect etcd access?</p><ul><li>It holds all cluster state including Secrets<details><summary>Why?</summary><p>Correct. Whoever reads it sees everything.</p></details></li><li>It runs pods<details><summary>Why?</summary><p>Not this one. It only stores state.</p></details></li><li>It routes traffic<details><summary>Why?</summary><p>Not this one. Networking is elsewhere.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#control-plane">control plane</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#k8s-security/control-plane">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="supply-chain.html">❮ Supply chain · 7 min</a><a rel="next" href="detection.html">Detection · 7 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="supply-chain.html">❮ Supply chain · 8 min</a><a rel="next" href="detection.html">Detection · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

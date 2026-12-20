@@ -1,0 +1,399 @@
+{
+ "the-4cs": {
+  "summary": "Security layers: code, container, cluster and cloud. Each layer needs its own controls.",
+  "objectives": [
+   "Name the four layers",
+   "Say why one layer is not enough"
+  ],
+  "terms": [
+   "defence in depth"
+  ],
+  "cyu": {
+   "q": "Why must every layer be secured?",
+   "options": [
+    {
+     "t": "A weakness in an inner layer is not rescued by a strong outer one",
+     "ok": true,
+     "why": "Layers depend on one another."
+    },
+    {
+     "t": "Only the cloud matters",
+     "ok": false,
+     "why": "A strong cloud cannot fix vulnerable code."
+    },
+    {
+     "t": "Layers are independent",
+     "ok": false,
+     "why": "They depend on each other, so a gap can carry through."
+    }
+   ]
+  }
+ },
+ "three-gates": {
+  "summary": "Every request passes authentication, authorization and admission, in that order.",
+  "objectives": [
+   "Order the three gates",
+   "Say what each decides"
+  ],
+  "terms": [
+   "authentication",
+   "authorization",
+   "admission control"
+  ],
+  "cyu": {
+   "q": "What does authorization decide?",
+   "options": [
+    {
+     "t": "What an identified caller may do",
+     "ok": true,
+     "why": "It follows authentication."
+    },
+    {
+     "t": "Who the caller is",
+     "ok": false,
+     "why": "That is authentication."
+    },
+    {
+     "t": "Whether the object is valid",
+     "ok": false,
+     "why": "That is admission control."
+    }
+   ]
+  }
+ },
+ "rbac-basics": {
+  "summary": "RBAC has subjects, Roles and bindings. Grant the fewest verbs on the fewest resources.",
+  "objectives": [
+   "Write a narrow Role",
+   "Bind it to a subject"
+  ],
+  "terms": [
+   "RBAC",
+   "least privilege"
+  ],
+  "cyu": {
+   "q": "Which Role is safest for a deploy job?",
+   "options": [
+    {
+     "t": "Only the verbs it needs on named resources in one namespace",
+     "ok": true,
+     "why": "That is least privilege."
+    },
+    {
+     "t": "cluster-admin",
+     "ok": false,
+     "why": "It can do everything."
+    },
+    {
+     "t": "A wildcard on all resources",
+     "ok": false,
+     "why": "Wildcards grant more than needed."
+    }
+   ]
+  }
+ },
+ "blast-radius": {
+  "summary": "A temporary cluster-admin binding is a classic root cause of full compromise.",
+  "objectives": [
+   "Spot risky bindings",
+   "Limit blast radius"
+  ],
+  "terms": [
+   "blast radius"
+  ],
+  "cyu": {
+   "q": "Why is a leftover cluster-admin binding dangerous?",
+   "options": [
+    {
+     "t": "Anyone who gets that identity controls the whole cluster",
+     "ok": true,
+     "why": "It maximises blast radius."
+    },
+    {
+     "t": "It slows the API",
+     "ok": false,
+     "why": "Speed is not the concern."
+    },
+    {
+     "t": "It blocks upgrades",
+     "ok": false,
+     "why": "Upgrades are not blocked by a binding. The risk is that whoever holds that identity has total control."
+    }
+   ]
+  }
+ },
+ "serviceaccounts": {
+  "summary": "Pods use the default ServiceAccount unless you set one. Give each workload its own and drop unneeded tokens.",
+  "objectives": [
+   "Create a dedicated account",
+   "Disable token mounting"
+  ],
+  "terms": [
+   "ServiceAccount"
+  ],
+  "cyu": {
+   "q": "Why avoid the default ServiceAccount?",
+   "options": [
+    {
+     "t": "It is shared by every pod in the namespace, so permissions spread",
+     "ok": true,
+     "why": "Each workload should have its own identity."
+    },
+    {
+     "t": "It cannot call the API",
+     "ok": false,
+     "why": "It can, which is why scoping matters."
+    },
+    {
+     "t": "It is deleted at restart",
+     "ok": false,
+     "why": "ServiceAccounts persist as API objects. The problem is the shared, broad access, not lifetime."
+    }
+   ]
+  }
+ },
+ "secrets": {
+  "summary": "Secrets are base64 and sit in etcd, so encrypt at rest, restrict reads and prefer an external store.",
+  "objectives": [
+   "Encrypt etcd",
+   "Limit who can read Secrets"
+  ],
+  "terms": [
+   "Kubernetes Secret",
+   "etcd"
+  ],
+  "cyu": {
+   "q": "Why restrict get and list on Secrets?",
+   "options": [
+    {
+     "t": "Listing returns every value, so it exposes them all",
+     "ok": true,
+     "why": "Read access is the real protection."
+    },
+    {
+     "t": "They are huge",
+     "ok": false,
+     "why": "Size is not the issue."
+    },
+    {
+     "t": "They slow the API",
+     "ok": false,
+     "why": "That is not the concern."
+    }
+   ]
+  }
+ },
+ "pod-security": {
+  "summary": "A weak pod spec can hand a container the node. Use securityContext and Pod Security Standards.",
+  "objectives": [
+   "Set safe securityContext",
+   "Apply the restricted standard"
+  ],
+  "terms": [
+   "securityContext",
+   "Pod Security Standards"
+  ],
+  "cyu": {
+   "q": "Which setting should a normal workload never use?",
+   "options": [
+    {
+     "t": "privileged: true",
+     "ok": true,
+     "why": "It gives near host-level access."
+    },
+    {
+     "t": "runAsNonRoot: true",
+     "ok": false,
+     "why": "That reduces risk."
+    },
+    {
+     "t": "readOnlyRootFilesystem: true",
+     "ok": false,
+     "why": "That also reduces risk."
+    }
+   ]
+  }
+ },
+ "networkpolicy": {
+  "summary": "By default every pod can reach every pod. A NetworkPolicy lists allowed traffic.",
+  "objectives": [
+   "Write default deny",
+   "Allow one path"
+  ],
+  "terms": [
+   "NetworkPolicy"
+  ],
+  "cyu": {
+   "q": "What must a cluster have for NetworkPolicy to work?",
+   "options": [
+    {
+     "t": "A CNI plugin that enforces it",
+     "ok": true,
+     "why": "The policy object alone does nothing."
+    },
+    {
+     "t": "A Deployment",
+     "ok": false,
+     "why": "A Deployment manages pods and does not enforce traffic rules. Enforcement comes from the network plugin."
+    },
+    {
+     "t": "A DaemonSet",
+     "ok": false,
+     "why": "Not required."
+    }
+   ]
+  }
+ },
+ "admission-policy": {
+  "summary": "Admission controllers reject or change bad objects before they are stored.",
+  "objectives": [
+   "Tell validating from mutating",
+   "Name a policy engine"
+  ],
+  "terms": [
+   "admission control"
+  ],
+  "cyu": {
+   "q": "What does a validating admission webhook do?",
+   "options": [
+    {
+     "t": "Rejects objects that break a rule",
+     "ok": true,
+     "why": "It blocks bad requests."
+    },
+    {
+     "t": "Edits the object",
+     "ok": false,
+     "why": "That is mutating."
+    },
+    {
+     "t": "Stores the object",
+     "ok": false,
+     "why": "The API server stores it after admission."
+    }
+   ]
+  }
+ },
+ "namespaces": {
+  "summary": "A namespace is a logical boundary, not a hard security wall on its own.",
+  "objectives": [
+   "Combine namespaces with policy",
+   "Say what they do not isolate"
+  ],
+  "terms": [
+   "namespace"
+  ],
+  "cyu": {
+   "q": "Does a namespace alone isolate network traffic?",
+   "options": [
+    {
+     "t": "No, it needs NetworkPolicy and RBAC too",
+     "ok": true,
+     "why": "Namespaces only scope names."
+    },
+    {
+     "t": "Yes, completely",
+     "ok": false,
+     "why": "Pods can still talk across namespaces by default."
+    },
+    {
+     "t": "Yes, between nodes",
+     "ok": false,
+     "why": "Nodes are unaffected."
+    }
+   ]
+  }
+ },
+ "supply-chain": {
+  "summary": "Use small pinned images, scan, sign and admit only trusted ones.",
+  "objectives": [
+   "Pin and sign images",
+   "Enforce at admission"
+  ],
+  "terms": [
+   "SBOM",
+   "image signing"
+  ],
+  "cyu": {
+   "q": "Where can the cluster enforce only signed images?",
+   "options": [
+    {
+     "t": "At admission, by rejecting unsigned ones",
+     "ok": true,
+     "why": "Admission can verify signatures."
+    },
+    {
+     "t": "In the scheduler",
+     "ok": false,
+     "why": "It does not check images."
+    },
+    {
+     "t": "In the kubelet only",
+     "ok": false,
+     "why": "Admission is the standard policy point."
+    }
+   ]
+  }
+ },
+ "control-plane": {
+  "summary": "On managed clusters the provider handles most of the control plane. Otherwise protect etcd and the API server.",
+  "objectives": [
+   "Restrict API access",
+   "Secure etcd"
+  ],
+  "terms": [
+   "control plane"
+  ],
+  "cyu": {
+   "q": "Why protect etcd access?",
+   "options": [
+    {
+     "t": "It holds all cluster state including Secrets",
+     "ok": true,
+     "why": "Whoever reads it sees everything."
+    },
+    {
+     "t": "It runs pods",
+     "ok": false,
+     "why": "It only stores state."
+    },
+    {
+     "t": "It routes traffic",
+     "ok": false,
+     "why": "Networking is elsewhere."
+    }
+   ]
+  }
+ },
+ "detection": {
+  "summary": "Prevention fails sometimes. Audit logs and runtime detection tell you when.",
+  "objectives": [
+   "Enable audit logging",
+   "Alert on a shell in a pod"
+  ],
+  "terms": [
+   "audit log",
+   "Falco"
+  ],
+  "cyu": {
+   "q": "What does the audit log record?",
+   "options": [
+    {
+     "t": "Who did what to the cluster API and when",
+     "ok": true,
+     "why": "It answers who and when."
+    },
+    {
+     "t": "CPU use",
+     "ok": false,
+     "why": "That is a metric."
+    },
+    {
+     "t": "Container output",
+     "ok": false,
+     "why": "That is the application log."
+    }
+   ]
+  }
+ }
+}

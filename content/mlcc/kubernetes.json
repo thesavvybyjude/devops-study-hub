@@ -1,0 +1,489 @@
+{
+ "control-loop": {
+  "summary": "Every object has a spec and a status, and controllers work until they match.",
+  "objectives": [
+   "Describe a controller loop",
+   "Name spec and status"
+  ],
+  "terms": [
+   "controller"
+  ],
+  "cyu": {
+   "q": "What does a controller do?",
+   "options": [
+    {
+     "t": "Compares desired state with actual state and acts to close the gap",
+     "ok": true,
+     "why": "This reconcile loop never stops."
+    },
+    {
+     "t": "Runs containers directly",
+     "ok": false,
+     "why": "Container running is done by the kubelet and runtime."
+    },
+    {
+     "t": "Stores the objects",
+     "ok": false,
+     "why": "Storage is etcd's job."
+    }
+   ]
+  }
+ },
+ "architecture": {
+  "summary": "The control plane decides and worker nodes execute.",
+  "objectives": [
+   "Name control plane parts",
+   "Say what the kubelet does"
+  ],
+  "terms": [
+   "control plane",
+   "kube-apiserver",
+   "etcd"
+  ],
+  "cyu": {
+   "q": "Which component do all requests go through?",
+   "options": [
+    {
+     "t": "The kube-apiserver",
+     "ok": true,
+     "why": "It is the front door and the only one that talks to etcd."
+    },
+    {
+     "t": "The scheduler",
+     "ok": false,
+     "why": "The scheduler only assigns pods to nodes."
+    },
+    {
+     "t": "etcd",
+     "ok": false,
+     "why": "Components reach etcd through the API server."
+    }
+   ]
+  }
+ },
+ "pod": {
+  "summary": "A pod is one or more containers sharing an IP, localhost and volumes.",
+  "objectives": [
+   "Describe a pod",
+   "Say when to use two containers"
+  ],
+  "terms": [
+   "Pod"
+  ],
+  "cyu": {
+   "q": "Why can containers in one pod talk over localhost?",
+   "options": [
+    {
+     "t": "They share a network namespace and IP",
+     "ok": true,
+     "why": "The pod is the sharing unit."
+    },
+    {
+     "t": "They run on different nodes",
+     "ok": false,
+     "why": "A pod runs on one node."
+    },
+    {
+     "t": "Kubernetes copies traffic",
+     "ok": false,
+     "why": "No copying is needed. The namespace is shared."
+    }
+   ]
+  }
+ },
+ "deployment": {
+  "summary": "A Deployment owns ReplicaSets and adds rolling updates and rollback.",
+  "objectives": [
+   "Say what a ReplicaSet does",
+   "Roll back a Deployment"
+  ],
+  "terms": [
+   "ReplicaSet",
+   "Deployment"
+  ],
+  "cyu": {
+   "q": "How does a Deployment do a rolling update?",
+   "options": [
+    {
+     "t": "It creates a new ReplicaSet and scales it up while scaling the old one down",
+     "ok": true,
+     "why": "Two ReplicaSets overlap during the change."
+    },
+    {
+     "t": "It restarts every pod at once",
+     "ok": false,
+     "why": "That would cause downtime."
+    },
+    {
+     "t": "It edits the running containers",
+     "ok": false,
+     "why": "Containers are immutable, so new pods replace them."
+    }
+   ]
+  }
+ },
+ "labels": {
+  "summary": "Labels tag objects and selectors query them. This is how Services find pods.",
+  "objectives": [
+   "Write a label selector",
+   "Explain a Service with no endpoints"
+  ],
+  "terms": [
+   "label selector"
+  ],
+  "cyu": {
+   "q": "A Service has no endpoints. What is a likely cause?",
+   "options": [
+    {
+     "t": "Its selector matches no pod labels",
+     "ok": true,
+     "why": "The link is by label."
+    },
+    {
+     "t": "The pods lack memory",
+     "ok": false,
+     "why": "Memory limits do not remove endpoints."
+    },
+    {
+     "t": "The namespace is called default",
+     "ok": false,
+     "why": "Names do not break matching. Labels do."
+    }
+   ]
+  }
+ },
+ "service": {
+  "summary": "A Service is a stable virtual IP and DNS name in front of pods.",
+  "objectives": [
+   "List what a Service does",
+   "Pick a Service type"
+  ],
+  "terms": [
+   "Kubernetes Service"
+  ],
+  "cyu": {
+   "q": "What is a ClusterIP Service reachable from?",
+   "options": [
+    {
+     "t": "Inside the cluster only",
+     "ok": true,
+     "why": "It is an internal virtual IP."
+    },
+    {
+     "t": "The whole internet",
+     "ok": false,
+     "why": "Exposing outside needs NodePort, LoadBalancer or Ingress."
+    },
+    {
+     "t": "Only the node it runs on",
+     "ok": false,
+     "why": "It is cluster-wide."
+    }
+   ]
+  }
+ },
+ "namespace": {
+  "summary": "A namespace scopes names, RBAC, quotas and policies inside a cluster.",
+  "objectives": [
+   "Name default namespaces",
+   "Say what a quota limits"
+  ],
+  "terms": [
+   "namespace"
+  ],
+  "cyu": {
+   "q": "What does a namespace give you?",
+   "options": [
+    {
+     "t": "A scope for names, access rules, quotas and policy",
+     "ok": true,
+     "why": "A virtual cluster."
+    },
+    {
+     "t": "A separate kernel",
+     "ok": false,
+     "why": "Namespaces share the nodes and kernel."
+    },
+    {
+     "t": "A separate network by default",
+     "ok": false,
+     "why": "Without policy all pods can talk to each other."
+    }
+   ]
+  }
+ },
+ "configmap-and-secret": {
+  "summary": "Keep configuration outside the image. Secrets are base64 encoded and not encrypted by default.",
+  "objectives": [
+   "Inject config into a pod",
+   "Treat Secrets with care"
+  ],
+  "terms": [
+   "ConfigMap",
+   "Kubernetes Secret"
+  ],
+  "cyu": {
+   "q": "Are Kubernetes Secrets encrypted by default?",
+   "options": [
+    {
+     "t": "No, they are only base64 encoded",
+     "ok": true,
+     "why": "Anyone with read access can decode them."
+    },
+    {
+     "t": "Yes, with AES",
+     "ok": false,
+     "why": "Encryption at rest must be turned on."
+    },
+    {
+     "t": "Yes, by the kubelet",
+     "ok": false,
+     "why": "The kubelet does not encrypt them."
+    }
+   ]
+  }
+ },
+ "probes-and-resources": {
+  "summary": "Readiness removes a pod from traffic, liveness restarts it, and requests and limits size it.",
+  "objectives": [
+   "Tell readiness from liveness",
+   "Set requests and limits"
+  ],
+  "terms": [
+   "readiness probe",
+   "liveness probe"
+  ],
+  "cyu": {
+   "q": "A failing readiness probe causes what?",
+   "options": [
+    {
+     "t": "The pod is taken out of Service endpoints",
+     "ok": true,
+     "why": "No traffic reaches it."
+    },
+    {
+     "t": "The container restarts",
+     "ok": false,
+     "why": "That is liveness."
+    },
+    {
+     "t": "The node is drained",
+     "ok": false,
+     "why": "Probes act on the pod, not the node."
+    }
+   ]
+  }
+ },
+ "ingress-and-gateway": {
+  "summary": "Ingress routes external HTTP by host and path to Services, with TLS.",
+  "objectives": [
+   "Write an Ingress rule",
+   "Say why Ingress beats many LoadBalancers"
+  ],
+  "terms": [
+   "Ingress"
+  ],
+  "cyu": {
+   "q": "Why use Ingress instead of one LoadBalancer per app?",
+   "options": [
+    {
+     "t": "One entry point can route many hosts and paths with shared TLS",
+     "ok": true,
+     "why": "It saves cloud load balancers."
+    },
+    {
+     "t": "It is faster at the network layer",
+     "ok": false,
+     "why": "Speed is similar. The saving is in cost and management."
+    },
+    {
+     "t": "It avoids Services",
+     "ok": false,
+     "why": "Ingress still routes to Services."
+    }
+   ]
+  }
+ },
+ "storage": {
+  "summary": "Container storage dies with it. A PersistentVolumeClaim requests storage that outlives pods.",
+  "objectives": [
+   "Use a PVC",
+   "Say when emptyDir fits"
+  ],
+  "terms": [
+   "PersistentVolumeClaim"
+  ],
+  "cyu": {
+   "q": "Data must survive pod deletion. What do you use?",
+   "options": [
+    {
+     "t": "A PersistentVolumeClaim",
+     "ok": true,
+     "why": "The storage lives outside the pod."
+    },
+    {
+     "t": "emptyDir",
+     "ok": false,
+     "why": "It disappears with the pod."
+    },
+    {
+     "t": "A ConfigMap",
+     "ok": false,
+     "why": "It stores configuration, not growing data."
+    }
+   ]
+  }
+ },
+ "other-workloads": {
+  "summary": "DaemonSet runs one pod per node, Job runs to completion and CronJob runs on a schedule.",
+  "objectives": [
+   "Pick the right workload",
+   "Say what a DaemonSet is for"
+  ],
+  "terms": [
+   "DaemonSet"
+  ],
+  "cyu": {
+   "q": "Which workload runs a log agent on every node?",
+   "options": [
+    {
+     "t": "A DaemonSet",
+     "ok": true,
+     "why": "One pod per node."
+    },
+    {
+     "t": "A Deployment",
+     "ok": false,
+     "why": "It spreads pods wherever there is room."
+    },
+    {
+     "t": "A Job",
+     "ok": false,
+     "why": "It runs once to completion."
+    }
+   ]
+  }
+ },
+ "autoscaling": {
+  "summary": "HPA adds pods from metrics, VPA adjusts sizes and the cluster autoscaler adds nodes.",
+  "objectives": [
+   "Say what the HPA needs",
+   "Tell pod from node scaling"
+  ],
+  "terms": [
+   "HPA"
+  ],
+  "cyu": {
+   "q": "What must be in place for the HPA to scale on CPU?",
+   "options": [
+    {
+     "t": "metrics-server and resource requests",
+     "ok": true,
+     "why": "It needs metrics and a baseline."
+    },
+    {
+     "t": "A Service of type NodePort",
+     "ok": false,
+     "why": "Service type is unrelated."
+    },
+    {
+     "t": "A DaemonSet",
+     "ok": false,
+     "why": "Not required."
+    }
+   ]
+  }
+ },
+ "rollouts": {
+  "summary": "RollingUpdate replaces pods gradually, tuned by maxSurge and maxUnavailable.",
+  "objectives": [
+   "Set surge and unavailable",
+   "Roll back"
+  ],
+  "terms": [
+   "rolling update"
+  ],
+  "cyu": {
+   "q": "What does maxUnavailable control?",
+   "options": [
+    {
+     "t": "How many pods may be down during an update",
+     "ok": true,
+     "why": "It protects capacity."
+    },
+    {
+     "t": "How many extra pods may be created",
+     "ok": false,
+     "why": "That is maxSurge."
+    },
+    {
+     "t": "The rollback speed",
+     "ok": false,
+     "why": "Rollback is separate."
+    }
+   ]
+  }
+ },
+ "rbac": {
+  "summary": "Authentication proves who you are, and RBAC decides what you may do.",
+  "objectives": [
+   "Write a Role and binding",
+   "Test with auth can-i"
+  ],
+  "terms": [
+   "RBAC",
+   "authentication",
+   "authorization"
+  ],
+  "cyu": {
+   "q": "What does a RoleBinding do?",
+   "options": [
+    {
+     "t": "Grants a Role's permissions to a subject in a namespace",
+     "ok": true,
+     "why": "It links who to what."
+    },
+    {
+     "t": "Defines the permissions",
+     "ok": false,
+     "why": "That is the Role."
+    },
+    {
+     "t": "Creates a user",
+     "ok": false,
+     "why": "Kubernetes has no user objects."
+    }
+   ]
+  }
+ },
+ "extending": {
+  "summary": "A CRD adds a new object type and a controller makes it real.",
+  "objectives": [
+   "Define a CRD",
+   "Say what an operator is"
+  ],
+  "terms": [
+   "CRD"
+  ],
+  "cyu": {
+   "q": "What does a CRD add?",
+   "options": [
+    {
+     "t": "A new kind of object to the Kubernetes API",
+     "ok": true,
+     "why": "The API learns a new type."
+    },
+    {
+     "t": "A new node",
+     "ok": false,
+     "why": "Nodes are machines."
+    },
+    {
+     "t": "A new namespace",
+     "ok": false,
+     "why": "Namespaces are scopes, not types."
+    }
+   ]
+  }
+ }
+}

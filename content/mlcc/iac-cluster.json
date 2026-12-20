@@ -1,0 +1,368 @@
+{
+ "providers-resources-plan": {
+  "summary": "A provider talks to one API, resources declare objects and plan previews the change.",
+  "objectives": [
+   "Order provider, resource, plan",
+   "Say why plan comes before apply"
+  ],
+  "terms": [
+   "Terraform provider",
+   "terraform plan"
+  ],
+  "cyu": {
+   "q": "Why run terraform plan before apply?",
+   "options": [
+    {
+     "t": "It previews the creates, changes and destroys so mistakes are caught first",
+     "ok": true,
+     "why": "The plan is the safety step."
+    },
+    {
+     "t": "It builds the servers in advance",
+     "ok": false,
+     "why": "Plan only reads and compares, so nothing is built yet."
+    },
+    {
+     "t": "It saves state to the backend",
+     "ok": false,
+     "why": "Only apply writes state after real changes are made."
+    }
+   ]
+  }
+ },
+ "state-and-drift": {
+  "summary": "State maps code to real objects. Drift appears when someone changes a machine by hand.",
+  "objectives": [
+   "Define drift",
+   "Say how plan reveals it"
+  ],
+  "terms": [
+   "terraform state",
+   "drift"
+  ],
+  "cyu": {
+   "q": "Someone resized a server in the cloud console. What will the next plan show?",
+   "options": [
+    {
+     "t": "A difference between the code and reality, so it proposes to change it back",
+     "ok": true,
+     "why": "Drift is detected as a diff."
+    },
+    {
+     "t": "Nothing, because Terraform ignores the console",
+     "ok": false,
+     "why": "Plan compares real objects with the code, so it notices."
+    },
+    {
+     "t": "An error that deletes state",
+     "ok": false,
+     "why": "Drift is reported as a change, not as an error that destroys state."
+    }
+   ]
+  }
+ },
+ "variables-outputs-modules": {
+  "summary": "Variables parameterise code, outputs expose values and modules reuse designs.",
+  "objectives": [
+   "Mark a variable sensitive",
+   "Return a value from a module"
+  ],
+  "terms": [
+   "Terraform module"
+  ],
+  "cyu": {
+   "q": "Why mark a variable sensitive?",
+   "options": [
+    {
+     "t": "So its value is hidden in plan and apply output",
+     "ok": true,
+     "why": "It reduces accidental exposure in logs."
+    },
+    {
+     "t": "So it is encrypted in state",
+     "ok": false,
+     "why": "Sensitive hides the value in output, but state can still contain it."
+    },
+    {
+     "t": "So Terraform skips it",
+     "ok": false,
+     "why": "Terraform still uses it. Only its display is hidden."
+    }
+   ]
+  }
+ },
+ "replace-move-import": {
+  "summary": "Some changes force a replacement. Moved blocks rename and import adopts existing objects.",
+  "objectives": [
+   "Tell replacement from in-place change",
+   "Adopt an existing resource with import"
+  ],
+  "terms": [
+   "replacement",
+   "terraform import"
+  ],
+  "cyu": {
+   "q": "You rename a resource block in the code. How do you avoid destroying the real object?",
+   "options": [
+    {
+     "t": "Use a moved block so state follows the new name",
+     "ok": true,
+     "why": "Terraform then updates state, not the infrastructure."
+    },
+    {
+     "t": "Run destroy first",
+     "ok": false,
+     "why": "That would delete the real object you wanted to keep."
+    },
+    {
+     "t": "Delete the state file",
+     "ok": false,
+     "why": "Without state Terraform would try to create everything again."
+    }
+   ]
+  }
+ },
+ "ansible-inventory-and-playbooks": {
+  "summary": "An inventory lists machines, modules do jobs and playbooks tie them together.",
+  "objectives": [
+   "Describe an inventory group",
+   "Write a first playbook"
+  ],
+  "terms": [
+   "inventory",
+   "playbook"
+  ],
+  "cyu": {
+   "q": "What does an inventory do?",
+   "options": [
+    {
+     "t": "Lists the machines and groups them so plays can target them",
+     "ok": true,
+     "why": "Groups give plays something to aim at."
+    },
+    {
+     "t": "Stores secrets",
+     "ok": false,
+     "why": "Secrets belong in Vault or a secret manager."
+    },
+    {
+     "t": "Defines tasks",
+     "ok": false,
+     "why": "Tasks live in playbooks. The inventory only says where to run them."
+    }
+   ]
+  }
+ },
+ "idempotence-and-creates": {
+  "summary": "An idempotent task gives the same result when repeated. Raw commands need a guard such as creates.",
+  "objectives": [
+   "Make a command idempotent",
+   "Prefer a module to a command"
+  ],
+  "terms": [
+   "idempotent"
+  ],
+  "cyu": {
+   "q": "A shell task runs every time and reports changed. What helps?",
+   "options": [
+    {
+     "t": "Add a creates guard or use a proper module",
+     "ok": true,
+     "why": "Then Ansible can skip it when the result already exists."
+    },
+    {
+     "t": "Run it more often",
+     "ok": false,
+     "why": "Repeating a non-idempotent command only repeats its effect."
+    },
+    {
+     "t": "Disable check mode",
+     "ok": false,
+     "why": "Check mode is only a preview and does not cause repeat changes."
+    }
+   ]
+  }
+ },
+ "handlers-check-mode-diff": {
+  "summary": "Handlers run only on change, check mode previews and diff shows file changes.",
+  "objectives": [
+   "Use check mode safely",
+   "Read a diff"
+  ],
+  "terms": [
+   "handler",
+   "check mode"
+  ],
+  "cyu": {
+   "q": "What does check mode do?",
+   "options": [
+    {
+     "t": "Reports what would change without changing anything",
+     "ok": true,
+     "why": "It is a dry run."
+    },
+    {
+     "t": "Runs only handlers",
+     "ok": false,
+     "why": "Handlers run on notification, not as a mode."
+    },
+    {
+     "t": "Skips all facts",
+     "ok": false,
+     "why": "Facts are still gathered so conditions can be evaluated."
+    }
+   ]
+  }
+ },
+ "roles-and-precedence": {
+  "summary": "A role has a standard layout. Variable precedence decides which value wins.",
+  "objectives": [
+   "Lay out a role",
+   "Say where defaults sit"
+  ],
+  "terms": [
+   "Ansible role"
+  ],
+  "cyu": {
+   "q": "Where should a role's overridable default values go?",
+   "options": [
+    {
+     "t": "In defaults/main.yml, which has the lowest precedence",
+     "ok": true,
+     "why": "So callers can easily override them."
+    },
+    {
+     "t": "In vars/main.yml",
+     "ok": false,
+     "why": "Role vars have high precedence and are hard to override."
+    },
+    {
+     "t": "In the inventory only",
+     "ok": false,
+     "why": "Defaults belong with the role so it works on its own."
+    }
+   ]
+  }
+ },
+ "vms-to-cluster-as-roles": {
+  "summary": "Do each step by hand first, then turn it into tasks and roles.",
+  "objectives": [
+   "Order the build steps",
+   "Turn manual steps into roles"
+  ],
+  "terms": [
+   "Ansible role"
+  ],
+  "cyu": {
+   "q": "Why do each step by hand before automating it?",
+   "options": [
+    {
+     "t": "You understand what each task must do and can spot failures",
+     "ok": true,
+     "why": "Automation of a step you do not understand is fragile."
+    },
+    {
+     "t": "It is required by Ansible",
+     "ok": false,
+     "why": "Ansible does not require it. It is a learning approach."
+    },
+    {
+     "t": "It is faster",
+     "ok": false,
+     "why": "It is slower once, but it gives the understanding to automate well."
+    }
+   ]
+  }
+ },
+ "argo-cd": {
+  "summary": "Argo CD watches a Git repository and keeps the cluster matching it.",
+  "objectives": [
+   "Define an Application",
+   "Say what sync does"
+  ],
+  "terms": [
+   "Argo CD",
+   "GitOps"
+  ],
+  "cyu": {
+   "q": "What does an Argo CD Application describe?",
+   "options": [
+    {
+     "t": "A Git path that should be deployed to a cluster and namespace",
+     "ok": true,
+     "why": "The source and destination."
+    },
+    {
+     "t": "A container image",
+     "ok": false,
+     "why": "Images appear inside the manifests it deploys."
+    },
+    {
+     "t": "A user account",
+     "ok": false,
+     "why": "Applications are deployment definitions, not people."
+    }
+   ]
+  }
+ },
+ "certificates-skew-upgrades": {
+  "summary": "Upgrade nodes one at a time, respect version skew and watch certificate expiry.",
+  "objectives": [
+   "Order an upgrade",
+   "Check certificate expiry"
+  ],
+  "terms": [
+   "PKI"
+  ],
+  "cyu": {
+   "q": "Why upgrade nodes one at a time?",
+   "options": [
+    {
+     "t": "The cluster keeps serving while each node is drained and updated",
+     "ok": true,
+     "why": "Capacity stays up."
+    },
+    {
+     "t": "It is the only supported speed",
+     "ok": false,
+     "why": "Speed is not the limit. Availability is the reason."
+    },
+    {
+     "t": "Certificates require it",
+     "ok": false,
+     "why": "Certificates are renewed separately from the upgrade order."
+    }
+   ]
+  }
+ },
+ "cost-and-cleanup": {
+  "summary": "Cloud machines bill by the hour, so destroy the lab and check nothing is left.",
+  "objectives": [
+   "Destroy a lab",
+   "Verify nothing remains"
+  ],
+  "terms": [
+   "terraform state"
+  ],
+  "cyu": {
+   "q": "After terraform destroy, why still check the cloud console?",
+   "options": [
+    {
+     "t": "Resources created outside Terraform are not removed and still bill",
+     "ok": true,
+     "why": "Destroy only removes what state tracks."
+    },
+    {
+     "t": "Destroy never works",
+     "ok": false,
+     "why": "It works for tracked resources."
+    },
+    {
+     "t": "The state file bills you",
+     "ok": false,
+     "why": "State is a file and has no cost of its own."
+    }
+   ]
+  }
+ }
+}

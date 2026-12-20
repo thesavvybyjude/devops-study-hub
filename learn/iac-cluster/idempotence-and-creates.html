@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">19. Project: A Cluster with Terraform and Ansible</a></nav>
 <article><h1>Idempotence and the `creates` guard</h1>
 <p class="meta">Module 19 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 7 min</p><p>An idempotent task gives the same result when repeated. Raw commands need a guard such as creates.</p><p><b>After this page you can:</b></p><ul><li>Make a command idempotent</li><li>Prefer a module to a command</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Idempotent means doing it twice is the same as doing it once. For a command that is not, a guard such as 'only if this file is missing' makes it safe.</p></div>
 <div class="lead"><p>An operation is <strong>idempotent</strong> if running it twice gives the same result as running it once. Most modules are: <code>apt: name=containerd state=present</code> does nothing the second time. The <code>command</code> and <code>shell</code> modules are not, so you guard them. <code>creates: /etc/kubernetes/admin.conf</code> skips <code>kubeadm init</code> if the file already exists, and <code>removes:</code> does the reverse. Without a guard, a rerun would try to initialise a cluster that already exists.</p>
 <!-- simple: Idempotent means doing it twice is the same as doing it once. For a command that is not, a guard such as 'only if this file is missing' makes it safe. -->
@@ -77,8 +78,10 @@
 <details><summary>Check the blanks</summary><code>creates</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which keyword stops a command task when a file exists?</p><pre tabindex="0"><code>args: ___: /etc/kubernetes/admin.conf</code></pre><p class="hint">Hint: It names what the task creates.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>A shell task runs every time and reports changed. What helps?</p><ul><li>Add a creates guard or use a proper module<details><summary>Why?</summary><p>Correct. Then Ansible can skip it when the result already exists.</p></details></li><li>Run it more often<details><summary>Why?</summary><p>Not this one. Repeating a non-idempotent command only repeats its effect.</p></details></li><li>Disable check mode<details><summary>Why?</summary><p>Not this one. Check mode is only a preview and does not cause repeat changes.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#idempotent">idempotent</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#iac-cluster/idempotence-and-creates">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="ansible-inventory-and-playbooks.html">❮ Ansible inventory and playbooks · 6 min</a><a rel="next" href="handlers-check-mode-diff.html">Handlers, check mode, diff · 6 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="ansible-inventory-and-playbooks.html">❮ Ansible inventory and playbooks · 7 min</a><a rel="next" href="handlers-check-mode-diff.html">Handlers, check mode, diff · 7 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

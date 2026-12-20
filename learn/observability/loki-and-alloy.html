@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">23. Monitoring, Logging &amp; Observability</a></nav>
 <article><h1>Loki, Alloy and the ELK alternative</h1>
 <p class="meta">Module 23 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Loki indexes only labels and stores the text compressed. Alloy ships logs.</p><p><b>After this page you can:</b></p><ul><li>Query logs by label</li><li>Say why it is cheap</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Loki stores log lines cheaply and finds them by labels. ELK indexes every word, which is powerful but heavier.</p></div>
 <div class="lead"><p>Loki is "Prometheus for logs": it indexes only labels (container, job, level) and stores the log text compressed, which makes it cheap to run on a small VM. You query with LogQL. An agent ships logs to it. Promtail was the classic agent but is end-of-life; Grafana Alloy is the current replacement and also collects metrics and traces. Elasticsearch plus Kibana indexes the full text; it is more powerful for search and analytics but needs far more RAM (plan several GB), so it is a poor first choice on a 16 GB laptop that also runs everything else.</p>
 <!-- simple: Loki stores log lines cheaply and finds them by labels. ELK indexes every word, which is powerful but heavier. -->
@@ -96,8 +97,10 @@ sum(rate({container=&quot;app&quot;} |= &quot;error&quot; [5m]))        # errors
 <details><summary>Check the blanks</summary><code>error</code></details>
 <h2>Try it</h2><p>Run <code>docker compose up -d loki alloy grafana</code>, add the Loki data source <code>http://loki:3100</code> and run <code>{container="app"}</code> in Explore. You succeeded if your app's log lines appear.</p>
 <h2>Exercise</h2><p>Show only lines from the app container that contain the word error.</p><pre tabindex="0"><code>{container=&quot;app&quot;} ___ &quot;error&quot;</code></pre><p class="hint">Hint: It is a two-character line filter operator, a pipe then another symbol.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Why is Loki cheaper than full-text indexing?</p><ul><li>It indexes only labels, not every word<details><summary>Why?</summary><p>Correct. Less index to store.</p></details></li><li>It deletes logs<details><summary>Why?</summary><p>Not this one. Loki keeps logs for the retention period. It is cheap because it indexes only labels.</p></details></li><li>It uses no disk<details><summary>Why?</summary><p>Not this one. It stores compressed text.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#loki">Loki</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#observability/loki-and-alloy">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="good-logging.html">❮ Good logging · 7 min</a><a rel="next" href="good-alerts.html">Good alerts · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="good-logging.html">❮ Good logging · 8 min</a><a rel="next" href="good-alerts.html">Good alerts · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

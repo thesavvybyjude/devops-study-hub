@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">23. Monitoring, Logging &amp; Observability</a></nav>
 <article><h1>Logging that helps</h1>
 <p class="meta">Module 23 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Good logs are structured, timestamped in UTC and written to stdout.</p><p><b>After this page you can:</b></p><ul><li>Write structured logs</li><li>Say why stdout</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Good logs are one line per event in a predictable shape, with a timestamp, so machines and people can search them.</p></div>
 <div class="lead"><p>Good logs are structured (JSON, one event per line), timestamped in UTC with RFC 3339 format, and written to stdout so the platform (Docker, Kubernetes, systemd) can collect them. Include fields such as service, host, level, request or trace ID, and client IP where appropriate. Avoid free text that must be parsed with fragile regex. Logging pipelines have five layers: collection (agent), transport or buffering, processing, storage, and access (dashboards with authentication). Never log passwords, tokens or full card numbers.</p>
 <p>Docker's default <code>json-file</code> driver has no size cap, so a chatty container can fill the disk. Set <code>max-size</code> and <code>max-file</code>.</p>
@@ -65,8 +66,10 @@ docker run -d --name test --log-opt max-size=10m nginx   # or set it per contain
 <details><summary>Check the blanks</summary><code>size</code></details>
 <h2>Try it</h2><p>Run <code>docker run -d --name test --log-opt max-size=10m nginx</code> and then <code>docker inspect test --format '{{.HostConfig.LogConfig}}'</code>. You succeeded if the output shows max-size 10m.</p>
 <h2>Exercise</h2><p>Run nginx with a 10 MB cap on its log file.</p><pre tabindex="0"><code>docker run -d --log-opt ___=10m nginx</code></pre><p class="hint">Hint: The option name says how big a log file may get.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Why write logs to stdout in containers?</p><ul><li>The platform collects them without custom files<details><summary>Why?</summary><p>Correct. Simple collection.</p></details></li><li>It is faster than disk<details><summary>Why?</summary><p>Not this one. Speed is not the reason. Platforms collect stdout streams so the app needs no log-file handling.</p></details></li><li>It encrypts them<details><summary>Why?</summary><p>Not this one. Writing to stdout does nothing to encrypt. Protection is handled when logs are shipped and stored.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#log">log</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#observability/good-logging">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="promql.html">❮ PromQL · 7 min</a><a rel="next" href="loki-and-alloy.html">Loki and Alloy · 7 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="promql.html">❮ PromQL · 8 min</a><a rel="next" href="loki-and-alloy.html">Loki and Alloy · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

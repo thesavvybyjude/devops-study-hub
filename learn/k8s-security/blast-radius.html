@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">21. Kubernetes Security</a></nav>
 <article><h1>Least privilege and the cluster-admin trap</h1>
 <p class="meta">Module 21 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>A temporary cluster-admin binding is a classic root cause of full compromise.</p><p><b>After this page you can:</b></p><ul><li>Spot risky bindings</li><li>Limit blast radius</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>The classic disaster is a 'temporary' cluster-admin handed out to make something work and never removed.</p></div>
 <div class="lead"><p>The classic root cause of cluster-wide compromise is a "temporary" <code>cluster-admin</code> binding added to make a deploy work and never removed. If CI holds it, anyone who steals the CI token can read all Secrets, delete workloads and change any namespace. That is the <strong>blast radius</strong>: how much damage one stolen identity can do.</p>
 <p>The fix is a narrow Role (for example, <code>get/list/watch/create/update/patch</code> on <code>deployments</code> in one namespace) plus regular audits. Watch for dangerous verbs and resources: <code>*</code> wildcards, <code>secrets</code> with <code>get/list</code>, <code>pods/exec</code>, <code>escalate</code>, <code>bind</code>, <code>impersonate</code>, and anything that can create pods (creating a pod is a way to reach Secrets and nodes).</p>
@@ -92,8 +93,10 @@ kubectl get clusterroles -o json \
 <details><summary>Check the blanks</summary><code>cluster-admin</code></details>
 <h2>Try it</h2><p>Run the jq command from the example to list cluster-admin bindings. Each one outside the system should have a reason you can say out loud.</p>
 <h2>Exercise</h2><p>Remove the over-privileged binding named cicd-bad.</p><pre tabindex="0"><code>kubectl delete ___ cicd-bad</code></pre><p class="hint">Hint: It was created as a cluster-wide binding, not a namespaced one.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Why is a leftover cluster-admin binding dangerous?</p><ul><li>Anyone who gets that identity controls the whole cluster<details><summary>Why?</summary><p>Correct. It maximises blast radius.</p></details></li><li>It slows the API<details><summary>Why?</summary><p>Not this one. Speed is not the concern.</p></details></li><li>It blocks upgrades<details><summary>Why?</summary><p>Not this one. Upgrades are not blocked by a binding. The risk is that whoever holds that identity has total control.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#blast-radius">blast radius</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#k8s-security/blast-radius">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="rbac-basics.html">❮ RBAC basics · 7 min</a><a rel="next" href="serviceaccounts.html">ServiceAccounts · 7 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="rbac-basics.html">❮ RBAC basics · 8 min</a><a rel="next" href="serviceaccounts.html">ServiceAccounts · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

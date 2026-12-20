@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">22. Kubernetes by Hand: kubeadm, etcd and Upgrades</a></nav>
 <article><h1>Static pods and how the control plane starts</h1>
 <p class="meta">Module 22 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>A static pod is defined by a file on the node and run by the kubelet.</p><p><b>After this page you can:</b></p><ul><li>Find the manifests folder</li><li>Explain why control plane parts use them</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Static pods are started from files on the node itself, which is how the control plane starts before there is an API server.</p></div>
 <div class="lead"><p>A <strong>static pod</strong> is defined by a YAML file in a folder on the node, <code>/etc/kubernetes/manifests</code> by default, and is run by the kubelet itself with no help from the API server. <code>kubeadm</code> writes manifests for <code>kube-apiserver</code>, <code>kube-controller-manager</code>, <code>kube-scheduler</code> and <code>etcd</code> there. The kubelet starts them, and then it registers read-only "mirror pods" in the API so you can see them with <code>kubectl</code>.</p>
 <p>Two consequences matter. To change a control plane flag you edit the manifest file, not a Deployment, and the kubelet restarts the pod. And if you move a manifest out of the folder, the component stops.</p>
@@ -60,8 +61,10 @@ sudo openssl x509 -in /etc/kubernetes/pki/apiserver.crt -noout -subject -dates
 <details><summary>Check the blanks</summary><code>check-expiration</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which folder holds static pod manifests?</p><pre tabindex="0"><code>ls /etc/kubernetes/___</code></pre><p class="hint">Hint: Plural.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Why are control plane components often static pods?</p><ul><li>The kubelet can start them before the API server exists<details><summary>Why?</summary><p>Correct. They bootstrap the cluster.</p></details></li><li>They are faster<details><summary>Why?</summary><p>Not this one. Speed is not why. They exist so the kubelet can start the control plane before any API server is running.</p></details></li><li>They need no images<details><summary>Why?</summary><p>Not this one. Static pods still run container images. Their special feature is where their definition lives.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#static-pod">static pod</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#k8s-by-hand/static-pods">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="scheduler-and-kubelet.html">❮ Scheduler and kubelet · 6 min</a><a rel="next" href="certificates-and-pki.html">Certificates and PKI · 6 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="scheduler-and-kubelet.html">❮ Scheduler and kubelet · 7 min</a><a rel="next" href="certificates-and-pki.html">Certificates and PKI · 7 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

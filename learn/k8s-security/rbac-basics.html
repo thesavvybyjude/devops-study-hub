@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">21. Kubernetes Security</a></nav>
 <article><h1>RBAC: subject, role, binding</h1>
 <p class="meta">Module 21 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>RBAC has subjects, Roles and bindings. Grant the fewest verbs on the fewest resources.</p><p><b>After this page you can:</b></p><ul><li>Write a narrow Role</li><li>Bind it to a subject</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>RBAC is who (subject), what they can do (role) and the glue (binding). Roles are lists of verbs on resources.</p></div>
 <div class="lead"><p>RBAC has three parts. A <strong>subject</strong> (user, group or ServiceAccount) is the who. A <strong>Role</strong> is a list of allowed verbs on resources inside one namespace; a <strong>ClusterRole</strong> is the same cluster-wide (and covers non-namespaced things like nodes). A <strong>RoleBinding</strong> or <strong>ClusterRoleBinding</strong> attaches the role to the subject. A Role without a binding grants nothing. Think of the Role as an IAM policy and the binding as attaching it.</p>
 <p>RBAC is <strong>allow-only and default-deny</strong>: there are no deny rules, so you grant the minimum. A ClusterRole bound by a RoleBinding only applies in that namespace, which is a tidy way to reuse common roles. Tiny example: <code>verbs: [get, list]</code> on <code>pods</code> lets you read pods and nothing else.</p>
@@ -81,8 +82,10 @@ metadata: { name: deployer, namespace: dev }
 <details><summary>Check the blanks</summary><code>Role</code></details>
 <h2>Try it</h2><p>Run kubectl get roles,rolebindings -A. Pick one binding and check that its subjects and roleRef match what you expect.</p>
 <h2>Exercise</h2><p>Which kind attaches a namespaced Role to a ServiceAccount? Fill in the kind.</p><pre tabindex="0"><code>kind: ___</code></pre><p class="hint">Hint: The name has the word Role and the word for attaching.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Which Role is safest for a deploy job?</p><ul><li>Only the verbs it needs on named resources in one namespace<details><summary>Why?</summary><p>Correct. That is least privilege.</p></details></li><li>cluster-admin<details><summary>Why?</summary><p>Not this one. It can do everything.</p></details></li><li>A wildcard on all resources<details><summary>Why?</summary><p>Not this one. Wildcards grant more than needed.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#rbac">RBAC</a></li><li><a href="../glossary/#least-privilege">least privilege</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#k8s-security/rbac-basics">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="three-gates.html">❮ Three gates · 7 min</a><a rel="next" href="blast-radius.html">Blast radius · 7 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="three-gates.html">❮ Three gates · 8 min</a><a rel="next" href="blast-radius.html">Blast radius · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

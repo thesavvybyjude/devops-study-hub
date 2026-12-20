@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">24. SRE, Incidents &amp; Troubleshooting</a></nav>
 <article><h1>The network isolation ladder</h1>
 <p class="meta">Module 24 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>Go layer by layer: link, address, route, DNS, TCP, TLS, HTTP.</p><p><b>After this page you can:</b></p><ul><li>Walk the ladder</li><li>Stop at the first failure</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>When A cannot reach B, check layer by layer and stop at the first failure.</p></div>
 <div class="lead"><p>When A cannot reach B, go layer by layer and stop when a step fails: test from another client (client problem or server problem?), link up, interface address, gateway, DNS, route, remote port, then on the remote host check that the service is listening on the right address and that no firewall rule blocks it. <code>nmap</code> or <code>nc</code> says <strong>closed</strong> (host replied with a reset, nothing listening) versus <strong>filtered</strong> (no reply, a firewall is dropping). Service bound to 127.0.0.1 works locally and fails remotely. Use <code>-n</code> on network tools so a broken DNS does not stall your diagnostics.</p>
 <!-- simple: When A cannot reach B, check layer by layer and stop at the first failure. -->
@@ -82,8 +83,10 @@ chmod 600 /tmp/cap.pcap &amp;&amp; shred -u /tmp/cap.pcap     # treat as sensiti
 <details><summary>Check the blanks</summary><code>443</code> (or the port you investigate)</details>
 <h2>Try it</h2><p>Run <code>ip -br addr</code>, <code>ip route</code> and <code>dig +short example.com</code> in order. It worked if each command returns something and you can name the first rung you would check if one came back empty.</p>
 <h2>Exercise</h2><p>Test TCP port 443 with a 3 second timeout.</p><pre tabindex="0"><code>nc -vz -w 3 example.com ___</code></pre><p class="hint">Hint: The default port for HTTPS.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Why stop at the first failing step?</p><ul><li>Everything above it depends on it<details><summary>Why?</summary><p>Correct. Fix the lowest fault.</p></details></li><li>The rest is slow<details><summary>Why?</summary><p>Not this one. Speed is not the reason. Tests above a failed layer are misleading because they depend on it.</p></details></li><li>You cannot test further<details><summary>Why?</summary><p>Not this one. You can, but it is misleading.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#dns">DNS</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#sre/network-ladder">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="resource-pressure.html">❮ Resource pressure · 9 min</a><a rel="next" href="failure-signatures.html">Failure signatures · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="resource-pressure.html">❮ Resource pressure · 10 min</a><a rel="next" href="failure-signatures.html">Failure signatures · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

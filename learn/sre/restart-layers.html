@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">24. SRE, Incidents &amp; Troubleshooting</a></nav>
 <article><h1>Restart layers and graceful recovery</h1>
 <p class="meta">Module 24 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>A single-host stack needs a Docker restart policy and a supervisor for the host.</p><p><b>After this page you can:</b></p><ul><li>Set restart policies</li><li>Layer restarts</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Restart policy handles crashes and systemd handles reboots, so you need both layers.</p></div>
 <div class="lead"><p>A single-host Compose stack needs two layers of restart. The Docker restart policy brings back a crashed container. A systemd unit brings the whole stack back after a VM reboot. Healthchecks plus <code>depends_on: condition: service_healthy</code> stop the startup race where the API starts before the database accepts connections. A safety component such as a watchdog or kill-switch should start with <code>restart: always</code> and no dependency on the things it monitors, because its job is to notice when they are down. Prove all of it with the reboot test: reboot, touch nothing, check everything comes back.</p>
 <!-- simple: Restart policy handles crashes and systemd handles reboots, so you need both layers. -->
@@ -113,8 +114,10 @@ docker compose ps      # everything should be back and healthy
 <details><summary>Check the blanks</summary><code>enable</code></details>
 <h2>Try it</h2><p>Add <code>restart: unless-stopped</code> and a healthcheck to one service in a Compose file, then run <code>docker compose ps</code>. It worked if the health column shows healthy.</p>
 <h2>Exercise</h2><p>Make the API wait until the database healthcheck passes.</p><pre tabindex="0"><code>db: { condition: ___ }</code></pre><p class="hint">Hint: Two words joined by an underscore: the service is in a healthy state.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>What does a Docker restart policy cover?</p><ul><li>Restarting a crashed container<details><summary>Why?</summary><p>Correct. Only containers.</p></details></li><li>Restarting the host<details><summary>Why?</summary><p>Not this one. That needs systemd or the provider.</p></details></li><li>Fixing bugs<details><summary>Why?</summary><p>Not this one. It only restarts.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#docker-compose">Docker Compose</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#sre/restart-layers">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="failure-signatures.html">❮ Failure signatures · 8 min</a><a rel="next" href="postmortems.html">Postmortems · 7 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="failure-signatures.html">❮ Failure signatures · 9 min</a><a rel="next" href="postmortems.html">Postmortems · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

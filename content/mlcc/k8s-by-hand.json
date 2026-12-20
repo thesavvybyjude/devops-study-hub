@@ -1,0 +1,424 @@
+{
+ "layers-of-a-cluster": {
+  "summary": "From the bottom: machine, runtime, kubelet, control plane, networking and add-ons.",
+  "objectives": [
+   "Order the layers",
+   "Say why swap must be off"
+  ],
+  "terms": [
+   "worker node"
+  ],
+  "cyu": {
+   "q": "Why do kubelets usually need swap off?",
+   "options": [
+    {
+     "t": "Memory limits and scheduling assume real memory",
+     "ok": true,
+     "why": "Swap breaks those assumptions."
+    },
+    {
+     "t": "Swap is slower than disk",
+     "ok": false,
+     "why": "Speed is not the issue: swap lives on disk. The issue is that the kubelet's memory accounting assumes real memory."
+    },
+    {
+     "t": "Swap blocks networking",
+     "ok": false,
+     "why": "Swap has nothing to do with networking. It only changes how memory pressure is handled."
+    }
+   ]
+  }
+ },
+ "reconcile-loop": {
+  "summary": "Every controller reads desired state, observes reality and acts, forever.",
+  "objectives": [
+   "Describe the loop",
+   "Name an example"
+  ],
+  "terms": [
+   "controller"
+  ],
+  "cyu": {
+   "q": "What happens if you delete a pod owned by a ReplicaSet?",
+   "options": [
+    {
+     "t": "The controller sees too few and creates a new one",
+     "ok": true,
+     "why": "That is reconciliation."
+    },
+    {
+     "t": "It stays deleted",
+     "ok": false,
+     "why": "The controller restores it."
+    },
+    {
+     "t": "The Deployment is deleted",
+     "ok": false,
+     "why": "Only the pod was removed."
+    }
+   ]
+  }
+ },
+ "scheduler-and-kubelet": {
+  "summary": "The scheduler picks a node. The kubelet starts the pod on it.",
+  "objectives": [
+   "Say what filtering and scoring do",
+   "Say what the kubelet reports"
+  ],
+  "terms": [
+   "scheduler",
+   "kubelet"
+  ],
+  "cyu": {
+   "q": "What does the scheduler do?",
+   "options": [
+    {
+     "t": "Assigns each unscheduled pod to a suitable node",
+     "ok": true,
+     "why": "It filters then scores nodes."
+    },
+    {
+     "t": "Starts containers",
+     "ok": false,
+     "why": "That is the kubelet."
+    },
+    {
+     "t": "Stores pods",
+     "ok": false,
+     "why": "That is etcd."
+    }
+   ]
+  }
+ },
+ "static-pods": {
+  "summary": "A static pod is defined by a file on the node and run by the kubelet.",
+  "objectives": [
+   "Find the manifests folder",
+   "Explain why control plane parts use them"
+  ],
+  "terms": [
+   "static pod"
+  ],
+  "cyu": {
+   "q": "Why are control plane components often static pods?",
+   "options": [
+    {
+     "t": "The kubelet can start them before the API server exists",
+     "ok": true,
+     "why": "They bootstrap the cluster."
+    },
+    {
+     "t": "They are faster",
+     "ok": false,
+     "why": "Speed is not why. They exist so the kubelet can start the control plane before any API server is running."
+    },
+    {
+     "t": "They need no images",
+     "ok": false,
+     "why": "Static pods still run container images. Their special feature is where their definition lives."
+    }
+   ]
+  }
+ },
+ "certificates-and-pki": {
+  "summary": "A kubeadm cluster is held together by certificates under /etc/kubernetes/pki.",
+  "objectives": [
+   "Name key certificates",
+   "Check expiry"
+  ],
+  "terms": [
+   "PKI"
+  ],
+  "cyu": {
+   "q": "What happens when cluster certificates expire?",
+   "options": [
+    {
+     "t": "Components can no longer trust each other and the cluster fails",
+     "ok": true,
+     "why": "Renewal matters."
+    },
+    {
+     "t": "Nothing, they never expire",
+     "ok": false,
+     "why": "They do expire."
+    },
+    {
+     "t": "Only pods restart",
+     "ok": false,
+     "why": "Control plane communication breaks."
+    }
+   ]
+  }
+ },
+ "bootstrapping-with-kubeadm": {
+  "summary": "kubeadm init does preflight, creates certificates, starts static pods and prints the join command.",
+  "objectives": [
+   "Run kubeadm init",
+   "Join a worker"
+  ],
+  "terms": [
+   "kubeadm"
+  ],
+  "cyu": {
+   "q": "What does kubeadm join do?",
+   "options": [
+    {
+     "t": "Connects a new node to the cluster using a token and CA hash",
+     "ok": true,
+     "why": "The node trusts the control plane."
+    },
+    {
+     "t": "Creates a cluster",
+     "ok": false,
+     "why": "That is init."
+    },
+    {
+     "t": "Installs the CNI",
+     "ok": false,
+     "why": "The CNI is installed separately."
+    }
+   ]
+  }
+ },
+ "pod-networking-with-cilium": {
+  "summary": "A new cluster has no pod network, so nodes stay NotReady until a CNI is installed.",
+  "objectives": [
+   "Install a CNI",
+   "Read NotReady"
+  ],
+  "terms": [
+   "Cilium",
+   "CNI plugin"
+  ],
+  "cyu": {
+   "q": "Why are nodes NotReady right after kubeadm init?",
+   "options": [
+    {
+     "t": "No CNI plugin provides pod networking yet",
+     "ok": true,
+     "why": "Install one such as Cilium."
+    },
+    {
+     "t": "The kubelet is stopped",
+     "ok": false,
+     "why": "If it were, the node would not register at all."
+    },
+    {
+     "t": "Certificates expired",
+     "ok": false,
+     "why": "A fresh cluster has valid ones."
+    }
+   ]
+  }
+ },
+ "gateway-api": {
+  "summary": "Gateway API splits roles: GatewayClass, Gateway and routes.",
+  "objectives": [
+   "Name its resources",
+   "Compare with Ingress"
+  ],
+  "terms": [
+   "Gateway API"
+  ],
+  "cyu": {
+   "q": "Why is Gateway API considered an improvement over Ingress?",
+   "options": [
+    {
+     "t": "It separates roles and expresses more routing in standard fields",
+     "ok": true,
+     "why": "Less reliance on annotations."
+    },
+    {
+     "t": "It is older",
+     "ok": false,
+     "why": "Gateway API is the newer design. Its advantage is a role-based, more expressive model."
+    },
+    {
+     "t": "It needs no controller",
+     "ok": false,
+     "why": "It still needs an implementation."
+    }
+   ]
+  }
+ },
+ "helm": {
+  "summary": "Helm packages manifests as charts with values and tracks releases.",
+  "objectives": [
+   "Install a chart",
+   "Override a value"
+  ],
+  "terms": [
+   "Helm"
+  ],
+  "cyu": {
+   "q": "What is a Helm release?",
+   "options": [
+    {
+     "t": "One installed instance of a chart with its values",
+     "ok": true,
+     "why": "Helm tracks it."
+    },
+    {
+     "t": "A chart file",
+     "ok": false,
+     "why": "That is the package."
+    },
+    {
+     "t": "A namespace",
+     "ok": false,
+     "why": "Releases live in namespaces."
+    }
+   ]
+  }
+ },
+ "statefulsets": {
+  "summary": "A StatefulSet gives pods stable names, a headless Service and their own storage.",
+  "objectives": [
+   "Say when to use StatefulSet",
+   "Name its guarantees"
+  ],
+  "terms": [
+   "StatefulSet"
+  ],
+  "cyu": {
+   "q": "Why use a StatefulSet for a database?",
+   "options": [
+    {
+     "t": "Pods need stable identity and their own persistent storage",
+     "ok": true,
+     "why": "Names like db-0 persist."
+    },
+    {
+     "t": "It is faster",
+     "ok": false,
+     "why": "Speed is not the reason. StatefulSets add stable identity and per-pod storage, which databases need."
+    },
+    {
+     "t": "It scales automatically",
+     "ok": false,
+     "why": "Not by itself."
+    }
+   ]
+  }
+ },
+ "rbac": {
+  "summary": "RBAC answers who may do what. Roles are namespaced, ClusterRoles are cluster-wide.",
+  "objectives": [
+   "Create a Role and RoleBinding",
+   "Test access"
+  ],
+  "terms": [
+   "RBAC"
+  ],
+  "cyu": {
+   "q": "Which object grants permissions across all namespaces?",
+   "options": [
+    {
+     "t": "A ClusterRole with a ClusterRoleBinding",
+     "ok": true,
+     "why": "Cluster scope."
+    },
+    {
+     "t": "A Role",
+     "ok": false,
+     "why": "A Role is namespaced, so it cannot grant permissions across every namespace."
+    },
+    {
+     "t": "A ConfigMap",
+     "ok": false,
+     "why": "Not about permissions."
+    }
+   ]
+  }
+ },
+ "etcd-backup-and-restore": {
+  "summary": "etcd holds all state. Back it up with snapshots and practise restoring.",
+  "objectives": [
+   "Take a snapshot",
+   "Say why restore drills matter"
+  ],
+  "terms": [
+   "etcd backup"
+  ],
+  "cyu": {
+   "q": "Why practise a restore?",
+   "options": [
+    {
+     "t": "An untested backup may not work when you need it",
+     "ok": true,
+     "why": "Drills prove it."
+    },
+    {
+     "t": "It speeds up etcd",
+     "ok": false,
+     "why": "Backups do not make etcd faster. They let you rebuild the cluster if state is lost."
+    },
+    {
+     "t": "It deletes old data",
+     "ok": false,
+     "why": "Not its purpose."
+    }
+   ]
+  }
+ },
+ "upgrading-node-by-node": {
+  "summary": "Upgrade the control plane first, then drain and upgrade each node.",
+  "objectives": [
+   "Order an upgrade",
+   "Drain a node"
+  ],
+  "terms": [
+   "kubeadm"
+  ],
+  "cyu": {
+   "q": "Why drain a node before upgrading it?",
+   "options": [
+    {
+     "t": "To move its pods away so work continues",
+     "ok": true,
+     "why": "Controlled disruption."
+    },
+    {
+     "t": "To delete it",
+     "ok": false,
+     "why": "Draining does not delete the node. It evicts pods so the node can be updated safely."
+    },
+    {
+     "t": "To renew certificates",
+     "ok": false,
+     "why": "Separate task."
+    }
+   ]
+  }
+ },
+ "breaking-it-on-purpose": {
+  "summary": "You learn most by causing failures in a lab and recovering.",
+  "objectives": [
+   "Break and fix",
+   "Read the symptoms"
+  ],
+  "terms": [
+   "kubelet"
+  ],
+  "cyu": {
+   "q": "Why break a lab cluster on purpose?",
+   "options": [
+    {
+     "t": "To learn failure signs and recovery safely",
+     "ok": true,
+     "why": "Practice before production."
+    },
+    {
+     "t": "To test the cloud bill",
+     "ok": false,
+     "why": "A lab is for learning failure modes, not testing billing."
+    },
+    {
+     "t": "To delete logs",
+     "ok": false,
+     "why": "Failing on purpose creates new evidence. Deleting logs is not the aim."
+    }
+   ]
+  }
+ }
+}
