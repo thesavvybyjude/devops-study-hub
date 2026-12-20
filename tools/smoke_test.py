@@ -6,8 +6,9 @@ from playwright.async_api import async_playwright
 import os
 B=os.environ.get('BASE','http://localhost:8765/')
 I=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','data','index.json')))
-routes=['home','paths']+['path/'+x['id'] for x in json.load(open('content/paths.json'))['paths']]+['path/ultimate','setup','plan','reference','labs','cards','library','search','share','exams','certs','verify','exam/foundations','exam/engineer','exam/m-docker','sandbox','sandbox/docker','sandbox/k8s','sandbox/network','sandbox/git','sandbox/flow','sandbox/keys','sandbox/review','sandbox/docs','placement/docker','placement/k8s-by-hand']
+routes=['home','paths']+['path/'+x['id'] for x in json.load(open('content/paths.json'))['paths']]+['path/ultimate','setup','plan','reference','labs','cards','library','glossary','glossary/shift-left','search','share','exams','certs','verify','exam/foundations','exam/engineer','exam/m-docker','sandbox','sandbox/docker','sandbox/k8s','sandbox/network','sandbox/git','sandbox/flow','sandbox/keys','sandbox/review','sandbox/docs','placement/docker','placement/k8s-by-hand']
 meta={}
+GSLUGS={g['slug'] for g in json.load(open('data/glossary.json'))}
 for m in I:
     M=json.load(open(f"data/{m['id']}.json"))
     routes.append(m['id']); meta[m['id']]=('mod',M)
@@ -45,7 +46,7 @@ async def main():
                 if k[1].get('motion') and info['mo']==0: probs.append('expected motion missing')
                 if info['ex']==0: probs.append('no exercise')
             if errs: probs.append('errors: '+'; '.join(errs[:2]))
-            bad_links=[l for l in info['links'] if l and l.split('/')[0] not in ['home','paths','path','setup','plan','reference','labs','cards','library','search','share','exams','exam','certs','verify','sandbox','placement'] and l.split('/')[0] not in [m['id'] for m in I]]
+            bad_links=[l for l in info['links'] if l and l.split('/')[0] not in ['home','paths','path','setup','plan','reference','labs','cards','library','search','share','exams','exam','certs','verify','sandbox','placement','glossary'] and l.split('/')[0] not in [m['id'] for m in I]] + [l for l in info['links'] if l.startswith('glossary/') and l.split('/',1)[1] not in GSLUGS]
             if bad_links: probs.append('bad links '+str(bad_links[:3]))
             if probs: bad.append((r,probs))
         await b.close()
