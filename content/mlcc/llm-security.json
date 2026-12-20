@@ -1,0 +1,364 @@
+{
+ "trust-boundary": {
+  "summary": "Treat model input from outside as untrusted and keep instructions and data separate.",
+  "objectives": [
+   "Draw the boundary",
+   "Say why text is risky"
+  ],
+  "terms": [
+   "trust boundary",
+   "prompt injection"
+  ],
+  "cyu": {
+   "q": "Why can a model be fooled by a document it reads?",
+   "options": [
+    {
+     "t": "It cannot reliably tell instructions from data",
+     "ok": true,
+     "why": "Text in data can act like a command."
+    },
+    {
+     "t": "It has no memory",
+     "ok": false,
+     "why": "Memory is not the issue."
+    },
+    {
+     "t": "It reads too slowly",
+     "ok": false,
+     "why": "Speed is irrelevant."
+    }
+   ]
+  }
+ },
+ "prompt-injection": {
+  "summary": "Direct injection comes from the user and indirect injection from content the model reads.",
+  "objectives": [
+   "Tell the two kinds apart",
+   "Name a defence"
+  ],
+  "terms": [
+   "prompt injection"
+  ],
+  "cyu": {
+   "q": "What is indirect prompt injection?",
+   "options": [
+    {
+     "t": "Hidden instructions in content the model reads",
+     "ok": true,
+     "why": "Such as a web page or document."
+    },
+    {
+     "t": "The user typing an attack",
+     "ok": false,
+     "why": "That is direct injection."
+    },
+    {
+     "t": "A slow model response",
+     "ok": false,
+     "why": "Not an attack."
+    }
+   ]
+  }
+ },
+ "confused-deputy": {
+  "summary": "A trusted agent can be tricked into using its power for an attacker.",
+  "objectives": [
+   "Explain the deputy",
+   "Limit its power"
+  ],
+  "terms": [
+   "confused deputy"
+  ],
+  "cyu": {
+   "q": "Why is a powerful agent a confused deputy risk?",
+   "options": [
+    {
+     "t": "It acts with its own rights on someone else's instructions",
+     "ok": true,
+     "why": "The attacker borrows its authority."
+    },
+    {
+     "t": "It cannot act",
+     "ok": false,
+     "why": "A powerful agent can act, and that ability is exactly what an attacker borrows."
+    },
+    {
+     "t": "It lacks logs",
+     "ok": false,
+     "why": "The problem is delegated power, not logs."
+    }
+   ]
+  }
+ },
+ "allow-lists": {
+  "summary": "Excessive agency is giving a system more tools and autonomy than it needs, and allow-lists limit it.",
+  "objectives": [
+   "Define excessive agency",
+   "Use an allow-list"
+  ],
+  "terms": [
+   "excessive agency",
+   "allow-list"
+  ],
+  "cyu": {
+   "q": "What does an allow-list do for tools?",
+   "options": [
+    {
+     "t": "Permits only named tools and denies the rest",
+     "ok": true,
+     "why": "Default deny is safer."
+    },
+    {
+     "t": "Blocks named tools",
+     "ok": false,
+     "why": "That is a deny list."
+    },
+    {
+     "t": "Allows everything",
+     "ok": false,
+     "why": "That offers no control."
+    }
+   ]
+  }
+ },
+ "rag-safety": {
+  "summary": "RAG pulls documents into the prompt, so the document store is part of the attack surface.",
+  "objectives": [
+   "Protect the store",
+   "Filter by permission"
+  ],
+  "terms": [
+   "RAG"
+  ],
+  "cyu": {
+   "q": "Why must RAG respect user permissions?",
+   "options": [
+    {
+     "t": "Otherwise it can expose documents the user may not read",
+     "ok": true,
+     "why": "Retrieval should follow access control."
+    },
+    {
+     "t": "It makes search faster",
+     "ok": false,
+     "why": "Permission filtering adds a check, so it is about safety and not speed."
+    },
+    {
+     "t": "Documents have no owners",
+     "ok": false,
+     "why": "Documents do have owners and access rules, and retrieval should respect them."
+    }
+   ]
+  }
+ },
+ "output-handling": {
+  "summary": "Model output is untrusted input to the next component.",
+  "objectives": [
+   "Validate output",
+   "Avoid executing it blindly"
+  ],
+  "terms": [
+   "output handling"
+  ],
+  "cyu": {
+   "q": "Why not run model-generated SQL directly?",
+   "options": [
+    {
+     "t": "The output is untrusted and may be harmful",
+     "ok": true,
+     "why": "Validate and limit it first."
+    },
+    {
+     "t": "SQL is slow",
+     "ok": false,
+     "why": "Speed is not the concern."
+    },
+    {
+     "t": "Models cannot write SQL",
+     "ok": false,
+     "why": "They can, which is the risk."
+    }
+   ]
+  }
+ },
+ "secrets-and-pii": {
+  "summary": "Anything in a prompt may reach logs or vendors, so keep secrets and PII out.",
+  "objectives": [
+   "Redact before sending",
+   "Check retention"
+  ],
+  "terms": [
+   "PII"
+  ],
+  "cyu": {
+   "q": "Why not put an API key in a prompt?",
+   "options": [
+    {
+     "t": "It can appear in replies, logs and vendor retention",
+     "ok": true,
+     "why": "Prompts are not private storage."
+    },
+    {
+     "t": "Keys make prompts too long",
+     "ok": false,
+     "why": "Length is minor."
+    },
+    {
+     "t": "Models refuse keys",
+     "ok": false,
+     "why": "Models do not reliably refuse secrets, so keys placed in prompts can be repeated or logged."
+    }
+   ]
+  }
+ },
+ "supply-chain": {
+  "summary": "Models are downloaded binaries, and some formats can run code when loaded.",
+  "objectives": [
+   "Prefer safe formats",
+   "Verify sources"
+  ],
+  "terms": [
+   "pickle"
+  ],
+  "cyu": {
+   "q": "Why is loading a pickle model file risky?",
+   "options": [
+    {
+     "t": "It can execute code during loading",
+     "ok": true,
+     "why": "Untrusted pickles run arbitrary code."
+    },
+    {
+     "t": "It is too large",
+     "ok": false,
+     "why": "Size is not the danger."
+    },
+    {
+     "t": "It is encrypted",
+     "ok": false,
+     "why": "Pickle is not encrypted."
+    }
+   ]
+  }
+ },
+ "mcp-security": {
+  "summary": "MCP servers expose tools, so vet them and scope permissions.",
+  "objectives": [
+   "Vet a server",
+   "Limit tool scope"
+  ],
+  "terms": [
+   "MCP"
+  ],
+  "cyu": {
+   "q": "What should you check before adding an MCP server?",
+   "options": [
+    {
+     "t": "What tools it exposes and what access they have",
+     "ok": true,
+     "why": "Each tool is a capability."
+    },
+    {
+     "t": "Its colour theme",
+     "ok": false,
+     "why": "Irrelevant to safety."
+    },
+    {
+     "t": "How fast it starts",
+     "ok": false,
+     "why": "Speed is not a security question."
+    }
+   ]
+  }
+ },
+ "cost-and-truth": {
+  "summary": "Model calls cost money, and models can state falsehoods confidently.",
+  "objectives": [
+   "Set budgets",
+   "Verify claims"
+  ],
+  "terms": [
+   "token"
+  ],
+  "cyu": {
+   "q": "Why set a spend limit on model calls?",
+   "options": [
+    {
+     "t": "A loop or attacker can burn money quickly",
+     "ok": true,
+     "why": "Limits cap the damage."
+    },
+    {
+     "t": "Models are free",
+     "ok": false,
+     "why": "They are billed by tokens."
+    },
+    {
+     "t": "Limits make answers true",
+     "ok": false,
+     "why": "They only cap cost."
+    }
+   ]
+  }
+ },
+ "red-teaming": {
+  "summary": "You cannot prove an LLM app safe, but you can measure it and stop regressions.",
+  "objectives": [
+   "Build an attack test set",
+   "Run it in CI"
+  ],
+  "terms": [
+   "red teaming"
+  ],
+  "cyu": {
+   "q": "Why keep a set of attack prompts in CI?",
+   "options": [
+    {
+     "t": "Changes can reintroduce old failures",
+     "ok": true,
+     "why": "Regression tests catch that."
+    },
+    {
+     "t": "Attacks help the model learn",
+     "ok": false,
+     "why": "The model is not trained by tests."
+    },
+    {
+     "t": "CI needs prompts",
+     "ok": false,
+     "why": "The reason is regression detection."
+    }
+   ]
+  }
+ },
+ "guardrails-and-alerts": {
+  "summary": "Guardrail libraries add input and output checks, and alerts tell you when they fire.",
+  "objectives": [
+   "Add checks",
+   "Alert on blocks"
+  ],
+  "terms": [
+   "guardrail"
+  ],
+  "cyu": {
+   "q": "What should happen when a guardrail blocks something?",
+   "options": [
+    {
+     "t": "It should be logged and alerted so you can learn",
+     "ok": true,
+     "why": "Blocks reveal attacks and bugs."
+    },
+    {
+     "t": "It should be ignored",
+     "ok": false,
+     "why": "Ignoring wastes the signal."
+    },
+    {
+     "t": "The model should be retrained",
+     "ok": false,
+     "why": "Not the first response."
+    }
+   ]
+  }
+ }
+}

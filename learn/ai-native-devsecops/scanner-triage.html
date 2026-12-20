@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">42. The AI-Native DevSecOps Engineer</a></nav>
 <article><h1>LLM triage and de-duplication of findings</h1>
 <p class="meta">Module 42 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 11 min</p><p>Scanners are loud, and AI can help rank and explain findings.</p><p><b>After this page you can:</b></p><ul><li>Triage with AI</li><li>Confirm by hand</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Scanners are loud. AI can group and rank findings for review.</p></div>
 <div class="lead"><p>Scanners are loud. Triage means deciding which findings deserve a human's time. De-duplication comes first and needs no AI: the same CVE in the same package and version reported by two layers or two tools is one finding. Group by <code>(id, package, installed version)</code>.</p>
 <p>Then an LLM can add context for the human: is the vulnerable function plausibly reachable, is a fix available, what is the one-line action? The model returns a <strong>verdict</strong> (<code>likely_real</code>, <code>likely_noise</code>, <code>needs_human</code>), a confidence and a short reason. Two safety rules make this defensible: the model output is <strong>advisory</strong> (the build gate never reads it), and a deterministic guard stops the model from quieting any HIGH or CRITICAL finding or any finding with a fix available. Scanner text such as CVE descriptions comes from third parties, so treat it as untrusted input, redact secrets and truncate it before sending.</p>
@@ -246,8 +247,10 @@ jq 'map(select(.verdict==&quot;needs_human&quot;)) | length' triage.json # items
 <details><summary>Check the blanks</summary><code>advisory</code></details>
 <h2>Try it</h2><p>Run <code>python3 triage.py sample-trivy.json</code>. It worked if the last line says 3 unique findings triaged.</p>
 <h2>Exercise</h2><p>Which Python call writes the triage table to a file as formatted JSON?</p><pre tabindex="0"><code>json.___(rows, open(&quot;triage.json&quot;, &quot;w&quot;), indent=2)</code></pre><p class="hint">Hint: Not dumps, which returns a string.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>What is a good AI use in triage?</p><ul><li>Explaining a finding and suggesting priority<details><summary>Why?</summary><p>Correct. A person confirms.</p></details></li><li>Closing findings alone<details><summary>Why?</summary><p>Not this one. Silent closure hides real risk.</p></details></li><li>Disabling scanners<details><summary>Why?</summary><p>Not this one. Defeats the control.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#triage">triage</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#ai-native-devsecops/scanner-triage">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="threat-modeling.html">❮ Threat modeling · 7 min</a><a rel="next" href="policy-drafts.html">Policy drafts · 7 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="threat-modeling.html">❮ Threat modeling · 8 min</a><a rel="next" href="policy-drafts.html">Policy drafts · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">41. LLM &amp; AI Application Security</a></nav>
 <article><h1>Insecure (improper) output handling (LLM05)</h1>
 <p class="meta">Module 41 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Model output is untrusted input to the next component.</p><p><b>After this page you can:</b></p><ul><li>Validate output</li><li>Avoid executing it blindly</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Model output is untrusted input to the next step.</p></div>
 <div class="lead"><p>Model output is untrusted input to your next component. If you put it in a web page without escaping you invite cross-site scripting. If you build SQL from it you invite injection. If you pass it to a shell or <code>eval</code> you invite command execution. These are classic web flaws; the model is just a new source of tainted strings.</p>
 <p>Rules: ask for <strong>structured output</strong> (JSON that matches a schema) and reject anything that does not parse; render as text, escape for the target (HTML, SQL parameters, shell argument lists); never <code>eval</code> or <code>shell=True</code>; validate URLs against an allow-list before fetching or rendering them (images with attacker-controlled URLs are a known way to leak data); fail closed with a safe fallback message.</p>
@@ -90,8 +91,10 @@ def to_safe_html(raw_model_text: str) -&gt; str:
 <details><summary>Check the blanks</summary><code>html</code></details>
 <h2>Try it</h2><p>Run the to_safe_html example with a reply that contains a script tag. You should see the angle brackets turned into &lt; and &gt; in the printed result.</p>
 <h2>Exercise</h2><p>Which function from the html module escapes text for a web page?</p><pre tabindex="0"><code>return f&quot;&lt;p&gt;{html.___(ans.text)}&lt;/p&gt;&quot;</code></pre><p class="hint">Hint: It makes special characters safe.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Why not run model-generated SQL directly?</p><ul><li>The output is untrusted and may be harmful<details><summary>Why?</summary><p>Correct. Validate and limit it first.</p></details></li><li>SQL is slow<details><summary>Why?</summary><p>Not this one. Speed is not the concern.</p></details></li><li>Models cannot write SQL<details><summary>Why?</summary><p>Not this one. They can, which is the risk.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#output-handling">output handling</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#llm-security/output-handling">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="rag-safety.html">❮ RAG safety · 7 min</a><a rel="next" href="secrets-and-pii.html">Secrets and PII · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="rag-safety.html">❮ RAG safety · 8 min</a><a rel="next" href="secrets-and-pii.html">Secrets and PII · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>
