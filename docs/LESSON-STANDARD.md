@@ -41,3 +41,13 @@ Inspired by how Google's Machine Learning Crash Course teaches, every concept pa
 Also automatic: a time estimate on every page (`mins`, computed in `tools/build.py` from word count, examples, exercise and activity), Previous and Next buttons that show the next page's name and time, and the glossary (`content/glossary.json`, page `#glossary` and `learn/glossary/`).
 
 Rules enforced by `tools/build.py`: a page with any of these needs all four; every term must exist in the glossary; every glossary term must be used by at least one page; each option needs a reason. Definitions are written in your own words, not copied. Pilot modules: 01 DevOps introduction, 29 DevSecOps, 54 Machine Learning.
+
+## Study aids on every concept page
+
+Every concept page also carries four aids, stored outside the lesson Markdown so the lesson stays readable on GitHub.
+
+- Data: `content/mlcc/<module-id>.json`, keyed by page slug, with `summary`, `objectives` (2 to 4), `cyu` (a question with 3 or more options, exactly one `ok`, each with a `why` of at least a full sentence) and `terms`.
+- Glossary: `content/glossary.json` holds `{term, def}` entries. Every term a page uses must exist there, and every glossary term must be used by at least one page.
+- `tools/build.py` prints `CHECK` lines and fails the build for a missing or filler reason, an unknown term or an unused term.
+- Write the definitions and reasons in your own words. Do not copy text from books, papers or other courses.
+
