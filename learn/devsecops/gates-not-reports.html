@@ -25,11 +25,12 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
-<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">29. DevSecOps Pipeline</a></nav>
 <article><h1>Scanning is not enforcement</h1>
 <p class="meta">Module 29 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>A scanner that always exits zero is a report. A gate fails the build above a chosen severity and is required before merge or deploy.</p><p><b>After this page you can:</b></p><ul><li>Explain the difference between a gate and a report</li><li>Spot three causes of security theatre in a pipeline</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>A scanner that only prints a report is not a gate. A gate fails the build.</p></div>
 <div class="lead"><p>A scanner that exits 0 on findings is a report, not a gate. A gate means a non-zero exit code on a chosen severity, wired into branch protection as a required check so a merge or deploy cannot proceed. Typical causes of "security theater": <code>exit-code: 0</code>, severity set to informational, a deploy job with no <code>needs:</code> on the scan job, or <code>continue-on-error: true</code> left over from a demo. Exceptions (ignored CVEs) must carry an owner and an expiry date or they quietly become permanent. Scan locally too, so feedback is fast and responsibility is shared.</p>
 <!-- simple: A scanner that only prints a report is not a gate. A gate fails the build. -->
@@ -99,8 +100,10 @@ EOT
 <details><summary>Check the blanks</summary><code>github</code></details>
 <h2>Try it</h2><p>Run <code>trivy image --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed nginx:latest; echo $?</code>. If the last line prints 1, the gate would have blocked a pipeline.</p>
 <h2>Exercise</h2><p>Make Trivy fail the job when it finds issues, by setting the exit code in the action.</p><pre tabindex="0"><code>exit-code: &#x27;___&#x27;</code></pre><p class="hint">Hint: Zero means success, so you need a different number.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>A pipeline runs a scanner with exit-code set to 0, and the deploy job does not depend on the scan job. What does this pipeline provide?</p><ul><li>A report only. Nothing stops a vulnerable build from deploying<details><summary>Why?</summary><p>Correct. A zero exit code never fails, and without the dependency the deploy can run regardless.</p></details></li><li>A strong gate, because the scanner runs every time<details><summary>Why?</summary><p>Not this one. Running is not enough. A gate must be able to stop the pipeline.</p></details></li><li>A partial gate for critical findings<details><summary>Why?</summary><p>Not this one. With exit-code 0 no severity can stop it, including critical.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#security-gate">security gate</a></li><li><a href="../glossary/#exit-code">exit code</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#devsecops/gates-not-reports">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="scanner-families.html">❮ Scanner families</a><a rel="next" href="secret-layers.html">Secret layers ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="scanner-families.html">❮ Scanner families · 10 min</a><a rel="next" href="secret-layers.html">Secret layers · 10 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

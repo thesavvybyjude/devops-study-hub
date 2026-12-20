@@ -25,11 +25,12 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
-<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">29. DevSecOps Pipeline</a></nav>
 <article><h1>Hardening the CI/CD system itself</h1>
 <p class="meta">Module 29 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>The build system holds credentials and can deploy to production, so give it the same care as production: no defaults, MFA, patching and separate runners.</p><p><b>After this page you can:</b></p><ul><li>List basic hardening steps for a CI server</li><li>Explain why runners are separated by trust level</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>The build server can deploy to production, so protect it like production.</p></div>
 <div class="lead"><p>The build server holds credentials and deploys to production, so it is a prime target. Remove default accounts (never <code>jenkins:jenkins</code>), use SSO and MFA, keep controller and plugins patched, keep the UI off the public internet, and run builds on agents rather than the controller. Use separate runners per trust level: a runner shared by dev and prod lets anyone with dev access reach production. Prefer ephemeral runners destroyed after each job, protected branches and environments with required reviewers, and restrict who may edit the workflow file. Never mount the Docker socket into a CI container; it equals root on the host. Restrict who can read artifacts and never upload raw logs.</p>
 <!-- simple: The build server can deploy to production, so protect it like production. -->
@@ -106,8 +107,10 @@ sudo ss -tlnp | grep 8080                         # bound to localhost or a priv
 <details><summary>Check the blanks</summary><code>safe</code></details>
 <h2>Try it</h2><p>If Jenkins runs on your machine, run <code>curl -sI http://localhost:8080/script | head -1</code> and <code>sudo ss -tlnp | grep 8080</code>. A 403 for anonymous users and a localhost or private address means those two checks pass.</p>
 <h2>Exercise</h2><p>Mask a secret value in a GitHub Actions log using a workflow command.</p><pre tabindex="0"><code>echo &quot;::___::$API_TOKEN&quot;</code></pre><p class="hint">Hint: The command name says what it does to the value: add a mask.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Pull requests from forks run on the same runner that deploys to production. What is the risk?</p><ul><li>Untrusted code could reach credentials or the production deploy path<details><summary>Why?</summary><p>Correct. Runners should be separated by trust level so untrusted code never shares one with deploy credentials.</p></details></li><li>The builds will be slower<details><summary>Why?</summary><p>Not this one. Speed may change, but the serious risk is credential exposure.</p></details></li><li>Nothing, because forks cannot change the workflow<details><summary>Why?</summary><p>Not this one. Fork code can run in a build, so sharing a privileged runner is unsafe.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#least-privilege">least privilege</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#devsecops/harden-ci-cd">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="supply-chain.html">❮ Supply chain</a><a rel="next" href="kubernetes-controls.html">Kubernetes controls ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="supply-chain.html">❮ Supply chain · 9 min</a><a rel="next" href="kubernetes-controls.html">Kubernetes controls · 11 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

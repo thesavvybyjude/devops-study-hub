@@ -72,6 +72,9 @@ def quiz(md):
 def build():
     os.makedirs(OUT, exist_ok=True)
     index, problems = [], []
+    gl_path = os.path.join(C, 'glossary.json')
+    GLOSS = {g['term'].lower(): g for g in json.load(open(gl_path))} if os.path.exists(gl_path) else {}
+    term_pages = {}
     for f in sorted(os.listdir(os.path.join(C, 'lessons'))):
         if not f.endswith('.md'):
             continue
@@ -90,6 +93,8 @@ def build():
         extras = json.load(open(ex_path)) if os.path.exists(ex_path) else {'pages': []}
         X = {p.get('concept'): p for p in extras.get('pages', [])}
         used, pages, seen = set(), [], set()
+        mp = os.path.join(C, 'mlcc', mid + '.json')
+        MLCC = json.load(open(mp)) if os.path.exists(mp) else {}
         for h, md in concepts[1]:
             p = X.get(h, {})
             s = slug(p.get('title') or h)
@@ -102,7 +107,20 @@ def build():
                     used.add(eh)
                     exs.append({'h': eh, 'md': examples[eh]})
             layers = {k: v.strip() for k, v in re.findall(r'<!-- (simple|deep): (.*?) -->', md, re.S)}
-            pages.append({'slug': s, 'title': p.get('title') or h, 'heading': h, 'concept': md, 'layers': layers,
+            ml = MLCC.get(s, {})
+            for t in ml.get('terms', []):
+                if t.lower() not in GLOSS: problems.append(f'{f}: page {s}: term not in glossary: {t}')
+                else: term_pages.setdefault(t.lower(), []).append([mid, s, p.get('title') or h])
+            cy = ml.get('cyu')
+            if cy:
+                if sum(1 for o in cy['options'] if o['ok']) != 1: problems.append(f'{f}: page {s}: check-your-understanding needs exactly one right option')
+                if len(cy['options']) < 3 or any(not o.get('why') for o in cy['options']): problems.append(f'{f}: page {s}: check-your-understanding needs 3+ options, each with a reason')
+            if ml and not (ml.get('summary') and 2 <= len(ml.get('objectives', [])) <= 4 and cy and ml.get('terms')):
+                problems.append(f'{f}: page {s}: MLCC block needs summary, 2-4 objectives, a check-your-understanding question and key terms')
+            words = len((md + ' ' + p.get('body', '')).split()) + sum(len(x['md'].split()) for x in exs) // 2
+            mins = max(3, round((words / 200 + (2 if p.get('exercise') else 0) + (3 if p.get('activity') else 0) + (1 if cy else 0)) / 1))
+            pages.append({'slug': s, 'title': p.get('title') or h, 'mins': mins, 'summary': ml.get('summary', ''), 'objectives': ml.get('objectives', []),
+                          'cyu': cy, 'terms': ml.get('terms', []), 'heading': h, 'concept': md, 'layers': layers,
                           'body': p.get('body', ''), 'motion': p.get('motion'), 'examples': exs,
                           'exercise': p.get('exercise'), 'activity': p.get('activity', '')})
         rest = [{'h': h, 'md': md} for h, md in split(S['Commands and examples'], '### ')[1] if h not in used]
@@ -131,7 +149,7 @@ def build():
             problems.append(f'{f}: no extras yet (pages fall back to lesson headings)')
         json.dump(mod, open(os.path.join(OUT, mid + '.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
         index.append({k: mod[k] for k in ('id', 'title', 'group', 'order', 'level', 'time', 'summary')} |
-                     {'pages': [[p['slug'], p['title']] for p in pages], 'labs': len(mod['labs']),
+                     {'pages': [[p['slug'], p['title'], p['mins']] for p in pages], 'labs': len(mod['labs']),
                       'qa': len(mod['qa']), 'quiz': len(mod['quiz']), 'more': bool(rest),
                       'motions': sum(1 for p in pages if p['motion']),
                       'exercises': sum(1 for p in pages if p['exercise']), 'script': bool(mod['script'])})
@@ -151,6 +169,12 @@ def build():
     covered = [mid for st in pj['ultimate']['stages'] for mid in st['m']]
     if sorted(covered) != sorted(ids): problems.append('paths.json: the ultimate path must contain every module exactly once')
     json.dump(pj, open(os.path.join(OUT, 'paths.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+    gl = []
+    for k, g in sorted(GLOSS.items()):
+        gl.append({'term': g['term'], 'def': g['def'], 'slug': re.sub(r'[^a-z0-9]+', '-', k).strip('-'), 'pages': term_pages.get(k, [])})
+        if not term_pages.get(k): problems.append(f'glossary: term {g["term"]} is not used by any page')
+    json.dump(gl, open(os.path.join(OUT, 'glossary.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+    print(f'{len(gl)} glossary terms')
     # Exam bank: every module quiz question plus the hand-written scenario questions in content/exams/extra.json.
     # Each question: i id, m module, d difficulty 1-3, q text, o options, a index of the right option, e explanation.
     bank = []; seen_q = set()

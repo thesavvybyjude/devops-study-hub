@@ -26,3 +26,18 @@ A module opts in with `clear: true` in its front matter. `tools/check_clear.py` 
 - Write the concept layers first, then the example prediction, trace and rebuild blocks.
 - Keep the plain-words layer to one or two sentences and an everyday analogy where it helps.
 - Run `python3 tools/check_clear.py` and `python3 tools/check_code_blocks.py` before pushing.
+
+## MLCC-style page elements
+
+Inspired by how Google's Machine Learning Crash Course teaches, every concept page can carry these, written in `content/mlcc/<module-id>.json` and keyed by the page slug:
+
+| Field | What it shows |
+|---|---|
+| `summary` | One or two sentences at the top, under "At a glance" |
+| `objectives` | 2 to 4 things the learner can do after the page |
+| `cyu` | "Check your understanding": one question, 3 or more options, and a reason for **every** option (why it is right, why it is wrong). Exactly one option has `"ok": true`. Options are shuffled on every visit |
+| `terms` | Key terms shown at the bottom, each linking to the glossary |
+
+Also automatic: a time estimate on every page (`mins`, computed in `tools/build.py` from word count, examples, exercise and activity), Previous and Next buttons that show the next page's name and time, and the glossary (`content/glossary.json`, page `#glossary` and `learn/glossary/`).
+
+Rules enforced by `tools/build.py`: a page with any of these needs all four; every term must exist in the glossary; every glossary term must be used by at least one page; each option needs a reason. Definitions are written in your own words, not copied. Pilot modules: 01 DevOps introduction, 29 DevSecOps, 54 Machine Learning.

@@ -91,7 +91,7 @@
     drawSide(h, m);
     document.title = 'Digital Study Hub';
     if (!m) {
-      const parts = h.split('/'), P = { home, paths: () => window.Paths ? Paths.indexPage() : home(), path: () => window.Paths ? Paths.page(parts[1]) : home(), setup, plan, reference, labs: labsPage, share: () => Share.page(), cards, library, search: () => searchPage($('#q').value), exams: () => Exam.hub(), exam: () => Exam.run(parts[1]), certs: () => Exam.certs(), placement: () => Exam.placement(parts[1]), sandbox: () => window.Sandbox ? Sandbox.page(parts[1]) : home(), verify: () => Exam.verify(parts.slice(1)) }[a];
+      const parts = h.split('/'), P = { home, paths: () => window.Paths ? Paths.indexPage() : home(), path: () => window.Paths ? Paths.page(parts[1]) : home(), setup, plan, reference, labs: labsPage, share: () => Share.page(), cards, library, search: () => searchPage($('#q').value), exams: () => Exam.hub(), exam: () => Exam.run(parts[1]), certs: () => Exam.certs(), placement: () => Exam.placement(parts[1]), sandbox: () => window.Sandbox ? Sandbox.page(parts[1]) : home(), glossary: () => glossaryPage(parts[1]), verify: () => Exam.verify(parts.slice(1)) }[a];
       return (P || home)();
     }
     main.innerHTML = '<div class="col"><p>Loading…</p></div>';
@@ -114,7 +114,8 @@
   }
   function frame(m, route, title, crumbExtra) {
     const f = flat(), i = f.findIndex(x => x[0] === route), prev = f[i - 1], next = f[i + 1];
-    const pn = `<nav class="pn">${prev ? `<a href="#${prev[0]}" title="${esc(prev[1])}">❮ Previous</a>` : ''}<span></span>${next ? `<a href="#${next[0]}" title="${esc(next[1])}">Next ❯</a>` : ''}</nav>`;
+    const when = x => { const k = x[2] === 'page' ? x[3].pages.find(q => x[0] === x[3].id + '/' + q[0]) : null; return k && k[2] ? ` · ${k[2]} min` : ''; };
+    const pn = `<nav class="pn">${prev ? `<a href="#${prev[0]}" title="${esc(prev[1])}">❮ Previous<small>${esc(prev[1])}${when(prev)}</small></a>` : ''}<span></span>${next ? `<a href="#${next[0]}" title="${esc(next[1])}">Next ❯<small>${esc(next[1])}${when(next)}</small></a>` : ''}</nav>`;
     const col = document.createElement('article'); col.className = 'col';
     col.innerHTML = `<div class="crumb">${esc(m.group)} › <a href="#${m.id}">${+m.order}. ${esc(m.title)}</a>${crumbExtra ? ' › ' + esc(crumbExtra) : ''}</div><h1>${esc(title)}</h1>${pn}`;
     main.innerHTML = ''; main.appendChild(col);
@@ -148,6 +149,9 @@
     const r = m.id + '/' + p.slug, { col, end } = frame(m, r, p.title, p.title);
     markSeen(r); drawSide(r, m);
     const L = p.layers || {};
+    { const g = document.createElement('section'); g.className = 'glance'; g.setAttribute('aria-label', 'At a glance');
+      g.innerHTML = `<div class="gl-h"><b>At a glance</b><span class="gl-t">About ${p.mins || 5} min</span></div>${p.summary ? `<p>${esc(p.summary)}</p>` : ''}${(p.objectives || []).length ? `<p class="gl-o">After this page you can:</p><ul>${p.objectives.map(o => `<li>${esc(o)}</li>`).join('')}</ul>` : ''}`;
+      col.appendChild(g); }
     if (L.simple) { const n = document.createElement('div'); n.className = 'layer l1'; n.innerHTML = '<b class="t">In plain words</b>'; n.appendChild(md(L.simple)); col.appendChild(n); }
     if (p.concept) { const n = document.createElement('div'); n.className = 'note'; n.innerHTML = '<b class="t">In short</b>'; n.appendChild(md(p.concept)); col.appendChild(n); }
     if (p.body) col.appendChild(md(p.body));
@@ -157,9 +161,49 @@
       const box = document.createElement('section'); box.className = 'ex';
       box.innerHTML = `<div class="lbl">Example${p.examples.length > 1 ? ' ' + (i + 1) : ''}</div><h3>${esc(e.h)}</h3>`; box.appendChild(md(e.md)); col.appendChild(box);
     });
+    if (p.cyu) col.appendChild(checkUnderstanding(p.cyu));
     if (p.activity) col.insertAdjacentHTML('beforeend', `<div class="act"><b class="t">▶ Your turn</b>${esc(p.activity)}</div>`);
     if (p.exercise) col.appendChild(exercise(p.exercise, r, 'Test yourself with an exercise'));
+    if ((p.terms || []).length) col.insertAdjacentHTML('beforeend', `<section class="terms"><h3>Key terms</h3><ul>${p.terms.map(t => `<li><a href="#glossary/${termSlug(t)}">${esc(t)}</a></li>`).join('')}</ul></section>`);
     end();
+  }
+
+  const termSlug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  /* MLCC-style check: pick an answer, then every option explains why it is right or wrong */
+  function checkUnderstanding(c) {
+    const box = document.createElement('section'); box.className = 'cyu';
+    const opts = c.options.map(o => [Math.random(), o]).sort((a, b) => a[0] - b[0]).map(x => x[1]); // fresh order each visit
+    box.innerHTML = `<h3>Check your understanding</h3><p class="q">${esc(c.q)}</p><div class="opts"></div><p class="msg" aria-live="polite"></p>`;
+    const wrap = box.querySelector('.opts'), msg = box.querySelector('.msg');
+    opts.forEach(o => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'op'; b.textContent = o.t;
+      const why = document.createElement('p'); why.className = 'why'; why.hidden = true; why.textContent = (o.ok ? 'Correct. ' : 'Not this one. ') + o.why;
+      b.onclick = () => {
+        if (box.dataset.done) return; box.dataset.done = 1;
+        msg.textContent = o.ok ? 'Correct.' : 'Not quite. Read why each option is right or wrong below.';
+        wrap.querySelectorAll('.opt').forEach(w => { w.querySelector('.why').hidden = false; w.querySelector('.op').disabled = true; });
+        b.classList.add(o.ok ? 'right' : 'wrong'); wrap.querySelectorAll('.opt').forEach((w, k) => { if (opts[k].ok) w.querySelector('.op').classList.add('right'); });
+      };
+      const w = document.createElement('div'); w.className = 'opt'; w.append(b, why); wrap.appendChild(w);
+    });
+    return box;
+  }
+
+  /* ---------- glossary ---------- */
+  let GL = null;
+  async function glossaryPage(focus) {
+    main.innerHTML = '<div class="col"><p>Loading…</p></div>';
+    try { GL = GL || await (await fetch('data/glossary.json')).json(); } catch (e) { main.innerHTML = '<div class="col"><h1>Glossary</h1><p>Could not load the glossary.</p></div>'; return; }
+    const col = document.createElement('article'); col.className = 'col';
+    col.innerHTML = `<h1>Glossary</h1><p class="lead">${GL.length} key terms, defined in plain words, with the pages that use them. Each lesson page lists its key terms at the bottom.</p><input type="search" id="gq" class="gq" placeholder="Filter terms" aria-label="Filter glossary terms"><div id="gl"></div>`;
+    main.innerHTML = ''; main.appendChild(col);
+    const list = col.querySelector('#gl');
+    const draw = q => {
+      const f = GL.filter(g => !q || (g.term + ' ' + g.def).toLowerCase().includes(q.toLowerCase()));
+      list.innerHTML = f.map(g => `<dl class="gloss" id="g-${g.slug}"><dt>${esc(g.term)}</dt><dd>${esc(g.def)}<span class="used">Used on: ${g.pages.map(([mid, sl, t]) => `<a href="#${mid}/${sl}">${esc(t)}</a>`).join(', ')}</span></dd></dl>`).join('') || '<p>No term matches.</p>';
+    };
+    draw(''); col.querySelector('#gq').oninput = e => draw(e.target.value);
+    if (focus) { const el = document.getElementById('g-' + focus); if (el) { el.classList.add('hit'); el.scrollIntoView({ block: 'center' }); } }
   }
 
   function exercise(x, key, title) {

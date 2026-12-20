@@ -78,7 +78,7 @@ def chrome(up, body, here=''):
     return f'''<body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar"><a class="brand" href="{up}"><i>∞</i> {SITE}</a>
-<nav aria-label="Main"><a href="{up}learn/">All modules</a><a href="{up}#setup">Setup</a><a href="{up}#plan">Study plan</a><a href="{up}#exams">Exams</a><a href="{up}#sandbox">Sandbox</a></nav></header>
+<nav aria-label="Main"><a href="{up}learn/">All modules</a><a href="{up}#setup">Setup</a><a href="{up}#plan">Study plan</a><a href="{up}learn/glossary/">Glossary</a><a href="{up}#exams">Exams</a><a href="{up}#sandbox">Sandbox</a></nav></header>
 <main id="main">
 {body}
 </main>
@@ -127,6 +127,9 @@ def main():
                  f'<article><h1>{e(p["heading"] or p["title"])}</h1>',
                  f'<p class="meta">Module {int(m["order"])} of {len(idx)} · {e(m["level"])} · by {e(AUTHOR)} · updated {UPDATED}</p>']
         L = p.get('layers') or {}
+        if p.get('summary') or p.get('objectives'):
+            parts.append(f'<section class="glance"><p><b>At a glance</b> · about {p.get("mins", 5)} min</p><p>{e(p.get("summary", ""))}</p>' +
+                         (('<p><b>After this page you can:</b></p><ul>' + ''.join(f'<li>{e(o)}</li>' for o in p['objectives']) + '</ul>') if p.get('objectives') else '') + '</section>')
         if L.get('simple'):
             parts.append(f'<div class="layer l1"><b class="t">In plain words</b>{md(L["simple"])}</div>')
         if p.get('concept'):
@@ -146,12 +149,18 @@ def main():
         q = p.get('exercise')
         if q:
             parts.append(f'<h2>Exercise</h2><p>{e(q["q"])}</p><pre tabindex="0"><code>{e(q["code"])}</code></pre><p class="hint">Hint: {e(q["hint"])}</p>')
+        cy = p.get('cyu')
+        if cy:
+            parts.append('<section class="cyu"><h2>Check your understanding</h2>' + f'<p>{e(cy["q"])}</p><ul>' +
+                         ''.join(f'<li>{e(o["t"])}<details><summary>Why?</summary><p>{"Correct. " if o["ok"] else "Not this one. "}{e(o["why"])}</p></details></li>' for o in cy['options']) + '</ul></section>')
+        if p.get('terms'):
+            parts.append('<section class="terms"><h2>Key terms</h2><ul>' + ''.join(f'<li><a href="../glossary/#{re.sub(r"[^a-z0-9]+", "-", t.lower()).strip("-")}">{e(t)}</a></li>' for t in p['terms']) + '</ul></section>')
         i = n
         prev = flat[i - 1] if i else None
         nxt = flat[i + 1] if i + 1 < len(flat) else None
         nav = '<nav class="pn" aria-label="Previous and next">'
-        nav += (f'<a rel="prev" href="{"../" + prev[0]["id"] + "/" if prev[0]["id"] != m["id"] else ""}{prev[2]["slug"]}.html">❮ {e(prev[2]["title"])}</a>' if prev else '<span></span>')
-        nav += (f'<a rel="next" href="{"../" + nxt[0]["id"] + "/" if nxt[0]["id"] != m["id"] else ""}{nxt[2]["slug"]}.html">{e(nxt[2]["title"])} ❯</a>' if nxt else '<span></span>')
+        nav += (f'<a rel="prev" href="{"../" + prev[0]["id"] + "/" if prev[0]["id"] != m["id"] else ""}{prev[2]["slug"]}.html">❮ {e(prev[2]["title"])} · {prev[2].get("mins", 5)} min</a>' if prev else '<span></span>')
+        nav += (f'<a rel="next" href="{"../" + nxt[0]["id"] + "/" if nxt[0]["id"] != m["id"] else ""}{nxt[2]["slug"]}.html">{e(nxt[2]["title"])} · {nxt[2].get("mins", 5)} min ❯</a>' if nxt else '<span></span>')
         nav += '</nav>'
         parts.append(f'<p class="cta"><a class="btn" href="../../#{m["id"]}/{p["slug"]}">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>')
         parts.append(nav + '</article>')
@@ -217,6 +226,16 @@ def main():
     (out / 'paths').mkdir(exist_ok=True)
     (out / 'paths' / 'index.html').write_text(head(f'Learning paths · {SITE}', f'{len(allp)} learning paths: DevOps, DevSecOps, AI engineering, system design, spec-driven development and the ultimate path.', 'learn/paths/', '../../', jsonld({'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': f'Learning paths · {SITE}', 'url': BASE + 'learn/paths/', 'isAccessibleForFree': True}) + jsonld(crumbs([(SITE, ''), ('Paths', 'learn/paths/')]))) + chrome('../../', '\n'.join(pp)), encoding='utf-8')
     urls.append(('learn/paths/', 0.9))
+    # --- glossary: one plain-HTML page with an anchor per term
+    gl = json.load(open(ROOT / 'data' / 'glossary.json'))
+    gp = ['<article><h1>Glossary</h1>', f'<p class="lead">{len(gl)} key terms in plain words, with the lesson pages that use them.</p><dl>']
+    for g in gl:
+        used = ', '.join(f'<a href="../{mid}/{sl}.html">{e(t)}</a>' for mid, sl, t in g['pages'])
+        gp.append(f'<dt id="{g["slug"]}">{e(g["term"])}</dt><dd>{e(g["def"])}<br><small>Used on: {used}</small></dd>')
+    gp.append('</dl><p class="cta"><a class="btn" href="../../#glossary">Open the interactive glossary</a></p></article>')
+    (out / 'glossary').mkdir(exist_ok=True)
+    (out / 'glossary' / 'index.html').write_text(head(f'Glossary · {SITE}', f'{len(gl)} key terms from DevOps, DevSecOps and machine learning, defined in plain words.', 'learn/glossary/', '../../', jsonld({'@context': 'https://schema.org', '@type': 'DefinedTermSet', 'name': f'{SITE} glossary', 'url': BASE + 'learn/glossary/', 'hasDefinedTerm': [{'@type': 'DefinedTerm', 'name': g['term'], 'description': g['def']} for g in gl]}) + jsonld(crumbs([(SITE, ''), ('Modules', 'learn/'), ('Glossary', 'learn/glossary/')]))) + chrome('../../', '\n'.join(gp)), encoding='utf-8')
+    urls.append(('learn/glossary/', 0.7))
     # --- sitemap, robots, llms, 404
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     sm += [f'<url><loc>{BASE}{u}</loc><lastmod>{UPDATED}</lastmod><priority>{pr}</priority></url>' for u, pr in urls]
@@ -228,6 +247,7 @@ def main():
     rb += [f'Sitemap: {BASE}sitemap.xml']
     (ROOT / 'robots.txt').write_text('\n'.join(rb) + '\n', encoding='utf-8')
     llms += ['', '## Learning paths', f'- [All learning paths]({BASE}learn/paths/): ' + '; '.join(pa['title'] for pa in allp)]
+    llms += ['', '## Glossary', f'- [Glossary]({BASE}learn/glossary/): {len(gl)} key terms in plain words']
     llms += ['', '## Also', f'- [Study plan, setup, exams, sandbox simulators](' + BASE + '): the interactive app (needs JavaScript).', f'- [Source code and lesson files]({REPO})']
     (ROOT / 'llms.txt').write_text('\n'.join(llms) + '\n', encoding='utf-8')
     nf = head(f'Page not found · {SITE}', 'That page does not exist. Start from the module list.', '404.html', '/devops-study-hub/').replace('<meta property="og:type" content="article">', '<meta property="og:type" content="website">') + chrome('/devops-study-hub/', f'<article><h1>Page not found</h1><p>That address does not exist. Lesson links look like <code>learn/intro/what-it-is.html</code>.</p><p class="cta"><a class="btn" href="/devops-study-hub/learn/">Browse all modules</a> <a class="btn" href="/devops-study-hub/">Open the course</a></p></article>')

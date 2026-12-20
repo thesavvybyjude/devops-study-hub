@@ -1,0 +1,348 @@
+{
+ "shift-left": {
+  "summary": "Move security checks to the start of the loop, where a secret or a flaw is cheapest to catch, ideally minutes after the code is written.",
+  "objectives": [
+   "Explain shift left for security",
+   "Name a check that runs before code reaches the main branch"
+  ],
+  "terms": [
+   "shift left",
+   "pre-commit hook"
+  ],
+  "cyu": {
+   "q": "A developer's commit contains an API key. Which control stops it earliest?",
+   "options": [
+    {
+     "t": "A pre-commit hook that scans the change",
+     "ok": true,
+     "why": "It runs on the developer's machine before the commit exists, so the key never enters history."
+    },
+    {
+     "t": "A quarterly security audit",
+     "ok": false,
+     "why": "An audit would find the key months after it spread to clones and forks."
+    },
+    {
+     "t": "A firewall rule",
+     "ok": false,
+     "why": "A firewall does not inspect commits. The leak happens in the repository."
+    }
+   ]
+  }
+ },
+ "culture": {
+  "summary": "The usual blockers are cultural: a security team that only says no at the end, no shared view of risk, and rules developers cannot follow.",
+  "objectives": [
+   "Name three cultural blockers to DevSecOps",
+   "Describe how automation changes the relationship between security and developers"
+  ],
+  "terms": [
+   "silo",
+   "DevSecOps"
+  ],
+  "cyu": {
+   "q": "Security reviews every release by hand and rejects some at the last minute. Which change best improves the culture?",
+   "options": [
+    {
+     "t": "Automate common checks in the pipeline and embed security engineers in teams",
+     "ok": true,
+     "why": "Checks become routine feedback, and security works alongside developers instead of at the end."
+    },
+    {
+     "t": "Add a second manual review",
+     "ok": false,
+     "why": "More late gates strengthen the silo and slow delivery further."
+    },
+    {
+     "t": "Stop reviewing releases",
+     "ok": false,
+     "why": "Removing review leaves the risks in place. The fix is to move and automate it."
+    }
+   ]
+  }
+ },
+ "threat-modeling": {
+  "summary": "Draw the system, mark where trust changes, and ask what could go wrong for each part, before writing code or running scanners.",
+  "objectives": [
+   "Draw the four element types in a data-flow diagram",
+   "Use STRIDE to ask what could go wrong"
+  ],
+  "terms": [
+   "threat model",
+   "STRIDE",
+   "trust boundary"
+  ],
+  "cyu": {
+   "q": "Where are you most likely to find threats in a data-flow diagram?",
+   "options": [
+    {
+     "t": "Where data crosses a trust boundary",
+     "ok": true,
+     "why": "Moving from a less trusted zone to a more trusted one is where checks and attacks concentrate."
+    },
+    {
+     "t": "At the diagram's title",
+     "ok": false,
+     "why": "A title has no data flow. Threats attach to elements and flows."
+    },
+    {
+     "t": "Only on the database server",
+     "ok": false,
+     "why": "Any element or flow can be a target, and boundary crossings deserve special attention."
+    }
+   ]
+  }
+ },
+ "risk-words": {
+  "summary": "A vulnerability is a weakness, an exploit abuses it, a threat is someone trying, and risk is likelihood times impact. Fix what matters most first.",
+  "objectives": [
+   "Tell vulnerability, exploit, threat and risk apart",
+   "Explain why not every finding has the same priority"
+  ],
+  "terms": [
+   "vulnerability",
+   "exploit",
+   "risk",
+   "CVE"
+  ],
+  "cyu": {
+   "q": "A scanner reports a critical CVE in a library used only by an internal test script that never touches real data. How should you treat the finding?",
+   "options": [
+    {
+     "t": "As lower risk than a medium issue on an internet-facing system holding customer data",
+     "ok": true,
+     "why": "Risk is likelihood times impact, so exposure and asset value matter as much as the label."
+    },
+    {
+     "t": "As the top priority because it says critical",
+     "ok": false,
+     "why": "Severity labels are an input. Context decides the real risk."
+    },
+    {
+     "t": "As a threat, because it has a CVE number",
+     "ok": false,
+     "why": "A CVE identifies a vulnerability. A threat needs someone actually trying to abuse it."
+    }
+   ]
+  }
+ },
+ "scanner-families": {
+  "summary": "SAST reads source, SCA checks dependencies, DAST attacks the running app. Each sees something the others miss, so none replaces another.",
+  "objectives": [
+   "Say what SAST, SCA and DAST look at",
+   "Pick the right family for a given kind of flaw"
+  ],
+  "terms": [
+   "SAST",
+   "SCA",
+   "DAST"
+  ],
+  "cyu": {
+   "q": "A known vulnerability exists in a third-party library your app imports. Which scanner family is designed to find it?",
+   "options": [
+    {
+     "t": "SCA",
+     "ok": true,
+     "why": "Software composition analysis compares your dependencies, direct and indirect, with known vulnerabilities."
+    },
+    {
+     "t": "DAST",
+     "ok": false,
+     "why": "DAST probes the running application from outside. It may notice effects, but it does not read your dependency list."
+    },
+    {
+     "t": "SAST",
+     "ok": false,
+     "why": "SAST reads your own source for insecure patterns. It is not built to look up dependency versions."
+    }
+   ]
+  }
+ },
+ "gates-not-reports": {
+  "summary": "A scanner that always exits zero is a report. A gate fails the build above a chosen severity and is required before merge or deploy.",
+  "objectives": [
+   "Explain the difference between a gate and a report",
+   "Spot three causes of security theatre in a pipeline"
+  ],
+  "terms": [
+   "security gate",
+   "exit code"
+  ],
+  "cyu": {
+   "q": "A pipeline runs a scanner with exit-code set to 0, and the deploy job does not depend on the scan job. What does this pipeline provide?",
+   "options": [
+    {
+     "t": "A report only. Nothing stops a vulnerable build from deploying",
+     "ok": true,
+     "why": "A zero exit code never fails, and without the dependency the deploy can run regardless."
+    },
+    {
+     "t": "A strong gate, because the scanner runs every time",
+     "ok": false,
+     "why": "Running is not enough. A gate must be able to stop the pipeline."
+    },
+    {
+     "t": "A partial gate for critical findings",
+     "ok": false,
+     "why": "With exit-code 0 no severity can stop it, including critical."
+    }
+   ]
+  }
+ },
+ "secret-layers": {
+  "summary": "Git never forgets, so a committed secret is compromised. Stack controls from ignore files and hooks to CI scans, and rotate any leaked secret.",
+  "objectives": [
+   "Explain why deleting a committed secret does not fix it",
+   "Order the layers of secret protection from weakest to strongest"
+  ],
+  "terms": [
+   "secret rotation",
+   "pre-commit hook"
+  ],
+  "cyu": {
+   "q": "You find a token committed last week, and you delete the file and push. What must you still do?",
+   "options": [
+    {
+     "t": "Revoke the token and issue a new one",
+     "ok": true,
+     "why": "Copies may already exist in clones and forks, so the only real fix is to rotate the secret."
+    },
+    {
+     "t": "Nothing, because the file is gone",
+     "ok": false,
+     "why": "The token remains in history and in any copies, so it must be treated as compromised."
+    },
+    {
+     "t": "Rename the repository",
+     "ok": false,
+     "why": "A new name does not remove the secret from history or from other copies."
+    }
+   ]
+  }
+ },
+ "supply-chain": {
+  "summary": "Most of your app is other people's code. Attacks arrive through lookalike packages, taken-over accounts and dependency confusion.",
+  "objectives": [
+   "Describe typosquatting and dependency confusion",
+   "Name one control that reduces supply chain risk"
+  ],
+  "terms": [
+   "supply chain attack",
+   "typosquatting",
+   "dependency confusion"
+  ],
+  "cyu": {
+   "q": "A build tool checks both a public registry and your private one, and installs a public package with the same name as your internal package because its version is higher. What is this attack called?",
+   "options": [
+    {
+     "t": "Dependency confusion",
+     "ok": true,
+     "why": "The tool is tricked into preferring the attacker's public package over the internal one."
+    },
+    {
+     "t": "Typosquatting",
+     "ok": false,
+     "why": "Typosquatting relies on a name that is a near copy of a popular package, not the exact internal name."
+    },
+    {
+     "t": "Phishing",
+     "ok": false,
+     "why": "Phishing targets people through messages. Here the build tool is misled."
+    }
+   ]
+  }
+ },
+ "harden-ci-cd": {
+  "summary": "The build system holds credentials and can deploy to production, so give it the same care as production: no defaults, MFA, patching and separate runners.",
+  "objectives": [
+   "List basic hardening steps for a CI server",
+   "Explain why runners are separated by trust level"
+  ],
+  "terms": [
+   "least privilege"
+  ],
+  "cyu": {
+   "q": "Pull requests from forks run on the same runner that deploys to production. What is the risk?",
+   "options": [
+    {
+     "t": "Untrusted code could reach credentials or the production deploy path",
+     "ok": true,
+     "why": "Runners should be separated by trust level so untrusted code never shares one with deploy credentials."
+    },
+    {
+     "t": "The builds will be slower",
+     "ok": false,
+     "why": "Speed may change, but the serious risk is credential exposure."
+    },
+    {
+     "t": "Nothing, because forks cannot change the workflow",
+     "ok": false,
+     "why": "Fork code can run in a build, so sharing a privileged runner is unsafe."
+    }
+   ]
+  }
+ },
+ "kubernetes-controls": {
+  "summary": "A pod can be Running and still unsafe. Use RBAC with least privilege, a restrictive securityContext, secrets handling and network policy.",
+  "objectives": [
+   "Explain why a healthy pod is not necessarily secure",
+   "Name controls that limit what a pod or service account can do"
+  ],
+  "terms": [
+   "RBAC",
+   "securityContext",
+   "least privilege"
+  ],
+  "cyu": {
+   "q": "A CI service account holds cluster-admin so that deployments work. What should you change?",
+   "options": [
+    {
+     "t": "Replace it with a namespaced Role that allows only what the deployment needs",
+     "ok": true,
+     "why": "Least privilege limits the damage if the pipeline or its token is compromised."
+    },
+    {
+     "t": "Keep cluster-admin and watch the logs",
+     "ok": false,
+     "why": "Logs help detection, but the permissions stay far larger than needed."
+    },
+    {
+     "t": "Delete the service account",
+     "ok": false,
+     "why": "Then deployments stop working. The aim is smaller permissions, not none."
+    }
+   ]
+  }
+ },
+ "detect-and-respond": {
+  "summary": "Prevention sometimes fails, so ship logs centrally, alert on high-signal events, keep a runbook and define break-glass access before you need it.",
+  "objectives": [
+   "Name events worth alerting on",
+   "List the standard stages of incident response"
+  ],
+  "terms": [
+   "incident response",
+   "break-glass access"
+  ],
+  "cyu": {
+   "q": "Why define break-glass access before an outage?",
+   "options": [
+    {
+     "t": "Controls most often fail during outages, and emergency access needs to be ready, logged and tested",
+     "ok": true,
+     "why": "Improvised access in a crisis is slow and risky, and a prepared path comes with logging."
+    },
+    {
+     "t": "So nobody ever needs normal access",
+     "ok": false,
+     "why": "Break-glass is for emergencies only and is not a replacement for normal access."
+    },
+    {
+     "t": "So the incident can be hidden",
+     "ok": false,
+     "why": "The access is logged so it can be reviewed afterwards."
+    }
+   ]
+  }
+ }
+}
