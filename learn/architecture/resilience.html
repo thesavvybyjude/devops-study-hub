@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">28. Microservices, APIs &amp; Edge</a></nav>
 <article><h1>Resilience patterns</h1>
 <p class="meta">Module 28 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Use timeouts, retries with backoff and circuit breakers.</p><p><b>After this page you can:</b></p><ul><li>Set a timeout</li><li>Add backoff</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Assume the network fails: set timeouts, retry sensibly, stop calling a broken service.</p></div>
 <div class="lead"><p>Networks fail, so every call needs a timeout. Add <strong>retries with backoff</strong> (only for safe, idempotent calls), a <strong>circuit breaker</strong> (stop calling a failing service for a while and fail fast), and <strong>health endpoints</strong> (<code>/health</code> for liveness, readiness for "can take traffic"). <strong>Cache-aside</strong> keeps a fast cache beside the database: read cache, on miss read the store and fill the cache; on write update the store and invalidate or refresh the cache, with a TTL per object. Design for failure: kill a service on purpose and watch what happens.</p>
 <!-- simple: Assume the network fails: set timeouts, retry sensibly, stop calling a broken service. -->
@@ -49,8 +50,10 @@
 <p class="flow"><b>The animation shows:</b> Orders → Circuit breaker → Users → Cache. Open the interactive page to watch it move.</p>
 <h2>Try it</h2><p>Add a <code>/health</code> route to any small app and run <code>curl -i localhost:8080/health</code>. It worked if you see HTTP 200. Then stop the app and see the request fail.</p>
 <h2>Exercise</h2><p>Name the pattern that stops calling a failing service for a while and fails fast.</p><pre tabindex="0"><code>A ___ breaker opens after repeated failures.</code></pre><p class="hint">Hint: Think of the switch in your fuse box.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>What does a circuit breaker do?</p><ul><li>Stops calls to a failing service for a while<details><summary>Why?</summary><p>Correct. Opening the breaker avoids piling load on a struggling service, giving it time to recover.</p></details></li><li>Retries forever<details><summary>Why?</summary><p>Not this one. Endless retries make an outage worse, which the circuit breaker prevents.</p></details></li><li>Encrypts traffic<details><summary>Why?</summary><p>Not this one. Encryption is TLS or mTLS. A circuit breaker controls calls.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#timeout">timeout</a></li><li><a href="../glossary/#retry-with-backoff">retry with backoff</a></li><li><a href="../glossary/#circuit-breaker">circuit breaker</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#architecture/resilience">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="api-gateway.html">❮ API gateway · 7 min</a><a rel="next" href="mesh-and-mtls.html">Mesh and mTLS · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="api-gateway.html">❮ API gateway · 8 min</a><a rel="next" href="mesh-and-mtls.html">Mesh and mTLS · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

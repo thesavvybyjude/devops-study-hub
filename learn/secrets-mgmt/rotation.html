@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">33. Secrets Management &amp; Zero Trust</a></nav>
 <article><h1>Rotation after a leak</h1>
 <p class="meta">Module 33 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>When a secret leaks, revoke first, then issue a new one and update users.</p><p><b>After this page you can:</b></p><ul><li>Order the steps</li><li>Automate rotation</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>When a secret leaks, cut it off first, then clean up.</p></div>
 <div class="lead"><p>When a secret leaks, speed and order matter more than neat history. First revoke or disable the credential so it stops working, then issue a new one and deploy it, then investigate what the old one did, and only then clean up history and write the lessons. Do not delete the commit first and feel safe. Check provider access logs (for example CloudTrail) for the window between leak and revoke. Look for the same secret in other repos, images, CI logs and chat. Afterwards, ask why it leaked: missing hook, missing CI gate, too-powerful key, or no expiry. Example: a leaked token is disabled in a minute, replaced in ten, and the post-incident fix is a short-lived OIDC credential instead of a token.</p>
 <!-- simple: When a secret leaks, cut it off first, then clean up. -->
@@ -73,8 +74,10 @@ aws iam delete-access-key --user-name ci-bot --access-key-id AKIAXXXXXXXXXXXXXXX
 <details><summary>Check the blanks</summary><code>repos</code></details>
 <h2>Try it</h2><p>Write a ten-line rotation runbook for one real secret you use, with the disable command, where the new value goes and which logs you would read. You succeed when someone else could follow it without asking you.</p>
 <h2>Exercise</h2><p>Disable an AWS access key without deleting it.</p><pre tabindex="0"><code>aws iam update-access-key --user-name ci-bot --access-key-id AKIAXXXX --status ___</code></pre><p class="hint">Hint: The opposite of Active.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>What comes first after a leak?</p><ul><li>Revoke or disable the credential<details><summary>Why?</summary><p>Correct. Stop the access before cleaning up.</p></details></li><li>Clean Git history<details><summary>Why?</summary><p>Not this one. History cleaning does not stop use of the key.</p></details></li><li>Write a report<details><summary>Why?</summary><p>Not this one. The report follows containment.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#secret-rotation">secret rotation</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#secrets-mgmt/rotation">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="oidc-keyless-ci.html">❮ OIDC keyless CI · 8 min</a><a rel="next" href="ai-agent-keys.html">AI agent keys · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="oidc-keyless-ci.html">❮ OIDC keyless CI · 9 min</a><a rel="next" href="ai-agent-keys.html">AI agent keys · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

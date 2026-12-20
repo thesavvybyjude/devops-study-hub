@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">32. Secure Coding, SAST &amp; SCA</a></nav>
 <article><h1>Fixing a vulnerable API step by step</h1>
 <p class="meta">Module 32 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 10 min</p><p>Fix flaws such as string-built SQL and unchecked shell commands.</p><p><b>After this page you can:</b></p><ul><li>Use parameterised queries</li><li>Avoid shell injection</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Fixing teaches more than finding.</p></div>
 <div class="lead"><p>Learning to fix beats learning to find. Take a small Flask API with these classic flaws: SQL built from strings, a shell command from user input, a secret key in the source, plain-text passwords, debug mode on, and an endpoint that returns any user's record to any caller.</p>
 <p>Fix one flaw per commit, in this order: (1) parameterize the query, (2) replace the shell call with a library call or a strict allow-list, (3) move the secret to the environment, (4) hash passwords with a slow, salted algorithm, (5) turn debug off and return generic errors, (6) check that the caller owns the record. Each commit gets a small test that fails before the fix and passes after, then rescan.</p>
@@ -186,8 +187,10 @@ def test_no_stack_trace_in_errors(client):
 <details><summary>Check the blanks</summary><code>pytest</code></details>
 <h2>Try it</h2><p>Copy the vulnerable app to a new file, write one pytest test that sends id=abc and expects a 400, and watch it fail. Apply the first fix and run the test again.</p>
 <h2>Exercise</h2><p>Pass the id as a separate value instead of joining it to the SQL.</p><pre tabindex="0"><code>db().execute(&quot;SELECT id FROM users WHERE id = ?&quot;, ___)</code></pre><p class="hint">Hint: A tuple with one item, which is the user id.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>How do you stop SQL injection in code?</p><ul><li>Use parameterised queries<details><summary>Why?</summary><p>Correct. Values stay data and never become SQL.</p></details></li><li>Remove quotes by hand<details><summary>Why?</summary><p>Not this one. Hand filtering is error-prone.</p></details></li><li>Encrypt the database<details><summary>Why?</summary><p>Not this one. Encryption does not stop injected queries.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#parameterised-query">parameterised query</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#secure-code/fixing-the-api">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="enforcement.html">❮ Enforcement · 8 min</a><a rel="next" href="supply-chain.html">Supply chain · 7 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="enforcement.html">❮ Enforcement · 9 min</a><a rel="next" href="supply-chain.html">Supply chain · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

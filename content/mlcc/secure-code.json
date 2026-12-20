@@ -1,0 +1,337 @@
+{
+ "untrusted-input": {
+  "summary": "Treat every input from outside as untrusted and check it before use.",
+  "objectives": [
+   "Define untrusted input",
+   "Apply validation"
+  ],
+  "terms": [
+   "untrusted input",
+   "input validation"
+  ],
+  "cyu": {
+   "q": "Which input should you validate?",
+   "options": [
+    {
+     "t": "All input that comes from outside your code",
+     "ok": true,
+     "why": "Anything external can be crafted by an attacker."
+    },
+    {
+     "t": "Only form fields",
+     "ok": false,
+     "why": "Headers, files and API bodies can also be hostile."
+    },
+    {
+     "t": "Only text",
+     "ok": false,
+     "why": "Numbers and files can be abused too."
+    }
+   ]
+  }
+ },
+ "sast-dast-sca": {
+  "summary": "SAST reads source, DAST tests the running app and SCA checks dependencies.",
+  "objectives": [
+   "Match scan to question",
+   "Use all three"
+  ],
+  "terms": [
+   "SAST",
+   "DAST",
+   "SCA"
+  ],
+  "cyu": {
+   "q": "Which scan finds a vulnerable library version?",
+   "options": [
+    {
+     "t": "SCA",
+     "ok": true,
+     "why": "It compares dependencies to known vulnerability data."
+    },
+    {
+     "t": "SAST",
+     "ok": false,
+     "why": "It reads your own source for flaws."
+    },
+    {
+     "t": "DAST",
+     "ok": false,
+     "why": "It attacks the running application."
+    }
+   ]
+  }
+ },
+ "editor-feedback": {
+  "summary": "Editor plugins warn while you type, so bugs are fixed before commit.",
+  "objectives": [
+   "Install an editor scanner",
+   "Say why early is cheaper"
+  ],
+  "terms": [
+   "SAST"
+  ],
+  "cyu": {
+   "q": "Why use an editor plugin such as SonarLint?",
+   "options": [
+    {
+     "t": "Problems are fixed before they enter the repository",
+     "ok": true,
+     "why": "The cheapest fix is the earliest one."
+    },
+    {
+     "t": "It replaces the pipeline",
+     "ok": false,
+     "why": "The pipeline remains the enforcing check."
+    },
+    {
+     "t": "It makes code run faster",
+     "ok": false,
+     "why": "It checks code, it does not optimise it."
+    }
+   ]
+  }
+ },
+ "reading-findings": {
+  "summary": "A bug, a vulnerability and a security hotspot mean different things in SonarQube.",
+  "objectives": [
+   "Tell the three apart",
+   "Triage a hotspot"
+  ],
+  "terms": [
+   "SonarQube"
+  ],
+  "cyu": {
+   "q": "What is a security hotspot?",
+   "options": [
+    {
+     "t": "Code that needs human review to decide if it is safe",
+     "ok": true,
+     "why": "It is sensitive but not clearly wrong."
+    },
+    {
+     "t": "A confirmed attack",
+     "ok": false,
+     "why": "Hotspots are possibilities."
+    },
+    {
+     "t": "A dependency flaw",
+     "ok": false,
+     "why": "That comes from SCA."
+    }
+   ]
+  }
+ },
+ "semgrep": {
+  "summary": "Semgrep matches code patterns, so rules look like the code they hunt.",
+  "objectives": [
+   "Read a rule",
+   "Write a pattern"
+  ],
+  "terms": [
+   "Semgrep"
+  ],
+  "cyu": {
+   "q": "How does Semgrep differ from plain text search?",
+   "options": [
+    {
+     "t": "It matches code structure, not just characters",
+     "ok": true,
+     "why": "Patterns understand syntax."
+    },
+    {
+     "t": "It runs the code",
+     "ok": false,
+     "why": "It does static analysis only."
+    },
+    {
+     "t": "It scans containers",
+     "ok": false,
+     "why": "This one is for source code."
+    }
+   ]
+  }
+ },
+ "sca-and-cves": {
+  "summary": "Most of your app is other people's code, including transitive dependencies.",
+  "objectives": [
+   "Find a transitive dependency",
+   "Read a CVE"
+  ],
+  "terms": [
+   "transitive dependency",
+   "CVE"
+  ],
+  "cyu": {
+   "q": "What is a transitive dependency?",
+   "options": [
+    {
+     "t": "A package pulled in by one of your dependencies",
+     "ok": true,
+     "why": "You did not list it yourself."
+    },
+    {
+     "t": "A package you wrote",
+     "ok": false,
+     "why": "Your own code is not a dependency."
+    },
+    {
+     "t": "An unused package",
+     "ok": false,
+     "why": "Unused ones may not be installed at all."
+    }
+   ]
+  }
+ },
+ "sonarqube-gates": {
+  "summary": "A quality gate passes or fails a build based on analysis results.",
+  "objectives": [
+   "Define a gate",
+   "Set a threshold"
+  ],
+  "terms": [
+   "quality gate",
+   "SonarQube"
+  ],
+  "cyu": {
+   "q": "What does a failed quality gate do?",
+   "options": [
+    {
+     "t": "Stops the change from passing the pipeline",
+     "ok": true,
+     "why": "The pipeline can block merging."
+    },
+    {
+     "t": "Deletes the code",
+     "ok": false,
+     "why": "It only reports and blocks."
+    },
+    {
+     "t": "Fixes the code",
+     "ok": false,
+     "why": "Developers fix it."
+    }
+   ]
+  }
+ },
+ "enforcement": {
+  "summary": "A scanner whose report the pipeline ignores is theatre.",
+  "objectives": [
+   "Make the pipeline fail on findings",
+   "Say why reporting is not enough"
+  ],
+  "terms": [
+   "quality gate"
+  ],
+  "cyu": {
+   "q": "Why must a pipeline enforce scan results?",
+   "options": [
+    {
+     "t": "A report nobody must act on changes nothing",
+     "ok": true,
+     "why": "Failing the build forces a fix."
+    },
+    {
+     "t": "Scanners need a failing build to run",
+     "ok": false,
+     "why": "They run either way."
+    },
+    {
+     "t": "It speeds the scan",
+     "ok": false,
+     "why": "Enforcement does not change speed."
+    }
+   ]
+  }
+ },
+ "fixing-the-api": {
+  "summary": "Fix flaws such as string-built SQL and unchecked shell commands.",
+  "objectives": [
+   "Use parameterised queries",
+   "Avoid shell injection"
+  ],
+  "terms": [
+   "parameterised query"
+  ],
+  "cyu": {
+   "q": "How do you stop SQL injection in code?",
+   "options": [
+    {
+     "t": "Use parameterised queries",
+     "ok": true,
+     "why": "Values stay data and never become SQL."
+    },
+    {
+     "t": "Remove quotes by hand",
+     "ok": false,
+     "why": "Hand filtering is error-prone."
+    },
+    {
+     "t": "Encrypt the database",
+     "ok": false,
+     "why": "Encryption does not stop injected queries."
+    }
+   ]
+  }
+ },
+ "supply-chain": {
+  "summary": "Typosquatting and malicious updates reach you through dependencies.",
+  "objectives": [
+   "Spot typosquatting",
+   "Pin and verify"
+  ],
+  "terms": [
+   "typosquatting"
+  ],
+  "cyu": {
+   "q": "What is typosquatting?",
+   "options": [
+    {
+     "t": "Publishing a package with a name close to a popular one",
+     "ok": true,
+     "why": "Mistyped installs fetch the attacker's code."
+    },
+    {
+     "t": "Mistyping a command",
+     "ok": false,
+     "why": "That is just a typo."
+    },
+    {
+     "t": "Hacking a registry",
+     "ok": false,
+     "why": "It uses the normal publishing process."
+    }
+   ]
+  }
+ },
+ "ai-with-review": {
+  "summary": "AI explains and triages findings, but a person decides.",
+  "objectives": [
+   "Use AI to explain",
+   "Keep review human"
+  ],
+  "terms": [
+   "SAST"
+  ],
+  "cyu": {
+   "q": "What is a poor use of AI in this workflow?",
+   "options": [
+    {
+     "t": "Letting it approve fixes without review",
+     "ok": true,
+     "why": "It can be confidently wrong."
+    },
+    {
+     "t": "Explaining a finding",
+     "ok": false,
+     "why": "That is a good use."
+    },
+    {
+     "t": "Drafting a test",
+     "ok": false,
+     "why": "That is a good use."
+    }
+   ]
+  }
+ }
+}

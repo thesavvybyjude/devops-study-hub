@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">36. IaC Security &amp; Policy as Code</a></nav>
 <article><h1>Admission control and Kyverno</h1>
 <p class="meta">Module 36 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>Kubernetes accepts a privileged pod unless admission policy says no.</p><p><b>After this page you can:</b></p><ul><li>Block privileged pods</li><li>Require pinned images</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Kyverno is a bouncer for Kubernetes. It checks or changes requests before they are stored.</p></div>
 <div class="lead"><p>Kubernetes accepts a Pod with <code>privileged: true</code> or an image tagged <code>latest</code> without complaint, because the API server checks that an object is well formed, not that it is wise. An admission controller sits in front of the API server: every create or update is sent to it, and it can allow, change or reject the request. Kyverno is a Kubernetes-native one: policies are Kubernetes YAML (<code>ClusterPolicy</code>), with no new language to learn.</p>
 <p>Analogy: the security desk at a building entrance. It does not care how you got to the door; it checks you at the door. That is why admission control also stops manual <code>kubectl apply</code> that skipped the pipeline. Alternatives you will meet: OPA Gatekeeper (Rego), the built-in ValidatingAdmissionPolicy (CEL expressions, stable since Kubernetes 1.30), and Pod Security Admission (namespace labels for the baseline and restricted standards). Newer Kyverno releases also add CEL-based policy kinds; <code>ClusterPolicy</code> remains widely used, so check the Kyverno docs for the current recommended kind.</p>
@@ -114,8 +115,10 @@ spec:
 <details><summary>Check the blanks</summary><code>also</code></details>
 <h2>Try it</h2><p>Start the kind cluster, install Kyverno and apply the policy, then try to apply a privileged Pod. You know it worked when the apply fails with an error that names the policy.</p>
 <h2>Exercise</h2><p>Complete the Kubernetes kind that Kyverno uses for cluster-wide policy.</p><pre tabindex="0"><code>kind: ___</code></pre><p class="hint">Hint: Two words joined together: the scope, then the object type.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>What does admission policy do for a privileged pod?</p><ul><li>Rejects it before it is stored<details><summary>Why?</summary><p>Correct. Admission is the cluster&#x27;s gate.</p></details></li><li>Lets it start and logs it<details><summary>Why?</summary><p>Not this one. That would be audit mode.</p></details></li><li>Deletes it afterwards<details><summary>Why?</summary><p>Not this one. Admission acts before creation.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#admission-control">admission control</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#policy-as-code/admission-control">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="test-policies.html">❮ Test policies · 7 min</a><a rel="next" href="audit-then-enforce.html">Audit then enforce · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="test-policies.html">❮ Test policies · 8 min</a><a rel="next" href="audit-then-enforce.html">Audit then enforce · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

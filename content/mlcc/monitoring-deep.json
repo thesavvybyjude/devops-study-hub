@@ -1,0 +1,397 @@
+{
+ "metrics-and-labels": {
+  "summary": "A metric is a number over time, and labels split it into separate series.",
+  "objectives": [
+   "Define a metric",
+   "Say why too many label values hurt"
+  ],
+  "terms": [
+   "metrics",
+   "label"
+  ],
+  "cyu": {
+   "q": "Why avoid labels with unbounded values such as user ID?",
+   "options": [
+    {
+     "t": "Each value makes a new series and storage and memory grow without limit",
+     "ok": true,
+     "why": "Every distinct label value creates its own time series, so an unbounded label such as user ID makes storage and memory grow without limit."
+    },
+    {
+     "t": "Labels cannot hold numbers",
+     "ok": false,
+     "why": "They can, but each value still creates a series."
+    },
+    {
+     "t": "Prometheus rejects labels",
+     "ok": false,
+     "why": "It accepts them, which is why the danger is easy to miss."
+    }
+   ]
+  }
+ },
+ "counter-gauge-histogram": {
+  "summary": "Counters only rise, gauges move both ways and histograms record distributions.",
+  "objectives": [
+   "Pick a metric type",
+   "Say what resets a counter"
+  ],
+  "terms": [
+   "counter",
+   "gauge",
+   "histogram"
+  ],
+  "cyu": {
+   "q": "Which type suits current memory use?",
+   "options": [
+    {
+     "t": "A gauge",
+     "ok": true,
+     "why": "A gauge records a value that can rise and fall, which is what current memory use does."
+    },
+    {
+     "t": "A counter",
+     "ok": false,
+     "why": "A counter can only go up, so it cannot show a value that falls such as memory in use."
+    },
+    {
+     "t": "A histogram",
+     "ok": false,
+     "why": "A histogram records how observations are distributed across buckets, not a single current reading."
+    }
+   ]
+  }
+ },
+ "promql-basics": {
+  "summary": "A selector returns an instant vector, and a range selector returns samples over time.",
+  "objectives": [
+   "Write a selector",
+   "Use a range"
+  ],
+  "terms": [
+   "PromQL"
+  ],
+  "cyu": {
+   "q": "What does http_requests_total[5m] return?",
+   "options": [
+    {
+     "t": "The samples from the last five minutes",
+     "ok": true,
+     "why": "Adding [5m] makes a range vector holding every sample from the last five minutes, which functions such as rate then use."
+    },
+    {
+     "t": "Only the latest value",
+     "ok": false,
+     "why": "That is an instant vector without a range."
+    },
+    {
+     "t": "A total for five requests",
+     "ok": false,
+     "why": "The 5m is a time window, not a count."
+    }
+   ]
+  }
+ },
+ "aggregation": {
+  "summary": "Aggregation functions such as sum and avg combine many series, and by or without keeps chosen labels.",
+  "objectives": [
+   "Sum a rate",
+   "Group by a label"
+  ],
+  "terms": [
+   "PromQL"
+  ],
+  "cyu": {
+   "q": "What does sum by (service) (rate(x[5m])) give?",
+   "options": [
+    {
+     "t": "One request rate per service",
+     "ok": true,
+     "why": "The by clause keeps the service label and sums away all the others, giving one total rate per service."
+    },
+    {
+     "t": "One number for everything",
+     "ok": false,
+     "why": "A single total comes from plain sum with no by clause. Here the grouping keeps one result per service."
+    },
+    {
+     "t": "A rate per pod",
+     "ok": false,
+     "why": "Pod labels are dropped by the by clause."
+    }
+   ]
+  }
+ },
+ "quantiles": {
+  "summary": "histogram_quantile estimates a percentile from bucket counters.",
+  "objectives": [
+   "Compute p95",
+   "Say why averages mislead"
+  ],
+  "terms": [
+   "percentile"
+  ],
+  "cyu": {
+   "q": "Why use p95 latency rather than the average?",
+   "options": [
+    {
+     "t": "The average hides slow requests that affect some users",
+     "ok": true,
+     "why": "A mean can look healthy while a slow tail hurts some users, whereas p95 shows what the slowest five percent experience."
+    },
+    {
+     "t": "It is cheaper to store",
+     "ok": false,
+     "why": "Storage is unchanged. Both come from the same histogram buckets, so the reason is what each number reveals."
+    },
+    {
+     "t": "Averages cannot be computed",
+     "ok": false,
+     "why": "They can, but they hide the slowest requests."
+    }
+   ]
+  }
+ },
+ "recording-and-alert-rules": {
+  "summary": "Recording rules save expensive queries as metrics, and alert rules fire when a condition holds.",
+  "objectives": [
+   "Write a recording rule",
+   "Add a for clause"
+  ],
+  "terms": [
+   "recording rule",
+   "alert"
+  ],
+  "cyu": {
+   "q": "What does the for clause in an alert rule do?",
+   "options": [
+    {
+     "t": "Requires the condition to hold for a time before firing",
+     "ok": true,
+     "why": "for makes the rule wait until the condition has stayed true for the stated time, which stops brief blips from paging anyone."
+    },
+    {
+     "t": "Sets the severity",
+     "ok": false,
+     "why": "Severity is set with a label on the alert. The for clause only controls how long the condition must last."
+    },
+    {
+     "t": "Stores the result",
+     "ok": false,
+     "why": "Storage is a recording rule's job."
+    }
+   ]
+  }
+ },
+ "what-to-alert-on": {
+  "summary": "Alert on symptoms users feel and use causes for diagnosis.",
+  "objectives": [
+   "Choose symptom alerts",
+   "Keep cause alerts as dashboards"
+  ],
+  "terms": [
+   "symptom-based alert"
+  ],
+  "cyu": {
+   "q": "Which is a better page?",
+   "options": [
+    {
+     "t": "Error rate above the objective",
+     "ok": true,
+     "why": "It measures harm users actually feel, and it tells the responder the service is out of target."
+    },
+    {
+     "t": "CPU above 80 percent",
+     "ok": false,
+     "why": "High CPU can be harmless if requests are still fast, so paging on it often creates noise."
+    },
+    {
+     "t": "One pod restarted",
+     "ok": false,
+     "why": "Kubernetes usually absorbs a single restart with no user impact, so a page would wake someone for nothing."
+    }
+   ]
+  }
+ },
+ "alertmanager": {
+  "summary": "Alertmanager groups, routes, silences and deduplicates alerts.",
+  "objectives": [
+   "Route by severity",
+   "Silence during maintenance"
+  ],
+  "terms": [
+   "Alertmanager"
+  ],
+  "cyu": {
+   "q": "What does grouping do?",
+   "options": [
+    {
+     "t": "Combines related alerts into one notification",
+     "ok": true,
+     "why": "Grouping bundles alerts with shared labels into one message, so an outage does not send a hundred pages."
+    },
+    {
+     "t": "Deletes alerts",
+     "ok": false,
+     "why": "Grouped alerts are still tracked. They are only combined for delivery."
+    },
+    {
+     "t": "Fixes the issue",
+     "ok": false,
+     "why": "Grouping changes how notifications are delivered, not the cause of the alert."
+    }
+   ]
+  }
+ },
+ "logql": {
+  "summary": "LogQL selects streams by label and then filters the text.",
+  "objectives": [
+   "Write a stream selector",
+   "Add a line filter"
+  ],
+  "terms": [
+   "Loki"
+  ],
+  "cyu": {
+   "q": "Why select streams first in LogQL?",
+   "options": [
+    {
+     "t": "Loki indexes only labels, so labels narrow the search",
+     "ok": true,
+     "why": "The label index is the only index, so you choose streams by labels first and then filter the text inside them."
+    },
+    {
+     "t": "Text is indexed",
+     "ok": false,
+     "why": "Loki deliberately does not index log text, which keeps storage cheap but means text filters run after stream selection."
+    },
+    {
+     "t": "It sorts alphabetically",
+     "ok": false,
+     "why": "It is a performance reason, not sorting."
+    }
+   ]
+  }
+ },
+ "traces": {
+  "summary": "A trace follows one request through spans in many services.",
+  "objectives": [
+   "Describe a span",
+   "Find a slow step"
+  ],
+  "terms": [
+   "trace"
+  ],
+  "cyu": {
+   "q": "What does a span represent?",
+   "options": [
+    {
+     "t": "One operation with a start and a duration",
+     "ok": true,
+     "why": "A span records one step such as a database call, with timing, and spans together form a trace."
+    },
+    {
+     "t": "A whole request",
+     "ok": false,
+     "why": "The whole journey of a request is the trace. A span is one piece of it."
+    },
+    {
+     "t": "A log line",
+     "ok": false,
+     "why": "Logs are separate event records. A span has timing and a place in the call tree."
+    }
+   ]
+  }
+ },
+ "use-and-red": {
+  "summary": "USE checks resources and RED checks services.",
+  "objectives": [
+   "State USE",
+   "State RED"
+  ],
+  "terms": [
+   "USE method",
+   "RED method"
+  ],
+  "cyu": {
+   "q": "Which letters does RED stand for?",
+   "options": [
+    {
+     "t": "Rate, Errors, Duration",
+     "ok": true,
+     "why": "RED looks at a service from the user's side: how many requests, how many fail and how long they take."
+    },
+    {
+     "t": "Utilisation, Saturation, Errors",
+     "ok": false,
+     "why": "That spells USE, the method for checking resources such as CPU and disks rather than services."
+    },
+    {
+     "t": "Requests, Events, Delays",
+     "ok": false,
+     "why": "This is not an established method. RED is rate, errors and duration."
+    }
+   ]
+  }
+ },
+ "investigating-with-metrics": {
+  "summary": "Start with the user-facing symptom, then narrow to the resource.",
+  "objectives": [
+   "Follow the order",
+   "Avoid guessing"
+  ],
+  "terms": [
+   "RED method"
+  ],
+  "cyu": {
+   "q": "Where should an investigation start?",
+   "options": [
+    {
+     "t": "With the user-facing symptom",
+     "ok": true,
+     "why": "Starting from what users feel stops you chasing internal numbers that may not matter, and it points to where to drill down."
+    },
+    {
+     "t": "With the most recent code change",
+     "ok": false,
+     "why": "Not before you know the symptom."
+    },
+    {
+     "t": "With the biggest server",
+     "ok": false,
+     "why": "Size does not locate the fault."
+    }
+   ]
+  }
+ },
+ "watching-kubernetes": {
+  "summary": "node_exporter gives machine metrics and kube-state-metrics gives object state.",
+  "objectives": [
+   "Name the two sources",
+   "Spot a crash loop"
+  ],
+  "terms": [
+   "Prometheus"
+  ],
+  "cyu": {
+   "q": "Which provides Deployment and Pod state as metrics?",
+   "options": [
+    {
+     "t": "kube-state-metrics",
+     "ok": true,
+     "why": "It reads the Kubernetes API and exposes the state of objects such as Deployments and Pods as metrics."
+    },
+    {
+     "t": "node_exporter",
+     "ok": false,
+     "why": "It reports machine-level metrics such as CPU, memory and disk, not Kubernetes object state."
+    },
+    {
+     "t": "Alertmanager",
+     "ok": false,
+     "why": "Alertmanager routes and groups alerts. It does not produce metrics about cluster objects."
+    }
+   ]
+  }
+ }
+}

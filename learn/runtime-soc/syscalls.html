@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">37. Runtime Security, Detection &amp; SOC</a></nav>
 <article><h1>How Falco sees system calls</h1>
 <p class="meta">Module 37 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>Every useful thing a process does goes through a syscall, so watching them shows behaviour.</p><p><b>After this page you can:</b></p><ul><li>Name a syscall</li><li>Say why watching helps</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Falco watches system calls, the questions processes ask the kernel.</p></div>
 <div class="lead"><p>Every container is just a Linux process, and every useful thing a process does (open a file, start a program, make a network connection) goes through the kernel as a <strong>system call</strong>. Falco taps that stream with a kernel driver. The current default is the <strong>modern eBPF probe</strong>, which needs a recent kernel with BTF support (Ubuntu 22.04 and 24.04 have it). Older options are the classic eBPF probe and a kernel module.</p>
 <p>Falco then adds context from the container runtime and the Kubernetes API, so an event is not "pid 4123 ran sh" but "user root ran sh in pod demo, namespace lab, image nginx". Because kind nodes are containers sharing your host kernel, Falco on kind sees syscalls of the whole lab cluster. Falco runs as a privileged DaemonSet, so protect it like the powerful component it is.</p>
@@ -77,8 +78,10 @@ kubectl -n falco get pods -w            # wait until the falco pod is Running
 <details><summary>Check the blanks</summary><code>repo</code></details>
 <h2>Try it</h2><p>Run ls /sys/kernel/btf/vmlinux. If the file exists, your kernel can run the modern eBPF probe. After the install, kubectl -n falco get pods should show Falco Running.</p>
 <h2>Exercise</h2><p>Install Falco into its own namespace, creating it if needed.</p><pre tabindex="0"><code>helm install falco falcosecurity/falco --namespace falco ___ --set driver.kind=modern_ebpf</code></pre><p class="hint">Hint: The Helm flag that makes the namespace for you.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Why does Falco watch syscalls?</p><ul><li>They show what processes actually do<details><summary>Why?</summary><p>Correct. Behaviour is visible at the kernel boundary.</p></details></li><li>They list installed packages<details><summary>Why?</summary><p>Not this one. That is SBOM data.</p></details></li><li>They reveal passwords<details><summary>Why?</summary><p>Not this one. They show actions, not secrets.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#syscall">syscall</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#runtime-soc/syscalls">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="detect-vs-prevent.html">❮ Detect vs prevent · 7 min</a><a rel="next" href="rule-anatomy.html">Rule anatomy · 7 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="detect-vs-prevent.html">❮ Detect vs prevent · 8 min</a><a rel="next" href="rule-anatomy.html">Rule anatomy · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

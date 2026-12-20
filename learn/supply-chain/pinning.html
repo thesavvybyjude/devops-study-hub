@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">34. Software Supply Chain Security</a></nav>
 <article><h1>Dependency pinning and verification</h1>
 <p class="meta">Module 34 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>Pin the exact version, ideally the digest, so builds are repeatable.</p><p><b>After this page you can:</b></p><ul><li>Pin a version</li><li>Pin a digest</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Pinning says exactly which version, and ideally which bytes, you accept.</p></div>
 <div class="lead"><p>Pinning means saying exactly which version, and ideally which bytes, you accept. A floating version (<code>^4.17.0</code>, <code>latest</code>, <code>&gt;=2</code>) means your next build may install code nobody reviewed. Pin at every level: <strong>language packages</strong> with lock files and hashes (<code>pip-compile --generate-hashes</code>, <code>npm ci</code>), <strong>base images</strong> by digest (<code>FROM python:3.12-slim@sha256:...</code>), and <strong>GitHub Actions</strong> by full commit SHA, because an action tag is mutable and has been hijacked in real incidents.</p>
 <p>Pinning stops silent change but also freezes you on old, vulnerable code, so pair it with a bot (Dependabot or Renovate) that proposes updates as pull requests you review and test. Add a delay on brand-new releases where your tooling supports it, since malicious versions are usually caught and pulled within days. Block install scripts you do not need (<code>npm ci --ignore-scripts</code>).</p>
@@ -114,8 +115,10 @@ git ls-remote https://github.com/actions/checkout refs/tags/v4
 <details><summary>Check the blanks</summary><code>version</code></details>
 <h2>Try it</h2><p>Run docker inspect on an image you pulled to print its digest. Rewrite a FROM line to include it, rebuild, and check the build still works.</p>
 <h2>Exercise</h2><p>Pin a base image to its exact content hash.</p><pre tabindex="0"><code>FROM python:3.12-slim@___:abc123</code></pre><p class="hint">Hint: It is the name of the hash algorithm Docker prints in a digest.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Why pin dependency versions?</p><ul><li>So an unexpected new version cannot slip into your build<details><summary>Why?</summary><p>Correct. Known versions can be reviewed.</p></details></li><li>To make the build slower<details><summary>Why?</summary><p>Not this one. Pinning does not slow builds meaningfully.</p></details></li><li>To avoid all updates<details><summary>Why?</summary><p>Not this one. Pinned versions should still be updated deliberately.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#version-pinning">version pinning</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#supply-chain/pinning">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="admission-policy.html">❮ Admission policy · 7 min</a><a rel="next" href="lookalike-packages.html">Lookalike packages · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="admission-policy.html">❮ Admission policy · 8 min</a><a rel="next" href="lookalike-packages.html">Lookalike packages · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

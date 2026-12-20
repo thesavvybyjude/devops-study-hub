@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">28. Microservices, APIs &amp; Edge</a></nav>
 <article><h1>Gateway API</h1>
 <p class="meta">Module 28 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>Gateway API is a richer, role-based replacement for Ingress.</p><p><b>After this page you can:</b></p><ul><li>Name resources</li><li>Compare</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Gateway API is the newer, cleaner way to describe inbound traffic.</p></div>
 <div class="lead"><p>Ingress has a thin spec, so vendors bolted features on through annotations that differ per controller. It also mixes platform concerns (which controller) with app concerns (routes) in one object. <strong>Gateway API</strong> fixes this with three roles: <strong>GatewayClass</strong> (which controller, owned by the platform team), <strong>Gateway</strong> (listeners such as port 80, owned by infra), <strong>HTTPRoute</strong> (hosts, paths, rewrites, weights, owned by app teams). Traffic splitting is a first-class field: weights 8 and 2 give a roughly 80/20 split, which is also how you do a canary. Gateway API is the direction of travel; the ingress-nginx project was announced for retirement in 2025, so for new clusters prefer Gateway API or another maintained controller and check current status.</p>
 <!-- simple: Gateway API is the newer, cleaner way to describe inbound traffic. -->
@@ -112,8 +113,10 @@ kubectl scale deploy orders-canary --replicas=0   # instant rollback if errors r
 <details><summary>Check the blanks</summary><code>scale</code></details>
 <h2>Try it</h2><p>On a test cluster run <code>kubectl scale deploy orders-canary --replicas=1</code> and <code>kubectl scale deploy orders --replicas=3</code>, then curl the Service several times. It worked if about one reply in four comes from the canary.</p>
 <h2>Exercise</h2><p>Name the HTTPRoute backend field that decides the traffic share.</p><pre tabindex="0"><code>{ name: orders-v2, port: 8080, ___: 2 }</code></pre><p class="hint">Hint: A heavier one gets more traffic.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>What problem did Ingress annotations cause?</p><ul><li>Vendor-specific, non-portable configuration<details><summary>Why?</summary><p>Correct. Because Ingress had a thin spec, features were added by controller-specific annotations that do not move between vendors.</p></details></li><li>Slow DNS<details><summary>Why?</summary><p>Not this one. Annotations do not affect DNS speed.</p></details></li><li>Missing TLS<details><summary>Why?</summary><p>Not this one. Ingress supports TLS. The issue was inconsistent extension through annotations.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#gateway-api">Gateway API</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#architecture/gateway-api">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="service-and-ingress.html">❮ Service and Ingress · 8 min</a><a rel="next" href="api-gateway.html">API gateway · 7 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="service-and-ingress.html">❮ Service and Ingress · 9 min</a><a rel="next" href="api-gateway.html">API gateway · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

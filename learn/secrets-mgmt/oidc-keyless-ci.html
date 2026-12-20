@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">33. Secrets Management &amp; Zero Trust</a></nav>
 <article><h1>OIDC keyless CI</h1>
 <p class="meta">Module 33 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>OIDC lets a pipeline prove its identity and get short-lived credentials without stored keys.</p><p><b>After this page you can:</b></p><ul><li>Replace stored keys</li><li>Trust a specific repository</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>OIDC lets CI prove who it is for temporary access, so no long-lived key is stored.</p></div>
 <div class="lead"><p>Long-lived cloud keys in CI settings are visible to many people, rarely rotated, and cannot be traced to a person. OIDC removes them. For every job the CI platform, for example GitHub Actions, issues a short-lived signed identity token that says which repository, branch and environment is running. Your cloud (or Vault) has a trust rule: if the token is signed by GitHub and the claims match this repo and branch, hand over temporary credentials. Nothing durable is stored in repo settings. In GitHub Actions the job must request <code>permissions: id-token: write</code>. The important detail is the trust rule: narrow it to one repo and branch or environment, never <code>repo:*</code>. Example: the deploy role only trusts <code>repo:me/app:ref:refs/heads/main</code>.</p>
 <!-- simple: OIDC lets CI prove who it is for temporary access, so no long-lived key is stored. -->
@@ -120,8 +121,10 @@ jobs:
 <h2>Try it</h2><p>Add <code>permissions: id-token: write</code> to a test workflow and run <code>aws sts get-caller-identity</code> after <code>configure-aws-credentials@v4</code>, or read your cloud's OIDC guide if you have no account. You succeed when the output shows the role, not a person.</p>
 <h2>Exercise</h2><p>Allow a GitHub Actions job to request an OIDC token.</p><pre tabindex="0"><code>permissions:
   ___: write</code></pre><p class="hint">Hint: Two words joined by a hyphen, about identity.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>What does OIDC replace in CI?</p><ul><li>Long-lived cloud keys stored in settings<details><summary>Why?</summary><p>Correct. Short-lived tokens are issued on demand.</p></details></li><li>The pipeline<details><summary>Why?</summary><p>Not this one. It is still used.</p></details></li><li>The cloud role<details><summary>Why?</summary><p>Not this one. The role still decides access.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#oidc-federation">OIDC federation</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#secrets-mgmt/oidc-keyless-ci">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="external-secrets.html">❮ External Secrets · 7 min</a><a rel="next" href="rotation.html">Rotation · 7 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="external-secrets.html">❮ External Secrets · 8 min</a><a rel="next" href="rotation.html">Rotation · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

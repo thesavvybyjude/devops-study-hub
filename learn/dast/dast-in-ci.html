@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">35. DAST &amp; API Security</a></nav>
 <article><h1>DAST in CI as a gate</h1>
 <p class="meta">Module 35 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 10 min</p><p>A gate is a check whose failure stops the pipeline, and ZAP scripts return exit codes.</p><p><b>After this page you can:</b></p><ul><li>Set exit codes</li><li>Run ZAP in CI</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>In CI, a gate is a check whose failure stops the pipeline.</p></div>
 <div class="lead"><p>A gate is a check whose failure stops the pipeline. ZAP scripts return exit code 0 (nothing to report), 1 (at least one FAIL rule), 2 (at least one WARN), or 3 (the scan itself broke). By default rules WARN. A <strong>rules config file</strong> (tab-separated: rule ID, IGNORE/WARN/FAIL, name) turns chosen rules into FAIL so the build breaks only for things you decided are must-fix. Adding <code>-I</code> stops WARN alone from failing the job.</p>
 <p>Design the trigger by cost: baseline on every pull request, full scan on a schedule, API scan whenever the spec changes. Always start the app, wait until it answers a health check, then scan; scanning a half-started app produces a clean-looking, useless report. Upload the report as an artifact even when the scan fails (<code>if: always()</code>).</p>
@@ -159,8 +160,10 @@ jobs:
 <h2>Try it</h2><p>Add the workflow from the example to a repo with a tiny app and a zap-rules.conf. Open a pull request with a missing header and watch the job go red, then fix it and see it go green.</p>
 <h2>Exercise</h2><p>Keep the report even when the scan step fails.</p><pre tabindex="0"><code>- uses: actions/upload-artifact@v4
   if: ___()</code></pre><p class="hint">Hint: A status function that is true no matter what happened.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>How does a ZAP scan stop a pipeline?</p><ul><li>It returns a non-zero exit code on findings<details><summary>Why?</summary><p>Correct. The CI step fails.</p></details></li><li>It deletes the build<details><summary>Why?</summary><p>Not this one. It only reports and exits with a code.</p></details></li><li>It emails the team<details><summary>Why?</summary><p>Not this one. Notification is separate.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#quality-gate">quality gate</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#dast/dast-in-ci">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="fixing-findings.html">❮ Fixing findings · 8 min</a><a rel="next" href="ai-native-dast.html">AI-native DAST · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="fixing-findings.html">❮ Fixing findings · 9 min</a><a rel="next" href="ai-native-dast.html">AI-native DAST · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

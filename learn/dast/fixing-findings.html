@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">35. DAST &amp; API Security</a></nav>
 <article><h1>Fixing headers, cookies, CORS and authentication</h1>
 <p class="meta">Module 35 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>Most baseline findings have small reliable fixes such as security headers.</p><p><b>After this page you can:</b></p><ul><li>Add a header</li><li>Fix cookies</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Most findings have small, reliable fixes.</p></div>
 <div class="lead"><p>Most baseline findings have small, reliable fixes. <strong>Security headers</strong>: <code>Content-Security-Policy</code> limits where scripts and frames may load from, <code>X-Content-Type-Options: nosniff</code> stops MIME guessing, <code>frame-ancestors</code> (or <code>X-Frame-Options</code>) blocks clickjacking, <code>Strict-Transport-Security</code> forces HTTPS, <code>Referrer-Policy</code> limits leaked URLs. <strong>Cookies</strong>: set <code>HttpOnly</code>, <code>Secure</code> and <code>SameSite</code>. <strong>CORS</strong>: allow a named list of origins; never combine a wildcard origin with credentials; do not reflect whatever <code>Origin</code> arrives. <strong>Server banners</strong>: hide <code>Server</code> and <code>X-Powered-By</code> versions. <strong>Auth</strong>: tokens expire, passwords are hashed, login is rate-limited, every route checks who the caller is.</p>
 <p>Fix in one place (reverse proxy or framework middleware) so every route benefits, then re-scan to prove it. CSP is the hardest header: start in <code>Content-Security-Policy-Report-Only</code> mode, read the violations, then enforce.</p>
@@ -120,8 +121,10 @@ curl -sI http://127.0.0.1:3001/login-demo | grep -i set-cookie
 <details><summary>Check the blanks</summary><code>grep</code></details>
 <h2>Try it</h2><p>Put the nginx config from the example in front of Juice Shop. Run curl -sI against port 8080 and check your Content-Security-Policy line appears.</p>
 <h2>Exercise</h2><p>Add a header in nginx so it is also sent on error responses.</p><pre tabindex="0"><code>add_header X-Content-Type-Options &quot;nosniff&quot; ___;</code></pre><p class="hint">Hint: One word that means every response, errors included.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>What does Content-Security-Policy do?</p><ul><li>Tells the browser which sources of content it may load<details><summary>Why?</summary><p>Correct. It limits what scripts can run.</p></details></li><li>Encrypts the connection<details><summary>Why?</summary><p>Not this one. Encrypting the connection is the job of TLS. A CSP header limits which content the browser may load.</p></details></li><li>Hides the server name<details><summary>Why?</summary><p>Not this one. Other headers or settings do that.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#security-header">security header</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#dast/fixing-findings">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="triage.html">❮ Triage · 8 min</a><a rel="next" href="dast-in-ci.html">DAST in CI · 9 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="triage.html">❮ Triage · 8 min</a><a rel="next" href="dast-in-ci.html">DAST in CI · 10 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

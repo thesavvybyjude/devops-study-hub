@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">39. Capstone: Secure Pipeline to Kubernetes</a></nav>
 <article><h1>Build once, then SBOM and scan</h1>
 <p class="meta">Module 39 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>Build the image once and use that exact artifact for every later step.</p><p><b>After this page you can:</b></p><ul><li>Generate an SBOM</li><li>Reuse the artifact</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Build the image once and use that exact one for everything after.</p></div>
 <div class="lead"><p>Build the image one time and use that exact artifact for every later step. If scanning builds one image and deploying builds another, the scan told you nothing about what shipped. Reference the image by its <strong>digest</strong> (<code>sha256:...</code>), which is a fingerprint of its content, not by a tag like <code>latest</code> that can be moved.</p>
 <p>An <strong>SBOM</strong> (software bill of materials) is the ingredient list of that image: every OS package and Python library with its version. Syft writes one, in CycloneDX or SPDX format. Grype reads the SBOM or the image and lists known vulnerabilities. With <code>--fail-on high</code>, Grype exits non-zero when it finds something at high severity or above, which turns the scan into a gate.</p>
@@ -96,8 +97,10 @@ trivy image --severity HIGH,CRITICAL --exit-code 1 notes-api:ci
 <details><summary>Check the blanks</summary><code>build</code></details>
 <h2>Try it</h2><p>Build the image, write the SBOM and run Grype with the gate. You know it worked when the SBOM file exists and <code>echo $?</code> after Grype prints 0 or 1 as expected.</p>
 <h2>Exercise</h2><p>Make Grype exit non-zero for high or critical findings.</p><pre tabindex="0"><code>grype sbom:evidence/sbom.cdx.json ___ high</code></pre><p class="hint">Hint: The option says when to fail, and what level.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Why scan the same image you will deploy?</p><ul><li>Rebuilding could change what you tested<details><summary>Why?</summary><p>Correct. Same bytes, same result.</p></details></li><li>It is faster<details><summary>Why?</summary><p>Not this one. Speed is secondary.</p></details></li><li>Images cannot be rebuilt<details><summary>Why?</summary><p>Not this one. They can, but the result may differ.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#sbom">SBOM</a></li><li><a href="../glossary/#build-once">build once</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#devsecops-capstone/build-and-sbom">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="sast-and-sca.html">❮ SAST and SCA · 7 min</a><a rel="next" href="sign-and-verify.html">Sign and verify · 7 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="sast-and-sca.html">❮ SAST and SCA · 8 min</a><a rel="next" href="sign-and-verify.html">Sign and verify · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

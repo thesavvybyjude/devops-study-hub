@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">28. Microservices, APIs &amp; Edge</a></nav>
 <article><h1>Kubernetes Services and Ingress</h1>
 <p class="meta">Module 28 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>A Service gives pods one name and Ingress routes outside traffic.</p><p><b>After this page you can:</b></p><ul><li>Link them</li><li>Expose one app</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>A Service gives changing pods one stable name. Ingress routes outside traffic in.</p></div>
 <div class="lead"><p>Pods are disposable and change IP, so a <strong>Service</strong> gives them one stable name and load-balances. Types: <strong>ClusterIP</strong> (default, inside the cluster), <strong>NodePort</strong> (also on every node's port), <strong>LoadBalancer</strong> (cloud asks for a public LB; stays Pending on local clusters). One LoadBalancer per app gets expensive, so <strong>Ingress</strong> adds one entry point that routes by host and path (layer 7) to many Services. An Ingress object does nothing without an <strong>Ingress controller</strong> (a pod such as ingress-nginx, Traefik, or a cloud ALB controller) that watches the objects and configures itself. Always use <code>networking.k8s.io/v1</code> with <code>pathType</code> and <code>ingressClassName</code>; older <code>extensions/v1beta1</code> YAML in books is removed.</p>
 <!-- simple: A Service gives changing pods one stable name. Ingress routes outside traffic in. -->
@@ -156,8 +157,10 @@ kubectl run tmp --rm -it --image=busybox:1.36 --restart=Never -- wget -qO- http:
 <details><summary>Check the blanks</summary><code>ingress</code></details>
 <h2>Try it</h2><p>On minikube run <code>minikube addons enable ingress</code>, apply the lesson's Ingress, then <code>kubectl get ingress</code>. It worked if the ADDRESS column fills in, and <code>curl --resolve shop.local:80:$(minikube ip) http://shop.local/orders</code> replies.</p>
 <h2>Exercise</h2><p>The container listens on port 80. Set the Service so it forwards traffic there.</p><pre tabindex="0"><code>targetPort: ___</code></pre><p class="hint">Hint: It must equal the containerPort.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Why is a Service needed?</p><ul><li>Pod IPs change, so it gives a stable name<details><summary>Why?</summary><p>Correct. A Service tracks the current pods and offers one unchanging address and name.</p></details></li><li>Pods are slow<details><summary>Why?</summary><p>Not this one. Speed is not why. Pods are disposable and change address.</p></details></li><li>To scale pods<details><summary>Why?</summary><p>Not this one. Scaling is done by Deployments or an autoscaler, not Services.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#kubernetes-service">Kubernetes Service</a></li><li><a href="../glossary/#ingress">Ingress</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#architecture/service-and-ingress">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="reverse-proxy.html">❮ Reverse proxy · 8 min</a><a rel="next" href="gateway-api.html">Gateway API · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="reverse-proxy.html">❮ Reverse proxy · 9 min</a><a rel="next" href="gateway-api.html">Gateway API · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

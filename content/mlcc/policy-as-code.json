@@ -1,0 +1,364 @@
+{
+ "valid-vs-safe": {
+  "summary": "Terraform validate checks syntax, not safety.",
+  "objectives": [
+   "Say what validate misses",
+   "Add a policy check"
+  ],
+  "terms": [
+   "policy as code"
+  ],
+  "cyu": {
+   "q": "What does terraform validate not tell you?",
+   "options": [
+    {
+     "t": "Whether the infrastructure is safe",
+     "ok": true,
+     "why": "It only checks syntax and references."
+    },
+    {
+     "t": "Whether the syntax is valid",
+     "ok": false,
+     "why": "That is exactly what it checks."
+    },
+    {
+     "t": "Whether providers exist",
+     "ok": false,
+     "why": "Providers are resolved at init and plan."
+    }
+   ]
+  }
+ },
+ "four-layers": {
+  "summary": "Policy runs at four moments: editor, pre-commit, pipeline and cluster admission.",
+  "objectives": [
+   "Name the layers",
+   "Say what each catches"
+  ],
+  "terms": [
+   "policy as code"
+  ],
+  "cyu": {
+   "q": "Why use more than one layer?",
+   "options": [
+    {
+     "t": "Each moment catches different mistakes and a later layer covers a skipped earlier one",
+     "ok": true,
+     "why": "Layers support each other."
+    },
+    {
+     "t": "One layer is always enough",
+     "ok": false,
+     "why": "A single check can be bypassed."
+    },
+    {
+     "t": "Layers make builds faster",
+     "ok": false,
+     "why": "They usually add checks."
+    }
+   ]
+  }
+ },
+ "checkov-and-trivy": {
+  "summary": "Checkov and Trivy scan infrastructure files for known bad patterns.",
+  "objectives": [
+   "Run Checkov",
+   "Read a finding"
+  ],
+  "terms": [
+   "Checkov"
+  ],
+  "cyu": {
+   "q": "What does Checkov scan?",
+   "options": [
+    {
+     "t": "Infrastructure as code files",
+     "ok": true,
+     "why": "It checks Terraform, Kubernetes manifests and more."
+    },
+    {
+     "t": "Running containers",
+     "ok": false,
+     "why": "That is a runtime tool."
+    },
+    {
+     "t": "Network traffic",
+     "ok": false,
+     "why": "That is an IDS job."
+    }
+   ]
+  }
+ },
+ "scan-the-plan": {
+  "summary": "The plan contains final resolved values that source files do not.",
+  "objectives": [
+   "Scan the JSON plan",
+   "Say why it is better"
+  ],
+  "terms": [
+   "terraform plan"
+  ],
+  "cyu": {
+   "q": "Why scan the plan as well as the source?",
+   "options": [
+    {
+     "t": "The plan shows final values after variables and modules resolve",
+     "ok": true,
+     "why": "Source may hide the real result."
+    },
+    {
+     "t": "The plan is smaller",
+     "ok": false,
+     "why": "Size is not the reason."
+    },
+    {
+     "t": "The source cannot be scanned",
+     "ok": false,
+     "why": "It can be scanned too."
+    }
+   ]
+  }
+ },
+ "rego-and-conftest": {
+  "summary": "Rego writes rules for Open Policy Agent and Conftest applies them to files.",
+  "objectives": [
+   "Read a Rego rule",
+   "Run Conftest"
+  ],
+  "terms": [
+   "Open Policy Agent",
+   "Rego",
+   "Conftest"
+  ],
+  "cyu": {
+   "q": "What is Rego?",
+   "options": [
+    {
+     "t": "The policy language of Open Policy Agent",
+     "ok": true,
+     "why": "Rules are written in it."
+    },
+    {
+     "t": "A scanner",
+     "ok": false,
+     "why": "It is a language, not a scanner."
+    },
+    {
+     "t": "A cloud provider",
+     "ok": false,
+     "why": "It is unrelated to providers."
+    }
+   ]
+  }
+ },
+ "test-policies": {
+  "summary": "A policy is code, so write tests for it.",
+  "objectives": [
+   "Write a passing and a failing case",
+   "Run opa test"
+  ],
+  "terms": [
+   "Rego"
+  ],
+  "cyu": {
+   "q": "Why test a policy?",
+   "options": [
+    {
+     "t": "Untested policy may block good changes or miss bad ones",
+     "ok": true,
+     "why": "Tests show it behaves as intended."
+    },
+    {
+     "t": "Rego cannot run without tests",
+     "ok": false,
+     "why": "It runs without them."
+    },
+    {
+     "t": "Tests make it enforce",
+     "ok": false,
+     "why": "Enforcement is a separate setting."
+    }
+   ]
+  }
+ },
+ "admission-control": {
+  "summary": "Kubernetes accepts a privileged pod unless admission policy says no.",
+  "objectives": [
+   "Block privileged pods",
+   "Require pinned images"
+  ],
+  "terms": [
+   "admission control"
+  ],
+  "cyu": {
+   "q": "What does admission policy do for a privileged pod?",
+   "options": [
+    {
+     "t": "Rejects it before it is stored",
+     "ok": true,
+     "why": "Admission is the cluster's gate."
+    },
+    {
+     "t": "Lets it start and logs it",
+     "ok": false,
+     "why": "That would be audit mode."
+    },
+    {
+     "t": "Deletes it afterwards",
+     "ok": false,
+     "why": "Admission acts before creation."
+    }
+   ]
+  }
+ },
+ "audit-then-enforce": {
+  "summary": "Start in audit mode so a new policy does not break production, then enforce.",
+  "objectives": [
+   "Run in audit",
+   "Switch to enforce"
+  ],
+  "terms": [
+   "audit mode"
+  ],
+  "cyu": {
+   "q": "Why begin a new policy in audit mode?",
+   "options": [
+    {
+     "t": "To see what it would block before it breaks deploys",
+     "ok": true,
+     "why": "You can tune it first."
+    },
+    {
+     "t": "Audit is stricter",
+     "ok": false,
+     "why": "Audit only reports."
+    },
+    {
+     "t": "Enforce mode is not available",
+     "ok": false,
+     "why": "It is available later."
+    }
+   ]
+  }
+ },
+ "cloud-custodian": {
+  "summary": "Cloud Custodian finds and fixes real cloud resources that break policy.",
+  "objectives": [
+   "Find public buckets",
+   "Remediate automatically"
+  ],
+  "terms": [
+   "Cloud Custodian"
+  ],
+  "cyu": {
+   "q": "Why scan the live account as well as code?",
+   "options": [
+    {
+     "t": "Hand-made resources never passed through code",
+     "ok": true,
+     "why": "Real accounts drift from the code."
+    },
+    {
+     "t": "Code is never scanned",
+     "ok": false,
+     "why": "Code can be scanned, which is a separate layer."
+    },
+    {
+     "t": "Cloud accounts have no policy",
+     "ok": false,
+     "why": "Policies can be applied in cloud accounts."
+    }
+   ]
+  }
+ },
+ "drift": {
+  "summary": "Drift is the gap between your code and what exists.",
+  "objectives": [
+   "Detect drift",
+   "Reconcile it"
+  ],
+  "terms": [
+   "drift"
+  ],
+  "cyu": {
+   "q": "What commonly causes drift?",
+   "options": [
+    {
+     "t": "A manual change in the console",
+     "ok": true,
+     "why": "It bypasses the code."
+    },
+    {
+     "t": "A new commit",
+     "ok": false,
+     "why": "A commit updates the code, not the account."
+    },
+    {
+     "t": "A scanner",
+     "ok": false,
+     "why": "Scanners find drift, they do not cause it."
+    }
+   ]
+  }
+ },
+ "exceptions": {
+  "summary": "Real systems need exceptions, written down with an owner and an end date.",
+  "objectives": [
+   "Record an exception",
+   "Review it"
+  ],
+  "terms": [
+   "policy exception"
+  ],
+  "cyu": {
+   "q": "What makes a good exception?",
+   "options": [
+    {
+     "t": "A reason, an owner and an expiry date",
+     "ok": true,
+     "why": "So it does not become permanent."
+    },
+    {
+     "t": "A verbal agreement",
+     "ok": false,
+     "why": "Nothing is recorded or reviewed."
+    },
+    {
+     "t": "No review",
+     "ok": false,
+     "why": "Exceptions should be revisited."
+    }
+   ]
+  }
+ },
+ "ai-and-guardrails": {
+  "summary": "AI can draft policies and explain failures, but tests and review decide.",
+  "objectives": [
+   "Use AI to draft",
+   "Test its output"
+  ],
+  "terms": [
+   "policy as code"
+  ],
+  "cyu": {
+   "q": "What should you do with an AI-written policy?",
+   "options": [
+    {
+     "t": "Test it and review it before use",
+     "ok": true,
+     "why": "It may contain mistakes."
+    },
+    {
+     "t": "Deploy it directly",
+     "ok": false,
+     "why": "Untested policy can block or miss things."
+    },
+    {
+     "t": "Trust it because it looks right",
+     "ok": false,
+     "why": "Appearance is not correctness."
+    }
+   ]
+  }
+ }
+}

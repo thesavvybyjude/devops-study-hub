@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">28. Microservices, APIs &amp; Edge</a></nav>
 <article><h1>Service discovery and DNS</h1>
 <p class="meta">Module 28 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>Services find each other by name instead of fixed addresses.</p><p><b>After this page you can:</b></p><ul><li>Use DNS names</li><li>Avoid IPs</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Services find each other by name, not by IP.</p></div>
 <div class="lead"><p>Services must find each other without hardcoded IPs. In Docker Compose, on a user-defined network, the service name is a DNS name (<code>http://users:5000</code>). Inside a container, <code>localhost</code> means that container itself, so the frontend never calls <code>localhost:5000</code> for the backend. In Kubernetes a Service gives a stable virtual IP and a DNS name like <code>users.default.svc</code>; it finds pods through label selectors, not IPs. Hardcoded URLs are the anti-pattern; config injected by automation is acceptable; a registry or cluster DNS is best.</p>
 <!-- simple: Services find each other by name, not by IP. -->
@@ -111,8 +112,10 @@ docker compose down -v            # also delete named volumes (data loss!)
 <details><summary>Check the blanks</summary><code>compose</code></details>
 <h2>Try it</h2><p>Create a small compose.yaml with two services, then run <code>docker compose up -d</code> and <code>docker compose exec web ping -c 1 api</code>. It worked if the name api resolves to an address.</p>
 <h2>Exercise</h2><p>Point the API at the database service by its Compose service name.</p><pre tabindex="0"><code>DB_HOST: ___</code></pre><p class="hint">Hint: Use the name of the service in compose.yaml, not an IP.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Why not hardcode IPs?</p><ul><li>Addresses change when instances restart<details><summary>Why?</summary><p>Correct. Instances come and go, so fixed addresses break, while a name can keep pointing at the current ones.</p></details></li><li>IPs are secret<details><summary>Why?</summary><p>Not this one. IPs are not secrets. The issue is that they change.</p></details></li><li>DNS is slow<details><summary>Why?</summary><p>Not this one. DNS lookups are fast and cached, so speed is not the concern.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#service-discovery">service discovery</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#architecture/service-discovery">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="calls-vs-events.html">❮ Calls vs events · 7 min</a><a rel="next" href="reverse-proxy.html">Reverse proxy · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="calls-vs-events.html">❮ Calls vs events · 8 min</a><a rel="next" href="reverse-proxy.html">Reverse proxy · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

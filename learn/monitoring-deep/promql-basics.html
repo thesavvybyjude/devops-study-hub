@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">25. Monitoring Deep Dive: PromQL, Alertmanager, LogQL and Traces</a></nav>
 <article><h1>PromQL: instant vectors, range vectors and rate</h1>
 <p class="meta">Module 25 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 7 min</p><p>A selector returns an instant vector, and a range selector returns samples over time.</p><p><b>After this page you can:</b></p><ul><li>Write a selector</li><li>Use a range</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>A selector gives the latest value, a range selector gives a window of values, and rate turns a counter into per-second speed.</p></div>
 <div class="lead"><p>A selector like <code>http_requests_total{service="shop"}</code> returns an <strong>instant vector</strong>: the latest value of every matching series. Adding a window like <code>[5m]</code> makes it a <strong>range vector</strong>: the last five minutes of samples per series. Functions such as <code>rate()</code> and <code>increase()</code> take a range vector. <code>rate(http_requests_total[5m])</code> is the per-second average speed over five minutes, calculated per series and tolerant of counter resets. Use a window of at least four times the scrape interval.</p>
 <!-- simple: A selector gives the latest value, a range selector gives a window of values, and rate turns a counter into per-second speed. -->
@@ -56,8 +57,10 @@ curl -s 'localhost:9090/api/v1/query' --data-urlencode 'query=http_requests_tota
 <details><summary>Check the blanks</summary><code>app</code> (a job name)</details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which function turns a counter into per-second speed?</p><pre tabindex="0"><code>___(http_requests_total[5m])</code></pre><p class="hint">Hint: Not increase.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>What does http_requests_total[5m] return?</p><ul><li>The samples from the last five minutes<details><summary>Why?</summary><p>Correct. Adding [5m] makes a range vector holding every sample from the last five minutes, which functions such as rate then use.</p></details></li><li>Only the latest value<details><summary>Why?</summary><p>Not this one. That is an instant vector without a range.</p></details></li><li>A total for five requests<details><summary>Why?</summary><p>Not this one. The 5m is a time window, not a count.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#promql">PromQL</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#monitoring-deep/promql-basics">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="counter-gauge-histogram.html">❮ Counter, gauge, histogram · 6 min</a><a rel="next" href="aggregation.html">Aggregation · 6 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="counter-gauge-histogram.html">❮ Counter, gauge, histogram · 7 min</a><a rel="next" href="aggregation.html">Aggregation · 7 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

@@ -1,0 +1,367 @@
+{
+ "monolith-or-micro": {
+  "summary": "A monolith is one deployable unit, microservices many small ones.",
+  "objectives": [
+   "Compare them",
+   "Choose for team size"
+  ],
+  "terms": [
+   "monolith",
+   "microservices"
+  ],
+  "cyu": {
+   "q": "When does a monolith make sense?",
+   "options": [
+    {
+     "t": "For a small team or early product",
+     "ok": true,
+     "why": "One deployable unit is simpler to build, test and run, which suits teams that cannot yet carry many services."
+    },
+    {
+     "t": "Always avoid",
+     "ok": false,
+     "why": "Monoliths work well in many cases, and microservices bring operational cost."
+    },
+    {
+     "t": "Only for databases",
+     "ok": false,
+     "why": "Monolith describes an application's deployment style, not databases."
+    }
+   ]
+  }
+ },
+ "service-boundaries": {
+  "summary": "Cut along business seams, not technical layers.",
+  "objectives": [
+   "Define a bounded context",
+   "Draw boundaries"
+  ],
+  "terms": [
+   "bounded context"
+  ],
+  "cyu": {
+   "q": "Where should service boundaries follow?",
+   "options": [
+    {
+     "t": "Business domains",
+     "ok": true,
+     "why": "Seams in the business keep related changes inside one service, reducing coordination."
+    },
+    {
+     "t": "Technical layers",
+     "ok": false,
+     "why": "Splitting by layers means one feature touches many services, which is the pain boundaries should avoid."
+    },
+    {
+     "t": "Team size only",
+     "ok": false,
+     "why": "Team structure matters but cannot be the only rule. Domain seams come first."
+    }
+   ]
+  }
+ },
+ "apis-and-contracts": {
+  "summary": "An API is a promise about URL, method and shapes.",
+  "objectives": [
+   "Describe REST",
+   "Version a contract"
+  ],
+  "terms": [
+   "REST API"
+  ],
+  "cyu": {
+   "q": "What does REST mean in practice?",
+   "options": [
+    {
+     "t": "Stateless HTTP calls on resources",
+     "ok": true,
+     "why": "REST uses simple HTTP verbs on resources and keeps no session state in the server between calls."
+    },
+    {
+     "t": "A database type",
+     "ok": false,
+     "why": "REST describes how clients talk to an API, not how data is stored."
+    },
+    {
+     "t": "A message queue",
+     "ok": false,
+     "why": "A queue passes messages asynchronously. REST is request and response over HTTP."
+    }
+   ]
+  }
+ },
+ "calls-vs-events": {
+  "summary": "Synchronous calls couple availability, events decouple it.",
+  "objectives": [
+   "Choose calls or events",
+   "Use a queue"
+  ],
+  "terms": [
+   "message queue"
+  ],
+  "cyu": {
+   "q": "Why use events instead of direct calls?",
+   "options": [
+    {
+     "t": "The caller does not fail when the receiver is down",
+     "ok": true,
+     "why": "Events are stored until the receiver is ready, so one service's outage does not break the other."
+    },
+    {
+     "t": "Always faster",
+     "ok": false,
+     "why": "Events can add delay. The gain is resilience and decoupling."
+    },
+    {
+     "t": "Simpler",
+     "ok": false,
+     "why": "Asynchronous designs are usually harder to reason about and debug."
+    }
+   ]
+  }
+ },
+ "service-discovery": {
+  "summary": "Services find each other by name instead of fixed addresses.",
+  "objectives": [
+   "Use DNS names",
+   "Avoid IPs"
+  ],
+  "terms": [
+   "service discovery"
+  ],
+  "cyu": {
+   "q": "Why not hardcode IPs?",
+   "options": [
+    {
+     "t": "Addresses change when instances restart",
+     "ok": true,
+     "why": "Instances come and go, so fixed addresses break, while a name can keep pointing at the current ones."
+    },
+    {
+     "t": "IPs are secret",
+     "ok": false,
+     "why": "IPs are not secrets. The issue is that they change."
+    },
+    {
+     "t": "DNS is slow",
+     "ok": false,
+     "why": "DNS lookups are fast and cached, so speed is not the concern."
+    }
+   ]
+  }
+ },
+ "reverse-proxy": {
+  "summary": "A reverse proxy hides servers from clients and terminates TLS.",
+  "objectives": [
+   "Contrast forward and reverse",
+   "Route by host"
+  ],
+  "terms": [
+   "reverse proxy"
+  ],
+  "cyu": {
+   "q": "What does a reverse proxy hide?",
+   "options": [
+    {
+     "t": "The backend servers",
+     "ok": true,
+     "why": "A reverse proxy sits in front of servers so clients see only one address."
+    },
+    {
+     "t": "The clients",
+     "ok": false,
+     "why": "Hiding clients is what a forward proxy does."
+    },
+    {
+     "t": "The DNS",
+     "ok": false,
+     "why": "Proxies do not hide DNS. They sit between clients and servers."
+    }
+   ]
+  }
+ },
+ "service-and-ingress": {
+  "summary": "A Service gives pods one name and Ingress routes outside traffic.",
+  "objectives": [
+   "Link them",
+   "Expose one app"
+  ],
+  "terms": [
+   "Kubernetes Service",
+   "Ingress"
+  ],
+  "cyu": {
+   "q": "Why is a Service needed?",
+   "options": [
+    {
+     "t": "Pod IPs change, so it gives a stable name",
+     "ok": true,
+     "why": "A Service tracks the current pods and offers one unchanging address and name."
+    },
+    {
+     "t": "Pods are slow",
+     "ok": false,
+     "why": "Speed is not why. Pods are disposable and change address."
+    },
+    {
+     "t": "To scale pods",
+     "ok": false,
+     "why": "Scaling is done by Deployments or an autoscaler, not Services."
+    }
+   ]
+  }
+ },
+ "gateway-api": {
+  "summary": "Gateway API is a richer, role-based replacement for Ingress.",
+  "objectives": [
+   "Name resources",
+   "Compare"
+  ],
+  "terms": [
+   "Gateway API"
+  ],
+  "cyu": {
+   "q": "What problem did Ingress annotations cause?",
+   "options": [
+    {
+     "t": "Vendor-specific, non-portable configuration",
+     "ok": true,
+     "why": "Because Ingress had a thin spec, features were added by controller-specific annotations that do not move between vendors."
+    },
+    {
+     "t": "Slow DNS",
+     "ok": false,
+     "why": "Annotations do not affect DNS speed."
+    },
+    {
+     "t": "Missing TLS",
+     "ok": false,
+     "why": "Ingress supports TLS. The issue was inconsistent extension through annotations."
+    }
+   ]
+  }
+ },
+ "api-gateway": {
+  "summary": "An API gateway adds keys, rate limits and routing in front of APIs.",
+  "objectives": [
+   "List policies",
+   "Choose where"
+  ],
+  "terms": [
+   "API gateway"
+  ],
+  "cyu": {
+   "q": "What does an API gateway add over a plain proxy?",
+   "options": [
+    {
+     "t": "API-level policy such as authentication and rate limits",
+     "ok": true,
+     "why": "A gateway enforces rules about API use such as keys, quotas and routing that a plain proxy lacks."
+    },
+    {
+     "t": "A database",
+     "ok": false,
+     "why": "A gateway stores no application data. It handles traffic policy."
+    },
+    {
+     "t": "A new language",
+     "ok": false,
+     "why": "A gateway has nothing to do with programming languages."
+    }
+   ]
+  }
+ },
+ "resilience": {
+  "summary": "Use timeouts, retries with backoff and circuit breakers.",
+  "objectives": [
+   "Set a timeout",
+   "Add backoff"
+  ],
+  "terms": [
+   "timeout",
+   "retry with backoff",
+   "circuit breaker"
+  ],
+  "cyu": {
+   "q": "What does a circuit breaker do?",
+   "options": [
+    {
+     "t": "Stops calls to a failing service for a while",
+     "ok": true,
+     "why": "Opening the breaker avoids piling load on a struggling service, giving it time to recover."
+    },
+    {
+     "t": "Retries forever",
+     "ok": false,
+     "why": "Endless retries make an outage worse, which the circuit breaker prevents."
+    },
+    {
+     "t": "Encrypts traffic",
+     "ok": false,
+     "why": "Encryption is TLS or mTLS. A circuit breaker controls calls."
+    }
+   ]
+  }
+ },
+ "mesh-and-mtls": {
+  "summary": "A mesh encrypts pod-to-pod traffic with mutual TLS.",
+  "objectives": [
+   "Explain mTLS",
+   "Say why plain HTTP inside is risky"
+  ],
+  "terms": [
+   "service mesh",
+   "mutual TLS"
+  ],
+  "cyu": {
+   "q": "Why add mTLS between pods?",
+   "options": [
+    {
+     "t": "A compromised pod cannot read or spoof traffic",
+     "ok": true,
+     "why": "Mutual TLS gives each service an identity and encrypts its traffic, so an attacker inside the network cannot pass as another service."
+    },
+    {
+     "t": "It speeds traffic",
+     "ok": false,
+     "why": "mTLS adds a little processing cost. It is for security."
+    },
+    {
+     "t": "It removes certificates",
+     "ok": false,
+     "why": "mTLS relies on certificates for both sides."
+    }
+   ]
+  }
+ },
+ "observability": {
+  "summary": "With many services you need metrics, logs and traces.",
+  "objectives": [
+   "Choose signals",
+   "Probe externally"
+  ],
+  "terms": [
+   "observability"
+  ],
+  "cyu": {
+   "q": "Why are traces needed with many services?",
+   "options": [
+    {
+     "t": "They show where time goes across services",
+     "ok": true,
+     "why": "A trace follows one request across every service, revealing which step is slow."
+    },
+    {
+     "t": "They store logs",
+     "ok": false,
+     "why": "Logs are stored separately. Traces record timing and call structure."
+    },
+    {
+     "t": "They count users",
+     "ok": false,
+     "why": "User counts come from metrics or analytics, not traces."
+    }
+   ]
+  }
+ }
+}

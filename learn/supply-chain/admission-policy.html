@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">34. Software Supply Chain Security</a></nav>
 <article><h1>Admission policy: only signed images run</h1>
 <p class="meta">Module 34 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Signing is useless if nothing checks it, so the cluster rejects unsigned images.</p><p><b>After this page you can:</b></p><ul><li>Enforce at admission</li><li>Choose a policy engine</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Signing is useless unless something refuses unsigned images.</p></div>
 <div class="lead"><p>Signing is useless if nothing checks it. An <strong>admission controller</strong> is the cluster's front door: when someone applies a pod, the API server asks it to allow or reject the request. A policy engine such as <strong>Kyverno</strong> (or Sigstore's policy-controller) can require that every image from your registry carries a valid Cosign signature from your workflow identity.</p>
 <p>It can also <strong>rewrite tags to digests</strong> (<code>mutateDigest</code>) so that what you verified is exactly what runs. Roll out in <strong>Audit</strong> mode first to see what would be blocked, then switch to <strong>Enforce</strong>. Remember the policy only covers what it matches, so also block images from registries you do not trust. And keep a documented break-glass path for emergencies, with logging.</p>
@@ -87,8 +88,10 @@ spec:
 <details><summary>Check the blanks</summary><code>start</code></details>
 <h2>Try it</h2><p>On a kind cluster, install Kyverno and apply the policy in Audit mode. Run a pod with an unsigned image, then check the policy report. It worked when the report lists the failed check.</p>
 <h2>Exercise</h2><p>Start the policy in log-only mode before enforcing it.</p><pre tabindex="0"><code>validationFailureAction: ___</code></pre><p class="hint">Hint: The other choice is Enforce. Pick the safe one for a first rollout.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>What does an admission controller do with an unsigned image?</p><ul><li>Rejects the deployment before it starts<details><summary>Why?</summary><p>Correct. It enforces the signing rule at the gate.</p></details></li><li>Signs it automatically<details><summary>Why?</summary><p>Not this one. Admission checks, it does not sign.</p></details></li><li>Deletes the registry<details><summary>Why?</summary><p>Not this one. It only decides on a request.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#admission-control">admission control</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#supply-chain/admission-policy">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="verifying-identity.html">❮ Verifying identity · 7 min</a><a rel="next" href="pinning.html">Pinning · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="verifying-identity.html">❮ Verifying identity · 8 min</a><a rel="next" href="pinning.html">Pinning · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

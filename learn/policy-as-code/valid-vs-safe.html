@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">36. IaC Security &amp; Policy as Code</a></nav>
 <article><h1>Valid is not safe</h1>
 <p class="meta">Module 36 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Terraform validate checks syntax, not safety.</p><p><b>After this page you can:</b></p><ul><li>Say what validate misses</li><li>Add a policy check</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Terraform can build something unsafe and still be valid. Syntax is not safety.</p></div>
 <div class="lead"><p>Terraform answers "can I build this?" and never "should I?". <code>terraform validate</code> checks syntax, and <code>terraform plan</code> checks the dependency graph and shows the diff. A security group open to the world is perfectly valid. Think of a spell checker: it will happily accept a well-spelled sentence that says the wrong thing. A policy tool is the editor who reads for meaning.</p>
 <p>Tiny example: <code>cidr_blocks = ["0.0.0.0/0"]</code> on port 22 produces a clean plan. Only a scanner or a policy rule turns it red. Note the order of the normal workflow too: write, <code>init</code>, <code>plan</code>, <code>apply</code>; the scan belongs between plan and apply (and earlier, on the source).</p>
@@ -97,8 +98,10 @@ resource &quot;aws_s3_bucket_public_access_block&quot; &quot;uploads&quot; {
 <details><summary>Check the blanks</summary><code>true</code></details>
 <h2>Try it</h2><p>Create a scratch folder, save the risky main.tf, and run terraform init then terraform plan. You know it worked when plan finishes with resources to add and no complaint about security.</p>
 <h2>Exercise</h2><p>Fill in the CIDR that means the whole internet.</p><pre tabindex="0"><code>cidr_blocks = [&quot;___&quot;]</code></pre><p class="hint">Hint: It is the address with the shortest possible prefix, zero bits fixed.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>What does terraform validate not tell you?</p><ul><li>Whether the infrastructure is safe<details><summary>Why?</summary><p>Correct. It only checks syntax and references.</p></details></li><li>Whether the syntax is valid<details><summary>Why?</summary><p>Not this one. That is exactly what it checks.</p></details></li><li>Whether providers exist<details><summary>Why?</summary><p>Not this one. Providers are resolved at init and plan.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#policy-as-code">policy as code</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#policy-as-code/valid-vs-safe">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="../dast/ai-native-dast.html">❮ AI-native DAST · 8 min</a><a rel="next" href="four-layers.html">Four layers · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="../dast/ai-native-dast.html">❮ AI-native DAST · 9 min</a><a rel="next" href="four-layers.html">Four layers · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">35. DAST &amp; API Security</a></nav>
 <article><h1>API Security Top 10 and spec-driven scanning</h1>
 <p class="meta">Module 35 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>APIs have their own OWASP list, led by broken object level authorization.</p><p><b>After this page you can:</b></p><ul><li>Explain BOLA</li><li>Test with another user&#x27;s ID</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>APIs have their own top ten, and a spec makes scanning better.</p></div>
 <div class="lead"><p>APIs have their own OWASP list (2023): Broken Object Level Authorization, Broken Authentication, Broken Object Property Level Authorization, Unrestricted Resource Consumption, Broken Function Level Authorization, Unrestricted Access to Sensitive Business Flows, Server-Side Request Forgery, Security Misconfiguration, Improper Inventory Management, and Unsafe Consumption of APIs.</p>
 <p>Defences you can build: check ownership on every object lookup (the most common API flaw is user A reading user B's record by changing an ID), check the user's role on every function, return only the fields a client needs, rate-limit, keep an inventory of every version and endpoint including old ones, and validate data from third-party APIs. Scanners are weak at ownership flaws because they hold one identity and cannot know whose object it is. So you add your own authorization tests (see the examples) and feed ZAP your OpenAPI file so every documented endpoint is covered. Production APIs often hide their spec; ask the developers for it.</p>
@@ -73,8 +74,10 @@ def test_no_token_is_rejected():
 <details><summary>Check the blanks</summary><code>requests</code></details>
 <h2>Try it</h2><p>Run pytest -q with the authorization test against your Orders API. Two passes means both the owner check and the no-token rule hold.</p>
 <h2>Exercise</h2><p>Make the test accept only a refusal when Bob reads Alice&#x27;s order.</p><pre tabindex="0"><code>assert status in (___, 404)</code></pre><p class="hint">Hint: The HTTP code for forbidden.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>What is BOLA?</p><ul><li>Accessing another user&#x27;s object by changing an ID<details><summary>Why?</summary><p>Correct. The server fails to check ownership.</p></details></li><li>A slow endpoint<details><summary>Why?</summary><p>Not this one. Speed is unrelated.</p></details></li><li>A weak password<details><summary>Why?</summary><p>Not this one. BOLA is about missing authorization checks.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#bola">BOLA</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#dast/api-security">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="owasp-top-10.html">❮ OWASP Top 10 · 7 min</a><a rel="next" href="authenticated-scans.html">Authenticated scans · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="owasp-top-10.html">❮ OWASP Top 10 · 8 min</a><a rel="next" href="authenticated-scans.html">Authenticated scans · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

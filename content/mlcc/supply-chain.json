@@ -1,0 +1,336 @@
+{
+ "supply-chain": {
+  "summary": "The software supply chain includes dependencies, build systems and registries, not only your code.",
+  "objectives": [
+   "Name links in the chain",
+   "Say why attackers target them"
+  ],
+  "terms": [
+   "software supply chain"
+  ],
+  "cyu": {
+   "q": "Why do attackers go after the supply chain?",
+   "options": [
+    {
+     "t": "One compromised link reaches every user of the software",
+     "ok": true,
+     "why": "A single poisoned component spreads widely."
+    },
+    {
+     "t": "It is easier to write code",
+     "ok": false,
+     "why": "Writing code is not the attacker's reason."
+    },
+    {
+     "t": "Supply chains have no logs",
+     "ok": false,
+     "why": "Many links do log, but trust in them is the weakness."
+    }
+   ]
+  }
+ },
+ "sbom-basics": {
+  "summary": "An SBOM lists the components of your software like an ingredients label.",
+  "objectives": [
+   "Say what an SBOM contains",
+   "Use it after a new CVE"
+  ],
+  "terms": [
+   "SBOM"
+  ],
+  "cyu": {
+   "q": "When a new CVE is announced, how does an SBOM help?",
+   "options": [
+    {
+     "t": "You can search which of your products contain the component",
+     "ok": true,
+     "why": "A list makes the exposure quick to find."
+    },
+    {
+     "t": "It patches the library",
+     "ok": false,
+     "why": "An SBOM lists components and fixes nothing itself."
+    },
+    {
+     "t": "It blocks the attacker",
+     "ok": false,
+     "why": "It only provides information."
+    }
+   ]
+  }
+ },
+ "formats-and-syft": {
+  "summary": "CycloneDX and SPDX are the two main formats, and Syft generates them.",
+  "objectives": [
+   "Name two formats",
+   "Generate an SBOM with Syft"
+  ],
+  "terms": [
+   "CycloneDX",
+   "SPDX",
+   "Syft"
+  ],
+  "cyu": {
+   "q": "What does Syft do?",
+   "options": [
+    {
+     "t": "Generates an SBOM from an image or folder",
+     "ok": true,
+     "why": "It reads the contents and lists components."
+    },
+    {
+     "t": "Scans for vulnerabilities",
+     "ok": false,
+     "why": "That is Grype's job."
+    },
+    {
+     "t": "Signs images",
+     "ok": false,
+     "why": "That is Cosign's job."
+    }
+   ]
+  }
+ },
+ "grype-scanning": {
+  "summary": "Grype matches an SBOM, image or folder against vulnerability data.",
+  "objectives": [
+   "Scan an SBOM",
+   "Read severity"
+  ],
+  "terms": [
+   "Grype"
+  ],
+  "cyu": {
+   "q": "Why scan an existing SBOM instead of rebuilding?",
+   "options": [
+    {
+     "t": "You can recheck old builds against new vulnerability data",
+     "ok": true,
+     "why": "The SBOM keeps the component list."
+    },
+    {
+     "t": "It makes the scan faster",
+     "ok": false,
+     "why": "Speed may improve but is not the main reason."
+    },
+    {
+     "t": "It removes the need for data",
+     "ok": false,
+     "why": "Vulnerability data is still required."
+    }
+   ]
+  }
+ },
+ "slsa-and-provenance": {
+  "summary": "SLSA levels describe build trust, and provenance records how an artifact was built.",
+  "objectives": [
+   "Define provenance",
+   "Say what a higher level means"
+  ],
+  "terms": [
+   "SLSA",
+   "provenance"
+  ],
+  "cyu": {
+   "q": "What does provenance record?",
+   "options": [
+    {
+     "t": "How and where an artifact was built",
+     "ok": true,
+     "why": "It supports checking that the build was legitimate."
+    },
+    {
+     "t": "Who uses the artifact",
+     "ok": false,
+     "why": "Usage is not recorded in provenance."
+    },
+    {
+     "t": "The artifact's licence",
+     "ok": false,
+     "why": "Licences are in an SBOM."
+    }
+   ]
+  }
+ },
+ "cosign-keyless": {
+  "summary": "A signature proves a specific digest was approved by a specific identity, and keyless signing avoids long-lived keys.",
+  "objectives": [
+   "Sign an image",
+   "Explain keyless"
+  ],
+  "terms": [
+   "Cosign",
+   "keyless signing"
+  ],
+  "cyu": {
+   "q": "Why is keyless signing attractive?",
+   "options": [
+    {
+     "t": "There is no long-lived private key to steal or rotate",
+     "ok": true,
+     "why": "A short-lived certificate is tied to an identity."
+    },
+    {
+     "t": "It needs no identity",
+     "ok": false,
+     "why": "Identity is what the certificate proves."
+    },
+    {
+     "t": "It works without a registry",
+     "ok": false,
+     "why": "Signatures are stored with the image in a registry."
+    }
+   ]
+  }
+ },
+ "verifying-identity": {
+  "summary": "A signature alone proves little, so verify who signed it.",
+  "objectives": [
+   "Check issuer and identity",
+   "Reject unknown signers"
+  ],
+  "terms": [
+   "image signing"
+  ],
+  "cyu": {
+   "q": "Why verify the signer's identity?",
+   "options": [
+    {
+     "t": "Anyone can sign an image with their own identity",
+     "ok": true,
+     "why": "The check says whether the signer is the expected one."
+    },
+    {
+     "t": "Signatures expire daily",
+     "ok": false,
+     "why": "Lifetime is a separate matter."
+    },
+    {
+     "t": "Identity makes the image smaller",
+     "ok": false,
+     "why": "Identity has no effect on size."
+    }
+   ]
+  }
+ },
+ "admission-policy": {
+  "summary": "Signing is useless if nothing checks it, so the cluster rejects unsigned images.",
+  "objectives": [
+   "Enforce at admission",
+   "Choose a policy engine"
+  ],
+  "terms": [
+   "admission control"
+  ],
+  "cyu": {
+   "q": "What does an admission controller do with an unsigned image?",
+   "options": [
+    {
+     "t": "Rejects the deployment before it starts",
+     "ok": true,
+     "why": "It enforces the signing rule at the gate."
+    },
+    {
+     "t": "Signs it automatically",
+     "ok": false,
+     "why": "Admission checks, it does not sign."
+    },
+    {
+     "t": "Deletes the registry",
+     "ok": false,
+     "why": "It only decides on a request."
+    }
+   ]
+  }
+ },
+ "pinning": {
+  "summary": "Pin the exact version, ideally the digest, so builds are repeatable.",
+  "objectives": [
+   "Pin a version",
+   "Pin a digest"
+  ],
+  "terms": [
+   "version pinning"
+  ],
+  "cyu": {
+   "q": "Why pin dependency versions?",
+   "options": [
+    {
+     "t": "So an unexpected new version cannot slip into your build",
+     "ok": true,
+     "why": "Known versions can be reviewed."
+    },
+    {
+     "t": "To make the build slower",
+     "ok": false,
+     "why": "Pinning does not slow builds meaningfully."
+    },
+    {
+     "t": "To avoid all updates",
+     "ok": false,
+     "why": "Pinned versions should still be updated deliberately."
+    }
+   ]
+  }
+ },
+ "lookalike-packages": {
+  "summary": "Typosquatting and dependency confusion trick you into installing the attacker's package.",
+  "objectives": [
+   "Spot a lookalike",
+   "Use private registries carefully"
+  ],
+  "terms": [
+   "typosquatting"
+  ],
+  "cyu": {
+   "q": "What is dependency confusion?",
+   "options": [
+    {
+     "t": "A build pulls a public package with the same name as an internal one",
+     "ok": true,
+     "why": "The public copy can win and runs attacker code."
+    },
+    {
+     "t": "Two libraries conflict",
+     "ok": false,
+     "why": "That is a version conflict, not an attack."
+    },
+    {
+     "t": "A broken lock file",
+     "ok": false,
+     "why": "A lock file helps prevent it."
+    }
+   ]
+  }
+ },
+ "ai-supply-chain": {
+  "summary": "AI adds new links: model weights, datasets and fine-tuning scripts.",
+  "objectives": [
+   "List new AI artifacts",
+   "Verify downloaded models"
+  ],
+  "terms": [
+   "model weights"
+  ],
+  "cyu": {
+   "q": "Why verify a downloaded model file?",
+   "options": [
+    {
+     "t": "It can hide malicious code or poisoned behaviour",
+     "ok": true,
+     "why": "Models are artifacts like any other."
+    },
+    {
+     "t": "Models are always safe",
+     "ok": false,
+     "why": "Untrusted models are a known risk."
+    },
+    {
+     "t": "Models are too big to check",
+     "ok": false,
+     "why": "Hashes and signatures work for large files."
+    }
+   ]
+  }
+ }
+}

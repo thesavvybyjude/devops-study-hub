@@ -1,0 +1,307 @@
+{
+ "scope-the-app": {
+  "summary": "Build a small model house first: a simple app to attach the pipeline to.",
+  "objectives": [
+   "Pick a small app",
+   "Define the goal"
+  ],
+  "terms": [
+   "secure pipeline capstone"
+  ],
+  "cyu": {
+   "q": "Why start with a small app?",
+   "options": [
+    {
+     "t": "You can finish the whole pipeline around it",
+     "ok": true,
+     "why": "Scope stays manageable."
+    },
+    {
+     "t": "Small apps need no security",
+     "ok": false,
+     "why": "They still do."
+    },
+    {
+     "t": "It avoids learning",
+     "ok": false,
+     "why": "The pipeline is the learning."
+    }
+   ]
+  }
+ },
+ "threat-model": {
+  "summary": "A threat model answers what we build, what can go wrong, what we do and whether it worked.",
+  "objectives": [
+   "Write a one-page model",
+   "Link threats to controls"
+  ],
+  "terms": [
+   "threat modeling"
+  ],
+  "cyu": {
+   "q": "What should a capstone threat model produce?",
+   "options": [
+    {
+     "t": "Threats linked to controls you will build",
+     "ok": true,
+     "why": "It guides the pipeline."
+    },
+    {
+     "t": "A slide deck only",
+     "ok": false,
+     "why": "Slides alone go stale."
+    },
+    {
+     "t": "A list of tools",
+     "ok": false,
+     "why": "The model drives tool choice."
+    }
+   ]
+  }
+ },
+ "secrets-gate": {
+  "summary": "A secrets gate stops credentials entering the repository.",
+  "objectives": [
+   "Add a hook",
+   "Add a CI gate"
+  ],
+  "terms": [
+   "secret scanning",
+   "Gitleaks"
+  ],
+  "cyu": {
+   "q": "Why scan in CI as well as locally?",
+   "options": [
+    {
+     "t": "Local hooks can be skipped",
+     "ok": true,
+     "why": "CI cannot be bypassed by one developer."
+    },
+    {
+     "t": "CI is faster",
+     "ok": false,
+     "why": "Speed is not the reason."
+    },
+    {
+     "t": "Local scans do not work",
+     "ok": false,
+     "why": "They work but are skippable."
+    }
+   ]
+  }
+ },
+ "sast-and-sca": {
+  "summary": "SAST reads your code and SCA checks your dependencies.",
+  "objectives": [
+   "Add both scans",
+   "Gate on severity"
+  ],
+  "terms": [
+   "SAST",
+   "SCA"
+  ],
+  "cyu": {
+   "q": "What does SCA find that SAST misses?",
+   "options": [
+    {
+     "t": "Known vulnerabilities in dependencies",
+     "ok": true,
+     "why": "SAST reads your own code only."
+    },
+    {
+     "t": "Hardcoded secrets",
+     "ok": false,
+     "why": "Secret scanning finds those."
+    },
+    {
+     "t": "Runtime attacks",
+     "ok": false,
+     "why": "That needs DAST or runtime tools."
+    }
+   ]
+  }
+ },
+ "build-and-sbom": {
+  "summary": "Build the image once and use that exact artifact for every later step.",
+  "objectives": [
+   "Generate an SBOM",
+   "Reuse the artifact"
+  ],
+  "terms": [
+   "SBOM",
+   "build once"
+  ],
+  "cyu": {
+   "q": "Why scan the same image you will deploy?",
+   "options": [
+    {
+     "t": "Rebuilding could change what you tested",
+     "ok": true,
+     "why": "Same bytes, same result."
+    },
+    {
+     "t": "It is faster",
+     "ok": false,
+     "why": "Speed is secondary."
+    },
+    {
+     "t": "Images cannot be rebuilt",
+     "ok": false,
+     "why": "They can, but the result may differ."
+    }
+   ]
+  }
+ },
+ "sign-and-verify": {
+  "summary": "A signature answers whether this image came from my pipeline.",
+  "objectives": [
+   "Sign in CI",
+   "Verify before deploy"
+  ],
+  "terms": [
+   "Cosign",
+   "image signing"
+  ],
+  "cyu": {
+   "q": "What does a signature prove that a scan cannot?",
+   "options": [
+    {
+     "t": "The image came from your pipeline",
+     "ok": true,
+     "why": "A scan shows flaws, not origin."
+    },
+    {
+     "t": "The image is free of bugs",
+     "ok": false,
+     "why": "Signing does not check code quality."
+    },
+    {
+     "t": "The image is small",
+     "ok": false,
+     "why": "Size is unrelated."
+    }
+   ]
+  }
+ },
+ "dast-on-your-app": {
+  "summary": "DAST tests the running app from outside.",
+  "objectives": [
+   "Run a baseline scan",
+   "Test your own app"
+  ],
+  "terms": [
+   "DAST",
+   "ZAP"
+  ],
+  "cyu": {
+   "q": "What must be true before a DAST scan?",
+   "options": [
+    {
+     "t": "You own the app or have permission",
+     "ok": true,
+     "why": "Scanning others is not allowed."
+    },
+    {
+     "t": "It must have no bugs",
+     "ok": false,
+     "why": "Finding bugs is the aim."
+    },
+    {
+     "t": "It must be offline",
+     "ok": false,
+     "why": "It must be running."
+    }
+   ]
+  }
+ },
+ "policy-as-code": {
+  "summary": "Write rules as files a machine checks, such as no privileged pods.",
+  "objectives": [
+   "Write one policy",
+   "Test it"
+  ],
+  "terms": [
+   "policy as code"
+  ],
+  "cyu": {
+   "q": "Why write policy as code?",
+   "options": [
+    {
+     "t": "Rules are checked consistently and reviewed like code",
+     "ok": true,
+     "why": "Humans forget, machines do not."
+    },
+    {
+     "t": "Policies are easier to ignore",
+     "ok": false,
+     "why": "Automation reduces ignoring."
+    },
+    {
+     "t": "It removes policy",
+     "ok": false,
+     "why": "It encodes it."
+    }
+   ]
+  }
+ },
+ "ai-review": {
+  "summary": "AI helps at the end by reading piles of findings, but a person approves.",
+  "objectives": [
+   "Summarise findings",
+   "Keep sign-off human"
+  ],
+  "terms": [
+   "triage"
+  ],
+  "cyu": {
+   "q": "What is a good use of AI at the end of the pipeline?",
+   "options": [
+    {
+     "t": "Summarising findings for a human reviewer",
+     "ok": true,
+     "why": "It reduces reading time."
+    },
+    {
+     "t": "Auto-approving releases",
+     "ok": false,
+     "why": "That removes the control."
+    },
+    {
+     "t": "Replacing scans",
+     "ok": false,
+     "why": "Scans produce the evidence."
+    }
+   ]
+  }
+ },
+ "portfolio-write-up": {
+  "summary": "A hiring manager sees only your repository, so explain the project clearly.",
+  "objectives": [
+   "Write a README",
+   "Show diagrams and results"
+  ],
+  "terms": [
+   "secure pipeline capstone"
+  ],
+  "cyu": {
+   "q": "What belongs in the portfolio README?",
+   "options": [
+    {
+     "t": "What you built, why, and evidence it works",
+     "ok": true,
+     "why": "Reviewers judge from the repo."
+    },
+    {
+     "t": "Only a link",
+     "ok": false,
+     "why": "It gives no evidence."
+    },
+    {
+     "t": "Only code",
+     "ok": false,
+     "why": "Code without explanation hides the value."
+    }
+   ]
+  }
+ }
+}

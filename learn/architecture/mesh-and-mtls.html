@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">28. Microservices, APIs &amp; Edge</a></nav>
 <article><h1>Service mesh and mTLS</h1>
 <p class="meta">Module 28 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>A mesh encrypts pod-to-pod traffic with mutual TLS.</p><p><b>After this page you can:</b></p><ul><li>Explain mTLS</li><li>Say why plain HTTP inside is risky</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>A service mesh encrypts and controls traffic between services without changing the app.</p></div>
 <div class="lead"><p>In a typical cluster, traffic is HTTPS from the user to the edge, then plain HTTP between pods. One compromised pod can sniff or call the rest, and across availability zones the traffic crosses the network unencrypted. <strong>Mutual TLS (mTLS)</strong> makes both sides present certificates, so each service proves who it is and traffic is encrypted. Writing that, plus retries, metrics and tracing, into every service makes them heavy. A <strong>service mesh</strong> moves it into a <strong>sidecar proxy</strong> (a helper container in each pod, like a side compartment on a motorbike). Istio uses Envoy sidecars as the <strong>data plane</strong> and <code>istiod</code> as the <strong>control plane</strong> (discovery, config, certificates). Linkerd and Consul are alternatives. Modes: PERMISSIVE accepts plain and mTLS (for migration), STRICT accepts only mTLS. A pod showing <code>2/2</code> ready containers has its sidecar.</p>
 <!-- simple: A service mesh encrypts and controls traffic between services without changing the app. -->
@@ -139,8 +140,10 @@ kubectl describe peerauthentication default
 <details><summary>Check the blanks</summary><code>label</code></details>
 <h2>Try it</h2><p>On a test cluster with Istio, label the default namespace, run <code>kubectl rollout restart deploy -n default</code>, then <code>kubectl get pods</code>. It worked if READY shows 2/2 for each pod.</p>
 <h2>Exercise</h2><p>Set the Istio policy so only mTLS traffic is accepted.</p><pre tabindex="0"><code>mode: ___</code></pre><p class="hint">Hint: The opposite of PERMISSIVE.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Why add mTLS between pods?</p><ul><li>A compromised pod cannot read or spoof traffic<details><summary>Why?</summary><p>Correct. Mutual TLS gives each service an identity and encrypts its traffic, so an attacker inside the network cannot pass as another service.</p></details></li><li>It speeds traffic<details><summary>Why?</summary><p>Not this one. mTLS adds a little processing cost. It is for security.</p></details></li><li>It removes certificates<details><summary>Why?</summary><p>Not this one. mTLS relies on certificates for both sides.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#service-mesh">service mesh</a></li><li><a href="../glossary/#mutual-tls">mutual TLS</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#architecture/mesh-and-mtls">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="resilience.html">❮ Resilience · 7 min</a><a rel="next" href="observability.html">Observability · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="resilience.html">❮ Resilience · 8 min</a><a rel="next" href="observability.html">Observability · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

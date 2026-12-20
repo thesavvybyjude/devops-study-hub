@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">25. Monitoring Deep Dive: PromQL, Alertmanager, LogQL and Traces</a></nav>
 <article><h1>Metrics, time series and labels</h1>
 <p class="meta">Module 25 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>A metric is a number over time, and labels split it into separate series.</p><p><b>After this page you can:</b></p><ul><li>Define a metric</li><li>Say why too many label values hurt</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>A metric is a number over time, and labels are tags that split it into separate lines.</p></div>
 <div class="lead"><p>A <strong>metric</strong> is a number measured over time. Each combination of a metric name and a set of <strong>labels</strong> is one <strong>time series</strong>: <code>http_requests_total{service="shop",status="500"}</code> is a different series from the one with <code>status="200"</code>. Prometheus <strong>scrapes</strong> (pulls) the <code>/metrics</code> page of each target every few seconds and stores the samples. Labels are the power and the danger: they let you slice data by service or pod, but every new label value creates a new series, so never use user IDs or request IDs as labels (this is called high cardinality and it can crash the server).</p>
 <!-- simple: A metric is a number over time, and labels are tags that split it into separate lines. -->
@@ -133,8 +134,10 @@ groups:
 <details><summary>Check the blanks</summary><code>alerts</code> (your rules file)</details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which property of labels can crash Prometheus if values are unbounded?</p><pre tabindex="0"><code>high ___</code></pre><p class="hint">Hint: Many unique values.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Why avoid labels with unbounded values such as user ID?</p><ul><li>Each value makes a new series and storage and memory grow without limit<details><summary>Why?</summary><p>Correct. Every distinct label value creates its own time series, so an unbounded label such as user ID makes storage and memory grow without limit.</p></details></li><li>Labels cannot hold numbers<details><summary>Why?</summary><p>Not this one. They can, but each value still creates a series.</p></details></li><li>Prometheus rejects labels<details><summary>Why?</summary><p>Not this one. It accepts them, which is why the danger is easy to miss.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#metrics">metrics</a></li><li><a href="../glossary/#label">label</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#monitoring-deep/metrics-and-labels">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="../sre/change-and-rollback.html">❮ Change and rollback · 8 min</a><a rel="next" href="counter-gauge-histogram.html">Counter, gauge, histogram · 6 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="../sre/change-and-rollback.html">❮ Change and rollback · 8 min</a><a rel="next" href="counter-gauge-histogram.html">Counter, gauge, histogram · 7 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>
