@@ -1,6 +1,6 @@
 ---
 id: ai-engineering-path
-title: "AI Engineering Path: 18 Stages from Math to Shipped Projects"
+title: "AI Engineering Path: The Roadmap from Math to Shipped Projects"
 group: AI Engineering Path
 order: 49
 level: beginner → advanced

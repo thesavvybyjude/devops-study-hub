@@ -1,6 +1,6 @@
 ---
 id: spec-driven-dev
-title: "Bonus: Spec-Driven Development with AI Agents"
+title: "Spec-Driven Development with AI Agents"
 group: Bonus Engineering
 order: 48
 level: intermediate

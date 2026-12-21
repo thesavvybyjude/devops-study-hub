@@ -1,6 +1,6 @@
 ---
 id: system-design
-title: "Bonus: System Design, Project by Project"
+title: "System Design, Project by Project"
 group: Bonus Engineering
 order: 47
 level: intermediate → advanced
@@ -442,13 +442,13 @@ if __name__ == "__main__":
     print(estimate(100_000_000, 100, 5, 500))
 ```
 
-**Predict first.** What is the goal of this example: Estimate load with a small script? <details><summary>Check your prediction</summary>Turn the estimate formula into a script so you can change one assumption and see every number move. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** With the lesson's inputs, which of `write_qps`, `read_qps` and `peak_read_qps` is largest, and roughly what number does it print? <details><summary>Check your prediction</summary>`peak_read_qps`, about 19,290. For 100 million new links a month and 100 reads per write, writes are about 39 a second and reads about 3,858; peak multiplies reads by `peak_factor=5`.</details>
 
 **Trace it.**
-1. Read: <code>SECONDS_PER_DAY = 86_400</code>
-2. Read: <code>writes_per_day = new_per_month / 30</code>
-3. Read: <code>write_qps = writes_per_day / SECONDS_PER_DAY</code>
-4. Read: <code>read_qps = write_qps * read_write_ratio</code>
+1. `writes_per_day` is new items per month divided by 30.
+2. Dividing by `SECONDS_PER_DAY` gives `write_qps`; multiplying by the read-to-write ratio gives `read_qps`.
+3. `peak_read_qps` is `read_qps * peak_factor`, the number you size servers for.
+4. Storage comes from `rows * bytes_per_row`, so changing one assumption moves every dependent number.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -482,13 +482,13 @@ assert decode(encode(10**12)) == 10**12
 print(encode(125_000_000))
 ```
 
-**Predict first.** What is the goal of this example: Encode short codes in base62? <details><summary>Check your prediction</summary>Base62 counts with 62 digits so a big number becomes a short string. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The last line prints `encode(125_000_000)`. How many characters is the code, and what would a 7-character code be able to count up to? <details><summary>Check your prediction</summary>Five characters: `8sud2`. Five base-62 digits reach about 916 million, and seven reach about 3.5 trillion, so short codes cover a huge URL space.</details>
 
 **Trace it.**
-1. Read: <code>ALPHABET = &quot;0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRS...</code>
-2. Read: <code>return ALPHABET&#91;0&#93;</code>
-3. Read: <code>n, rem = divmod(n, 62)    # peel off one base-62 digit at a time</code>
-4. Read: <code>out.append(ALPHABET&#91;rem&#93;)</code>
+1. `divmod(n, 62)` splits off the last base-62 digit and keeps the rest of the number.
+2. Each remainder indexes `ALPHABET`, so digits come out last-first.
+3. `reversed` puts them back in reading order and `join` builds the code.
+4. `decode` runs the reverse: multiply the running total by 62 and add each character's position.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -512,13 +512,13 @@ curl -i http://localhost:8080/ab12X
 curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/doesnotexist
 ```
 
-**Predict first.** What is the goal of this example: Call the Savvy Links API with curl? <details><summary>Check your prediction</summary>Test the two-call contract by hand. Not run here: needs a live system I do not have here.</details>
+**Predict first.** You POST a long URL and get a code back. The second `curl -i` has no `-L`. What status and header do you expect, and what does the third command print for an unknown code? <details><summary>Check your prediction</summary>A `302 Found` with a `Location:` header holding the long URL, because `-i` shows headers and no `-L` stops curl following it. The unknown code prints `404`. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>curl -s -X POST http://localhost:8080/api/links</code>
-2. Read: <code>-H &quot;Content-Type: application/json&quot;</code>
-3. Read: <code>-d &#x27;{&quot;long_url&quot;: &quot;https://example.com/very/long/promo/page&quot;}&#x27;</code>
-4. Read: <code>curl -i http://localhost:8080/ab12X</code>
+1. The POST sends JSON with `long_url` and returns a short code such as `ab12X`.
+2. `curl -i http://localhost:8080/ab12X` prints the response headers; the redirect is the answer, not the page behind it.
+3. Without `-L` curl stops at the `302`, so you can read the `Location` header yourself.
+4. `-o /dev/null -w "%{http_code}\n"` discards the body and prints only the status, which should be `404`.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -541,13 +541,13 @@ CREATE TABLE links (
 INSERT INTO links (code, long_url) VALUES ('ab12X', 'https://example.com/promo');
 ```
 
-**Predict first.** What is the goal of this example: Create the links table? <details><summary>Check your prediction</summary>One table, read only by its primary key. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Two writers pick the same random code, `ab12X`. What happens to the second `INSERT`, and what must the app do next? <details><summary>Check your prediction</summary>It fails, because `code` is the `PRIMARY KEY` and must be unique. The app catches that error, picks a new code and retries. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>code        VARCHAR(10) PRIMARY KEY,           -- the short code, l...</code>
-2. Read: <code>long_url    TEXT        NOT NULL,</code>
-3. Read: <code>created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),</code>
-4. Read: <code>expires_at  TIMESTAMPTZ                        -- NULL means never ...</code>
+1. `code VARCHAR(10) PRIMARY KEY` makes the code both unique and the lookup key.
+2. `long_url` is `NOT NULL`, so a link without a target cannot be stored.
+3. `expires_at` stays `NULL` for links that never expire.
+4. The `INSERT` shows the insert path; the unique key is what turns a clash into a clean error you can retry.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -576,13 +576,13 @@ http {
 }
 ```
 
-**Predict first.** What is the goal of this example: Round-robin load balancing with Nginx? <details><summary>Check your prediction</summary>Nginx spreads requests over two identical app servers. Not run here: needs a live system I do not have here.</details>
+**Predict first.** `app1` stops answering and fails twice in a row. What does Nginx do with traffic for the next 10 seconds? <details><summary>Check your prediction</summary>It marks `app1` as down (`max_fails=2`, `fail_timeout=10s`) and sends requests to `app2`. After the timeout it tries `app1` again. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>events {}</code>
-2. Read: <code>server app1:8000 max_fails=2 fail_timeout=10s;   # marked down afte...</code>
-3. Read: <code>server app2:8000 max_fails=2 fail_timeout=10s;</code>
-4. Read: <code>listen 80;</code>
+1. `upstream savvy_app` lists two servers, each with the same failure limits.
+2. With no other setting, `proxy_pass` uses round robin: one request to `app1`, the next to `app2`.
+3. `max_fails=2 fail_timeout=10s` takes a server out of rotation after two failures for ten seconds.
+4. The two `proxy_set_header` lines pass the original host and client address to the app.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -608,13 +608,13 @@ def get_url(code, db_lookup):
     return value
 ```
 
-**Predict first.** What is the goal of this example: Cache-aside read with Redis? <details><summary>Check your prediction</summary>Read the cache first, fall back to the database and remember the answer. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The first request for `ab12X` finds nothing in Redis. Which two things happen before the function returns, and what TTL is used if the database also has no such code? <details><summary>Check your prediction</summary>It asks the database via `db_lookup`, then stores the answer in Redis. A missing code is stored as an empty string with the short 60-second `MISS_TTL`, so repeated bad lookups do not hit the database. Not executed for this prediction: check it yourself by running it.</details>
 
 **Trace it.**
-1. Read: <code>import redis</code>
-2. Read: <code>r = redis.Redis(host=&quot;localhost&quot;, port=6379, decode_responses=True)</code>
-3. Read: <code>HIT_TTL, MISS_TTL = 3600, 60          # seconds: keep real links lo...</code>
-4. Read: <code>cached = r.get(f&quot;url:{code}&quot;)</code>
+1. `r.get` returns `None` on a miss, so the `if cached is not None` branch is skipped.
+2. `db_lookup(code)` asks the database for the real value.
+3. `r.set` stores the answer; `ex` picks 3,600 seconds for a real link and 60 for a missing one.
+4. Later requests for the same code return from Redis; `cached or None` turns the stored empty string back into `None`.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -635,13 +635,13 @@ redis-cli INFO stats | awk -F: '
   END {if (h+m>0) printf "hit ratio: %.1f%%\n", 100*h/(h+m); else print "no traffic yet"}'
 ```
 
-**Predict first.** What is the goal of this example: Measure the cache hit ratio? <details><summary>Check your prediction</summary>Redis counts hits and misses for you. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Redis reports 900 `keyspace_hits` and 100 `keyspace_misses`. What hit ratio does the `awk` command print? <details><summary>Check your prediction</summary>`hit ratio: 90.0%`, which is 900 divided by 1,000 lookups. With no traffic it prints `no traffic yet` instead of dividing by zero. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>redis-cli INFO stats | grep -E &quot;keyspace_(hits|misses)&quot;</code>
-2. Read: <code>redis-cli INFO stats | awk -F: &#x27;</code>
-3. Read: <code>/keyspace_hits/   {h=$2+0}</code>
-4. Read: <code>/keyspace_misses/ {m=$2+0}</code>
+1. The first command prints only the two counters from `INFO stats`.
+2. `awk -F:` splits each line at the colon so `$2` is the number.
+3. `+0` forces the value to a number; `h` and `m` hold hits and misses.
+4. `END` prints `100*h/(h+m)` if there was any traffic, or `no traffic yet` if not.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -675,13 +675,13 @@ mod_moved = sum(h(k) % 3 != h(k) % 4 for k in keys)
 print(f"mod N: {mod_moved / len(keys):.0%} of keys moved")                  # about 75 percent
 ```
 
-**Predict first.** What is the goal of this example: Consistent hashing in 20 lines? <details><summary>Check your prediction</summary>Every node appears on the ring many times (virtual nodes) so load spreads evenly. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The code adds a fourth server `s4` to three. About what share of the 10,000 keys move on the ring, and what share would move with `hash(key) % N`? <details><summary>Check your prediction</summary>About 24% on the ring against 75% with modulo. The ring only hands the new server its own arc, while changing N from 3 to 4 reshuffles most keys.</details>
 
 **Trace it.**
-1. Read: <code>import bisect, hashlib</code>
-2. Read: <code>return int(hashlib.md5(s.encode()).hexdigest(), 16)</code>
-3. Read: <code>self.ring = sorted((h(f&quot;{n}#{i}&quot;), n) for n in nodes for i in range...</code>
-4. Read: <code>self.points = &#91;p for p, _ in self.ring&#93;</code>
+1. Each node is placed on the ring 100 times as `node#i` points, which spreads load evenly.
+2. `bisect` finds the next point clockwise from the key's hash; that point's node owns the key.
+3. `before` and `after` differ only by `s4`, so only keys now closest to `s4`'s points change owner.
+4. The modulo line compares `h(k) % 3` with `h(k) % 4`, which differ for most keys.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -709,13 +709,13 @@ retry = charge("order-1001", 500_000)                # network retry
 assert first == retry                                # same payment, charged once
 ```
 
-**Predict first.** What is the goal of this example: An idempotent payment handler? <details><summary>Check your prediction</summary>The same request key always returns the same result, so a retry after a timeout never charges twice. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The retry calls `charge` with the same key. Do `first` and `retry` hold the same payment, and how many times is the card charged? <details><summary>Check your prediction</summary>They are the same dictionary, with the same `id`, and the card is charged once. The second call finds the key in `processed` and returns the stored result.</details>
 
 **Trace it.**
-1. Read: <code>import uuid</code>
-2. Read: <code>processed = {}          # in production this is a database table wi...</code>
-3. Read: <code>return processed&#91;idempotency_key&#93;            # repeat: return the s...</code>
-4. Read: <code>result = {&quot;id&quot;: str(uuid.uuid4()), &quot;amount_kobo&quot;: amount_kobo, &quot;sta...</code>
+1. The first call finds no key, so it builds a result with a fresh `uuid4` id.
+2. It saves the result in `processed` before returning it, so a crash after saving cannot charge twice.
+3. The retry sees the key already in `processed` and returns the stored result at once.
+4. The `assert` passes because both calls return identical results.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -732,13 +732,13 @@ for target in (99.0, 99.9, 99.95, 99.99, 99.999):
     print(f"{target}% -> {down_year_min / 60:7.2f} h/year, {down_year_min / 12:7.1f} min/month")
 ```
 
-**Predict first.** What is the goal of this example: Calculate downtime for a number of nines? <details><summary>Check your prediction</summary>Turn &quot;99.9%&quot; into minutes so the conversation with the business is concrete. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Which targets leave less than an hour of downtime a year, and about how many minutes a month does 99.99% allow? <details><summary>Check your prediction</summary>99.99% and 99.999% (0.88 and 0.09 hours a year). 99.99% allows about 4.4 minutes a month; 99.9% already allows about 44.</details>
 
 **Trace it.**
-1. Read: <code>down_year_min = (1 - target / 100) * 365 * 24 * 60</code>
-2. Read: <code>print(f&quot;{target}% -&gt; {down_year_min / 60:7.2f} h/year, {down_year_m...</code>
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.
+1. `1 - target / 100` is the share of time allowed to be down.
+2. Multiplying by `365 * 24 * 60` turns that share into minutes per year.
+3. Dividing by 60 gives hours a year; dividing by 12 gives minutes a month.
+4. The loop prints five targets, and each extra nine cuts the budget by about ten times.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -764,13 +764,13 @@ def allow(client_id: str) -> bool:
     return count <= LIMIT
 ```
 
-**Predict first.** What is the goal of this example: Fixed-window limiter with INCR? <details><summary>Check your prediction</summary>The simplest limiter. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** A client sends 12 requests in the same calendar minute. How many are allowed, and what happens to the counter when the next minute starts? <details><summary>Check your prediction</summary>The first 10 are allowed and requests 11 and 12 are refused. The next minute uses a different key, so the count starts again; the old key expires after 60 seconds. Not executed for this prediction: check it yourself by running it.</details>
 
 **Trace it.**
-1. Read: <code>import time</code>
-2. Read: <code>import redis</code>
-3. Read: <code>r = redis.Redis(host=&quot;localhost&quot;, port=6379, decode_responses=True)</code>
-4. Read: <code>LIMIT = 10</code>
+1. The key includes `int(time.time() // 60)`, so each calendar minute has its own counter.
+2. `r.incr` adds one atomically and returns the new count.
+3. When the count is 1, `expire` sets a 60-second life so old counters clean themselves up.
+4. `count <= LIMIT` decides: true up to 10, false after that.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -797,13 +797,13 @@ redis.call("PEXPIRE", KEYS[1], math.ceil(cap / rate * 1000))
 return allowed
 ```
 
-**Predict first.** What is the goal of this example: Token bucket as a Redis Lua script? <details><summary>Check your prediction</summary>Redis runs a Lua script as one uninterrupted step, so refilling, checking and taking a token cannot race. Not run here: needs a live system I do not have here.</details>
+**Predict first.** A new client calls the script with capacity 10. How many calls in a row succeed before one is refused, and why does a pause help? <details><summary>Check your prediction</summary>Ten, because a new client starts with a full bucket and each call spends one token. After a pause tokens refill at `rate` per second up to `cap`, so calls succeed again. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>local cap  = tonumber(ARGV&#91;1&#93;)</code>
-2. Read: <code>local rate = tonumber(ARGV&#91;2&#93;)</code>
-3. Read: <code>local t    = redis.call(&quot;TIME&quot;)</code>
-4. Read: <code>local now  = t&#91;1&#93; * 1000 + math.floor(t&#91;2&#93; / 1000)       -- millise...</code>
+1. `HMGET` reads the stored `tokens` and timestamp, defaulting to a full bucket and the current time.
+2. `math.min(cap, tokens + elapsed * rate)` refills for the time that passed without going over capacity.
+3. If at least one token is left it spends one and returns 1; otherwise it returns 0.
+4. `HSET` and `PEXPIRE` save the new state and let idle buckets expire.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -829,13 +829,13 @@ if __name__ == "__main__":
     print(f"{sum(results)} allowed, {results.count(False)} rejected")   # 10 allowed, 5 rejected
 ```
 
-**Predict first.** What is the goal of this example: Call the Lua limiter from Python? <details><summary>Check your prediction</summary>Load the script once and call it per request. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** With capacity 10 and `10 / 60` tokens per second, how many calls in a row are allowed from a fresh client, and how long until the next one succeeds? <details><summary>Check your prediction</summary>Ten calls are allowed at once. After that, a token is back about every 6 seconds, because 10 tokens per minute is one per 6 seconds. Not executed for this prediction: check it yourself by running it.</details>
 
 **Trace it.**
-1. Read: <code>import redis</code>
-2. Read: <code>r = redis.Redis(host=&quot;localhost&quot;, port=6379, decode_responses=True)</code>
-3. Read: <code>LUA = open(&quot;token_bucket.lua&quot;).read()          # the script from th...</code>
-4. Read: <code>bucket = r.register_script(LUA)</code>
+1. `register_script` sends the Lua code to Redis once and returns a callable.
+2. `keys=[f"tb:{client_id}"]` gives each client its own bucket.
+3. `args=[capacity, per_second]` passes the limits into the Lua script.
+4. `== 1` turns the script's 1 or 0 into the `True` or `False` that `allow` returns.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -873,13 +873,13 @@ volumes:
   pgdata:
 ```
 
-**Predict first.** What is the goal of this example: Run the Savvy Links stack? <details><summary>Check your prediction</summary>One command starts the load balancer, two app servers, Postgres and Redis. Not run here: needs a live system I do not have here.</details>
+**Predict first.** After `docker compose up`, which service is reachable from your browser, and why can `app1` reach the database as `db` but you cannot reach `db` from outside? <details><summary>Check your prediction</summary>Only `nginx` publishes a port (`8080:80`). Containers on the Compose network resolve each other by service name, so `app1` uses `db:5432`, while `db` publishes no port to the host. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>image: nginx:1.27-alpine</code>
-2. Read: <code>ports: &#91;&quot;8080:80&quot;&#93;</code>
-3. Read: <code>volumes: &#91;&quot;./nginx.conf:/etc/nginx/nginx.conf:ro&quot;&#93;</code>
-4. Read: <code>depends_on: &#91;app1, app2&#93;</code>
+1. `nginx` mounts `nginx.conf` read-only and starts after `app1` and `app2`.
+2. `app2: *app` reuses the whole `app1` definition, so both app servers are identical.
+3. The `db` service keeps its data in the `pgdata` volume, so it survives a container restart.
+4. The database password here is for a local lab only.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -909,13 +909,13 @@ export default function () {
 }
 ```
 
-**Predict first.** What is the goal of this example: Load test with k6? <details><summary>Check your prediction</summary>k6 plays thousands of requests against your own stack and reports the percentiles that matter. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The test fails if more than 1% of requests fail or the 95th percentile is 100 ms or more. If 3% of requests error, does the run pass? <details><summary>Check your prediction</summary>No. `http_req_failed` must stay under 0.01, so 3% breaches the threshold and k6 exits with a failure even if the redirects are fast. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>import http from &#x27;k6/http&#x27;;</code>
-2. Read: <code>import { check } from &#x27;k6&#x27;;</code>
-3. Read: <code>vus: 50,                      // 50 virtual users at once</code>
-4. Read: <code>duration: &#x27;30s&#x27;,</code>
+1. `options` asks for 50 virtual users for 30 seconds.
+2. The two `thresholds` are pass-or-fail rules, not just numbers to read.
+3. Each virtual user requests `/ab12X` with `redirects: 0`, so k6 measures the redirect itself.
+4. `check` counts a response only if its status is 302.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -949,13 +949,13 @@ place_order(LoggingStore(), "phone", 1)
 print("core logic tested without infrastructure:", mem.rows)
 ```
 
-**Predict first.** What is the goal of this example: Patterns in code: ports and adapters? <details><summary>Check your prediction</summary>Patterns in code: ports and adapters Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Which line prints, and what do `mem.rows` and the logging store show after the two `place_order` calls? <details><summary>Check your prediction</summary>The logging store prints `would write to a database: {'item': 'phone', 'qty': 1}`, then the last line shows `mem.rows` as `[{'item': 'laptop', 'qty': 2}]`. The core logic ran with no database.</details>
 
 **Trace it.**
-1. Read: <code>from typing import Protocol</code>
-2. Read: <code>class OrderStore(Protocol):                               # the port</code>
-3. Read: <code>def save(self, order: dict) -&gt; None: ...</code>
-4. Read: <code>class MemoryStore:                                        # adapter...</code>
+1. `OrderStore` is the port: anything with a `save(order)` method fits.
+2. `MemoryStore` and `LoggingStore` are two adapters for the same port.
+3. `place_order` checks the quantity, builds the order and calls `store.save`; it never names a concrete store.
+4. Passing a different adapter changes where the order goes without touching `place_order`.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -984,13 +984,13 @@ print("all steps ok:", run_saga(steps))
 print("shipping fails:", run_saga(steps, fail_at=2))
 ```
 
-**Predict first.** What is the goal of this example: Quorums and a saga with compensation? <details><summary>Check your prediction</summary>Quorums and a saga with compensation Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** For N=5, W=2, R=3 does a read always see the latest write, and which setting of N=3 is not guaranteed? <details><summary>Check your prediction</summary>No: 2 + 3 is not more than 5, so the read and write sets can miss each other. With N=3, W=1 and R=1 is not guaranteed; W=2, R=2 is.</details>
 
 **Trace it.**
-1. Read: <code>def reads_latest(n, w, r): return r + w &gt; n</code>
-2. Read: <code>print(f&quot;N={n} W={w} R={r}: reads latest write guaranteed = {reads_l...</code>
-3. Read: <code>done = &#91;&#93;</code>
-4. Read: <code>print(f&quot;step {name} FAILED, compensating {len(done)} earlier steps&quot;)</code>
+1. `r + w > n` is the rule: the read and write sets must overlap in at least one replica.
+2. The loop prints True for (3,2,2) and (5,3,3), False for (3,1,1) and (5,2,3).
+3. `run_saga` does each step and remembers its undo action.
+4. When a step fails, it undoes earlier steps in reverse order (refund the card, then release the stock) and returns False.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -1037,13 +1037,13 @@ print(res.write(35, "from client B after A's lease expired"))
 print(res.write(34, "late write from paused client A"))
 ```
 
-**Predict first.** What is the goal of this example: A partitioned log with consumer groups, offsets and a stale-lock fence? <details><summary>Check your prediction</summary>A partitioned log with consumer groups, offsets and a stale-lock fence Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Which partition receives the keys `ada`, and what does consumer `c2` read once the group is balanced? <details><summary>Check your prediction</summary>The same key always lands in one partition: all of `ada`'s events are in the middle partition (event0, event2, event5). `c2` reads only `event3`, the one-event partition.</details>
 
 **Trace it.**
-1. Read: <code>import hashlib</code>
-2. Read: <code>self.parts = &#91;&#91;&#93; for _ in range(partitions)&#93;</code>
-3. Read: <code>p = int(hashlib.md5(key.encode()).hexdigest(), 16) % len(self.parts)</code>
-4. Read: <code>self.parts&#91;p&#93;.append((key, value)); return p</code>
+1. `append` hashes the key and takes it modulo the number of partitions, so one key stays in one partition and keeps its order.
+2. The printed per-partition contents show events grouped by key hash, not by arrival order.
+3. Consumers keep offsets per partition; after reading, the lag is `[0, 0, 0]`.
+4. The lock demo rejects token 34 after token 35 was accepted, so a stale holder cannot write.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -1076,13 +1076,13 @@ daily_tokens = reqs_day * (in_tok + out_tok)
 print(f"tokens per day {daily_tokens / 1e6:.0f}M, at a placeholder $1 per million tokens: ${daily_tokens / 1e6:.0f}/day")
 ```
 
-**Predict first.** What is the goal of this example: RPO and RTO, nines and an AI request budget? <details><summary>Check your prediction</summary>RPO and RTO, nines and an AI request budget Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Which of the four strategies meets an RPO of 15 minutes and an RTO of 30 minutes, and how many minutes of downtime a year does 99.9% allow? <details><summary>Check your prediction</summary>Warm standby and active-active meet both. 99.9% allows 525.6 minutes a year, about 8.8 hours.</details>
 
 **Trace it.**
-1. Read: <code>from math import ceil</code>
-2. Read: <code>def downtime_minutes_per_year(availability): return (1 - availabili...</code>
-3. Read: <code>print(f&quot;{a:.2%} available -&gt; {downtime_minutes_per_year(a):8.1f} mi...</code>
-4. Read: <code>strategies = {&quot;backup and restore&quot;: (24 * 60, 8 * 60), &quot;pilot light...</code>
+1. `downtime_minutes_per_year` turns an availability into minutes: `(1 - availability) * 365 * 24 * 60`.
+2. The `strategies` table pairs each plan with its RPO and RTO in minutes.
+3. The list comprehension keeps a plan only if both numbers are within the targets.
+4. The AI example turns users, requests and tokens into requests a day, peak requests a second and output tokens a second. Its numbers are invented.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -1121,13 +1121,13 @@ print("one after another:", sum(calls), "ms   in parallel:", max(calls), "ms")
 assert max(calls) < sum(calls)
 ```
 
-**Predict first.** What is the goal of this example: Where a 300 ms budget goes: percentiles, batching and parallel calls? <details><summary>Check your prediction</summary>Mean, p95 and p99 on the same data, 40 one-by-one calls against one batched call, and sequential against parallel. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The mean is about 99 ms. Is the page inside its 300 ms budget for the slowest 1% of users, and what does p99 show? <details><summary>Check your prediction</summary>No. The mean looks fine, but p99 is 1,200 ms, four times the budget. Averages hide the slow tail.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;A latency budget, percentiles instead of averages, and the cost ...</code>
-2. Read: <code>import random</code>
-3. Read: <code>random.seed(7)</code>
-4. Read: <code>budget = {&quot;network&quot;: 50, &quot;backend&quot;: 150, &quot;render&quot;: 100}          # ...</code>
+1. `budget` adds up to 300 ms across network, backend and render.
+2. `samples` is 98 normal requests near 80 ms plus two very slow ones.
+3. `pct` sorts the data and picks the value at the given percentile; the `assert` checks that the mean is low while p99 is high.
+4. Forty sequential calls cost far more than one batched call; two parallel calls cost the slower of the two.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -1171,13 +1171,13 @@ assert r1["menu"] > 200 and r2["menu"] == 0       # the slow payments starve the
 assert r2["pay"] > 0                               # payments still suffer, but they are contained
 ```
 
-**Predict first.** What is the goal of this example: Bulkheads: one slow dependency, shared pool against separate limits? <details><summary>Check your prediction</summary>A shared pool lets a slow dependency starve the menu endpoint; separate limits keep the menu fully served. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Which setup serves more menu requests when payment is slow, and which serves more payments? <details><summary>Check your prediction</summary>Separate pools serve more menu requests (900 against 488) and no menu request is rejected. The shared pool serves more payments (104 against 48), because with separate pools the payment requests fill their own small pool.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;One slow dependency, with and without bulkheads. Time is counted...</code>
-2. Read: <code>import random</code>
-3. Read: <code>rnd = random.Random(seed)</code>
-4. Read: <code>pools = {&quot;all&quot;: 10} if shared else {&quot;pay&quot;: 4, &quot;menu&quot;: 6}      # sam...</code>
+1. `run(shared=True)` uses one pool of 10 workers; `shared=False` splits them 4 for payments and 6 for the menu.
+2. Each tick, running requests count down and finished ones free a worker.
+3. Arrivals are three menu requests and sometimes a payment; a request is rejected when its pool is full.
+4. The two printed lines compare served and rejected counts for each kind of request.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -1220,13 +1220,13 @@ assert read_feed("u3", ["star"]) == ["a2", "s2", "b1", "s1", "a1"]
 assert read_feed("u1500", ["star"]) == ["s2", "s1"]            # reader who only follows the celebrity
 ```
 
-**Predict first.** What is the goal of this example: A hybrid news feed: push for normal accounts, pull for celebrities? <details><summary>Check your prediction</summary>Counts the feed-list writes with the hybrid rule against pure push and builds a reader&#x27;s merged feed. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** How many feed-list writes does the hybrid design do, compared with pure push, and what does `u3` see? <details><summary>Check your prediction</summary>112 writes against 4,110 for pure push. `u3` follows ana, bola and star, so the feed merges pushed posts with star's pulled posts, newest first.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;Feed fan-out: push for ordinary accounts, pull for celebrities, ...</code>
-2. Read: <code>followers = {&quot;ana&quot;: &#91;f&quot;u{i}&quot; for i in range(50)&#93;,</code>
-3. Read: <code>&quot;bola&quot;: &#91;f&quot;u{i}&quot; for i in range(10)&#93;,</code>
-4. Read: <code>&quot;star&quot;: &#91;f&quot;u{i}&quot; for i in range(2000)&#93;}          # &quot;star&quot; is the ce...</code>
+1. `followers` holds three authors; `star` has 2,000 followers, over the 1,000 `THRESHOLD`.
+2. For ordinary authors `publish` pushes the post id into every follower's list.
+3. For `star` it stores the post once in `celeb_posts` and counts one write.
+4. `read_feed` merges the pushed list with the celebrity posts the reader follows.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -1274,13 +1274,13 @@ assert s.inbox["liam-phone"] == [] and len(s.inbox["liam-laptop"]) == 2  # each 
 print("phone inbox after ack:", s.inbox["liam-phone"], "| laptop still waiting:", len(s.inbox["liam-laptop"]))
 ```
 
-**Predict first.** What is the goal of this example: A chat server with idempotent message ids, sequences and device inboxes? <details><summary>Check your prediction</summary>A retried message is accepted once, each chat has its own order and each device acknowledges for itself. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** A client retries a message after a timeout with the same `msg_id`. What sequence numbers come back, and what does the laptop inbox hold after the phone acknowledges? <details><summary>Check your prediction</summary>The retry returns the same sequence number as the first send, so there is no duplicate: `1 1 2` for the first message, its retry and the next message. The phone's inbox is empty after the ack, while the laptop still holds 2 messages.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;A chat server: client message ids make retries safe, per-chat se...</code>
-2. Read: <code>and an inbox keeps each message until the device acknowledges it.&quot;&quot;&quot;</code>
-3. Read: <code>self.seen = {}      # (chat, msg_id) -&gt; sequence number: remembers ...</code>
-4. Read: <code>self.seq = {}       # chat -&gt; last sequence number</code>
+1. `seen` maps `(chat, msg_id)` to a sequence number, so a retry returns the stored answer.
+2. `seq` adds one per new message in a chat, which gives a stable order.
+3. Each message is copied into every device's `inbox` until that device acknowledges it.
+4. Acknowledging on one device removes only that device's copy.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -1325,13 +1325,13 @@ print("fixed 1080p stalls:", fixed_stalls)
 assert fixed_stalls > 0
 ```
 
-**Predict first.** What is the goal of this example: Adaptive bitrate against a fixed quality on a changing network? <details><summary>Check your prediction</summary>The same network trace played by an adaptive player and by one that insists on the top quality. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Which resolution does the player pick when bandwidth falls to 900 kbit/s, and how does a fixed 1080p stream do on the same network? <details><summary>Check your prediction</summary>It drops to 240p, the cheapest rung, and finishes with 0 stalls. Fixed 1080p stalls 4 times.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;Adaptive bit rate: choose the best rung of a ladder that the mea...</code>
-2. Read: <code>LADDER = &#91;(235, &quot;240p&quot;), (750, &quot;360p&quot;), (1750, &quot;480p&quot;), (3000, &quot;720...</code>
-3. Read: <code>SEGMENT_S = 4                                         # every segme...</code>
-4. Read: <code>return LADDER&#91;0&#93;</code>
+1. `LADDER` lists bitrates from 240p to 1080p.
+2. `choose` takes the best rung under 80% of the measured bandwidth.
+3. A buffer under 4 seconds forces the lowest rung.
+4. The player climbs only while the buffer is above 10 seconds, so it avoids bouncing.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -1387,13 +1387,13 @@ print(f"checked {len(candidates)} of {len(couriers)} couriers, found {len(fast)}
 assert fast == slow and len(candidates) < len(couriers) / 5
 ```
 
-**Predict first.** What is the goal of this example: Geohash cells and nearby search checked against brute force? <details><summary>Check your prediction</summary>A real geohash encoder, a search over a cell and its neighbours, and a check that nothing nearby is missed. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The nearby search scans only some of the 20,000 couriers. How many does it check and how many does it find within 1 km? <details><summary>Check your prediction</summary>It checks 2,209 couriers and finds 33 within 1 km, and the check against brute force confirms the same 33.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;Geohash cells for &quot;who is near me&quot;: look in the cell and its eig...</code>
-2. Read: <code>import math, random</code>
-3. Read: <code>B32 = &quot;0123456789bcdefghjkmnpqrstuvwxyz&quot;</code>
-4. Read: <code>lat_r, lon_r = &#91;-90.0, 90.0&#93;, &#91;-180.0, 180.0&#93;</code>
+1. `encode` interleaves longitude and latitude bits and turns every five bits into a base-32 character.
+2. Nearby points share a prefix, so a cell holds the couriers in one small area.
+3. The search looks in the cell and its eight neighbours, so a courier just across an edge is not missed.
+4. It then measures the exact distance for each candidate and keeps those within 1 km.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -1441,13 +1441,13 @@ assert r == (1, False)                                          # chunk stored, 
 print("conflict detected:", r)
 ```
 
-**Predict first.** What is the goal of this example: File sync with chunk hashes, deduplication and conflict detection? <details><summary>Check your prediction</summary>Only changed chunks are uploaded, repeated chunks are stored once and a stale commit is refused. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The last call syncs `notes.txt` again from base version 1, after the server is already on version 2. What does it return, and was the chunk stored? <details><summary>Check your prediction</summary>`(1, False)`: one chunk was uploaded, but the commit is refused because the base is out of date, so the client must merge. The earlier calls returned `(4, True)`, `(1, True)` and `(0, True)`: all new, one edited chunk, and a chunk the server already had.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;File sync: split into chunks, hash each, upload only what the se...</code>
-2. Read: <code>import hashlib</code>
-3. Read: <code>CHUNK = 4                                            # bytes, tiny ...</code>
-4. Read: <code>def __init__(self): self.blobs, self.versions = {}, {}</code>
+1. The file is split into 4-byte chunks and each chunk is hashed.
+2. `missing` tells the client which hashes the server lacks, so only those are uploaded.
+3. `put` re-hashes the data and rejects a mismatch, so the server never trusts the client.
+4. `commit` succeeds only if `base` equals the server's current version and every chunk is present.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -1497,13 +1497,13 @@ print("reconciliation breaks:", breaks)
 assert breaks == {"pay-2": (5_000, None)}              # pay-2 is in our books but not yet settled by the provider
 ```
 
-**Predict first.** What is the goal of this example: A double-entry ledger with idempotent postings and reconciliation? <details><summary>Check your prediction</summary>Balanced postings, a duplicate ignored, an unbalanced posting rejected and a break found against a provider file. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Which postings succeed, which is ignored, and what does the reconciliation report as a break? <details><summary>Check your prediction</summary>The first posts, the repeat of the same id is ignored as a duplicate, the next posts, and `pay-3` is rejected because its entries do not sum to zero. The break is `pay-2`, which our books have (5,000) but the provider's report does not.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;A double-entry ledger: every payment is a set of balanced entrie...</code>
-2. Read: <code>and a reconciliation compares our books with the provider&#x27;s report.&quot;&quot;&quot;</code>
-3. Read: <code>from collections import defaultdict</code>
-4. Read: <code>def __init__(self): self.entries, self.seen = &#91;&#93;, set()</code>
+1. `post` ignores a transaction id it has seen, so a retry is safe.
+2. It rejects any set of lines whose amounts do not add to zero.
+3. Balanced entries are stored under the transaction id.
+4. Reconciliation compares our totals with the provider's report and lists differences.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -1557,13 +1557,13 @@ print(search("noodle"), t.suggest("sp"))
 assert t.suggest("sp") == ["spicy noodles", "spicy noodle soup", "spinach"] and t.suggest("z") == []
 ```
 
-**Predict first.** What is the goal of this example: An inverted index and a prefix trie for search and typeahead? <details><summary>Check your prediction</summary>Find documents by word and suggest completions from a prefix, with no libraries. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** What do `search("noodle")` and `t.suggest("sp")` print, and why is `sushi` missing from the suggestions? <details><summary>Check your prediction</summary>`[1, 2]` and `['spicy noodles', 'spicy noodle soup', 'spinach']`, most searched first (90, 40, 25). `sushi` does not start with `sp`, so the trie never reaches it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;Search and typeahead: an inverted index finds documents, a prefi...</code>
-2. Read: <code>import re</code>
-3. Read: <code>from collections import defaultdict</code>
-4. Read: <code>docs = {1: &quot;spicy noodle soup&quot;, 2: &quot;noodle salad with peanuts&quot;, 3: ...</code>
+1. `words` lowercases text and splits it into words.
+2. The inverted index maps each word to the set of documents containing it, and `search` intersects those sets.
+3. `add` walks the trie one character at a time and stores each phrase's search count at its end.
+4. `suggest` walks to the prefix, collects every phrase below it and returns the highest counts first.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
