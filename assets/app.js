@@ -69,7 +69,7 @@
     [...new Set(IDX.map(x => x.group))].forEach(g => {
       h += `<h5>${esc(g)}</h5>` + IDX.filter(x => x.group === g).map(x => { const [d, n] = progress(x); return `<a href="#${x.id}" class="${m && m.id === x.id && cur === x.id ? 'on' : ''} ${d === n && n ? 'done' : ''}"><i class="d"></i><span>${esc(short(x.title))}</span></a>`; }).join('');
     });
-    h += `<h5>Practice &amp; reference</h5><a href="#exams">Exams &amp; certificates</a><a href="#certs">My certificates</a><a href="#sandbox">Sandbox simulators</a><a href="#share">Share your progress</a><a href="#labs">All labs</a><a href="#reference">Command reference</a><a href="#cards">Flashcards</a><a href="#glossary">Glossary</a><a href="#library">Library</a><a href="#setup">Toolbox setup</a><a href="#plan">Study plan</a>`;
+    h += `<h5>Practice &amp; reference</h5><a href="#exams">Exams &amp; certificates</a><a href="#certs">My certificates</a><a href="#sandbox">Sandbox simulators</a><a href="#share">Share your progress</a><a href="#labs">All labs</a><a href="#reference">Command reference</a><a href="#cards">Flashcards</a><a href="#glossary">Glossary</a><a href="#book">Print a module or the book</a><a href="#library">Library</a><a href="#setup">Toolbox setup</a><a href="#plan">Study plan</a>`;
     side.innerHTML = h;
     const on = side.querySelector('a.on'); if (on) on.scrollIntoView({ block: 'nearest' });
   }
@@ -93,7 +93,7 @@
     drawSide(h, m);
     document.title = 'Digital Study Hub';
     if (!m) {
-      const parts = h.split('/'), P = { home, paths: () => window.Paths ? Paths.indexPage() : home(), path: () => window.Paths ? Paths.page(parts[1]) : home(), setup, plan, reference, labs: labsPage, share: () => Share.page(), cards, library, search: () => searchPage($('#q').value), exams: () => Exam.hub(), exam: () => Exam.run(parts[1]), certs: () => Exam.certs(), placement: () => Exam.placement(parts[1]), sandbox: () => window.Sandbox ? Sandbox.page(parts[1]) : home(), glossary: () => glossaryPage(parts[1]), verify: () => Exam.verify(parts.slice(1)) }[a];
+      const parts = h.split('/'), P = { home, paths: () => window.Paths ? Paths.indexPage() : home(), path: () => window.Paths ? Paths.page(parts[1]) : home(), setup, plan, reference, labs: labsPage, share: () => Share.page(), cards, library, search: () => searchPage($('#q').value), exams: () => Exam.hub(), exam: () => Exam.run(parts[1]), certs: () => Exam.certs(), placement: () => Exam.placement(parts[1]), sandbox: () => window.Sandbox ? Sandbox.page(parts[1]) : home(), glossary: () => glossaryPage(parts[1]), book: bookPage, print: () => printBook(parts[1]), verify: () => Exam.verify(parts.slice(1)) }[a];
       return (P || home)();
     }
     main.innerHTML = '<div class="col"><p>Loading…</p></div>';
@@ -144,7 +144,7 @@
     t.innerHTML = M.pages.map((p, i) => `<a class="tile ${seen[m.id + '/' + p.slug] ? 'done' : ''}" href="#${m.id}/${p.slug}"><small>${String(i + 1).padStart(2, '0')}${p.motion ? ' · animated' : ''}</small><b>${esc(p.title)}</b></a>`).join('') +
       seq(m).filter(s => !['home', 'page'].includes(s[2])).map(s => `<a class="tile k" href="#${s[0]}"><small>${s[2]}</small><b>${esc(s[1])}</b></a>`).join('');
     col.appendChild(t);
-    col.insertAdjacentHTML('beforeend', `<p><a class="btn" href="#${m.id}/${M.pages[0]?.slug || 'labs'}">Start the module ❯</a></p>`);
+    col.insertAdjacentHTML('beforeend', `<p><a class="btn" href="#${m.id}/${M.pages[0]?.slug || 'labs'}">Start the module ❯</a> <a class="btn ghost" href="#print/${m.id}">Print this whole module</a></p>`);
     end(); mermaidIn(col);
   }
 
@@ -213,6 +213,63 @@
         n.parentNode.insertBefore(a, after); walk.splice(walk.indexOf(n) + 1, 0, after); break;
       }
     });
+  }
+
+  /* ---------- print a module, a selection, or the whole book ---------- */
+  let PTOK = 0;
+  function bookPage() {
+    const col = document.createElement('article'); col.className = 'col';
+    const groups = [...new Set(IDX.map(x => x.group))];
+    col.innerHTML = `<h1>Print a module or the whole book</h1><p class="lead">Tick the modules you want, then build one printable document with a cover, contents and every lesson in order. Use your browser's print dialog and choose "Save as PDF" or a printer. Exercise answers stay out, so the printout is a study copy.</p>
+      <form id="bk"><p><button type="button" class="btn ghost" id="bk-all">Tick everything</button> <button type="button" class="btn ghost" id="bk-none">Clear</button> <span id="bk-n" aria-live="polite"></span></p>
+      ${groups.map(g => `<fieldset class="bk-g"><legend>${esc(g)}</legend>${IDX.filter(x => x.group === g).map(x => `<label class="bk-m"><input type="checkbox" value="${x.id}"> ${esc(short(x.title))}</label>`).join('')}</fieldset>`).join('')}
+      <p><button type="submit" class="btn">Build the printable document ❯</button></p></form>
+      <p class="hint">Tip: the whole hub is thousands of pages. Print a group or a few modules at a time; a single module is usually 40 to 120 pages.</p>`;
+    main.innerHTML = ''; main.appendChild(col);
+    const boxes = () => [...col.querySelectorAll('input[type=checkbox]')], cnt = () => { col.querySelector('#bk-n').textContent = boxes().filter(b => b.checked).length + ' selected'; };
+    col.addEventListener('change', cnt); cnt();
+    col.querySelector('#bk-all').onclick = () => { boxes().forEach(b => b.checked = true); cnt(); };
+    col.querySelector('#bk-none').onclick = () => { boxes().forEach(b => b.checked = false); cnt(); };
+    col.querySelector('#bk').onsubmit = e => { e.preventDefault(); const ids = boxes().filter(b => b.checked).map(b => b.value); if (ids.length) location.hash = '#print/' + (ids.length === IDX.length ? 'all' : ids.join(',')); };
+  }
+  async function printBook(spec) {
+    const tok = ++PTOK;
+    const ids = !spec || spec === 'all' ? IDX.map(x => x.id) : spec.split(',').filter(id => IDX.some(x => x.id === id));
+    const col = document.createElement('article'); col.className = 'col book';
+    col.innerHTML = `<div class="bk-tools"><h1>Printable copy</h1><p id="bk-st">Loading 0 of ${ids.length} modules…</p><p><button type="button" class="btn" id="bk-print" disabled>Print or save as PDF</button> <a class="btn ghost" href="#book">Choose other modules</a></p></div><div id="bk-body"></div>`;
+    main.innerHTML = ''; main.appendChild(col);
+    const body = col.querySelector('#bk-body'), st = col.querySelector('#bk-st');
+    const sec = (title, text) => { if (!text || !String(text).trim()) return; const d = document.createElement('section'); d.innerHTML = `<h3>${esc(title)}</h3>`; d.appendChild(md(text)); return d; };
+    let pages = 0; const toc = [];
+    const chunks = [];
+    for (let i = 0; i < ids.length; i++) {
+      if (tok !== PTOK) return;
+      const M = await mod(ids[i]); st.textContent = `Loading ${i + 1} of ${ids.length} modules…`;
+      const box = document.createElement('section'); box.className = 'bk-mod';
+      box.innerHTML = `<div class="crumb">${esc(M.group)} · ${esc(M.level || '')} · about ${esc(M.time || '')}</div><h1 class="bk-t">${esc(M.title)}</h1>`;
+      if (M.summary) box.insertAdjacentHTML('beforeend', `<p class="lead">${esc(M.summary)}</p>`);
+      [['Overview', M.overview], ['Why it matters', M.why]].forEach(([t, x]) => { const d = sec(t, x); if (d) { d.firstChild.outerHTML = `<h2>${t}</h2>`; box.appendChild(d); } });
+      (M.pages || []).forEach(p => {
+        pages++; const L = p.layers || {}, d = document.createElement('section'); d.className = 'bk-p';
+        d.innerHTML = `<h2>${esc(p.title)}</h2>${p.summary ? `<p><em>${esc(p.summary)}</em></p>` : ''}${(p.objectives || []).length ? `<p><b>After this page you can:</b></p><ul>${p.objectives.map(o => `<li>${esc(o)}</li>`).join('')}</ul>` : ''}`;
+        [L.simple, p.concept, p.body, L.deep].forEach(x => { if (x) d.appendChild(md(x)); });
+        (p.examples || []).forEach(e => { d.insertAdjacentHTML('beforeend', `<h3>${esc(e.h)}</h3>`); d.appendChild(md(e.md)); });
+        if (p.exercise) { d.insertAdjacentHTML('beforeend', `<div class="bk-ex"><b>Exercise.</b> ${esc(p.exercise.q || '')}<pre>${esc(String(p.exercise.code || '').replace(/___/g, '________'))}</pre></div>`); }
+        if (p.activity) d.insertAdjacentHTML('beforeend', `<p><b>Your turn.</b> ${esc(p.activity)}</p>`);
+        if ((p.terms || []).length) d.insertAdjacentHTML('beforeend', `<p><b>Key terms:</b> ${p.terms.map(esc).join(', ')}</p>`);
+        box.appendChild(d);
+      });
+      if ((M.labs || []).length) { box.insertAdjacentHTML('beforeend', '<h2>Labs</h2>'); M.labs.forEach(l => { box.insertAdjacentHTML('beforeend', `<h3>${esc(l.h)}</h3>`); box.appendChild(md(l.md)); }); }
+      [['Common mistakes', M.mistakes], ['Security notes', M.security], ['Cheat sheet', M.cheat], ['Go deeper', M.deeper]].forEach(([t, x]) => { const d = sec(t, x); if (d) { d.firstChild.outerHTML = `<h2>${t}</h2>`; box.appendChild(d); } });
+      chunks.push(box); toc.push(`<li>${esc(M.title)} <small>(${(M.pages || []).length} pages)</small></li>`);
+    }
+    if (tok !== PTOK) return;
+    const cover = document.createElement('section'); cover.className = 'bk-cover';
+    cover.innerHTML = `<h1 class="bk-t">Digital Study Hub</h1><p class="lead">A study copy: ${ids.length} module${ids.length === 1 ? '' : 's'}, ${pages} lesson pages. Free and open source. Printed ${new Date().toLocaleDateString()}.</p><h2>Contents</h2><ol>${toc.join('')}</ol>`;
+    body.appendChild(cover); chunks.forEach(c => body.appendChild(c));
+    col.querySelectorAll('.cp').forEach(b => b.remove());
+    st.textContent = `Ready: ${ids.length} module${ids.length === 1 ? '' : 's'}, ${pages} lesson pages.`;
+    const pb = col.querySelector('#bk-print'); pb.disabled = false; pb.onclick = () => window.print();
   }
 
   /* ---------- glossary ---------- */
