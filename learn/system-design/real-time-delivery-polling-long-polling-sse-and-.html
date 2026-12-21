@@ -47,10 +47,53 @@
 
 <!-- simple: Pick polling, SSE or a WebSocket by how news must travel. -->
 <!-- deep: Held connections are state; budget memory, heartbeats and reconnects. --></div>
+<p>Picture waiting for a parcel. Short polling is walking to the door every five minutes; long polling is standing at the door until the courier arrives, then going back to wait again; push is the courier ringing your bell. Count the requests in the example to see the trade.</p>
+<p>Use SSE when only the server talks, and a WebSocket when both sides must. Every held connection is memory on the server, so plan for reconnects.</p>
 <div class="layer l3"><b class="t">Under the hood</b><p>Held connections are state; budget memory, heartbeats and reconnects.</p></div>
 
+<h2>Commands and examples</h2>
+<h3>Polling, long polling and push: count the requests</h3><p>See how many requests each delivery style spends for the same five messages in one minute. Save it as <code>sd_realtime.py</code>.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;Real-time delivery: how many requests do polling, long polling and push need for the same chat?&quot;&quot;&quot;
+events = [4, 11, 12, 37, 51]          # seconds (in a 60-second window) at which a new message arrives
+WINDOW = 60
+
+def short_polling(every):
+    &quot;&quot;&quot;Ask 'anything new?' on a timer. Each ask is a request, answered at once, usually 'no'.&quot;&quot;&quot;
+    asks = list(range(every, WINDOW + 1, every))
+    delays = []
+    for e in events:
+        next_ask = next(a for a in asks if a &gt;= e)
+        delays.append(next_ask - e)            # the message waits until the next ask
+    return len(asks), max(delays)
+
+def long_polling():
+    &quot;&quot;&quot;Ask once and the server holds the request open until a message exists, then the client asks again.&quot;&quot;&quot;
+    requests = len(events) + 1                 # one held request per message, plus the one still waiting at the end
+    return requests, 0
+
+def push():
+    &quot;&quot;&quot;WebSocket or SSE: one connection stays open and the server writes when something happens.&quot;&quot;&quot;
+    return 1, 0
+
+for name, (reqs, worst) in [(&quot;polling every 5s&quot;, short_polling(5)), (&quot;polling every 1s&quot;, short_polling(1)),
+                            (&quot;long polling&quot;, long_polling()), (&quot;push (SSE/WebSocket)&quot;, push())]:
+    print(f&quot;{name:22} requests={reqs:3}  worst delay={worst}s&quot;)
+assert short_polling(5) == (12, 4) and short_polling(1) == (60, 0) and long_polling() == (6, 0)
+</code></pre>
+<p><strong>Predict first.</strong> How many requests does polling every 5 seconds use, and what is the longest a message waits? <details><summary>Check your prediction</summary>12 requests (one every 5 seconds for 60 seconds) and a worst wait of 4 seconds, for the message that arrived one second after an ask. Push uses 1 connection and no wait. Run it to confirm.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>short_polling(5)</code> makes an ask at 5, 10, 15 and so on, 12 in all.
+2. Each message waits until the first ask after it; the largest gap is 4 seconds.
+3. <code>long_polling</code> needs one held request per message plus one still waiting, 6 here, with no delay.
+4. <code>push</code> opens one connection and the server writes when events happen.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">asks = list(range(every, ___ + 1, every))
+</code></pre>
+<details><summary>Check the blanks</summary><code>WINDOW</code></details>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which tool streams one-way updates over plain HTTP with built-in reconnect?</p><pre tabindex="0"><code>Server-sent ___</code></pre><p class="hint">Hint: Browsers reconnect by themselves.</p>
 <p class="cta"><a class="btn" href="../../#system-design/real-time-delivery-polling-long-polling-sse-and-">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="search-and-typeahead-inverted-index-and-trie.html">❮ Search and typeahead: inverted index and trie · 9 min</a><a rel="next" href="read-replicas-replication-lag-and-denormalisatio.html">Read replicas, replication lag and denormalisation · 3 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="search-and-typeahead-inverted-index-and-trie.html">❮ Search and typeahead: inverted index and trie · 9 min</a><a rel="next" href="read-replicas-replication-lag-and-denormalisatio.html">Read replicas, replication lag and denormalisation · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

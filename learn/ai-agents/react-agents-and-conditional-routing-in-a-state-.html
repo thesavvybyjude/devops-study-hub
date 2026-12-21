@@ -47,8 +47,56 @@
 
 <!-- simple: An agent thinks, acts, looks at the result and repeats until done. -->
 <!-- deep: A state graph shares state between nodes; conditional edges route and enforce limits; traces make runs replayable. --></div>
+<p>An agent thinks, picks a tool, reads the result and thinks again. In a graph, the shared state is passed between nodes, and a conditional edge is the small function that picks the next node: use a tool, finish, or stop because a step limit was reached.</p>
+<p>Keep a trace of every step so a wrong answer can be replayed.</p>
 <div class="layer l3"><b class="t">Under the hood</b><p>A state graph shares state between nodes; conditional edges route and enforce limits; traces make runs replayable.</p></div>
 
+<h2>Commands and examples</h2>
+<h3>A ReAct loop as a state graph with a conditional edge</h3><p>A scripted stand-in for the model picks tools; a routing function decides each next step and caps the steps. Save it as <code>react_graph.py</code>.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;A ReAct-style agent as a tiny state graph: nodes change state, a conditional edge decides where to go next.&quot;&quot;&quot;
+import json
+
+TOOLS = {&quot;get_weather&quot;: lambda city: {&quot;Jos&quot;: &quot;24C, clear&quot;, &quot;Lagos&quot;: &quot;31C, humid&quot;}.get(city, &quot;unknown city&quot;),
+         &quot;add&quot;: lambda a, b: a + b}
+
+SCRIPT = iter([                                   # a stand-in for the model: what it would decide at each step
+    {&quot;thought&quot;: &quot;I need the weather first&quot;, &quot;action&quot;: &quot;get_weather&quot;, &quot;args&quot;: {&quot;city&quot;: &quot;Jos&quot;}},
+    {&quot;thought&quot;: &quot;Now add the two readings&quot;, &quot;action&quot;: &quot;add&quot;, &quot;args&quot;: {&quot;a&quot;: 24, &quot;b&quot;: 7}},
+    {&quot;thought&quot;: &quot;I have enough to answer&quot;, &quot;final&quot;: &quot;Jos is 24C and clear; the sum of the readings is 31.&quot;},
+])
+
+def think(state):                                  # node 1: the model decides the next move
+    state[&quot;decision&quot;] = next(SCRIPT); state[&quot;trace&quot;].append((&quot;think&quot;, state[&quot;decision&quot;][&quot;thought&quot;])); return state
+
+def act(state):                                    # node 2: run the chosen tool and record what it returned
+    d = state[&quot;decision&quot;]; result = TOOLS[d[&quot;action&quot;]](**d[&quot;args&quot;])
+    state[&quot;observations&quot;].append(result); state[&quot;trace&quot;].append((&quot;act&quot;, d[&quot;action&quot;], result)); state[&quot;steps&quot;] += 1; return state
+
+def route(state):                                  # the conditional edge: which node runs next?
+    if state[&quot;steps&quot;] &gt;= 5: return &quot;stop&quot;          # a hard limit so a confused model cannot loop forever
+    return &quot;finish&quot; if &quot;final&quot; in state[&quot;decision&quot;] else &quot;act&quot;
+
+state = {&quot;observations&quot;: [], &quot;trace&quot;: [], &quot;steps&quot;: 0}
+node = &quot;think&quot;
+while node not in (&quot;finish&quot;, &quot;stop&quot;):
+    state = think(state) if node == &quot;think&quot; else act(state)
+    node = route(state) if node == &quot;think&quot; else &quot;think&quot;
+print(json.dumps(state[&quot;trace&quot;]))
+print(state[&quot;decision&quot;][&quot;final&quot;])
+assert state[&quot;steps&quot;] == 2 and [t[0] for t in state[&quot;trace&quot;]] == [&quot;think&quot;, &quot;act&quot;, &quot;think&quot;, &quot;act&quot;, &quot;think&quot;]
+</code></pre>
+<p><strong>Predict first.</strong> What order do the trace entries come in, and how many tool calls are made before the answer? <details><summary>Check your prediction</summary>think, act, think, act, think: two tool calls (<code>get_weather</code>, then <code>add</code>) and then a final answer, which ends the loop. Run it to confirm.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>think</code> asks the (scripted) model for its next decision and logs the thought.
+2. <code>act</code> runs the named tool with its arguments and stores the observation.
+3. <code>route</code> returns <code>finish</code> when the decision has a final answer, <code>stop</code> after 5 steps, otherwise <code>act</code>.
+4. The loop alternates think and act until the router says finish.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">if state[&quot;steps&quot;] &gt;= ___: return &quot;stop&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>5</code></details>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>The function that picks the next node from the state is a ___ edge</p><pre tabindex="0"><code>A ___ edge</code></pre><p class="hint">Hint: It routes.</p>
 <p class="cta"><a class="btn" href="../../#ai-agents/react-agents-and-conditional-routing-in-a-state-">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
 <nav class="pn" aria-label="Previous and next"><a rel="prev" href="conversation-memory-a-recent-window-plus-a-rolli.html">❮ Conversation memory: a recent window plus a rolling summary · 10 min</a><a rel="next" href="../ai-frameworks-vector-databases/what-ai-frameworks-give-you-and-what-they-cost.html">What AI frameworks give you, and what they cost · 10 min ❯</a></nav></article>
 </main>

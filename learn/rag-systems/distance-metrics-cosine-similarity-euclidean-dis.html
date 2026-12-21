@@ -47,8 +47,42 @@
 
 <!-- simple: Cosine compares direction; Euclidean compares distance. -->
 <!-- deep: Normalised vectors make dot product equal cosine; always match the metric and model used for the index. --></div>
+<p>Cosine compares the direction two vectors point in, Euclidean measures how far apart the points are, and the dot product mixes angle and length. For text embeddings cosine is the usual choice.</p>
+<p>Scale vectors to length one and the dot product equals the cosine. Always search with the metric the index was built for.</p>
 <div class="layer l3"><b class="t">Under the hood</b><p>Normalised vectors make dot product equal cosine; always match the metric and model used for the index.</p></div>
 
+<h2>Commands and examples</h2>
+<h3>Cosine, Euclidean and dot product on small vectors</h3><p>Compare two vectors that point the same way at different lengths, then check orthogonal and opposite cases. Save it as <code>distance_metrics.py</code>.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;Cosine similarity, Euclidean distance and dot product: what each one measures.&quot;&quot;&quot;
+import math
+dot = lambda a, b: sum(x * y for x, y in zip(a, b))
+norm = lambda a: math.sqrt(dot(a, a))
+cosine = lambda a, b: dot(a, b) / (norm(a) * norm(b))
+euclid = lambda a, b: math.sqrt(sum((x - y) ** 2 for x, y in zip(a, b)))
+unit = lambda a: [x / norm(a) for x in a]
+
+a, b = [2, 0, 1], [4, 0, 2]                       # same direction, b twice as long
+print(&quot;cosine&quot;, round(cosine(a, b), 3), &quot;| euclid&quot;, round(euclid(a, b), 3), &quot;| dot&quot;, dot(a, b))
+print(&quot;orthogonal cosine:&quot;, cosine([1, 0], [0, 1]), &quot;| opposite cosine:&quot;, cosine([1, 0], [-1, 0]))
+print(&quot;euclid 3-1-2 vs 6-4-5:&quot;, round(euclid([3, 1, 2], [6, 4, 5]), 2))
+ua, ub = unit(a), unit(b)
+print(&quot;after normalising: dot&quot;, round(dot(ua, ub), 3), &quot;== cosine&quot;, round(cosine(a, b), 3))
+assert round(cosine(a, b), 3) == 1.0 and round(euclid(a, b), 3) == 2.236 and dot(a, b) == 10
+assert cosine([1, 0], [0, 1]) == 0 and cosine([1, 0], [-1, 0]) == -1 and round(euclid([3, 1, 2], [6, 4, 5]), 2) == 5.2
+assert round(dot(ua, ub), 3) == 1.0
+</code></pre>
+<p><strong>Predict first.</strong> For <code>a = [2, 0, 1]</code> and <code>b = [4, 0, 2]</code>, what are the cosine similarity and the Euclidean distance? <details><summary>Check your prediction</summary>Cosine is <code>1.0</code>, because b is a twice-as-long copy of a and the direction is the same. The Euclidean distance is about <code>2.236</code>, because the points are still apart. The dot product is 10. Run it to confirm.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>dot</code> multiplies matching positions and adds them.
+2. <code>cosine</code> divides the dot product by both lengths, so length cancels out.
+3. <code>euclid</code> takes the square root of the summed squared differences.
+4. After <code>unit</code> scales each vector to length 1, the dot product equals the cosine.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">cosine = lambda a, b: dot(a, b) / (norm(a) * ___(b))
+</code></pre>
+<details><summary>Check the blanks</summary><code>norm</code></details>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which metric compares only direction, ignoring length?</p><pre tabindex="0"><code>___ similarity</code></pre><p class="hint">Hint: It measures the angle.</p>
 <p class="cta"><a class="btn" href="../../#rag-systems/distance-metrics-cosine-similarity-euclidean-dis">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
 <nav class="pn" aria-label="Previous and next"><a rel="prev" href="deterministic-chunk-ids-and-incremental-updates.html">❮ Deterministic chunk ids and incremental updates · 10 min</a><a rel="next" href="../ai-agents/workflows-versus-agents-and-when-to-use-which.html">Workflows versus agents, and when to use which · 10 min ❯</a></nav></article>
 </main>

@@ -46,10 +46,53 @@
 
 <!-- simple: Roles, attributes and lists decide what a user may do. -->
 <!-- deep: RBAC is simple, ABAC is contextual, ACLs are per object; default deny and server checks apply to all. --></div>
+<p>Logging in proves who you are. Authorisation decides what you may do. Roles are the easy default; attribute rules add context such as time and department; a list on each document handles one-off sharing.</p>
+<p>Whatever you choose, deny by default and check on the server for every request.</p>
 <div class="layer l3"><b class="t">Under the hood</b><p>RBAC is simple, ABAC is contextual, ACLs are per object; default deny and server checks apply to all.</p></div>
 
+<h2>Commands and examples</h2>
+<h3>RBAC, ABAC and an ACL side by side</h3><p>Answer the same question, "may this user do this?", three ways. Save it as <code>authz_models.py</code>.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;Three ways to answer 'may this user do this to that thing?': RBAC, ABAC and an ACL.&quot;&quot;&quot;
+ROLE_PERMS = {&quot;admin&quot;: {&quot;read&quot;, &quot;write&quot;, &quot;delete&quot;}, &quot;editor&quot;: {&quot;read&quot;, &quot;write&quot;}, &quot;viewer&quot;: {&quot;read&quot;}}
+USER_ROLE = {&quot;ana&quot;: &quot;admin&quot;, &quot;ben&quot;: &quot;editor&quot;, &quot;cy&quot;: &quot;viewer&quot;}
+
+def rbac(user, action):
+    &quot;&quot;&quot;Role-based: the user's role holds the permissions. Simple, and the most common.&quot;&quot;&quot;
+    return action in ROLE_PERMS.get(USER_ROLE.get(user), set())
+
+def abac(user_attrs, doc_attrs, action, hour):
+    &quot;&quot;&quot;Attribute-based: a rule over user, resource and context. HR may read internal docs in office hours.&quot;&quot;&quot;
+    return (action == &quot;read&quot; and user_attrs[&quot;dept&quot;] == &quot;hr&quot; and doc_attrs[&quot;level&quot;] == &quot;internal&quot; and 8 &lt;= hour &lt; 18)
+
+ACL = {&quot;report.docx&quot;: {&quot;ana&quot;: {&quot;read&quot;, &quot;write&quot;}, &quot;ben&quot;: {&quot;read&quot;}}}      # per-resource list of who may do what
+
+def acl(user, doc, action):
+    &quot;&quot;&quot;Access control list: each resource carries its own permission list. Precise, but one list per object.&quot;&quot;&quot;
+    return action in ACL.get(doc, {}).get(user, set())
+
+print(&quot;rbac  ben delete :&quot;, rbac(&quot;ben&quot;, &quot;delete&quot;))
+print(&quot;rbac  ana delete :&quot;, rbac(&quot;ana&quot;, &quot;delete&quot;))
+print(&quot;abac  hr, 10:00  :&quot;, abac({&quot;dept&quot;: &quot;hr&quot;}, {&quot;level&quot;: &quot;internal&quot;}, &quot;read&quot;, 10))
+print(&quot;abac  hr, 22:00  :&quot;, abac({&quot;dept&quot;: &quot;hr&quot;}, {&quot;level&quot;: &quot;internal&quot;}, &quot;read&quot;, 22))
+print(&quot;acl   ben write  :&quot;, acl(&quot;ben&quot;, &quot;report.docx&quot;, &quot;write&quot;))
+print(&quot;acl   zed read   :&quot;, acl(&quot;zed&quot;, &quot;report.docx&quot;, &quot;read&quot;))
+assert (not rbac(&quot;ben&quot;, &quot;delete&quot;) and rbac(&quot;ana&quot;, &quot;delete&quot;) and abac({&quot;dept&quot;: &quot;hr&quot;}, {&quot;level&quot;: &quot;internal&quot;}, &quot;read&quot;, 10)
+        and not abac({&quot;dept&quot;: &quot;hr&quot;}, {&quot;level&quot;: &quot;internal&quot;}, &quot;read&quot;, 22) and not acl(&quot;ben&quot;, &quot;report.docx&quot;, &quot;write&quot;) and not acl(&quot;zed&quot;, &quot;report.docx&quot;, &quot;read&quot;))
+</code></pre>
+<p><strong>Predict first.</strong> What do <code>rbac("ben", "delete")</code> and <code>abac(..., hour=22)</code> return, and why? <details><summary>Check your prediction</summary>Both return <code>False</code>. Ben is an editor and the editor role has no <code>delete</code> permission. The ABAC rule only allows reads from 08:00 to 17:59, so 22:00 is outside office hours. Run it to confirm.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>ROLE_PERMS</code> maps each role to a set of actions, and <code>USER_ROLE</code> maps people to roles.
+2. <code>rbac</code> looks up the user's role, then checks the action is in that set; an unknown user gets an empty set, so the answer is no.
+3. <code>abac</code> is one rule over department, document level, action and hour.
+4. <code>acl</code> reads a per-document list and answers no when the user is not on it.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">return action in ROLE_PERMS.get(USER_ROLE.get(user), ___())
+</code></pre>
+<details><summary>Check the blanks</summary><code>set</code></details>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which model attaches a permission list to each resource?</p><pre tabindex="0"><code>Access control ___</code></pre><p class="hint">Hint: Think of sharing one document.</p>
 <p class="cta"><a class="btn" href="../../#security-foundations/authorisation-models-rbac-abac-and-access-contro">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="how-a-request-carries-identity-basic-api-keys-se.html">❮ How a request carries identity: Basic, API keys, sessions and bearer tokens · 3 min</a><a rel="next" href="../threat-modeling/four-questions.html">Four questions · 9 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="how-a-request-carries-identity-basic-api-keys-se.html">❮ How a request carries identity: Basic, API keys, sessions and bearer tokens · 7 min</a><a rel="next" href="../threat-modeling/four-questions.html">Four questions · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

@@ -46,10 +46,56 @@
 
 <!-- simple: Replicas speed reads but can be a moment behind. -->
 <!-- deep: Lag needs read-your-writes; denormalised copies need an update plan. --></div>
+<p>A replica is a photocopy of the database that is updated a moment after the original. Reads on the copy are cheap but can be slightly old. After a user saves, send their next reads to the original for a short while so they see their own change.</p>
+<p>Denormalising keeps a copy of data where a read needs it. That makes one read fast and every write more work.</p>
 <div class="layer l3"><b class="t">Under the hood</b><p>Lag needs read-your-writes; denormalised copies need an update plan.</p></div>
 
+<h2>Commands and examples</h2>
+<h3>A read replica that lags, and read-your-writes</h3><p>A replica applies each change two ticks late. Watch a stale read, then fix it for the user who just wrote. Save it as <code>sd_replica.py</code>.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;A read replica trails the primary. Show a stale read, then fix it with read-your-writes.&quot;&quot;&quot;
+class Primary:
+    def __init__(self): self.data, self.log = {}, []
+    def write(self, k, v, t): self.data[k] = v; self.log.append((t, k, v))
+
+class Replica:
+    LAG = 2                                     # the replica applies a change 2 ticks after the primary
+    def __init__(self, primary): self.p, self.data = primary, {}
+    def read(self, k, now):
+        for t, key, v in self.p.log:            # apply only the changes that are old enough
+            if t + self.LAG &lt;= now: self.data[key] = v
+        return self.data.get(k)
+
+p = Primary(); r = Replica(p)
+p.write(&quot;name&quot;, &quot;Ada&quot;, t=0)
+assert r.read(&quot;name&quot;, now=2) == &quot;Ada&quot;            # old enough: replicated
+p.write(&quot;name&quot;, &quot;Ada Lovelace&quot;, t=10)            # the user edits their profile at tick 10
+
+print(&quot;plain replica read at 11:&quot;, r.read(&quot;name&quot;, now=11))
+
+def read_my_writes(user_last_write, k, now):
+    &quot;&quot;&quot;Route the read to the primary for a few ticks after this user's own write.&quot;&quot;&quot;
+    if now - user_last_write &lt; Replica.LAG + 1:
+        return p.data.get(k)
+    return r.read(k, now)
+
+print(&quot;with read-your-writes at 11:&quot;, read_my_writes(10, &quot;name&quot;, 11))
+print(&quot;replica read at 13:&quot;, r.read(&quot;name&quot;, now=13))
+assert r.read(&quot;name&quot;, now=11) == &quot;Ada&quot; and read_my_writes(10, &quot;name&quot;, 11) == &quot;Ada Lovelace&quot; and r.read(&quot;name&quot;, now=13) == &quot;Ada Lovelace&quot;
+</code></pre>
+<p><strong>Predict first.</strong> At tick 11 the user edited their name at tick 10. What does a plain replica read return, and what does the read-your-writes read return? <details><summary>Check your prediction</summary>The plain replica returns <code>Ada</code>, the old name, because its lag is 2 ticks and the change is only 1 tick old. The read-your-writes read returns <code>Ada Lovelace</code> from the primary. At tick 13 the replica has caught up. Run it to confirm.</details></p>
+<p><strong>Trace it.</strong>
+1. The primary logs every write with its time.
+2. <code>Replica.read</code> applies only changes that are at least <code>LAG</code> ticks old, so the tick-10 edit is not visible at tick 11.
+3. <code>read_my_writes</code> sends reads to the primary for a few ticks after the user's own write.
+4. After tick 12 the replica has applied the change and plain reads agree again.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">if t + self.___ &lt;= now:
+</code></pre>
+<details><summary>Check the blanks</summary><code>LAG</code></details>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Routing a user&#x27;s reads to the primary right after their write is called read-your-___</p><pre tabindex="0"><code>read-your-___</code></pre><p class="hint">Hint: The user should see their own change.</p>
 <p class="cta"><a class="btn" href="../../#system-design/read-replicas-replication-lag-and-denormalisatio">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="real-time-delivery-polling-long-polling-sse-and-.html">❮ Real-time delivery: polling, long polling, SSE and WebSockets · 3 min</a><a rel="next" href="choosing-rest-graphql-or-grpc-by-who-is-calling.html">Choosing REST, GraphQL or gRPC by who is calling · 3 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="real-time-delivery-polling-long-polling-sse-and-.html">❮ Real-time delivery: polling, long polling, SSE and WebSockets · 8 min</a><a rel="next" href="choosing-rest-graphql-or-grpc-by-who-is-calling.html">Choosing REST, GraphQL or gRPC by who is calling · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

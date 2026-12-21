@@ -41,8 +41,64 @@
 </ul>
 <!-- simple: Check every outside value against a strict shape. -->
 <!-- deep: Schemas reject unknown fields; uploads need type, content, size and storage checks; layers still apply. --></div>
+<p>Treat everything from outside as untrusted. Describe the allowed shape once, reject anything else, and return clear errors. Rejecting unknown fields stops a user setting a field such as is_admin.</p>
+<p>For uploads check the type by name and by the real first bytes, cap the size, and save under a name you generate.</p>
 <div class="layer l3"><b class="t">Under the hood</b><p>Schemas reject unknown fields; uploads need type, content, size and storage checks; layers still apply.</p></div>
 
+<h2>Commands and examples</h2>
+<h3>A tiny schema validator and an upload checker</h3><p>Validate a JSON payload against a schema that rejects unknown fields, then accept or refuse uploads. Save it as <code>validate_boundary.py</code>.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;Validate untrusted input at the boundary: a tiny schema (the idea behind Zod and Pydantic) and upload checks.&quot;&quot;&quot;
+import os, re, secrets
+
+SCHEMA = {&quot;name&quot;: (str, 1, 40), &quot;age&quot;: (int, 13, 120), &quot;email&quot;: (str, 5, 120)}   # type, min, max (length for text, value for numbers)
+
+def validate(payload):
+    errors = []
+    for extra in sorted(set(payload) - set(SCHEMA)):          # reject fields we did not ask for (blocks mass assignment)
+        errors.append(f&quot;{extra}: not allowed&quot;)
+    for field, (kind, lo, hi) in SCHEMA.items():
+        v = payload.get(field)
+        if not isinstance(v, kind) or isinstance(v, bool):
+            errors.append(f&quot;{field}: must be {kind.__name__}&quot;); continue
+        size = len(v) if kind is str else v
+        if not lo &lt;= size &lt;= hi: errors.append(f&quot;{field}: out of range&quot;)
+    if isinstance(payload.get(&quot;email&quot;), str) and not re.fullmatch(r&quot;[^@\s]+@[^@\s]+\.[a-z]{2,}&quot;, payload[&quot;email&quot;]):
+        errors.append(&quot;email: not an address&quot;)
+    return errors
+
+assert validate({&quot;name&quot;: &quot;Ada&quot;, &quot;age&quot;: 30, &quot;email&quot;: &quot;ada@x.io&quot;}) == []
+bad = validate({&quot;name&quot;: &quot;&quot;, &quot;age&quot;: &quot;30&quot;, &quot;email&quot;: &quot;nope&quot;, &quot;is_admin&quot;: True})
+print(bad)
+assert bad == [&quot;is_admin: not allowed&quot;, &quot;name: out of range&quot;, &quot;age: must be int&quot;, &quot;email: out of range&quot;, &quot;email: not an address&quot;]
+
+ALLOWED = {&quot;.png&quot;: b&quot;\x89PNG\r\n\x1a\n&quot;, &quot;.jpg&quot;: b&quot;\xff\xd8\xff&quot;}     # extension -&gt; the first bytes a real file of that type has
+MAX_BYTES = 2_000_000
+
+def accept_upload(filename, data):
+    ext = os.path.splitext(filename.lower())[1]
+    if ext not in ALLOWED: return None, &quot;type not allowed&quot;
+    if len(data) &gt; MAX_BYTES: return None, &quot;too large&quot;
+    if not data.startswith(ALLOWED[ext]): return None, &quot;content does not match the extension&quot;
+    return secrets.token_hex(8) + ext, &quot;stored under a random name&quot;     # never trust the client's filename or path
+
+print(accept_upload(&quot;cat.png&quot;, b&quot;\x89PNG\r\n\x1a\n...&quot;)[1])
+print(accept_upload(&quot;shell.php&quot;, b&quot;&lt;?php ?&gt;&quot;)[1])
+print(accept_upload(&quot;cat.png&quot;, b&quot;&lt;?php ?&gt;&quot;)[1])
+print(accept_upload(&quot;../../etc/x.png&quot;, b&quot;\x89PNG\r\n\x1a\n&quot;)[0].endswith(&quot;.png&quot;))
+assert accept_upload(&quot;shell.php&quot;, b&quot;x&quot;)[0] is None and accept_upload(&quot;cat.png&quot;, b&quot;&lt;?php ?&gt;&quot;)[0] is None
+</code></pre>
+<p><strong>Predict first.</strong> For the bad payload, which errors come back, and what happens to a file named <code>shell.php</code>? <details><summary>Check your prediction</summary>Five errors: <code>is_admin</code> is not allowed, the name is out of range (empty), the age is not an int (it is the text "30"), and the email is both out of range (4 characters) and not an address. <code>shell.php</code> is refused with "type not allowed". Run it to confirm.</details></p>
+<p><strong>Trace it.</strong>
+1. The first loop reports any field not in <code>SCHEMA</code>, so <code>is_admin</code> is rejected.
+2. The second loop checks type, then length or value against the limits; a bool is not accepted as an int.
+3. <code>accept_upload</code> checks extension, size, then whether the first bytes match the extension.
+4. A good file is stored under a random hex name, so the client path never reaches the disk.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">if not data.___(ALLOWED[ext]): return None
+</code></pre>
+<details><summary>Check the blanks</summary><code>startswith</code></details>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What should a validator do with a field that is not in the schema?</p><pre tabindex="0"><code>___ it</code></pre><p class="hint">Hint: Do not accept whatever arrives.</p>
 <p class="cta"><a class="btn" href="../../#secure-code/validate-at-the-boundary-schemas-for-input-and-c">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
 <nav class="pn" aria-label="Previous and next"><a rel="prev" href="ai-with-review.html">❮ AI with review · 9 min</a><a rel="next" href="../secrets-mgmt/what-is-a-secret.html">What is a secret · 8 min ❯</a></nav></article>
 </main>

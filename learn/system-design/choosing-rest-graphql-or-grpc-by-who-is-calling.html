@@ -46,10 +46,52 @@
 
 <!-- simple: Pick the API style by who calls it. -->
 <!-- deep: REST caches, GraphQL trims round trips but needs cost limits, gRPC is typed and binary. --></div>
+<p>Ask who is calling. A public or browser client usually wants REST, or GraphQL when screens differ a lot and each should fetch only its own fields. Services talking to each other often use gRPC for typed, compact messages.</p>
+<p>GraphQL moves the cost to the server, so limit query depth. Check its errors field, not only the status code.</p>
 <div class="layer l3"><b class="t">Under the hood</b><p>REST caches, GraphQL trims round trips but needs cost limits, gRPC is typed and binary.</p></div>
 
+<h2>Commands and examples</h2>
+<h3>One profile page in three API styles</h3><p>Compare round trips and bytes for REST, a GraphQL-style field selection and a packed binary message. A teaching model: no real servers or libraries. Save it as <code>sd_api_styles.py</code>.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;One profile page, three API styles: round trips and bytes (a teaching model, not real servers).&quot;&quot;&quot;
+import json, struct
+USER = {&quot;id&quot;: 7, &quot;name&quot;: &quot;Ada&quot;, &quot;email&quot;: &quot;ada@example.com&quot;, &quot;bio&quot;: &quot;x&quot; * 200, &quot;plan&quot;: &quot;pro&quot;, &quot;created&quot;: &quot;2024-01-02&quot;}
+POSTS = [{&quot;id&quot;: i, &quot;title&quot;: f&quot;Post {i}&quot;, &quot;body&quot;: &quot;y&quot; * 300, &quot;likes&quot;: i} for i in range(1, 4)]
+FOLLOWERS = [{&quot;id&quot;: 100 + i, &quot;name&quot;: f&quot;User{i}&quot;, &quot;email&quot;: f&quot;u{i}@example.com&quot;, &quot;bio&quot;: &quot;z&quot; * 150} for i in range(1, 6)]
+
+# REST: three resources, three round trips, each returns the full object.
+rest_calls = [USER, POSTS, FOLLOWERS]
+rest_bytes = sum(len(json.dumps(x)) for x in rest_calls)
+
+# GraphQL style: one request names only the fields the page shows.
+def select(obj, fields):
+    if isinstance(obj, list): return [select(o, fields) for o in obj]
+    return {f: obj[f] for f in fields}
+page = {&quot;user&quot;: select(USER, [&quot;name&quot;]), &quot;posts&quot;: select(POSTS, [&quot;title&quot;]), &quot;followers&quot;: select(FOLLOWERS, [&quot;name&quot;])}
+gql_bytes = len(json.dumps(page))
+
+# gRPC style: a fixed binary layout both sides agreed on (id, likes), no field names on the wire.
+packed = b&quot;&quot;.join(struct.pack(&quot;&lt;ii&quot;, p[&quot;id&quot;], p[&quot;likes&quot;]) for p in POSTS)
+json_posts = len(json.dumps([{&quot;id&quot;: p[&quot;id&quot;], &quot;likes&quot;: p[&quot;likes&quot;]} for p in POSTS]))
+
+print(f&quot;REST    : {len(rest_calls)} round trips, {rest_bytes} bytes&quot;)
+print(f&quot;GraphQL : 1 round trip,  {gql_bytes} bytes&quot;)
+print(f&quot;posts as JSON {json_posts} bytes, as packed binary {len(packed)} bytes&quot;)
+assert len(rest_calls) == 3 and gql_bytes &lt; rest_bytes // 10 and len(packed) &lt; json_posts
+</code></pre>
+<p><strong>Predict first.</strong> How many round trips does the REST version need, and roughly how much smaller is the GraphQL-style response? <details><summary>Check your prediction</summary>REST needs 3 round trips and about 2,455 bytes; the field-selecting response is 1 round trip and about 209 bytes, roughly a tenth. The packed binary posts take 24 bytes against 69 as JSON. Run it to confirm.</details></p>
+<p><strong>Trace it.</strong>
+1. REST returns three full objects (user, posts, followers), one per call.
+2. <code>select</code> keeps only the fields the page shows, so one request carries just names and titles.
+3. <code>struct.pack("&lt;ii", ...)</code> writes two integers as 8 bytes with no field names, as a gRPC message does in spirit.
+4. The asserts check three round trips, a much smaller selected response and a smaller binary form.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">page = {&quot;user&quot;: select(USER, [&quot;___&quot;])}
+</code></pre>
+<p><details><summary>Check the blanks</summary><code>name</code></details></p>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which style lets the client name exactly the fields it wants?</p><pre tabindex="0"><code>___QL</code></pre><p class="hint">Hint: One endpoint, client-chosen fields.</p>
 <p class="cta"><a class="btn" href="../../#system-design/choosing-rest-graphql-or-grpc-by-who-is-calling">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="read-replicas-replication-lag-and-denormalisatio.html">❮ Read replicas, replication lag and denormalisation · 3 min</a><a rel="next" href="../spec-driven-dev/what-is-sdd.html">What is SDD · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="read-replicas-replication-lag-and-denormalisatio.html">❮ Read replicas, replication lag and denormalisation · 8 min</a><a rel="next" href="../spec-driven-dev/what-is-sdd.html">What is SDD · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

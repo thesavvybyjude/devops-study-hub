@@ -41,8 +41,61 @@
 </ul>
 <!-- simple: See your site the way a stranger would, then close the gaps. -->
 <!-- deep: Find exposed files and banners on systems you own, remove or deny them, and respect scope and permission. --></div>
+<p>Before anything else, a stranger looks at what answers: ports, versions and paths. Do that first to your own site. The usual finds are forgotten files such as .env, .git folders and backups, plus admin pages with no login.</p>
+<p>Remove or deny what should not be public, rotate any secret that was exposed, and only scan systems you own or have written permission to test.</p>
 <div class="layer l3"><b class="t">Under the hood</b><p>Find exposed files and banners on systems you own, remove or deny them, and respect scope and permission.</p></div>
 
+<h2>Commands and examples</h2>
+<h3>Audit your own web root for files that must not be public</h3><p>Start a throwaway local server with some bad files, list what is exposed, fix it and re-check. It only talks to 127.0.0.1. Save it as <code>exposure_audit.py</code>.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;Audit YOUR OWN web server for files that should never be public. Runs against a throwaway local server only.&quot;&quot;&quot;
+import http.server, os, tempfile, threading, urllib.request, urllib.error, functools
+
+root = tempfile.mkdtemp()
+for rel, text in {&quot;index.html&quot;: &quot;hello&quot;, &quot;.env&quot;: &quot;DB_PASSWORD=not-a-real-secret&quot;, &quot;.git/HEAD&quot;: &quot;ref: refs/heads/main&quot;,
+                  &quot;backup.zip&quot;: &quot;PK&quot;, &quot;admin/index.html&quot;: &quot;admin&quot;}.items():
+    os.makedirs(os.path.dirname(os.path.join(root, rel)) or root, exist_ok=True)
+    open(os.path.join(root, rel), &quot;w&quot;).write(text)
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+server = http.server.ThreadingHTTPServer((&quot;127.0.0.1&quot;, 0), functools.partial(Quiet, directory=root))
+threading.Thread(target=server.serve_forever, daemon=True).start()
+base = f&quot;http://127.0.0.1:{server.server_port}&quot;
+
+SENSITIVE = [&quot;.env&quot;, &quot;.git/HEAD&quot;, &quot;backup.zip&quot;, &quot;config.yml&quot;, &quot;id_rsa&quot;, &quot;admin/&quot;]   # paths a defender checks on their own site
+
+def audit(base):
+    findings = []
+    for path in SENSITIVE:
+        try:
+            code = urllib.request.urlopen(f&quot;{base}/{path}&quot;).status
+        except urllib.error.HTTPError as e:
+            code = e.code
+        if code == 200: findings.append(path)
+    return findings
+
+found = audit(base)
+print(&quot;exposed:&quot;, found)
+assert found == [&quot;.env&quot;, &quot;.git/HEAD&quot;, &quot;backup.zip&quot;, &quot;admin/&quot;]
+
+for rel in (&quot;.env&quot;, &quot;.git/HEAD&quot;, &quot;backup.zip&quot;):            # the fix: remove them from the web root (deny them at the server in real life)
+    os.remove(os.path.join(root, rel))
+print(&quot;after fix:&quot;, audit(base))
+assert audit(base) == [&quot;admin/&quot;]                           # admin/ is still public: the report says it needs authentication, not just removal
+server.shutdown()
+</code></pre>
+<p><strong>Predict first.</strong> Which paths does the first audit report, and which one is still exposed after the fix? <details><summary>Check your prediction</summary>It reports <code>.env</code>, <code>.git/HEAD</code>, <code>backup.zip</code> and <code>admin/</code>. After the three files are removed only <code>admin/</code> remains, because deleting files does not add a login to an admin page. Run it to confirm.</details></p>
+<p><strong>Trace it.</strong>
+1. A temporary folder is filled with a normal page and four risky items.
+2. A local server on a random port serves that folder, on 127.0.0.1 only.
+3. <code>audit</code> requests each sensitive path and records those that answer 200.
+4. The fix removes three files; the re-check still lists <code>admin/</code>, which needs authentication.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">code = urllib.request.urlopen(f&quot;{base}/{path}&quot;).___
+</code></pre>
+<details><summary>Check the blanks</summary><code>status</code></details>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Before scanning a server, you need written ___</p><pre tabindex="0"><code>written ___</code></pre><p class="hint">Hint: Scope and permission come first.</p>
 <p class="cta"><a class="btn" href="../../#dast/what-an-outsider-can-see-of-your-site-reconnaiss">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
 <nav class="pn" aria-label="Previous and next"><a rel="prev" href="ai-native-dast.html">❮ AI-native DAST · 9 min</a><a rel="next" href="../policy-as-code/valid-vs-safe.html">Valid vs safe · 8 min ❯</a></nav></article>
 </main>
