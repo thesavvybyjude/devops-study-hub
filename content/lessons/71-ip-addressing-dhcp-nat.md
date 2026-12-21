@@ -1,6 +1,6 @@
 ---
 id: ip-addressing-dhcp-nat
-title: "Network Engineering 3: IPv4 Subnetting by Hand, IPv6, DHCP and NAT"
+title: "IPv4 Subnetting by Hand, IPv6, DHCP and NAT"
 group: Network Engineering
 order: 71
 level: intermediate

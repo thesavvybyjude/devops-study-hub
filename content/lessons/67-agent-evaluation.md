@@ -1,7 +1,7 @@
 ---
 id: agent-evaluation
-title: "AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works)"
-group: AI Engineering Path
+title: "Agent Evaluation Engineering: Twelve Projects That Prove an Agent Works"
+group: AI Engineering
 order: 67
 level: advanced
 time: 28h

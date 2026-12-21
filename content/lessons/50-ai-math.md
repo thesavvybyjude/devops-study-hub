@@ -1,7 +1,7 @@
 ---
 id: ai-math
-title: "AI Stage 1: Math Foundations for AI"
-group: AI Engineering Path
+title: "Math Foundations for AI"
+group: AI Engineering
 order: 50
 level: beginner → intermediate
 time: 14h

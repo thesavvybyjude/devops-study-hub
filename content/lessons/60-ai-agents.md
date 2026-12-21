@@ -1,7 +1,7 @@
 ---
 id: ai-agents
-title: "AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)"
-group: AI Engineering Path
+title: "AI Agents: Tools, Loops, Memory, MCP, Guardrails and Evaluation"
+group: AI Engineering
 order: 60
 level: advanced
 time: 24h
@@ -461,6 +461,40 @@ In a **state graph** (the idea behind LangGraph) this becomes nodes and edges. T
 
 <!-- simple: An agent thinks, acts, looks at the result and repeats until done. -->
 <!-- deep: A state graph shares state between nodes; conditional edges route and enforce limits; traces make runs replayable. -->
+
+### Task framing: goal, success check, scope and stop rules before any code
+Most failed agent projects fail before the first line of code, because nobody wrote down what "done" means. **Task framing** turns a wish ("help with orders") into a small written spec the agent runs inside. It has five parts. The **goal** says what outcome is wanted. The **success check** is something a program can test (one refund recorded, a file passes validation), not a feeling. The **scope** lists the tools and data the agent may touch, so everything else is refused by default. The **step budget** caps how many actions a run may take, and the **stop rules** name situations where it must halt instead of improvising: a second refund, a missing field, a low-confidence answer, an unexpected error.
+
+Write the **edge cases and failure modes** into the spec as well (what if the order does not exist, the customer is angry, the tool times out?) and decide for each whether the agent retries, asks a person or stops. Then the runner, not the model, enforces the spec: check scope before every tool call, count steps, evaluate stop rules, test the success check after each step. This is cheaper than any later fix, because it makes planning, tool design, evals and guardrails possible: you cannot measure success you never defined, or limit a scope you never listed.
+
+- **Goal and success check:** a testable definition of done.
+- **Scope:** allowed tools only; everything else refused.
+- **Budget and stop rules:** a step cap plus explicit conditions to halt.
+- **Enforcement:** the runner applies the spec, not the prompt alone.
+
+<!-- flow: Vague request:users|Write the spec:doc|Enforce scope and budget:lock|Check success each step:check|Stop or hand over:shield -->
+<!-- say: Define done before writing code. | Scope is an allow-list. | A step budget and stop rules end every run. | The runner enforces the spec, not the model. -->
+<!-- ex: 21 -->
+<!-- q: A written task spec gives the agent a step ___ so a run always ends | step ___ | budget | It caps the number of actions. -->
+
+<!-- simple: Say exactly what done looks like, what the agent may touch and when it must stop. -->
+<!-- deep: A spec with a testable success check, tool allow-list, step budget and stop rules is enforced by the runner and underpins evals and guardrails. -->
+
+### The eleven skills of a production agent builder
+A demo agent takes a weekend; one that works in production needs a wider set of skills, and the model is the smaller part of it. One useful way to list them is eleven areas, roughly in the order you meet them. **Task framing** (above). **Planning**: break work down, use reason-and-act or plan-then-execute loops, set step budgets and stop rules. **Tool design**: clear schemas, idempotent tools, useful error messages, timeouts, retries, and MCP servers for shared tools. **Memory design**: short-term, long-term, episodic and semantic memory, summaries, forgetting and user profiles. **Context engineering**: retrieval, ranking, trimming, caching, token budgets, templates and few-shot examples. **Orchestration**: knowing when a plain workflow, a single agent or several agents fit, with routers, handoffs, sub-agents and parallel runs. **Evals and testing**: golden sets, model judges, trajectory checks, regression tests, simulations and red-teaming. **Observability**: traces, spans, token usage, latency, tool logs and replays. **Guardrails**: permissions, sandboxing, approval gates, input filters, output checks and injection defence. **Cost and latency**: model routing, prompt caching, batching, small models, streaming, early exits and budget caps. **Human-in-the-loop**: approvals, escalation, feedback loops, overrides, confidence thresholds and review queues.
+
+The common mistake is jumping to multi-agent systems before you can frame a task, design a tool or write an eval. A short rule that holds up: frame it well, build it simple, then test it, watch it and guard it. Each skill has a home in this hub, so use this list as a map for your own gaps.
+
+- **Frame and plan:** this module, task framing and the agent loop.
+- **Tools, memory and context:** tool schemas, MCP, memory, and the RAG module.
+- **Orchestrate:** workflows against agents, supervisors, handoffs.
+- **Prove and watch:** the agent evaluation module and observability.
+- **Guard and tune:** guardrails, AI security, cost, and approval design.
+
+<!-- say: The model is the smaller part of a production agent. | Eleven skills, from task framing to human-in-the-loop. | Do not build multi-agent systems before you can frame, design a tool and write an eval. | Frame well, build simple, then test, watch and guard. -->
+
+<!-- simple: A production agent needs eleven skills, and the model is only one piece. -->
+<!-- deep: Task framing, planning, tools, memory, context, orchestration, evals, observability, guardrails, cost and human review together decide whether an agent survives production. -->
 
 ## Commands and examples
 ### A tool registry with schema validation and teaching errors
@@ -1669,6 +1703,83 @@ if state["steps"] >= ___: return "stop"
 ```
 <details><summary>Check the blanks</summary><code>5</code></details>
 
+### A task spec that the runner enforces
+A vague spec is rejected, then a complete spec runs three plans: one succeeds, one uses an out-of-scope tool, one wastes its step budget. Save it as `task_frame.py`.
+```python
+"""Frame a task before any code: goal, success check, allowed tools, step budget, stop rules."""
+from dataclasses import dataclass, field
+
+
+@dataclass
+class TaskSpec:
+    goal: str = ""
+    success: object = None            # callable(state) -> bool
+    allowed_tools: set = field(default_factory=set)
+    max_steps: int = 0
+    stop_rules: list = field(default_factory=list)  # callables(state, tool) -> reason or None
+
+
+def missing(spec):
+    gaps = []
+    if not spec.goal: gaps.append("goal")
+    if spec.success is None: gaps.append("success check")
+    if not spec.allowed_tools: gaps.append("scope (allowed tools)")
+    if spec.max_steps <= 0: gaps.append("step budget")
+    if not spec.stop_rules: gaps.append("stop rules")
+    return gaps
+
+
+def run(spec, plan):
+    state = {"refunds": 0, "notes": []}
+    tools = {"lookup": lambda s: s["notes"].append("looked up order"),
+             "refund": lambda s: s.__setitem__("refunds", s["refunds"] + 1),
+             "email": lambda s: s["notes"].append("emailed")}
+    for step, tool in enumerate(plan, 1):
+        if step > spec.max_steps:
+            return "stopped: step budget", state
+        if tool not in spec.allowed_tools:
+            return f"refused: {tool} is out of scope", state
+        for rule in spec.stop_rules:
+            reason = rule(state, tool)
+            if reason:
+                return "stopped: " + reason, state
+        tools[tool](state)
+        if spec.success(state):
+            return f"done in {step} steps", state
+    return "ran out of plan", state
+
+
+vague = TaskSpec(goal="help with the order")
+print("vague spec is missing:", missing(vague))
+
+spec = TaskSpec(goal="refund one order", success=lambda s: s["refunds"] == 1,
+                allowed_tools={"lookup", "refund"}, max_steps=3,
+                stop_rules=[lambda s, t: "no second refund" if t == "refund" and s["refunds"] >= 1 else None])
+print(run(spec, ["lookup", "refund"])[0])
+print(run(spec, ["lookup", "email"])[0])
+print(run(spec, ["lookup", "lookup", "lookup", "lookup"])[0])
+
+assert missing(vague) == ["success check", "scope (allowed tools)", "step budget", "stop rules"]
+assert missing(spec) == []
+assert run(spec, ["lookup", "refund"])[0] == "done in 2 steps"
+assert run(spec, ["lookup", "email"])[0] == "refused: email is out of scope"
+assert run(spec, ["lookup", "lookup", "lookup", "lookup"])[0] == "stopped: step budget"
+```
+
+**Predict first.** What does `missing(vague)` list, and what do the three plans return? <details><summary>Check your prediction</summary>The vague spec lacks a success check, scope, a step budget and stop rules. The plans return "done in 2 steps", "refused: email is out of scope" and "stopped: step budget". Run it to confirm.</details>
+
+**Trace it.**
+1. `missing` checks the five parts of the spec and lists the absent ones.
+2. `run` checks the step number against `max_steps` first.
+3. Then it refuses tools outside `allowed_tools` and evaluates the stop rules.
+4. After each tool it asks the success check, so the first plan ends as soon as one refund is recorded.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if tool not in spec.___: return f"refused: {tool} is out of scope"
+```
+<details><summary>Check the blanks</summary><code>allowed_tools</code></details>
+
 ## Try it
 ### Lab 1: Write three well-described tools
 Goal: practise the agent-computer interface.
@@ -1986,6 +2097,27 @@ Goal: practise validating model output.
 - [ ] It removes the need for tests
 - [ ] It lowers token prices
 > A trace turns guesses into evidence.
+
+### Which part of a task spec is something a program can test?
+- [ ] The goal wording
+- [x] The success check
+- [ ] The tone
+- [ ] The model name
+> A success check turns "done" into a test.
+
+### Why should the runner, not only the prompt, enforce scope?
+- [ ] Prompts are free
+- [x] A model can ignore or be tricked out of instructions; code cannot
+- [ ] Runners are faster
+- [ ] It removes the need for tools
+> Enforcement belongs in code.
+
+### What is the common mistake the eleven-skills list warns about?
+- [ ] Using small models
+- [x] Jumping to multi-agent systems before framing a task, designing a tool or writing an eval
+- [ ] Writing tests
+- [ ] Logging too much
+> Build the foundations first.
 
 ## Cheat sheet
 | Topic | Rule of thumb |

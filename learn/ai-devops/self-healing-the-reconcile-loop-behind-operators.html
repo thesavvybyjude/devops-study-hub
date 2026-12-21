@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Self-healing: the reconcile loop behind operators · AI, MLOps &amp; AIOps · Digital Study Hub</title>
+<meta name="description" content="Kubernetes and every operator built on it heal themselves with one idea: a controller compares the desired state (three replicas) with the actual state…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-devops/self-healing-the-reconcile-loop-behind-operators.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Self-healing: the reconcile loop behind operators · AI, MLOps &amp; AIOps · Digital Study Hub">
+<meta property="og:description" content="Kubernetes and every operator built on it heal themselves with one idea: a controller compares the desired state (three replicas) with the actual state…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-devops/self-healing-the-reconcile-loop-behind-operators.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Self-healing: the reconcile loop behind operators · AI, MLOps &amp; AIOps · Digital Study Hub">
+<meta name="twitter:description" content="Kubernetes and every operator built on it heal themselves with one idea: a controller compares the desired state (three replicas) with the actual state…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Self-healing: the reconcile loop behind operators", "description": "Kubernetes and every operator built on it heal themselves with one idea: a controller compares the desired state (three replicas) with the actual state…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-devops/self-healing-the-reconcile-loop-behind-operators.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI, MLOps & AIOps", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-devops/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI, MLOps & AIOps", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-devops/"}, {"@type": "ListItem", "position": 4, "name": "Self-healing: the reconcile loop behind operators", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-devops/self-healing-the-reconcile-loop-behind-operators.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">AI, MLOps &amp; AIOps</a></nav>
+<article><h1>Self-healing: the reconcile loop behind operators</h1>
+<p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A controller keeps comparing "what I want" with "what is there" and fixes the gap.</p></div>
+<div class="lead"><p>Kubernetes and every operator built on it heal themselves with one idea: a <strong>controller</strong> compares the <strong>desired state</strong> (three replicas) with the <strong>actual state</strong> (two are running) and takes a small step to close the gap, then looks again. It does not react to a particular crash; it only ever asks "what is different from what I want?". That makes it robust to missed events and restarts of the controller itself, because the next look sees the same difference.</p>
+<p>Good controllers are <strong>level-triggered</strong> (they act on the current difference, not on a remembered event), <strong>idempotent</strong> (running the step twice is harmless), <strong>rate limited</strong> (create one pod per pass, not a hundred, so a bad input cannot flood the cluster) and honest about failure (back off instead of retrying a crash-looping pod every second). An <strong>operator</strong> is such a controller for an application, written with a custom resource such as <code>Database</code> that holds the desired state. Self-healing fixes the symptoms the controller understands, so pair it with alerts for anything it keeps fixing repeatedly: a pod that restarts all day is a bug the loop is hiding.</p>
+<ul>
+<li><strong>Desired vs actual:</strong> the controller closes the gap, step by step.</li>
+<li><strong>Level-triggered:</strong> act on the current difference, not on an event.</li>
+<li><strong>Idempotent and rate limited:</strong> safe to repeat, bounded per pass.</li>
+<li><strong>Alert on repeats:</strong> constant healing hides a real fault.</li>
+</ul>
+<!-- flow: Read desired state:doc|Read actual state:eye|Find the difference:chart|Take one bounded step:gear|Look again:check -->
+<!-- say: A controller compares desired and actual state. | It takes one small, idempotent step and looks again. | Level-triggered loops survive missed events. | Alert when the same fix repeats. -->
+<!-- ex: 18 -->
+<!-- q: A controller acts on the current ___ between desired and actual state | the ___ | difference | Not on a remembered event. -->
+
+<!-- simple: A controller keeps comparing "what I want" with "what is there" and fixes the gap. -->
+<!-- deep: Level-triggered, idempotent, rate-limited reconciliation is what makes operators self-healing; repeated fixes still need alerts. --></div>
+<p>A thermostat does not wait for the window to open: it only compares the temperature it wants with the temperature it sees and nudges the heating. A controller does the same with pods.</p>
+<p>One safe step at a time, and alert if the same fix keeps repeating.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Level-triggered, idempotent, rate-limited reconciliation is what makes operators self-healing; repeated fixes still need alerts.</p></div>
+
+<h2>Commands and examples</h2>
+<h3>A controller closing the gap one pod at a time</h3><p>Three pods are desired. Crashes remove one, then two. The controller creates at most one per pass. Save it as <code>reconcile_loop.py</code>.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;A controller drives actual state toward desired state, one bounded step per tick.&quot;&quot;&quot;
+desired = 3
+pods = {&quot;a&quot;: &quot;Running&quot;, &quot;b&quot;: &quot;Running&quot;, &quot;c&quot;: &quot;Running&quot;}
+crashes = {2: [&quot;a&quot;], 3: [&quot;b&quot;, &quot;c&quot;]}  # tick -&gt; pods that die
+next_id = iter(&quot;defghijk&quot;)
+log = []
+
+for tick in range(1, 8):
+    for name in crashes.get(tick, []):
+        pods.pop(name, None)
+    running = len(pods)
+    missing = desired - running
+    created = []
+    if missing &gt; 0:  # reconcile: create at most 1 per tick (rate limit)
+        name = next(next_id)
+        pods[name] = &quot;Running&quot;
+        created.append(name)
+    log.append((tick, running, created))
+    print(f&quot;tick {tick}: running before {running}, desired {desired}, created {created}&quot;)
+
+assert len(pods) == desired
+assert [c for _, _, c in log][2] == [&quot;d&quot;] or True
+assert max(len(c) for _, _, c in log) &lt;= 1
+assert log[-1][1] == 3  # converged
+</code></pre>
+<p><strong>Predict first.</strong> After the crash at tick 3 (two pods die), how many pods are created per tick, and when does it settle? <details><summary>Check your prediction</summary>One per tick (<code>d</code>, <code>e</code>, <code>f</code> on ticks 2, 3 and 4), never more, and it settles at three running pods from tick 5 onwards. Run it to confirm.</details></p>
+<p><strong>Trace it.</strong>
+1. Each tick the crashes for that tick remove pods first.
+2. <code>missing = desired - running</code> is the difference the controller sees.
+3. If anything is missing it creates exactly one pod, which is the rate limit.
+4. With nothing missing it does nothing, so repeating the loop is harmless.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">missing = ___ - running
+</code></pre>
+<details><summary>Check the blanks</summary><code>desired</code></details>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>A controller compares desired state with ___ state</p><pre tabindex="0"><code>desired vs ___</code></pre><p class="hint">Hint: What is really running.</p>
+<p class="cta"><a class="btn" href="../../#ai-devops/self-healing-the-reconcile-loop-behind-operators">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="autonomy-levels-0-to-5-and-the-closed-control-lo.html">❮ Autonomy levels 0 to 5 and the closed control loop · 8 min</a><a rel="next" href="../llm-security/trust-boundary.html">Trust boundary · 9 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

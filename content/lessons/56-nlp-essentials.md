@@ -1,7 +1,7 @@
 ---
 id: nlp-essentials
-title: "AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search)"
-group: AI Engineering Path
+title: "NLP Essentials: Tokens, Embeddings, Classification and Search"
+group: AI Engineering
 order: 56
 level: intermediate
 time: 22h

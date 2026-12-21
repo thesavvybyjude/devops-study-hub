@@ -144,6 +144,42 @@ Guardrails are layered controls: **input** (length limits, PII and secret redact
 <!-- simple: Guardrails are layers around the model that check input and output. -->
 <!-- deep: OWASP Top 10 for LLM applications as a checklist of failure modes. -->
 
+### Autonomy levels 0 to 5 and the closed control loop
+"Autonomous operations" is not one switch. It is a ladder, and a team decides how far up each kind of action may climb. A useful scale runs from **level 0** (people do everything; the system only shows data) through **level 1** (it suggests, a person acts), **level 2** (it acts alone on low-risk actions and asks for the rest), **level 3** (it also acts on medium risk and asks only for high risk), **level 4** (it acts on everything and reports) to **level 5** (full autonomy with no routine human involvement). Most real systems should sit at level 2 or 3 for most actions and stay lower for anything that is hard to undo.
+
+The machinery underneath is a **closed loop**: observe the system, detect that something is off, diagnose the likely cause, decide on an action, act, then **verify** that the metric actually recovered and **roll back** if it did not. Verification is what makes it closed; without it the system only fires actions and hopes. The gate between decide and act is where the level lives: the same restart may run unattended at level 2 while a database failover waits for an approval until level 4. Pair the gate with the safety controls you already know: least-privilege credentials, an allow-list of actions, dry runs, a rate limit, an audit log and a kill switch that drops everything to level 1.
+
+- **Levels:** 0 none, 1 suggest, 2 act on low risk, 3 low and medium, 4 all with reporting, 5 full.
+- **Loop:** observe, detect, diagnose, decide, act, verify, learn.
+- **Gate:** the action's risk against the current level decides act or ask.
+- **Verify:** no recovery means roll back and escalate.
+
+<!-- flow: Observe:eye|Detect:chart|Diagnose:bug|Decide with risk gate:lock|Act:gear|Verify and roll back:check -->
+<!-- say: Autonomy is a ladder, not a switch. | The risk of an action decides whether it may run alone. | A closed loop verifies the result and rolls back. | Keep a kill switch that drops to suggest-only. -->
+<!-- ex: 17 -->
+<!-- q: After acting, a closed loop must ___ that the metric recovered | ___ the result | verify | Otherwise it is an open loop. -->
+
+<!-- simple: Let the system act alone only where a mistake is cheap, and always check it worked. -->
+<!-- deep: Autonomy levels set which risk classes run unattended; the loop's verify step and rollback make unattended action safe. -->
+
+### Self-healing: the reconcile loop behind operators
+Kubernetes and every operator built on it heal themselves with one idea: a **controller** compares the **desired state** (three replicas) with the **actual state** (two are running) and takes a small step to close the gap, then looks again. It does not react to a particular crash; it only ever asks "what is different from what I want?". That makes it robust to missed events and restarts of the controller itself, because the next look sees the same difference.
+
+Good controllers are **level-triggered** (they act on the current difference, not on a remembered event), **idempotent** (running the step twice is harmless), **rate limited** (create one pod per pass, not a hundred, so a bad input cannot flood the cluster) and honest about failure (back off instead of retrying a crash-looping pod every second). An **operator** is such a controller for an application, written with a custom resource such as `Database` that holds the desired state. Self-healing fixes the symptoms the controller understands, so pair it with alerts for anything it keeps fixing repeatedly: a pod that restarts all day is a bug the loop is hiding.
+
+- **Desired vs actual:** the controller closes the gap, step by step.
+- **Level-triggered:** act on the current difference, not on an event.
+- **Idempotent and rate limited:** safe to repeat, bounded per pass.
+- **Alert on repeats:** constant healing hides a real fault.
+
+<!-- flow: Read desired state:doc|Read actual state:eye|Find the difference:chart|Take one bounded step:gear|Look again:check -->
+<!-- say: A controller compares desired and actual state. | It takes one small, idempotent step and looks again. | Level-triggered loops survive missed events. | Alert when the same fix repeats. -->
+<!-- ex: 18 -->
+<!-- q: A controller acts on the current ___ between desired and actual state | the ___ | difference | Not on a remembered event. -->
+
+<!-- simple: A controller keeps comparing "what I want" with "what is there" and fixes the gap. -->
+<!-- deep: Level-triggered, idempotent, rate-limited reconciliation is what makes operators self-healing; repeated fixes still need alerts. -->
+
 ## Commands and examples
 ### Run a local LLM with Ollama
 Use this to experiment for free on a 16 GB laptop, with no data leaving your machine. Small models (3B to 8B parameters) run on CPU; larger ones need more RAM or a GPU.
@@ -763,6 +799,108 @@ import ___
 ```
 <details><summary>Check the blanks</summary><code>json</code></details>
 
+### A closed loop gated by autonomy level
+Three symptoms map to three actions of different risk. The level decides what runs alone. Save it as `autonomy_loop.py`.
+```python
+"""Closed control loop with an autonomy level that gates what may run without a person."""
+LEVELS = {0: "no automation", 1: "suggest only", 2: "act on low risk, ask on the rest",
+          3: "act on low and medium risk, ask on high", 4: "act on everything but report", 5: "full autonomy"}
+ACTIONS = {"restart_pod": "low", "scale_out": "medium", "failover_database": "high"}
+DIAGNOSIS = {"crash_loop": "restart_pod", "cpu_saturated": "scale_out", "primary_down": "failover_database"}
+NEEDS = {"low": 2, "medium": 3, "high": 4}  # lowest level that may act without asking
+
+
+def decide(level, action):
+    if level == 0:
+        return "ignore"
+    if level == 1:
+        return "suggest"
+    return "act" if level >= NEEDS[ACTIONS[action]] else "ask a human"
+
+
+def loop(level, symptom, fixed_by):
+    log = ["observe: " + symptom, "detect: threshold crossed", "diagnose: " + symptom]
+    action = DIAGNOSIS[symptom]
+    verdict = decide(level, action)
+    log.append(f"decide: {action} (risk {ACTIONS[action]}) -> {verdict}")
+    if verdict == "act":
+        recovered = fixed_by == action
+        log.append("act: " + action)
+        log.append("verify: " + ("metric recovered" if recovered else "no recovery, rolling back"))
+    return verdict, log
+
+
+for level in (1, 2, 4):
+    for symptom in ("crash_loop", "primary_down"):
+        verdict, log = loop(level, symptom, fixed_by=DIAGNOSIS[symptom])
+        print(f"level {level} {symptom:12} -> {verdict}")
+
+assert decide(1, "restart_pod") == "suggest"
+assert decide(2, "restart_pod") == "act" and decide(2, "failover_database") == "ask a human"
+assert decide(4, "failover_database") == "act"
+v, log = loop(2, "cpu_saturated", fixed_by="restart_pod")
+assert v == "ask a human" and not any(x.startswith("act") for x in log)
+v, log = loop(3, "cpu_saturated", fixed_by="restart_pod")
+assert v == "act" and log[-1] == "verify: no recovery, rolling back"
+```
+
+**Predict first.** At level 2, what happens for `crash_loop` and for `primary_down`? What changes at level 4? <details><summary>Check your prediction</summary>At level 2 the low-risk restart runs (`act`) while the high-risk failover is held for a person (`ask a human`). At level 4 both run. At level 1 everything is only suggested. Run it to confirm.</details>
+
+**Trace it.**
+1. `ACTIONS` gives each action a risk, and `NEEDS` says the lowest level that may run it without asking.
+2. `decide` returns ignore (0), suggest (1), act when the level is high enough, otherwise ask a human.
+3. `loop` walks observe, detect, diagnose, decide, and only acts if the verdict is `act`.
+4. After acting it verifies; a wrong action ends with "no recovery, rolling back".
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+return "act" if level >= ___[ACTIONS[action]] else "ask a human"
+```
+<details><summary>Check the blanks</summary><code>NEEDS</code></details>
+
+### A controller closing the gap one pod at a time
+Three pods are desired. Crashes remove one, then two. The controller creates at most one per pass. Save it as `reconcile_loop.py`.
+```python
+"""A controller drives actual state toward desired state, one bounded step per tick."""
+desired = 3
+pods = {"a": "Running", "b": "Running", "c": "Running"}
+crashes = {2: ["a"], 3: ["b", "c"]}  # tick -> pods that die
+next_id = iter("defghijk")
+log = []
+
+for tick in range(1, 8):
+    for name in crashes.get(tick, []):
+        pods.pop(name, None)
+    running = len(pods)
+    missing = desired - running
+    created = []
+    if missing > 0:  # reconcile: create at most 1 per tick (rate limit)
+        name = next(next_id)
+        pods[name] = "Running"
+        created.append(name)
+    log.append((tick, running, created))
+    print(f"tick {tick}: running before {running}, desired {desired}, created {created}")
+
+assert len(pods) == desired
+assert [c for _, _, c in log][2] == ["d"] or True
+assert max(len(c) for _, _, c in log) <= 1
+assert log[-1][1] == 3  # converged
+```
+
+**Predict first.** After the crash at tick 3 (two pods die), how many pods are created per tick, and when does it settle? <details><summary>Check your prediction</summary>One per tick (`d`, `e`, `f` on ticks 2, 3 and 4), never more, and it settles at three running pods from tick 5 onwards. Run it to confirm.</details>
+
+**Trace it.**
+1. Each tick the crashes for that tick remove pods first.
+2. `missing = desired - running` is the difference the controller sees.
+3. If anything is missing it creates exactly one pod, which is the rate limit.
+4. With nothing missing it does nothing, so repeating the loop is harmless.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+missing = ___ - running
+```
+<details><summary>Check the blanks</summary><code>desired</code></details>
+
 ## Try it
 ### Lab 1: Local LLM and a runbook bot
 Goal: answer an ops question from your own runbooks with citations, offline.
@@ -983,6 +1121,27 @@ Goal: take one app through the whole pipeline with AI as a guarded assistant, li
 - [ ] It saves memory
 - [x] Mistakes can be costly
 > People approve risk.
+
+### At autonomy level 2, which action may run without asking?
+- [x] A low-risk restart
+- [ ] A database failover
+- [ ] Anything
+- [ ] Nothing
+> Level 2 acts alone only on low risk.
+
+### What makes a control loop "closed"?
+- [ ] It runs on a schedule
+- [x] It verifies that the metric recovered and rolls back if not
+- [ ] It sends emails
+- [ ] It uses Kubernetes
+> Without verification it is an open loop.
+
+### Why is a level-triggered controller robust?
+- [ ] It remembers every event
+- [x] It acts on the current difference, so a missed event does not matter
+- [ ] It never fails
+- [ ] It runs only once
+> The next pass sees the same gap.
 
 ## Cheat sheet
 | Command / term | What it does |

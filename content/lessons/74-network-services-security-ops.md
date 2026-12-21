@@ -1,6 +1,6 @@
 ---
 id: network-services-security-ops
-title: "Network Engineering 6: Services, Monitoring, Virtual Networks, Security and Operations"
+title: "Network Services, Monitoring, Virtual Networks, Security and Operations"
 group: Network Engineering
 order: 74
 level: intermediate

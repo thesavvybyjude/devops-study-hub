@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Task framing: goal, success check, scope and stop rules before any code · AI Agents: Tools, Loops, Memory, MCP, Guardrails and Evaluation · Digital Study Hub</title>
+<meta name="description" content="Most failed agent projects fail before the first line of code, because nobody wrote down what &quot;done&quot; means. Task framing turns a wish (&quot;help with orders&quot;)…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/task-framing-goal-success-check-scope-and-stop-r.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Task framing: goal, success check, scope and stop rules before any code · AI Agents: Tools, Loops, Memory, MCP, Guardrails and Evaluation · Digital Study Hub">
+<meta property="og:description" content="Most failed agent projects fail before the first line of code, because nobody wrote down what &quot;done&quot; means. Task framing turns a wish (&quot;help with orders&quot;)…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/task-framing-goal-success-check-scope-and-stop-r.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Task framing: goal, success check, scope and stop rules before any code · AI Agents: Tools, Loops, Memory, MCP, Guardrails and Evaluation · Digital Study Hub">
+<meta name="twitter:description" content="Most failed agent projects fail before the first line of code, because nobody wrote down what &quot;done&quot; means. Task framing turns a wish (&quot;help with orders&quot;)…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Task framing: goal, success check, scope and stop rules before any code", "description": "Most failed agent projects fail before the first line of code, because nobody wrote down what \"done\" means. Task framing turns a wish (\"help with orders\")…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/task-framing-goal-success-check-scope-and-stop-r.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Agents: Tools, Loops, Memory, MCP, Guardrails and Evaluation", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Agents: Tools, Loops, Memory, MCP, Guardrails and Evaluation", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/"}, {"@type": "ListItem", "position": 4, "name": "Task framing: goal, success check, scope and stop rules before any code", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/task-framing-goal-success-check-scope-and-stop-r.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">AI Agents: Tools, Loops, Memory, MCP, Guardrails and Evaluation</a></nav>
+<article><h1>Task framing: goal, success check, scope and stop rules before any code</h1>
+<p class="meta">advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Say exactly what done looks like, what the agent may touch and when it must stop.</p></div>
+<div class="lead"><p>Most failed agent projects fail before the first line of code, because nobody wrote down what "done" means. <strong>Task framing</strong> turns a wish ("help with orders") into a small written spec the agent runs inside. It has five parts. The <strong>goal</strong> says what outcome is wanted. The <strong>success check</strong> is something a program can test (one refund recorded, a file passes validation), not a feeling. The <strong>scope</strong> lists the tools and data the agent may touch, so everything else is refused by default. The <strong>step budget</strong> caps how many actions a run may take, and the <strong>stop rules</strong> name situations where it must halt instead of improvising: a second refund, a missing field, a low-confidence answer, an unexpected error.</p>
+<p>Write the <strong>edge cases and failure modes</strong> into the spec as well (what if the order does not exist, the customer is angry, the tool times out?) and decide for each whether the agent retries, asks a person or stops. Then the runner, not the model, enforces the spec: check scope before every tool call, count steps, evaluate stop rules, test the success check after each step. This is cheaper than any later fix, because it makes planning, tool design, evals and guardrails possible: you cannot measure success you never defined, or limit a scope you never listed.</p>
+<ul>
+<li><strong>Goal and success check:</strong> a testable definition of done.</li>
+<li><strong>Scope:</strong> allowed tools only; everything else refused.</li>
+<li><strong>Budget and stop rules:</strong> a step cap plus explicit conditions to halt.</li>
+<li><strong>Enforcement:</strong> the runner applies the spec, not the prompt alone.</li>
+</ul>
+<!-- flow: Vague request:users|Write the spec:doc|Enforce scope and budget:lock|Check success each step:check|Stop or hand over:shield -->
+<!-- say: Define done before writing code. | Scope is an allow-list. | A step budget and stop rules end every run. | The runner enforces the spec, not the model. -->
+<!-- ex: 21 -->
+<!-- q: A written task spec gives the agent a step ___ so a run always ends | step ___ | budget | It caps the number of actions. -->
+
+<!-- simple: Say exactly what done looks like, what the agent may touch and when it must stop. -->
+<!-- deep: A spec with a testable success check, tool allow-list, step budget and stop rules is enforced by the runner and underpins evals and guardrails. --></div>
+<p>Hiring a helper, you say what to do, how you will know it is done, which rooms they may enter, how long they have, and when to stop and call you.</p>
+<p>Write that down once, and let code enforce it on every run.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A spec with a testable success check, tool allow-list, step budget and stop rules is enforced by the runner and underpins evals and guardrails.</p></div>
+
+<h2>Commands and examples</h2>
+<h3>A task spec that the runner enforces</h3><p>A vague spec is rejected, then a complete spec runs three plans: one succeeds, one uses an out-of-scope tool, one wastes its step budget. Save it as <code>task_frame.py</code>.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;Frame a task before any code: goal, success check, allowed tools, step budget, stop rules.&quot;&quot;&quot;
+from dataclasses import dataclass, field
+
+
+@dataclass
+class TaskSpec:
+    goal: str = &quot;&quot;
+    success: object = None            # callable(state) -&gt; bool
+    allowed_tools: set = field(default_factory=set)
+    max_steps: int = 0
+    stop_rules: list = field(default_factory=list)  # callables(state, tool) -&gt; reason or None
+
+
+def missing(spec):
+    gaps = []
+    if not spec.goal: gaps.append(&quot;goal&quot;)
+    if spec.success is None: gaps.append(&quot;success check&quot;)
+    if not spec.allowed_tools: gaps.append(&quot;scope (allowed tools)&quot;)
+    if spec.max_steps &lt;= 0: gaps.append(&quot;step budget&quot;)
+    if not spec.stop_rules: gaps.append(&quot;stop rules&quot;)
+    return gaps
+
+
+def run(spec, plan):
+    state = {&quot;refunds&quot;: 0, &quot;notes&quot;: []}
+    tools = {&quot;lookup&quot;: lambda s: s[&quot;notes&quot;].append(&quot;looked up order&quot;),
+             &quot;refund&quot;: lambda s: s.__setitem__(&quot;refunds&quot;, s[&quot;refunds&quot;] + 1),
+             &quot;email&quot;: lambda s: s[&quot;notes&quot;].append(&quot;emailed&quot;)}
+    for step, tool in enumerate(plan, 1):
+        if step &gt; spec.max_steps:
+            return &quot;stopped: step budget&quot;, state
+        if tool not in spec.allowed_tools:
+            return f&quot;refused: {tool} is out of scope&quot;, state
+        for rule in spec.stop_rules:
+            reason = rule(state, tool)
+            if reason:
+                return &quot;stopped: &quot; + reason, state
+        tools[tool](state)
+        if spec.success(state):
+            return f&quot;done in {step} steps&quot;, state
+    return &quot;ran out of plan&quot;, state
+
+
+vague = TaskSpec(goal=&quot;help with the order&quot;)
+print(&quot;vague spec is missing:&quot;, missing(vague))
+
+spec = TaskSpec(goal=&quot;refund one order&quot;, success=lambda s: s[&quot;refunds&quot;] == 1,
+                allowed_tools={&quot;lookup&quot;, &quot;refund&quot;}, max_steps=3,
+                stop_rules=[lambda s, t: &quot;no second refund&quot; if t == &quot;refund&quot; and s[&quot;refunds&quot;] &gt;= 1 else None])
+print(run(spec, [&quot;lookup&quot;, &quot;refund&quot;])[0])
+print(run(spec, [&quot;lookup&quot;, &quot;email&quot;])[0])
+print(run(spec, [&quot;lookup&quot;, &quot;lookup&quot;, &quot;lookup&quot;, &quot;lookup&quot;])[0])
+
+assert missing(vague) == [&quot;success check&quot;, &quot;scope (allowed tools)&quot;, &quot;step budget&quot;, &quot;stop rules&quot;]
+assert missing(spec) == []
+assert run(spec, [&quot;lookup&quot;, &quot;refund&quot;])[0] == &quot;done in 2 steps&quot;
+assert run(spec, [&quot;lookup&quot;, &quot;email&quot;])[0] == &quot;refused: email is out of scope&quot;
+assert run(spec, [&quot;lookup&quot;, &quot;lookup&quot;, &quot;lookup&quot;, &quot;lookup&quot;])[0] == &quot;stopped: step budget&quot;
+</code></pre>
+<p><strong>Predict first.</strong> What does <code>missing(vague)</code> list, and what do the three plans return? <details><summary>Check your prediction</summary>The vague spec lacks a success check, scope, a step budget and stop rules. The plans return "done in 2 steps", "refused: email is out of scope" and "stopped: step budget". Run it to confirm.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>missing</code> checks the five parts of the spec and lists the absent ones.
+2. <code>run</code> checks the step number against <code>max_steps</code> first.
+3. Then it refuses tools outside <code>allowed_tools</code> and evaluates the stop rules.
+4. After each tool it asks the success check, so the first plan ends as soon as one refund is recorded.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">if tool not in spec.___: return f&quot;refused: {tool} is out of scope&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>allowed_tools</code></details>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Tools outside the allow-list are ___ by default</p><pre tabindex="0"><code>___ by default</code></pre><p class="hint">Hint: Scope is an allow-list.</p>
+<p class="cta"><a class="btn" href="../../#ai-agents/task-framing-goal-success-check-scope-and-stop-r">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="react-agents-and-conditional-routing-in-a-state-.html">❮ ReAct agents and conditional routing in a state graph · 8 min</a><a rel="next" href="the-eleven-skills-of-a-production-agent-builder.html">The eleven skills of a production agent builder · 7 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

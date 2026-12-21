@@ -1,7 +1,7 @@
 ---
 id: deep-learning
-title: "AI Stage 6: Deep Learning (Neural Nets, CNNs, RNNs, Transformers, PyTorch)"
-group: AI Engineering Path
+title: "Deep Learning: Neural Nets, CNNs, RNNs, Transformers and PyTorch"
+group: AI Engineering
 order: 55
 level: intermediate → advanced
 time: 28h

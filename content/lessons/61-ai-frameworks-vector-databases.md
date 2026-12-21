@@ -1,7 +1,7 @@
 ---
 id: ai-frameworks-vector-databases
-title: "AI Stage 12-13: AI Frameworks and Vector Databases (Choose, Wrap, Operate, Benchmark)"
-group: AI Engineering Path
+title: "AI Frameworks and Vector Databases: Choose, Wrap, Operate and Benchmark"
+group: AI Engineering
 order: 61
 level: intermediate → advanced
 time: 18h

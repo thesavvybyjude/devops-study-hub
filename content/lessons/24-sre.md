@@ -168,6 +168,42 @@ Most incidents are caused by change. Keep changes small and frequent, label and 
 <!-- simple: Most outages follow a change, so make changes small and reversible. -->
 <!-- deep: Small frequent releases, canaries, feature flags, rollback plans and change freezes for risky periods. -->
 
+### Chaos engineering: hypothesis, blast radius and abort conditions
+Chaos engineering is not breaking things at random; it is a small experiment. First state the **steady state** in numbers (for example "99% of requests succeed") and a **hypothesis** ("the service keeps that with one of three replicas down"). Choose a small **blast radius**: one replica, one zone, five percent of traffic, in a safe environment first. Define the **abort condition** before you start, such as "stop and restore if success falls below 90%", and make sure the abort works (a tested button, not a plan to hurry). Then inject the fault, compare the numbers with the hypothesis, and write down what you learned.
+
+The outcome is information either way. If the hypothesis holds, you have evidence for a claim you used to guess at. If it fails, you found a weakness in a controlled setting instead of at 3 a.m. Fix it and run the experiment again. Tools such as Chaos Mesh or Litmus on Kubernetes, or a simple script that stops a process, automate the injection, but the discipline is in the written hypothesis and the abort rule. Have an owner, tell the on-call person, and never run an experiment you cannot stop.
+
+- **Steady state:** a measurable "normal".
+- **Hypothesis:** what you expect to survive.
+- **Blast radius:** start small, grow with confidence.
+- **Abort condition:** set and tested before injecting.
+
+<!-- flow: Define steady state:chart|Write hypothesis:doc|Limit blast radius:lock|Inject fault:fire|Compare, abort or learn:check -->
+<!-- say: A chaos experiment starts with a hypothesis in numbers. | Keep the blast radius small. | Define and test the abort rule first. | Either result is learning. -->
+<!-- ex: 21 -->
+<!-- q: A condition that stops the experiment and restores service is the ___ condition | ___ condition | abort | Set it before you start. -->
+
+<!-- simple: Break one small thing on purpose, with a stop button, to test a claim. -->
+<!-- deep: Steady state, hypothesis, bounded blast radius and a tested abort rule turn fault injection into evidence. -->
+
+### Feedback loops: stocks, flows and why retries cause storms
+Reliability problems are often loops, not single faults. A **stock** is an amount that accumulates (a request backlog, a queue, a pool of connections); **flows** fill it (arrivals) and drain it (work completed). A **balancing loop** pushes back toward a target: an autoscaler adds workers when the backlog grows, so the backlog shrinks. A **reinforcing loop** feeds itself: clients that time out retry, retries add load, more requests time out, and the backlog snowballs. That is a **retry storm**, and a short spike can become a long outage.
+
+Read a system by asking what the stocks are, what fills and drains each, and which loops exist. Cures target the loops: add a balancing loop (autoscaling, load shedding, circuit breakers), weaken the reinforcing one (retry with backoff and jitter, a retry budget, deadlines), and keep spare capacity so a spike drains. Beware delays in a balancing loop: an autoscaler that reacts a minute late can overshoot. Simulating a loop with a few lines of code, as in the example, is a quick way to see it before production does.
+
+- **Stock and flow:** backlog, arrivals, completed work.
+- **Balancing loop:** corrects toward a target (autoscaler).
+- **Reinforcing loop:** amplifies (retries on timeouts).
+- **Cures:** backoff, budgets, load shedding, spare capacity.
+
+<!-- flow: Spike arrives:fire|Backlog grows:chart|Clients retry:users|Load rises:server|Autoscaler adds workers:check -->
+<!-- say: A stock fills and drains through flows. | Balancing loops correct; reinforcing loops amplify. | Retries on timeouts create storms. | Add a balancing loop and weaken the reinforcing one. -->
+<!-- ex: 22 -->
+<!-- q: Clients that resend when they time out can start a retry ___ | retry ___ | storm | A reinforcing loop. -->
+
+<!-- simple: Look for loops: some push back, some feed themselves. -->
+<!-- deep: Backlogs are stocks; autoscaling balances and naive retries reinforce, so use backoff, budgets and load shedding. -->
+
 ## Commands and examples
 ### First 60 seconds on an unknown Linux box
 Run these before touching anything; they cost nothing and capture evidence.
@@ -828,6 +864,90 @@ echo "::add-___::$SECRET"
 ```
 <details><summary>Check the blanks</summary><code>mask</code></details>
 
+### A chaos experiment with an abort rule
+Kill replicas one at a time against a service that needs 100 units of capacity, and abort below 90% success. Save it as `chaos_experiment.py`.
+```python
+"""A chaos experiment: hypothesis, small blast radius, and an abort condition."""
+def success_rate(replicas_up, total=3, per_replica_capacity=60, load=100):
+    capacity = replicas_up * per_replica_capacity
+    return min(1.0, capacity / load)
+
+
+def experiment(kill, abort_below=0.9, hypothesis=0.99):
+    steady = success_rate(3)
+    up = 3 - kill
+    observed = success_rate(up)
+    if observed < abort_below:
+        return f"ABORT: success {observed:.0%} fell below {abort_below:.0%}, restore replicas", steady
+    verdict = "hypothesis held" if observed >= hypothesis else "hypothesis failed (degraded)"
+    return f"{verdict}: success {observed:.0%} with {kill} replica(s) down", steady
+
+
+for kill in (0, 1, 2):
+    print(f"kill {kill}:", experiment(kill)[0])
+
+assert experiment(0)[1] == 1.0
+assert experiment(1)[0].startswith("hypothesis held")
+assert experiment(2)[0].startswith("ABORT")
+```
+
+**Predict first.** What happens with 0, 1 and 2 replicas killed? <details><summary>Check your prediction</summary>With 0 or 1 down the hypothesis holds (100% success, because two replicas still give 120 capacity for a load of 100). With 2 down success drops to 60%, below the 90% abort line, so the experiment aborts and replicas are restored. Run it to confirm.</details>
+
+**Trace it.**
+1. `success_rate` is capacity divided by load, capped at 1.
+2. Three replicas give 100%, which is the steady state.
+3. One replica down leaves 120 capacity, still 100%, so the hypothesis holds.
+4. Two down leaves 60 capacity, so the abort rule triggers.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if observed < ___: return "ABORT"
+```
+<details><summary>Check the blanks</summary><code>abort_below</code></details>
+
+### A backlog with and without a retry loop
+A short spike hits a queue. Compare no retries, naive retries, and retries with an autoscaler. Save it as `feedback_loops.py`.
+```python
+"""Stock and flow: a request backlog with a retry loop (reinforcing) and a backoff plus autoscaler (balancing)."""
+def simulate(retries, autoscale, ticks=10):
+    backlog, workers, history = 0, 5, []
+    for t in range(ticks):
+        arrivals = 100 + (60 if t == 2 else 0)  # a short spike at tick 2
+        served = workers * 22
+        failed_waiting = max(0, backlog + arrivals - served)
+        retry_flow = int(failed_waiting * 0.5) if retries else 0  # clients re-send half of what they wait on
+        backlog = failed_waiting + retry_flow
+        if autoscale and backlog > 100:
+            workers += 2
+        history.append(backlog)
+    return history
+
+
+storm = simulate(retries=True, autoscale=False)
+calm = simulate(retries=False, autoscale=False)
+healed = simulate(retries=True, autoscale=True)
+print("naive retries, no scaling:", storm)
+print("no retries:               ", calm)
+print("retries + autoscaler:     ", healed)
+
+assert calm[-1] == 0 and storm[-1] > storm[4] > 0
+assert healed[-1] == 0 and max(healed) < max(storm)
+```
+
+**Predict first.** Does the backlog recover in the naive-retry case? What changes when an autoscaler is added? <details><summary>Check your prediction</summary>With naive retries the backlog keeps growing (ending at 787), while without retries it drains back to 0 in a few ticks. With the autoscaler the same retries still cause a larger bump (peaking at 130) but the backlog falls back to 0. Run it to confirm.</details>
+
+**Trace it.**
+1. Arrivals are 100 per tick, with a spike of 160 at tick 2; each worker serves 22.
+2. Without retries, the spike leaves 50 waiting and it drains 10 per tick.
+3. With retries, half of the waiting requests are sent again, so the backlog multiplies by about 1.5 each tick and diverges.
+4. The autoscaler adds two workers when the backlog passes 100, which makes the drain faster than the growth.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if autoscale and backlog > ___: workers += 2
+```
+<details><summary>Check the blanks</summary><code>100</code></details>
+
 ## Try it
 ### Lab 1: Read a sick Linux box
 Goal: tell CPU-bound, RAM-bound and I/O-bound apart from top and vmstat alone.
@@ -1070,6 +1190,27 @@ Goal: connect SRE to the running project (one app through build, ship, monitor, 
 - [ ] rebuild the image
 - [ ] scale to zero
 > Events usually name the failure.
+
+### What should be decided before injecting a fault?
+- [x] The abort condition and the blast radius
+- [ ] Which team to blame
+- [ ] The next release date
+- [ ] The cloud bill
+> You must be able to stop it.
+
+### Why can retries make an outage worse?
+- [x] They add load that causes more timeouts, which cause more retries
+- [ ] They reduce traffic
+- [ ] They fix bugs
+- [ ] They lower latency
+> It is a reinforcing loop.
+
+### Which is a balancing loop?
+- [ ] Clients retrying on timeout
+- [x] An autoscaler adding workers when the backlog grows
+- [ ] A cache stampede
+- [ ] A memory leak
+> It pushes back toward the target.
 
 ## Cheat sheet
 | Command / term | What it does |

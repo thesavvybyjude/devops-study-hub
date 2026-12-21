@@ -35,7 +35,7 @@ Paths are defined in `content/paths.json`. `tools/build.py` checks that every mo
 
 ## What you get
 
-- **74 modules** from Linux and Git through Docker, CI/CD, cloud, Kubernetes, observability, a full DevSecOps track and AI-native security, plus bonus engineering modules: system design, spec-driven development, containers from scratch, Kubernetes by hand, a Terraform and Ansible cluster, network troubleshooting, a six-module Network Engineering group (Network+ aligned), a monitoring deep dive, an on-call shift with a final practical, career and interviews, ten pet projects, and an 18-stage AI Engineering Path (maths and Python through machine learning, LLMs, RAG, agents, serving, MLOps, AI security, shipped projects and agent evaluation)
+- **74 modules** from Linux and Git through Docker, CI/CD, cloud, Kubernetes, observability, a full DevSecOps track and AI-native security, plus bonus engineering modules: system design, spec-driven development, containers from scratch, Kubernetes by hand, a Terraform and Ansible cluster, network troubleshooting, a six-module Network Engineering group (Network+ aligned), a monitoring deep dive, an on-call shift with a final practical, career and interviews, ten pet projects, and an AI Engineering group (maths and Python through machine learning, LLMs, RAG, agents, serving, MLOps, AI security, shipped projects and agent evaluation)
 - **903 short pages**, one idea each, in the W3Schools style
 - **CLEAR lessons**: every module has prerequisites and outcomes, three stacked explanation levels on each concept (plain words, standard, under the hood), Predict before you run, Trace and rebuild steps on the examples, and Recall questions in the quiz. See [docs/LESSON-STANDARD.md](docs/LESSON-STANDARD.md). Predictions for examples that cannot run in a sandbox are labelled `Not run here`.
 - **Study aids on every concept page**: an at-a-glance box (summary, reading time, 2-4 objectives), a *Check your understanding* question with a reason for every option, key terms linked to a site-wide [glossary](learn/glossary/) of 791 terms, and Previous/Next links showing each page's title and minutes. The content lives in `content/mlcc/<module>.json` and `content/glossary.json`, and `tools/build.py` rejects a page whose question has no single correct option or whose reasons are filler. See [docs/LESSON-STANDARD.md](docs/LESSON-STANDARD.md)
@@ -76,7 +76,7 @@ Every lesson is a plain `.md` file in `content/lessons/`, so the course reads fi
 | AI-Native | AI, MLOps & AIOps, LLM & AI Application Security, The AI-Native DevSecOps Engineer |
 | Practice | Projects & Capstones, Interview Prep, Career: Interviews, CV and the Job Hunt, Ten Pet Projects on Real Machines |
 | Bonus Engineering | System Design (project: Savvy Links; patterns, distributed systems, messaging, latency budgets, bulkheads, feed, chat, video, delivery, file sync, payments ledger and search case studies, disaster recovery, AI system design), Spec-Driven Development with AI Agents |
-| AI Engineering Path | AI Engineering Path: 19 Stages from Math to Shipped Projects (maths, Python, data, ML, deep learning, NLP, LLMs, generative AI, RAG, agents, frameworks, vector databases, backends, MLOps, infrastructure, security, projects, agent evaluation) |
+| AI Engineering | Roadmap from math to shipped projects (maths, Python, data, ML, deep learning, NLP, LLMs, generative AI, RAG, agents, frameworks, vector databases, backends, MLOps, infrastructure, security, projects, agent evaluation) |
 
 ## Run it locally
 

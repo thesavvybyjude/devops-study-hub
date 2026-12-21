@@ -1,7 +1,7 @@
 ---
 id: large-language-models
-title: "AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization)"
-group: AI Engineering Path
+title: "Large Language Models: Architecture, Prompting, Fine-Tuning and Quantization"
+group: AI Engineering
 order: 57
 level: intermediate → advanced
 time: 26h

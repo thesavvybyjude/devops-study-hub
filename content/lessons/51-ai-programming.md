@@ -1,7 +1,7 @@
 ---
 id: ai-programming
-title: "AI Stage 2: Programming Basics for AI Engineers"
-group: AI Engineering Path
+title: "Programming Basics for AI Engineers"
+group: AI Engineering
 order: 51
 level: beginner → intermediate
 time: 18h

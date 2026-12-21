@@ -1,6 +1,6 @@
 ---
 id: network-devices-media
-title: "Network Engineering 1: Devices, Cabling, Topologies and Ethernet"
+title: "Network Devices, Cabling, Topologies and Ethernet"
 group: Network Engineering
 order: 69
 level: beginner

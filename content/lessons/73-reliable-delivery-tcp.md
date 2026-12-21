@@ -1,6 +1,6 @@
 ---
 id: reliable-delivery-tcp
-title: "Network Engineering 5: Error Detection, Flow Control, Media Access and TCP"
+title: "Error Detection, Flow Control, Media Access and TCP"
 group: Network Engineering
 order: 73
 level: intermediate

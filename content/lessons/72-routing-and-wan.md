@@ -1,6 +1,6 @@
 ---
 id: routing-and-wan
-title: "Network Engineering 4: Routing, Dynamic Protocols, Delay and WAN"
+title: "Routing, Dynamic Protocols, Delay and WAN"
 group: Network Engineering
 order: 72
 level: intermediate

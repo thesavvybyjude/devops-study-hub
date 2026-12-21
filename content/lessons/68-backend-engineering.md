@@ -1,6 +1,6 @@
 ---
 id: backend-engineering
-title: "Backend Engineering Path: Distributed Systems to Production (12 Stages)"
+title: "Backend Engineering: Distributed Systems to Production in Twelve Stages"
 group: Bonus Engineering
 order: 68
 level: advanced

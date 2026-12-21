@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>An AI gateway: one front door for caching, routing, fallback and budgets · AI Backend and APIs: Streaming, Queues, Rate Limits, Caching, Cost and Security · Digital Study Hub</title>
+<meta name="description" content="Once an application calls several models, scattering those calls through the code makes cost, reliability and security hard to control. An AI gateway is a…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-backend-apis/an-ai-gateway-one-front-door-for-caching-routing.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="An AI gateway: one front door for caching, routing, fallback and budgets · AI Backend and APIs: Streaming, Queues, Rate Limits, Caching, Cost and Security · Digital Study Hub">
+<meta property="og:description" content="Once an application calls several models, scattering those calls through the code makes cost, reliability and security hard to control. An AI gateway is a…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-backend-apis/an-ai-gateway-one-front-door-for-caching-routing.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="An AI gateway: one front door for caching, routing, fallback and budgets · AI Backend and APIs: Streaming, Queues, Rate Limits, Caching, Cost and Security · Digital Study Hub">
+<meta name="twitter:description" content="Once an application calls several models, scattering those calls through the code makes cost, reliability and security hard to control. An AI gateway is a…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "An AI gateway: one front door for caching, routing, fallback and budgets", "description": "Once an application calls several models, scattering those calls through the code makes cost, reliability and security hard to control. An AI gateway is a…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-backend-apis/an-ai-gateway-one-front-door-for-caching-routing.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Backend and APIs: Streaming, Queues, Rate Limits, Caching, Cost and Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-backend-apis/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Backend and APIs: Streaming, Queues, Rate Limits, Caching, Cost and Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-backend-apis/"}, {"@type": "ListItem", "position": 4, "name": "An AI gateway: one front door for caching, routing, fallback and budgets", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-backend-apis/an-ai-gateway-one-front-door-for-caching-routing.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">AI Backend and APIs: Streaming, Queues, Rate Limits, Caching, Cost and Security</a></nav>
+<article><h1>An AI gateway: one front door for caching, routing, fallback and budgets</h1>
+<p class="meta">advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Send every model call through one door that caches, routes and caps spend.</p></div>
+<div class="lead"><p>Once an application calls several models, scattering those calls through the code makes cost, reliability and security hard to control. An <strong>AI gateway</strong> is a single front door (a library, a proxy such as LiteLLM, or your own service) that every request passes through. It keeps the policy in one place. It <strong>caches</strong> repeated prompts so the same question is free the second time (an exact cache, or a semantic one with care about stale or private answers). It <strong>routes</strong> by difficulty: simple requests go to a small, cheap model and hard ones to a strong, expensive one. It <strong>falls back</strong> when a provider is down or rate-limited, so the user still gets an answer, perhaps from a weaker model. And it enforces <strong>budgets</strong>: a spend cap per user, team or key that refuses or downgrades requests before the bill surprises you.</p>
+<p>The gateway is also the natural place for the other production controls: timeouts, retries with backoff, request and token logging for observability, input and output filters, secrets kept out of application code, and per-key rate limits. Keep the routing rule simple and measurable (a cheap classifier or plain length and keyword rules), log which model served each request, and review quality when you change the rules, since a cheaper route that quietly lowers quality is a cost saved in the wrong place.</p>
+<ul>
+<li><strong>Cache:</strong> repeated prompts cost nothing.</li>
+<li><strong>Route:</strong> cheap model first, strong model for hard requests.</li>
+<li><strong>Fallback:</strong> another model when one is down.</li>
+<li><strong>Budget:</strong> refuse or downgrade before the cap is passed.</li>
+</ul>
+<!-- flow: App sends request:laptop|Check cache:disk|Route by difficulty:gear|Fall back if down:fire|Enforce budget and log:check -->
+<!-- say: A gateway keeps model policy in one place. | Cache, route, fall back and cap spend. | Log which model served each request. | Re-check quality when routing rules change. -->
+<!-- ex: 10 -->
+<!-- q: When a model is down, the gateway ___ to another model | ___ to another | falls back | The user still gets an answer. -->
+
+<!-- simple: Send every model call through one door that caches, routes and caps spend. -->
+<!-- deep: A gateway centralises caching, difficulty routing, fallback and budgets, plus logging and limits; verify quality when routes change. --></div>
+<p>A hotel front desk answers common questions from memory, sends hard ones to the right person, has a backup when someone is away, and keeps a spending limit on the room.</p>
+<p>The gateway does this for every model call.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A gateway centralises caching, difficulty routing, fallback and budgets, plus logging and limits; verify quality when routes change.</p></div>
+
+<h2>Commands and examples</h2>
+<h3>A tiny AI gateway with cache, routing, fallback and a budget</h3><p>A fake pair of models stands in for real providers so the policy can be seen without any network. Save it as <code>ai_gateway.py</code>.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;One front door for many models: cache, route by difficulty, fall back on failure, enforce a budget.&quot;&quot;&quot;
+MODELS = {&quot;small&quot;: {&quot;cost&quot;: 1, &quot;up&quot;: True}, &quot;large&quot;: {&quot;cost&quot;: 10, &quot;up&quot;: True}}
+cache, spent, BUDGET = {}, [0], 25
+
+
+def call(prompt, hard=False):
+    if prompt in cache:
+        return &quot;cache&quot;, 0, cache[prompt]
+    order = [&quot;large&quot;, &quot;small&quot;] if hard else [&quot;small&quot;, &quot;large&quot;]
+    for name in order:
+        m = MODELS[name]
+        if not m[&quot;up&quot;]:
+            continue
+        if spent[0] + m[&quot;cost&quot;] &gt; BUDGET:
+            return &quot;refused&quot;, 0, &quot;budget cap reached&quot;
+        spent[0] += m[&quot;cost&quot;]
+        cache[prompt] = f&quot;answer from {name}&quot;
+        return name, m[&quot;cost&quot;], cache[prompt]
+    return &quot;none&quot;, 0, &quot;all models down&quot;
+
+
+print(call(&quot;hi&quot;)[0], call(&quot;hi&quot;)[0])           # miss then cache hit
+print(call(&quot;prove it&quot;, hard=True)[0])         # large model
+MODELS[&quot;large&quot;][&quot;up&quot;] = False
+print(call(&quot;hard again&quot;, hard=True)[0])       # falls back to small
+print(call(&quot;x1&quot;)[0], call(&quot;x2&quot;)[0], call(&quot;x3&quot;)[0], &quot;spent&quot;, spent[0])
+
+assert call(&quot;hi&quot;)[0] == &quot;cache&quot;
+assert spent[0] &lt;= BUDGET
+MODELS[&quot;small&quot;][&quot;up&quot;] = False
+assert call(&quot;new one&quot;)[0] == &quot;none&quot;
+</code></pre>
+<p><strong>Predict first.</strong> Which backend serves the repeat of "hi", and which serves the hard request after the large model goes down? <details><summary>Check your prediction</summary>The repeat is served from the cache (cost 0). With the large model down, the hard request falls back to the small model. Total spend stays within the 25-unit budget (15 here). Run it to confirm.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>call</code> checks the cache first and returns instantly on a hit.
+2. Hard requests try the large model first; easy ones try the small model first.
+3. A model that is marked down is skipped, which is the fallback.
+4. Before spending, it checks <code>spent + cost</code> against the budget and refuses if it would pass the cap.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">if spent[0] + m[&quot;cost&quot;] &gt; ___: return &quot;refused&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>BUDGET</code></details>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Tracking and refusing spend past a limit is a ___ cap</p><pre tabindex="0"><code>___ cap</code></pre><p class="hint">Hint: It protects the bill.</p>
+<p class="cta"><a class="btn" href="../../#ai-backend-apis/an-ai-gateway-one-front-door-for-caching-routing">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="graceful-shutdown-draining-work-before-a-service.html">❮ Graceful shutdown: draining work before a service stops · 8 min</a><a rel="next" href="../mlops-llmops/from-devops-to-mlops-and-the-maturity-levels.html">From DevOps to MLOps, and the maturity levels · 10 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

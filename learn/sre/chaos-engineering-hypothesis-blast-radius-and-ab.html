@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Chaos engineering: hypothesis, blast radius and abort conditions · SRE, Incidents &amp; Troubleshooting · Digital Study Hub</title>
+<meta name="description" content="Chaos engineering is not breaking things at random; it is a small experiment. First state the steady state in numbers (for example &quot;99% of requests…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/sre/chaos-engineering-hypothesis-blast-radius-and-ab.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Chaos engineering: hypothesis, blast radius and abort conditions · SRE, Incidents &amp; Troubleshooting · Digital Study Hub">
+<meta property="og:description" content="Chaos engineering is not breaking things at random; it is a small experiment. First state the steady state in numbers (for example &quot;99% of requests…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/sre/chaos-engineering-hypothesis-blast-radius-and-ab.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Chaos engineering: hypothesis, blast radius and abort conditions · SRE, Incidents &amp; Troubleshooting · Digital Study Hub">
+<meta name="twitter:description" content="Chaos engineering is not breaking things at random; it is a small experiment. First state the steady state in numbers (for example &quot;99% of requests…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Chaos engineering: hypothesis, blast radius and abort conditions", "description": "Chaos engineering is not breaking things at random; it is a small experiment. First state the steady state in numbers (for example \"99% of requests…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/chaos-engineering-hypothesis-blast-radius-and-ab.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "SRE, Incidents & Troubleshooting", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "SRE, Incidents & Troubleshooting", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/"}, {"@type": "ListItem", "position": 4, "name": "Chaos engineering: hypothesis, blast radius and abort conditions", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/chaos-engineering-hypothesis-blast-radius-and-ab.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">SRE, Incidents &amp; Troubleshooting</a></nav>
+<article><h1>Chaos engineering: hypothesis, blast radius and abort conditions</h1>
+<p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Break one small thing on purpose, with a stop button, to test a claim.</p></div>
+<div class="lead"><p>Chaos engineering is not breaking things at random; it is a small experiment. First state the <strong>steady state</strong> in numbers (for example "99% of requests succeed") and a <strong>hypothesis</strong> ("the service keeps that with one of three replicas down"). Choose a small <strong>blast radius</strong>: one replica, one zone, five percent of traffic, in a safe environment first. Define the <strong>abort condition</strong> before you start, such as "stop and restore if success falls below 90%", and make sure the abort works (a tested button, not a plan to hurry). Then inject the fault, compare the numbers with the hypothesis, and write down what you learned.</p>
+<p>The outcome is information either way. If the hypothesis holds, you have evidence for a claim you used to guess at. If it fails, you found a weakness in a controlled setting instead of at 3 a.m. Fix it and run the experiment again. Tools such as Chaos Mesh or Litmus on Kubernetes, or a simple script that stops a process, automate the injection, but the discipline is in the written hypothesis and the abort rule. Have an owner, tell the on-call person, and never run an experiment you cannot stop.</p>
+<ul>
+<li><strong>Steady state:</strong> a measurable "normal".</li>
+<li><strong>Hypothesis:</strong> what you expect to survive.</li>
+<li><strong>Blast radius:</strong> start small, grow with confidence.</li>
+<li><strong>Abort condition:</strong> set and tested before injecting.</li>
+</ul>
+<!-- flow: Define steady state:chart|Write hypothesis:doc|Limit blast radius:lock|Inject fault:fire|Compare, abort or learn:check -->
+<!-- say: A chaos experiment starts with a hypothesis in numbers. | Keep the blast radius small. | Define and test the abort rule first. | Either result is learning. -->
+<!-- ex: 21 -->
+<!-- q: A condition that stops the experiment and restores service is the ___ condition | ___ condition | abort | Set it before you start. -->
+
+<!-- simple: Break one small thing on purpose, with a stop button, to test a claim. -->
+<!-- deep: Steady state, hypothesis, bounded blast radius and a tested abort rule turn fault injection into evidence. --></div>
+<p>A fire drill has a plan, a limited area and a way to stop if someone is actually hurt. Chaos experiments work the same way.</p>
+<p>Write the hypothesis in numbers, keep the blast radius small and test the abort first.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Steady state, hypothesis, bounded blast radius and a tested abort rule turn fault injection into evidence.</p></div>
+
+<h2>Commands and examples</h2>
+<h3>A chaos experiment with an abort rule</h3><p>Kill replicas one at a time against a service that needs 100 units of capacity, and abort below 90% success. Save it as <code>chaos_experiment.py</code>.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;A chaos experiment: hypothesis, small blast radius, and an abort condition.&quot;&quot;&quot;
+def success_rate(replicas_up, total=3, per_replica_capacity=60, load=100):
+    capacity = replicas_up * per_replica_capacity
+    return min(1.0, capacity / load)
+
+
+def experiment(kill, abort_below=0.9, hypothesis=0.99):
+    steady = success_rate(3)
+    up = 3 - kill
+    observed = success_rate(up)
+    if observed &lt; abort_below:
+        return f&quot;ABORT: success {observed:.0%} fell below {abort_below:.0%}, restore replicas&quot;, steady
+    verdict = &quot;hypothesis held&quot; if observed &gt;= hypothesis else &quot;hypothesis failed (degraded)&quot;
+    return f&quot;{verdict}: success {observed:.0%} with {kill} replica(s) down&quot;, steady
+
+
+for kill in (0, 1, 2):
+    print(f&quot;kill {kill}:&quot;, experiment(kill)[0])
+
+assert experiment(0)[1] == 1.0
+assert experiment(1)[0].startswith(&quot;hypothesis held&quot;)
+assert experiment(2)[0].startswith(&quot;ABORT&quot;)
+</code></pre>
+<p><strong>Predict first.</strong> What happens with 0, 1 and 2 replicas killed? <details><summary>Check your prediction</summary>With 0 or 1 down the hypothesis holds (100% success, because two replicas still give 120 capacity for a load of 100). With 2 down success drops to 60%, below the 90% abort line, so the experiment aborts and replicas are restored. Run it to confirm.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>success_rate</code> is capacity divided by load, capped at 1.
+2. Three replicas give 100%, which is the steady state.
+3. One replica down leaves 120 capacity, still 100%, so the hypothesis holds.
+4. Two down leaves 60 capacity, so the abort rule triggers.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">if observed &lt; ___: return &quot;ABORT&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>abort_below</code></details>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>A condition that stops the experiment is the ___ condition</p><pre tabindex="0"><code>___ condition</code></pre><p class="hint">Hint: Set it before you start.</p>
+<p class="cta"><a class="btn" href="../../#sre/chaos-engineering-hypothesis-blast-radius-and-ab">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="change-and-rollback.html">❮ Change and rollback · 8 min</a><a rel="next" href="feedback-loops-stocks-flows-and-why-retries-caus.html">Feedback loops: stocks, flows and why retries cause storms · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

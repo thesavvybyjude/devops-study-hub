@@ -1,7 +1,7 @@
 ---
 id: python-for-ai
-title: "AI Stage 3: Python for AI (NumPy, Pandas, Matplotlib, scikit-learn)"
-group: AI Engineering Path
+title: "Python for AI: NumPy, Pandas, Matplotlib and scikit-learn"
+group: AI Engineering
 order: 52
 level: beginner → intermediate
 time: 20h

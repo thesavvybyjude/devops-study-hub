@@ -125,6 +125,24 @@ Auditors want proof of separation of duties (the person who writes code is not t
 <!-- simple: Auditors want proof that the person who writes code is not the only one who approves it. Compliance as code produces that proof automatically. -->
 <!-- deep: Separation of duties through branch protection, CODEOWNERS, required reviewers and recorded approvals. -->
 
+### Platform engineering: golden paths and internal developer platforms
+When every team builds its own pipeline, monitoring and security setup, they all reinvent the same things, and the unsafe shortcuts multiply. **Platform engineering** answers this by treating the common parts as a product with developers as its customers. An **internal developer platform (IDP)** gives teams self-service access to environments, pipelines, databases and dashboards without waiting for a ticket. Its centrepiece is the **golden path** (or paved road): a template that creates a new service with the good defaults already in place, such as an owner, a health endpoint, a tested CI pipeline, a runbook stub, standard alerts and the right security checks. Teams can leave the path, but the easy route is also the safe route, so most do not.
+
+A **developer portal** (Backstage is a common one) is the front door: a catalogue of services and owners, the templates, and the docs in one place. Measure it like a product: time to the first deploy, how many services follow the path, and developer satisfaction, not how many tools you installed. Keep it thin and opinionated, with platform APIs underneath so teams can automate it. Two traps: building a platform nobody asked for, and making the path mandatory so tightly that teams route around it. Pair the path with a **conformance check** that reports which services drift from it, as a nudge before it is a rule.
+
+- **IDP:** self-service infrastructure as a product.
+- **Golden path:** a template with owner, health check, CI and alerts built in.
+- **Portal:** catalogue, templates and docs in one place.
+- **Conformance:** report drift from the path early.
+
+<!-- flow: Developer picks a template:laptop|Service created with defaults:gear|CI and alerts wired:check|Catalogue lists owner:doc|Conformance reports drift:eye -->
+<!-- say: Platform engineering treats the shared parts as a product. | A golden path makes the safe way the easy way. | A portal is the front door. | Check conformance and nudge before enforcing. -->
+<!-- ex: 19 -->
+<!-- q: A template that creates a service with good defaults is called a ___ path | ___ path | golden | Also called a paved road. -->
+
+<!-- simple: Make the safe way the easy way, and let teams serve themselves. -->
+<!-- deep: An IDP offers self-service golden paths, a portal and conformance checks; judge it by adoption and time to first deploy. -->
+
 ## Commands and examples
 ### Count deployments per week with the GitHub CLI
 Use this for deployment frequency when your deploy workflow is named `deploy.yml`. Needs `gh auth login` and `jq` (`sudo apt install jq`).
@@ -749,6 +767,45 @@ Activity               Dev   ___  PO    Ops   Security
 ```
 <details><summary>Check the blanks</summary><code>Reviewer</code></details>
 
+### A golden-path template and a conformance check
+Scaffold a service from the template, then check it and a hand-made service against the same list. Save it as `golden_path.py`.
+```python
+"""A golden-path template makes the safe way the easy way; a check proves a service follows it."""
+REQUIRED = ["owner", "health_endpoint", "ci_pipeline", "readme", "alerts"]
+
+
+def scaffold(name, owner):
+    return {"name": name, "owner": owner, "health_endpoint": "/healthz", "ci_pipeline": "build-test-scan-deploy",
+            "readme": f"# {name}\nOwner: {owner}", "alerts": ["error_rate", "latency_p99"]}
+
+
+def conformance(service):
+    return [k for k in REQUIRED if not service.get(k)]
+
+
+paved = scaffold("billing-api", "team-payments")
+hand_made = {"name": "legacy-job", "owner": "", "ci_pipeline": "deploy-from-laptop"}
+print("paved road missing:", conformance(paved))
+print("hand-made missing:", conformance(hand_made))
+
+assert conformance(paved) == []
+assert conformance(hand_made) == ["owner", "health_endpoint", "readme", "alerts"]
+```
+
+**Predict first.** What does `conformance` report for the paved service and for the hand-made one? <details><summary>Check your prediction</summary>The paved service reports nothing missing. The hand-made one is missing `owner` (empty), `health_endpoint`, `readme` and `alerts`; its CI pipeline exists, so that is not listed. Run it to confirm.</details>
+
+**Trace it.**
+1. `scaffold` fills every required field with a default.
+2. `conformance` lists each required key that is absent or empty.
+3. The hand-made service has a pipeline but no health endpoint, README or alerts, and an empty owner.
+4. Reports like this show drift without blocking the team.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+return [k for k in REQUIRED if not service.___(k)]
+```
+<details><summary>Check the blanks</summary><code>get</code></details>
+
 ## Try it
 ### Lab 1: Map a value stream and score maturity
 Goal: find the biggest delay in how you deliver one change today.
@@ -986,6 +1043,20 @@ Goal: take your running project idea (a small web app, for example the bakery st
 - [ ] The cost of a pager
 - [ ] A log limit
 > It limits how much unreliability you may spend.
+
+### What is a golden path?
+- [ ] A paid support plan
+- [x] A template that creates a service with safe defaults already in place
+- [ ] A faster network route
+- [ ] A release calendar
+> The easy route is the safe route.
+
+### How should an internal platform be judged?
+- [ ] By the number of tools installed
+- [x] By adoption and time to first deploy
+- [ ] By lines of code
+- [ ] By server count
+> It is a product with customers.
 
 ## Cheat sheet
 | Command / term | What it does |

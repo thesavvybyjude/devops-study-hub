@@ -1,7 +1,7 @@
 ---
 id: rag-systems
-title: "AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)"
-group: AI Engineering Path
+title: "RAG Systems: Chunking, Hybrid Search, ANN Indexes, Reranking and Evaluation"
+group: AI Engineering
 order: 59
 level: intermediate → advanced
 time: 24h

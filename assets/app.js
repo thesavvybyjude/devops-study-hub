@@ -20,8 +20,8 @@
   }));
   const initMer = () => { try { mermaid.initialize({ startOnLoad: false, theme: dark() ? 'dark' : 'neutral', securityLevel: 'strict', themeVariables: dark() ? { textColor: '#e6e9ee', primaryColor: '#18283d', primaryTextColor: '#e6e9ee', primaryBorderColor: '#6fb3ff', edgeLabelBackground: '#0e1116', lineColor: '#8b97a8', secondaryColor: '#1a2029', tertiaryColor: '#161b22' } : { primaryColor: '#e3f1fb', primaryBorderColor: '#1e86e8', primaryTextColor: '#0a2038', lineColor: '#3a6f99', secondaryColor: '#e1f6f8', tertiaryColor: '#ffffff' }, flowchart: { useMaxWidth: false, curve: 'basis' }, sequence: { useMaxWidth: false } }) } catch (e) { } };
   const cut = t => t.split(/\s+(?:&|and|\(|—|:|,)\s*/)[0].replace(/\)$/, '');
-  // Numbered series keep their number: "Network Engineering 3: IPv4 Subnetting by Hand, IPv6" -> "Network Engineering 3: IPv4 Subnetting by Hand".
-  const short = t => { const q = t.match(/^((?:Network Engineering \d+|AI Stage [\d-]+|Bonus|Capstone|Project)):\s*(.*)$/); return q ? q[1] + ': ' + cut(q[2].split(/,\s*/)[0]) : cut(t); };
+  // Keep the "Capstone:" / "Project:" prefix on short names; other titles are cut at the first connector.
+  const short = t => { const q = t.match(/^((?:Bonus|Capstone|Project)):\s*(.*)$/); return q ? q[1] + ': ' + cut(q[2].split(/,\s*/)[0]) : cut(t); };
   const hours = t => { const n = (String(t).match(/\d+(\.\d+)?/g) || ['4']).map(Number); return Math.max(...n); };
 
   const SPECIAL = [['examples', 'More examples'], ['labs', 'Labs'], ['exercises', 'Exercises'], ['quiz', 'Quiz'], ['interview', 'Interview prep'], ['mistakes', 'Mistakes & security'], ['cheatsheet', 'Cheat sheet'], ['video', 'Video script'], ['share', 'Share your progress']];

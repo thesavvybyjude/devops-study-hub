@@ -1,7 +1,7 @@
 ---
 id: generative-ai
-title: "AI Stage 9: Generative AI (Diffusion, Multimodal, Speech, Evaluation, Provenance)"
-group: AI Engineering Path
+title: "Generative AI: Diffusion, Multimodal, Speech, Evaluation and Provenance"
+group: AI Engineering
 order: 58
 level: intermediate → advanced
 time: 20h

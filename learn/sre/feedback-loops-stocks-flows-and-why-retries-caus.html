@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Feedback loops: stocks, flows and why retries cause storms · SRE, Incidents &amp; Troubleshooting · Digital Study Hub</title>
+<meta name="description" content="Reliability problems are often loops, not single faults. A stock is an amount that accumulates (a request backlog, a queue, a pool of connections); flows…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/sre/feedback-loops-stocks-flows-and-why-retries-caus.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Feedback loops: stocks, flows and why retries cause storms · SRE, Incidents &amp; Troubleshooting · Digital Study Hub">
+<meta property="og:description" content="Reliability problems are often loops, not single faults. A stock is an amount that accumulates (a request backlog, a queue, a pool of connections); flows…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/sre/feedback-loops-stocks-flows-and-why-retries-caus.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Feedback loops: stocks, flows and why retries cause storms · SRE, Incidents &amp; Troubleshooting · Digital Study Hub">
+<meta name="twitter:description" content="Reliability problems are often loops, not single faults. A stock is an amount that accumulates (a request backlog, a queue, a pool of connections); flows…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Feedback loops: stocks, flows and why retries cause storms", "description": "Reliability problems are often loops, not single faults. A stock is an amount that accumulates (a request backlog, a queue, a pool of connections); flows…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/feedback-loops-stocks-flows-and-why-retries-caus.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "SRE, Incidents & Troubleshooting", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "SRE, Incidents & Troubleshooting", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/"}, {"@type": "ListItem", "position": 4, "name": "Feedback loops: stocks, flows and why retries cause storms", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/feedback-loops-stocks-flows-and-why-retries-caus.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">SRE, Incidents &amp; Troubleshooting</a></nav>
+<article><h1>Feedback loops: stocks, flows and why retries cause storms</h1>
+<p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Look for loops: some push back, some feed themselves.</p></div>
+<div class="lead"><p>Reliability problems are often loops, not single faults. A <strong>stock</strong> is an amount that accumulates (a request backlog, a queue, a pool of connections); <strong>flows</strong> fill it (arrivals) and drain it (work completed). A <strong>balancing loop</strong> pushes back toward a target: an autoscaler adds workers when the backlog grows, so the backlog shrinks. A <strong>reinforcing loop</strong> feeds itself: clients that time out retry, retries add load, more requests time out, and the backlog snowballs. That is a <strong>retry storm</strong>, and a short spike can become a long outage.</p>
+<p>Read a system by asking what the stocks are, what fills and drains each, and which loops exist. Cures target the loops: add a balancing loop (autoscaling, load shedding, circuit breakers), weaken the reinforcing one (retry with backoff and jitter, a retry budget, deadlines), and keep spare capacity so a spike drains. Beware delays in a balancing loop: an autoscaler that reacts a minute late can overshoot. Simulating a loop with a few lines of code, as in the example, is a quick way to see it before production does.</p>
+<ul>
+<li><strong>Stock and flow:</strong> backlog, arrivals, completed work.</li>
+<li><strong>Balancing loop:</strong> corrects toward a target (autoscaler).</li>
+<li><strong>Reinforcing loop:</strong> amplifies (retries on timeouts).</li>
+<li><strong>Cures:</strong> backoff, budgets, load shedding, spare capacity.</li>
+</ul>
+<!-- flow: Spike arrives:fire|Backlog grows:chart|Clients retry:users|Load rises:server|Autoscaler adds workers:check -->
+<!-- say: A stock fills and drains through flows. | Balancing loops correct; reinforcing loops amplify. | Retries on timeouts create storms. | Add a balancing loop and weaken the reinforcing one. -->
+<!-- ex: 22 -->
+<!-- q: Clients that resend when they time out can start a retry ___ | retry ___ | storm | A reinforcing loop. -->
+
+<!-- simple: Look for loops: some push back, some feed themselves. -->
+<!-- deep: Backlogs are stocks; autoscaling balances and naive retries reinforce, so use backoff, budgets and load shedding. --></div>
+<p>A bath fills from the tap and drains through the plug. If the water level makes someone turn the tap up, the bath overflows; if it makes someone open the drain, it settles.</p>
+<p>Retries turn the tap up when the system is already struggling.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Backlogs are stocks; autoscaling balances and naive retries reinforce, so use backoff, budgets and load shedding.</p></div>
+
+<h2>Commands and examples</h2>
+<h3>A backlog with and without a retry loop</h3><p>A short spike hits a queue. Compare no retries, naive retries, and retries with an autoscaler. Save it as <code>feedback_loops.py</code>.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;Stock and flow: a request backlog with a retry loop (reinforcing) and a backoff plus autoscaler (balancing).&quot;&quot;&quot;
+def simulate(retries, autoscale, ticks=10):
+    backlog, workers, history = 0, 5, []
+    for t in range(ticks):
+        arrivals = 100 + (60 if t == 2 else 0)  # a short spike at tick 2
+        served = workers * 22
+        failed_waiting = max(0, backlog + arrivals - served)
+        retry_flow = int(failed_waiting * 0.5) if retries else 0  # clients re-send half of what they wait on
+        backlog = failed_waiting + retry_flow
+        if autoscale and backlog &gt; 100:
+            workers += 2
+        history.append(backlog)
+    return history
+
+
+storm = simulate(retries=True, autoscale=False)
+calm = simulate(retries=False, autoscale=False)
+healed = simulate(retries=True, autoscale=True)
+print(&quot;naive retries, no scaling:&quot;, storm)
+print(&quot;no retries:               &quot;, calm)
+print(&quot;retries + autoscaler:     &quot;, healed)
+
+assert calm[-1] == 0 and storm[-1] &gt; storm[4] &gt; 0
+assert healed[-1] == 0 and max(healed) &lt; max(storm)
+</code></pre>
+<p><strong>Predict first.</strong> Does the backlog recover in the naive-retry case? What changes when an autoscaler is added? <details><summary>Check your prediction</summary>With naive retries the backlog keeps growing (ending at 787), while without retries it drains back to 0 in a few ticks. With the autoscaler the same retries still cause a larger bump (peaking at 130) but the backlog falls back to 0. Run it to confirm.</details></p>
+<p><strong>Trace it.</strong>
+1. Arrivals are 100 per tick, with a spike of 160 at tick 2; each worker serves 22.
+2. Without retries, the spike leaves 50 waiting and it drains 10 per tick.
+3. With retries, half of the waiting requests are sent again, so the backlog multiplies by about 1.5 each tick and diverges.
+4. The autoscaler adds two workers when the backlog passes 100, which makes the drain faster than the growth.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">if autoscale and backlog &gt; ___: workers += 2
+</code></pre>
+<details><summary>Check the blanks</summary><code>100</code></details>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>A loop that amplifies itself is a ___ loop</p><pre tabindex="0"><code>___ loop</code></pre><p class="hint">Hint: The opposite of balancing.</p>
+<p class="cta"><a class="btn" href="../../#sre/feedback-loops-stocks-flows-and-why-retries-caus">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="chaos-engineering-hypothesis-blast-radius-and-ab.html">❮ Chaos engineering: hypothesis, blast radius and abort conditions · 7 min</a><a rel="next" href="../monitoring-deep/metrics-and-labels.html">Metrics and labels · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -1,7 +1,7 @@
 ---
 id: ai-security
-title: "AI Stage 17: AI Security (Threat Models, Adversarial ML, Privacy, Supply Chain, Red Teaming, Governance)"
-group: AI Engineering Path
+title: "AI Security: Threat Models, Adversarial ML, Privacy, Supply Chain, Red Teaming and Governance"
+group: AI Engineering
 order: 65
 level: advanced
 time: 22h

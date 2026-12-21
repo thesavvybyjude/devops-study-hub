@@ -1,7 +1,7 @@
 ---
 id: ai-data-engineering
-title: "AI Stage 4: Data Engineering for AI"
-group: AI Engineering Path
+title: "Data Engineering for AI"
+group: AI Engineering
 order: 53
 level: intermediate
 time: 18h

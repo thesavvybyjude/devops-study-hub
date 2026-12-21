@@ -1,7 +1,7 @@
 ---
 id: machine-learning
-title: "AI Stage 5: Machine Learning (Supervised, Unsupervised, Evaluation, Tuning)"
-group: AI Engineering Path
+title: "Machine Learning: Supervised, Unsupervised, Evaluation and Tuning"
+group: AI Engineering
 order: 54
 level: intermediate
 time: 24h

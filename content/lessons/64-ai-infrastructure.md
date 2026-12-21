@@ -1,7 +1,7 @@
 ---
 id: ai-infrastructure
-title: "AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)"
-group: AI Engineering Path
+title: "AI Infrastructure: GPUs, Serving, Batching, Quantization, Distributed Training and Cost"
+group: AI Engineering
 order: 64
 level: advanced
 time: 22h

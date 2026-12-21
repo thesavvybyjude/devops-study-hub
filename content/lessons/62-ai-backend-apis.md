@@ -1,7 +1,7 @@
 ---
 id: ai-backend-apis
-title: "AI Stage 14: AI Backend and APIs (Streaming, Queues, Rate Limits, Caching, Cost, Security)"
-group: AI Engineering Path
+title: "AI Backend and APIs: Streaming, Queues, Rate Limits, Caching, Cost and Security"
+group: AI Engineering
 order: 62
 level: advanced
 time: 22h
@@ -252,6 +252,24 @@ Put a **deadline** on the drain. An orchestrator like Kubernetes waits a set tim
 
 <!-- simple: Stop taking new work, finish what is running, then exit on time. -->
 <!-- deep: Drain with a deadline shorter than the orchestrator's kill time; use readiness to stop traffic and make jobs idempotent for the stragglers. -->
+
+### An AI gateway: one front door for caching, routing, fallback and budgets
+Once an application calls several models, scattering those calls through the code makes cost, reliability and security hard to control. An **AI gateway** is a single front door (a library, a proxy such as LiteLLM, or your own service) that every request passes through. It keeps the policy in one place. It **caches** repeated prompts so the same question is free the second time (an exact cache, or a semantic one with care about stale or private answers). It **routes** by difficulty: simple requests go to a small, cheap model and hard ones to a strong, expensive one. It **falls back** when a provider is down or rate-limited, so the user still gets an answer, perhaps from a weaker model. And it enforces **budgets**: a spend cap per user, team or key that refuses or downgrades requests before the bill surprises you.
+
+The gateway is also the natural place for the other production controls: timeouts, retries with backoff, request and token logging for observability, input and output filters, secrets kept out of application code, and per-key rate limits. Keep the routing rule simple and measurable (a cheap classifier or plain length and keyword rules), log which model served each request, and review quality when you change the rules, since a cheaper route that quietly lowers quality is a cost saved in the wrong place.
+
+- **Cache:** repeated prompts cost nothing.
+- **Route:** cheap model first, strong model for hard requests.
+- **Fallback:** another model when one is down.
+- **Budget:** refuse or downgrade before the cap is passed.
+
+<!-- flow: App sends request:laptop|Check cache:disk|Route by difficulty:gear|Fall back if down:fire|Enforce budget and log:check -->
+<!-- say: A gateway keeps model policy in one place. | Cache, route, fall back and cap spend. | Log which model served each request. | Re-check quality when routing rules change. -->
+<!-- ex: 10 -->
+<!-- q: When a model is down, the gateway ___ to another model | ___ to another | falls back | The user still gets an answer. -->
+
+<!-- simple: Send every model call through one door that caches, routes and caps spend. -->
+<!-- deep: A gateway centralises caching, difficulty routing, fallback and budgets, plus logging and limits; verify quality when routes change. -->
 
 ## Commands and examples
 ### Validate a chat request: allowlists, ceilings and problem-style errors
@@ -847,6 +865,56 @@ t.join(___=drain_seconds)
 ```
 <details><summary>Check the blanks</summary><code>timeout</code></details>
 
+### A tiny AI gateway with cache, routing, fallback and a budget
+A fake pair of models stands in for real providers so the policy can be seen without any network. Save it as `ai_gateway.py`.
+```python
+"""One front door for many models: cache, route by difficulty, fall back on failure, enforce a budget."""
+MODELS = {"small": {"cost": 1, "up": True}, "large": {"cost": 10, "up": True}}
+cache, spent, BUDGET = {}, [0], 25
+
+
+def call(prompt, hard=False):
+    if prompt in cache:
+        return "cache", 0, cache[prompt]
+    order = ["large", "small"] if hard else ["small", "large"]
+    for name in order:
+        m = MODELS[name]
+        if not m["up"]:
+            continue
+        if spent[0] + m["cost"] > BUDGET:
+            return "refused", 0, "budget cap reached"
+        spent[0] += m["cost"]
+        cache[prompt] = f"answer from {name}"
+        return name, m["cost"], cache[prompt]
+    return "none", 0, "all models down"
+
+
+print(call("hi")[0], call("hi")[0])           # miss then cache hit
+print(call("prove it", hard=True)[0])         # large model
+MODELS["large"]["up"] = False
+print(call("hard again", hard=True)[0])       # falls back to small
+print(call("x1")[0], call("x2")[0], call("x3")[0], "spent", spent[0])
+
+assert call("hi")[0] == "cache"
+assert spent[0] <= BUDGET
+MODELS["small"]["up"] = False
+assert call("new one")[0] == "none"
+```
+
+**Predict first.** Which backend serves the repeat of "hi", and which serves the hard request after the large model goes down? <details><summary>Check your prediction</summary>The repeat is served from the cache (cost 0). With the large model down, the hard request falls back to the small model. Total spend stays within the 25-unit budget (15 here). Run it to confirm.</details>
+
+**Trace it.**
+1. `call` checks the cache first and returns instantly on a hit.
+2. Hard requests try the large model first; easy ones try the small model first.
+3. A model that is marked down is skipped, which is the fallback.
+4. Before spending, it checks `spent + cost` against the budget and refuses if it would pass the cap.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if spent[0] + m["cost"] > ___: return "refused"
+```
+<details><summary>Check the blanks</summary><code>BUDGET</code></details>
+
 ## Try it
 ### Lab 1: Contract first
 Goal: design before coding.
@@ -1053,6 +1121,20 @@ Goal: apply the OWASP list.
 - [ ] Kubernetes ignores signals
 - [ ] Readiness requires it
 > After the kill signal there is no cleanup.
+
+### What does an AI gateway add that scattered model calls do not?
+- [x] One place for caching, routing, fallback and spend limits
+- [ ] Larger models
+- [ ] Faster GPUs
+- [ ] Free tokens
+> Policy lives in one door.
+
+### A cheaper routing rule lowers quality quietly. What should you do?
+- [ ] Ignore it
+- [x] Measure quality when changing routes
+- [ ] Remove logging
+- [ ] Use only the large model
+> Cost saved must not cost correctness.
 
 ## Cheat sheet
 | Topic | Rule of thumb |

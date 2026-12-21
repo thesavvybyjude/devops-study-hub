@@ -1,7 +1,7 @@
 ---
 id: mlops-llmops
-title: "AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)"
-group: AI Engineering Path
+title: "MLOps and LLMOps: Reproducibility, Registries, Drift, Evaluation and Observability"
+group: AI Engineering
 order: 63
 level: advanced
 time: 24h

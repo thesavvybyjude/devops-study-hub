@@ -1,7 +1,7 @@
 ---
 id: real-world-projects
-title: "AI Stage 18: Real-World Projects (Scope, Build, Evaluate, Ship and Show Your Work)"
-group: AI Engineering Path
+title: "Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work"
+group: AI Engineering
 order: 66
 level: advanced
 time: 30h

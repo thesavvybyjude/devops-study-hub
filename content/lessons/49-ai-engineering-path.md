@@ -1,7 +1,7 @@
 ---
 id: ai-engineering-path
-title: "AI Engineering Path: The Roadmap from Math to Shipped Projects"
-group: AI Engineering Path
+title: "AI Engineering Roadmap: From Math to Shipped Projects"
+group: AI Engineering
 order: 49
 level: beginner → advanced
 time: 60h
@@ -394,6 +394,23 @@ Some platforms charge for certificates or extra features. The learning material 
 <!-- simple: Courses pile up. Pick twelve topics, one link and one build each. -->
 <!-- deep: A map from topic to resource to a small project. -->
 
+### Ten GitHub repositories to star, by purpose: learn, build, fine-tune and serve
+A practical way to start in AI engineering is to follow a short list of well-known open-source projects, in the order you will need them. This list comes from a LinkedIn post by Ashwini G. (a senior ML engineer), reproduced here as names and purposes only. Check each repository's current licence, activity and docs before you rely on it, because stars and maintenance change.
+
+**Learn.** `microsoft/generative-ai-for-beginners` is a structured course on generative AI. `mlabonne/llm-course` is a roadmap with notebooks across the LLM field. `rasbt/LLMs-from-scratch` is a code-along that builds a language model step by step, which is the best way to see how the parts fit. **Build.** `Shubhamsaboo/awesome-llm-apps` is a collection of example LLM applications to read and adapt. `huggingface/transformers` is the standard library for pretrained models. `langchain-ai/langchain` is a framework for chaining models, tools and retrieval. `modelcontextprotocol/servers` is a set of reference servers for the Model Context Protocol (MCP), the standard way to give a model tools. **Fine-tune and serve.** `unslothai/unsloth` makes fine-tuning faster and lighter on memory. `ollama/ollama` runs open models locally with one command. `vllm-project/vllm` is a high-throughput inference server for production serving.
+
+Use the list as a map onto this hub: the learn repos support the math, ML and LLM modules; the build repos support the RAG, agents and frameworks modules; and the fine-tune and serve repos support the LLM fine-tuning, AI infrastructure and MLOps modules. Do not star everything and read nothing: pick one repo per stage, run its example, and write down what you changed.
+
+- **Learn:** generative-ai-for-beginners, llm-course, LLMs-from-scratch.
+- **Build:** awesome-llm-apps, transformers, langchain, MCP servers.
+- **Fine-tune and serve:** unsloth, ollama, vllm.
+- **Habit:** one repo per stage, run it, change it, note what broke.
+
+<!-- say: Follow ten repositories in the order you need them. | Learn first, then build, then fine-tune and serve. | Check licence and activity before relying on one. | Run one example per stage instead of collecting stars. -->
+
+<!-- simple: Ten open-source projects to learn, build and serve, in that order. -->
+<!-- deep: A short, staged repo list maps onto the hub's math, RAG, agent and serving modules; verify licence and activity before depending on any. -->
+
 ## Commands and examples
 ### Track your stages and pick the next one
 A tiny tracker that keeps the path honest. Each stage has a proof you can show, not just a tick.
@@ -618,6 +635,20 @@ Goal: aim the whole path at one project.
 - [ ] No functions
 - [ ] Hard-coded paths
 > Parameters help reuse.
+
+### Which listed repository runs open models locally with one command?
+- [ ] rasbt/LLMs-from-scratch
+- [x] ollama/ollama
+- [ ] vllm-project/vllm
+- [ ] langchain-ai/langchain
+> Ollama is the local runtime; vLLM is for high-throughput serving.
+
+### What should you do before depending on a repository from a list like this?
+- [ ] Nothing, stars prove quality
+- [x] Check its licence, activity and docs
+- [ ] Fork it immediately
+- [ ] Delete the examples
+> Popularity changes; verify first.
 
 ## Cheat sheet
 | Stage | Topic | Module |

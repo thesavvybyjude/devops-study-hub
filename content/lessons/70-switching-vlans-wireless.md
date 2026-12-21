@@ -1,6 +1,6 @@
 ---
 id: switching-vlans-wireless
-title: "Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless"
+title: "Switching, VLANs, Spanning Tree and Wireless"
 group: Network Engineering
 order: 70
 level: intermediate
