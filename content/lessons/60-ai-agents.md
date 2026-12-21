@@ -443,6 +443,25 @@ Two details matter. The system prompt must never be summarised away, so it sits 
 <!-- simple: Sending the whole chat every time is like re-reading a whole novel before each sentence. Instead keep the last few messages word for word and a short running summary of everything earlier. The size stays steady however long the chat gets, but remember that a summary can lose exact details, so keep important facts in a separate structured note. -->
 <!-- deep: The window holds the most recent messages verbatim. When it overflows, the oldest are folded into a rolling summary, so the prompt stays a roughly fixed size and token cost per turn stops growing. Summaries are lossy: numbers, ids and commitments should be copied into structured state rather than trusted to survive summarisation. The trade-off is between cost, latency and fidelity of older context. -->
 
+### ReAct agents and conditional routing in a state graph
+A **ReAct** agent alternates between reasoning and acting: the model writes a short thought, chooses a tool, the tool runs, and the result (the observation) goes back to the model, which thinks again. It stops when the model decides it has enough to answer. It is the agent loop you already know, written so each step is visible and checkable.
+
+In a **state graph** (the idea behind LangGraph) this becomes nodes and edges. The **state** is a shared record: the messages, the tool results, a step counter. Each **node** is a function that reads the state and returns changes: one asks the model, one runs the chosen tool. An ordinary edge always goes to the same next node. A **conditional edge** runs a small routing function on the state and picks the next node: if the model asked for a tool, go to the tool node; if it gave a final answer, finish; if the step counter passed the limit, stop. That routing function is where you put the safety rules, such as a hard step cap, a cost cap, or "pause for a person before a risky tool". Record every thought, tool call and result as a trace, so a wrong answer can be replayed and debugged instead of guessed at. Frameworks add persistence (a saved checkpoint after each node) and tracing tools, but the loop and the routing rule are the same few lines.
+
+- **ReAct:** thought, action, observation, repeat.
+- **State:** the shared record every node reads and updates.
+- **Conditional edge:** a routing function chooses the next node.
+- **Limits:** a step cap in the router prevents endless loops.
+- **Trace:** keep every step so runs can be replayed.
+
+<!-- flow: Think:robot|Pick a tool:gear|Run it:code|Observe:eye|Route or finish:check -->
+<!-- say: ReAct is think, act, observe. | A state graph passes one shared state between nodes. | A conditional edge decides what runs next. | Put limits and approvals in the router. -->
+<!-- ex: 20 -->
+<!-- q: Which part of a graph decides the next node from the current state? | A ___ edge | conditional | It is a routing function. -->
+
+<!-- simple: An agent thinks, acts, looks at the result and repeats until done. -->
+<!-- deep: A state graph shares state between nodes; conditional edges route and enforce limits; traces make runs replayable. -->
+
 ## Commands and examples
 ### A tool registry with schema validation and teaching errors
 ```python
@@ -1600,6 +1619,56 @@ while len(window) > ___:
 ```
 <details><summary>Check the blanks</summary><code>WINDOW</code>, <code>pop</code></details>
 
+### A ReAct loop as a state graph with a conditional edge
+A scripted stand-in for the model picks tools; a routing function decides each next step and caps the steps. Save it as `react_graph.py`.
+```python
+"""A ReAct-style agent as a tiny state graph: nodes change state, a conditional edge decides where to go next."""
+import json
+
+TOOLS = {"get_weather": lambda city: {"Jos": "24C, clear", "Lagos": "31C, humid"}.get(city, "unknown city"),
+         "add": lambda a, b: a + b}
+
+SCRIPT = iter([                                   # a stand-in for the model: what it would decide at each step
+    {"thought": "I need the weather first", "action": "get_weather", "args": {"city": "Jos"}},
+    {"thought": "Now add the two readings", "action": "add", "args": {"a": 24, "b": 7}},
+    {"thought": "I have enough to answer", "final": "Jos is 24C and clear; the sum of the readings is 31."},
+])
+
+def think(state):                                  # node 1: the model decides the next move
+    state["decision"] = next(SCRIPT); state["trace"].append(("think", state["decision"]["thought"])); return state
+
+def act(state):                                    # node 2: run the chosen tool and record what it returned
+    d = state["decision"]; result = TOOLS[d["action"]](**d["args"])
+    state["observations"].append(result); state["trace"].append(("act", d["action"], result)); state["steps"] += 1; return state
+
+def route(state):                                  # the conditional edge: which node runs next?
+    if state["steps"] >= 5: return "stop"          # a hard limit so a confused model cannot loop forever
+    return "finish" if "final" in state["decision"] else "act"
+
+state = {"observations": [], "trace": [], "steps": 0}
+node = "think"
+while node not in ("finish", "stop"):
+    state = think(state) if node == "think" else act(state)
+    node = route(state) if node == "think" else "think"
+print(json.dumps(state["trace"]))
+print(state["decision"]["final"])
+assert state["steps"] == 2 and [t[0] for t in state["trace"]] == ["think", "act", "think", "act", "think"]
+```
+
+**Predict first.** What order do the trace entries come in, and how many tool calls are made before the answer? <details><summary>Check your prediction</summary>think, act, think, act, think: two tool calls (`get_weather`, then `add`) and then a final answer, which ends the loop. Run it to confirm.</details>
+
+**Trace it.**
+1. `think` asks the (scripted) model for its next decision and logs the thought.
+2. `act` runs the named tool with its arguments and stores the observation.
+3. `route` returns `finish` when the decision has a final answer, `stop` after 5 steps, otherwise `act`.
+4. The loop alternates think and act until the router says finish.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if state["steps"] >= ___: return "stop"
+```
+<details><summary>Check the blanks</summary><code>5</code></details>
+
 ## Try it
 ### Lab 1: Write three well-described tools
 Goal: practise the agent-computer interface.
@@ -1903,6 +1972,20 @@ Goal: practise validating model output.
 - [ ] os
 - [ ] random
 > <code>json.dumps</code> converts a dict to a JSON string. Tool arguments and results are exchanged in this form.
+
+### What is the job of a conditional edge in an agent graph?
+- [ ] Store the chat history
+- [x] Choose the next node from the current state, for example tool, finish or stop
+- [ ] Train the model
+- [ ] Encrypt prompts
+> It is a routing function over the state.
+
+### Why record a trace of thoughts, tool calls and results?
+- [ ] It makes the model faster
+- [x] Runs can be replayed and debugged
+- [ ] It removes the need for tests
+- [ ] It lowers token prices
+> A trace turns guesses into evidence.
 
 ## Cheat sheet
 | Topic | Rule of thumb |

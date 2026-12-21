@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Read replicas, replication lag and denormalisation · System Design, Project by Project · Digital Study Hub</title>
+<meta name="description" content="When reads far outnumber writes, add read replicas: copies of the database that apply the primary&#x27;s changes and serve read-only queries, so the primary is…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/read-replicas-replication-lag-and-denormalisatio.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Read replicas, replication lag and denormalisation · System Design, Project by Project · Digital Study Hub">
+<meta property="og:description" content="When reads far outnumber writes, add read replicas: copies of the database that apply the primary&#x27;s changes and serve read-only queries, so the primary is…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/read-replicas-replication-lag-and-denormalisatio.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Read replicas, replication lag and denormalisation · System Design, Project by Project · Digital Study Hub">
+<meta name="twitter:description" content="When reads far outnumber writes, add read replicas: copies of the database that apply the primary&#x27;s changes and serve read-only queries, so the primary is…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Read replicas, replication lag and denormalisation", "description": "When reads far outnumber writes, add read replicas: copies of the database that apply the primary's changes and serve read-only queries, so the primary is…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/read-replicas-replication-lag-and-denormalisatio.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "System Design, Project by Project", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "System Design, Project by Project", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}, {"@type": "ListItem", "position": 4, "name": "Read replicas, replication lag and denormalisation", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/read-replicas-replication-lag-and-denormalisatio.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">System Design, Project by Project</a></nav>
+<article><h1>Read replicas, replication lag and denormalisation</h1>
+<p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Replicas speed reads but can be a moment behind.</p></div>
+<div class="lead"><p>When reads far outnumber writes, add <strong>read replicas</strong>: copies of the database that apply the primary's changes and serve read-only queries, so the primary is left for writes. The catch is <strong>replication lag</strong>. A replica applies changes a little after the primary, so a read there can return the old value. Most pages tolerate that. A user who has just saved their profile does not: they reload and see the old data, and think the save failed. The usual fix is <strong>read-your-writes</strong>: for a short window after a user writes, send that user's reads to the primary, or compare a version number the replica must have reached.</p>
+<p>Replicas help reads, not writes, which still go to one primary until you shard. A related trade is <strong>denormalisation</strong>: copying data into the shape a read needs (a username stored on every comment, a running like count on a post) so a hot read needs no join. Reads get faster and writes get harder, because the copies must be updated together and can drift. Normalise first, measure the slow query, and denormalise only that path, with a plan for keeping copies in step.</p>
+<ul>
+<li><strong>Replica:</strong> a read-only copy that trails the primary.</li>
+<li><strong>Lag:</strong> a replica read can be stale for a moment.</li>
+<li><strong>Read-your-writes:</strong> route a user's reads to the primary right after they write.</li>
+<li><strong>Denormalise:</strong> store a copy for a fast read, and own the update cost.</li>
+</ul>
+<!-- flow: Write to primary:db|Change replicates:copy|Replica serves reads:server|Check for staleness:eye|Pin recent writers:check -->
+<!-- say: Replicas scale reads, not writes. | Replication lag means a replica can be stale. | Read-your-writes sends a fresh writer to the primary. | Denormalising speeds one read and costs every write. -->
+<!-- ex: 29 -->
+<!-- q: A user saves then reloads and sees old data. The fix is read-your-___ | read-your-___ | writes | Route their reads to the primary for a short while. -->
+
+<!-- simple: Replicas speed reads but can be a moment behind. -->
+<!-- deep: Lag needs read-your-writes; denormalised copies need an update plan. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>Lag needs read-your-writes; denormalised copies need an update plan.</p></div>
+
+<p class="cta"><a class="btn" href="../../#system-design/read-replicas-replication-lag-and-denormalisatio">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="real-time-delivery-polling-long-polling-sse-and-.html">❮ Real-time delivery: polling, long polling, SSE and WebSockets · 3 min</a><a rel="next" href="choosing-rest-graphql-or-grpc-by-who-is-calling.html">Choosing REST, GraphQL or gRPC by who is calling · 3 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

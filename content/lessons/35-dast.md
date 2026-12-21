@@ -149,6 +149,19 @@ Safe pattern: export the JSON report, strip secrets (cookies, Authorization valu
 <!-- simple: AI can help sort findings, but a person decides. -->
 <!-- deep: Use AI to summarise and draft fixes, then verify before merging. -->
 
+### What an outsider can see of your site: reconnaissance, content discovery and exposure
+Before anyone attacks a site they look at it: which hosts and ports answer, which software and versions announce themselves, and which paths respond. This is reconnaissance, and as a defender you do it first, to your own systems, so you see what they would see. Tools in this family include port scanners such as Nmap, content-discovery tools that try lists of likely paths, and intercepting proxies such as Burp Suite that let you inspect and replay your own traffic. The findings that matter are rarely clever: a `.env` file or a `.git` folder left in the web root, a backup archive, an admin page with no login, a directory listing, a banner that names the exact version of old software.
+
+Defence follows from what you find. Remove files that should never be served, deny whole classes of paths at the web server, keep secrets out of the web root and out of Git, turn off directory listing, give admin areas real authentication rather than an unlisted URL, and trim banners (it does not fix a flaw, but it saves attackers a lookup). Run such scans only against systems you own or have written permission to test, within an agreed scope; scanning someone else's server without permission can be illegal. The runnable example below checks a throwaway local server, so it cannot touch anything else.
+
+- **Recon:** hosts, ports, versions and paths that answer.
+- **Content discovery:** try likely paths; defenders check their own list.
+- **Common finds:** `.env`, `.git`, backups, open admin pages, listings.
+- **Rule:** only test what you own or have written permission to test.
+
+<!-- simple: See your site the way a stranger would, then close the gaps. -->
+<!-- deep: Find exposed files and banners on systems you own, remove or deny them, and respect scope and permission. -->
+
 ## Commands and examples
 ### Start a practice target on localhost
 Run OWASP Juice Shop, an intentionally vulnerable app built for safe practice, bound to your own machine only.
@@ -776,6 +789,61 @@ grep -i -E 'authorization|bearer|set-cookie|password|token' zap-out/for-triage.j
 ```
 <details><summary>Check the blanks</summary><code>echo</code></details>
 
+### Audit your own web root for files that must not be public
+Start a throwaway local server with some bad files, list what is exposed, fix it and re-check. It only talks to 127.0.0.1. Save it as `exposure_audit.py`.
+```python
+"""Audit YOUR OWN web server for files that should never be public. Runs against a throwaway local server only."""
+import http.server, os, tempfile, threading, urllib.request, urllib.error, functools
+
+root = tempfile.mkdtemp()
+for rel, text in {"index.html": "hello", ".env": "DB_PASSWORD=not-a-real-secret", ".git/HEAD": "ref: refs/heads/main",
+                  "backup.zip": "PK", "admin/index.html": "admin"}.items():
+    os.makedirs(os.path.dirname(os.path.join(root, rel)) or root, exist_ok=True)
+    open(os.path.join(root, rel), "w").write(text)
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=root))
+threading.Thread(target=server.serve_forever, daemon=True).start()
+base = f"http://127.0.0.1:{server.server_port}"
+
+SENSITIVE = [".env", ".git/HEAD", "backup.zip", "config.yml", "id_rsa", "admin/"]   # paths a defender checks on their own site
+
+def audit(base):
+    findings = []
+    for path in SENSITIVE:
+        try:
+            code = urllib.request.urlopen(f"{base}/{path}").status
+        except urllib.error.HTTPError as e:
+            code = e.code
+        if code == 200: findings.append(path)
+    return findings
+
+found = audit(base)
+print("exposed:", found)
+assert found == [".env", ".git/HEAD", "backup.zip", "admin/"]
+
+for rel in (".env", ".git/HEAD", "backup.zip"):            # the fix: remove them from the web root (deny them at the server in real life)
+    os.remove(os.path.join(root, rel))
+print("after fix:", audit(base))
+assert audit(base) == ["admin/"]                           # admin/ is still public: the report says it needs authentication, not just removal
+server.shutdown()
+```
+
+**Predict first.** Which paths does the first audit report, and which one is still exposed after the fix? <details><summary>Check your prediction</summary>It reports `.env`, `.git/HEAD`, `backup.zip` and `admin/`. After the three files are removed only `admin/` remains, because deleting files does not add a login to an admin page. Run it to confirm.</details>
+
+**Trace it.**
+1. A temporary folder is filled with a normal page and four risky items.
+2. A local server on a random port serves that folder, on 127.0.0.1 only.
+3. `audit` requests each sensitive path and records those that answer 200.
+4. The fix removes three files; the re-check still lists `admin/`, which needs authentication.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+code = urllib.request.urlopen(f"{base}/{path}").___
+```
+<details><summary>Check the blanks</summary><code>status</code></details>
+
 ## Try it
 ### Lab 1: Baseline scan of Juice Shop
 Goal: run your first ZAP baseline scan against a target on your own laptop and read the report.
@@ -993,6 +1061,20 @@ Goal: connect DAST to the running project idea, one app taken through build, sca
 - [ ] Ping
 - [ ] DNS
 > SAST reads code.
+
+### You find `.env` served from your web root. What is the best fix?
+- [ ] Rename it
+- [x] Remove it from the web root, deny such paths and rotate any secrets it held
+- [ ] Ignore it because the URL is unlisted
+- [ ] Add a banner
+> Assume it was read: rotate the secrets.
+
+### When may you run a port or content scan against a server?
+- [ ] Any server on the internet
+- [x] Only systems you own or have written permission to test
+- [ ] Only at night
+- [ ] Only with Burp Suite
+> Scope and permission come first.
 
 ## Cheat sheet
 | Command / term | What it does |

@@ -342,6 +342,25 @@ The sync is then a set difference. Ids present now but not in the index are **ad
 <!-- simple: Do not re-embed everything on each change. -->
 <!-- deep: Deterministic chunk IDs and incremental updates. -->
 
+### Distance metrics: cosine similarity, Euclidean distance and dot product
+Once text is turned into vectors, "similar" needs a number. **Cosine similarity** measures the angle between two vectors and ignores their length: 1 means the same direction, 0 means unrelated (at right angles, called orthogonal), and -1 means opposite directions. It is the usual choice for text embeddings, because meaning sits in the direction, not in how long the vector is. **Euclidean distance** is the straight-line distance between the two points, so it cares about length as well as direction; 0 means identical, and larger means further apart. It suits things where size matters, such as coordinates or measurements. The **dot product** multiplies matching positions and adds them up; it grows with both the angle and the lengths.
+
+A handy fact: if every vector is first scaled to length 1 (normalised), the dot product equals the cosine similarity, and ranking by Euclidean distance gives the same order as ranking by cosine. Many vector databases therefore store normalised vectors and use the cheapest operation. Two rules prevent bad surprises: use the metric your embedding model was trained for, and index and query with the same one. Mixing metrics, or comparing vectors from different models, returns confident nonsense.
+
+- **Cosine:** angle only, from -1 to 1; the default for text.
+- **Euclidean:** straight-line distance, 0 or more; length matters.
+- **Dot product:** angle and length together.
+- **Normalised vectors:** dot product equals cosine.
+- **Match the model:** same metric and same model for index and query.
+
+<!-- flow: Embed text:gear|Normalise:chart|Pick the metric:check|Search nearest:db|Rank results:eye -->
+<!-- say: Cosine compares direction and ignores length. | Euclidean is straight-line distance. | After normalising, dot product equals cosine. | Use the metric and model you indexed with. -->
+<!-- ex: 13 -->
+<!-- q: Which metric ignores how long the vectors are and compares only direction? | ___ similarity | cosine | It measures the angle. -->
+
+<!-- simple: Cosine compares direction; Euclidean compares distance. -->
+<!-- deep: Normalised vectors make dot product equal cosine; always match the metric and model used for the index. -->
+
 ## Commands and examples
 ### Chunking: fixed with overlap, and structure-aware with a context prefix
 ```python
@@ -1105,6 +1124,42 @@ assert ix.embed_calls == 6 and len(ix.store) == 2
 ```
 <details><summary>Check the blanks</summary><code>chunk</code></details>
 
+### Cosine, Euclidean and dot product on small vectors
+Compare two vectors that point the same way at different lengths, then check orthogonal and opposite cases. Save it as `distance_metrics.py`.
+```python
+"""Cosine similarity, Euclidean distance and dot product: what each one measures."""
+import math
+dot = lambda a, b: sum(x * y for x, y in zip(a, b))
+norm = lambda a: math.sqrt(dot(a, a))
+cosine = lambda a, b: dot(a, b) / (norm(a) * norm(b))
+euclid = lambda a, b: math.sqrt(sum((x - y) ** 2 for x, y in zip(a, b)))
+unit = lambda a: [x / norm(a) for x in a]
+
+a, b = [2, 0, 1], [4, 0, 2]                       # same direction, b twice as long
+print("cosine", round(cosine(a, b), 3), "| euclid", round(euclid(a, b), 3), "| dot", dot(a, b))
+print("orthogonal cosine:", cosine([1, 0], [0, 1]), "| opposite cosine:", cosine([1, 0], [-1, 0]))
+print("euclid 3-1-2 vs 6-4-5:", round(euclid([3, 1, 2], [6, 4, 5]), 2))
+ua, ub = unit(a), unit(b)
+print("after normalising: dot", round(dot(ua, ub), 3), "== cosine", round(cosine(a, b), 3))
+assert round(cosine(a, b), 3) == 1.0 and round(euclid(a, b), 3) == 2.236 and dot(a, b) == 10
+assert cosine([1, 0], [0, 1]) == 0 and cosine([1, 0], [-1, 0]) == -1 and round(euclid([3, 1, 2], [6, 4, 5]), 2) == 5.2
+assert round(dot(ua, ub), 3) == 1.0
+```
+
+**Predict first.** For `a = [2, 0, 1]` and `b = [4, 0, 2]`, what are the cosine similarity and the Euclidean distance? <details><summary>Check your prediction</summary>Cosine is `1.0`, because b is a twice-as-long copy of a and the direction is the same. The Euclidean distance is about `2.236`, because the points are still apart. The dot product is 10. Run it to confirm.</details>
+
+**Trace it.**
+1. `dot` multiplies matching positions and adds them.
+2. `cosine` divides the dot product by both lengths, so length cancels out.
+3. `euclid` takes the square root of the summed squared differences.
+4. After `unit` scales each vector to length 1, the dot product equals the cosine.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+cosine = lambda a, b: dot(a, b) / (norm(a) * ___(b))
+```
+<details><summary>Check the blanks</summary><code>norm</code></details>
+
 ## Try it
 ### Lab 1: Compare chunking
 Goal: see how chunking changes retrieval.
@@ -1345,6 +1400,20 @@ Goal: check idempotence yourself.
 - [ ] The keyboard
 - [ ] The disk label
 > Context is finite.
+
+### Two embedding vectors point the same way, but one is twice as long. What do cosine similarity and Euclidean distance say?
+- [x] Cosine 1, Euclidean greater than 0
+- [ ] Cosine 0, Euclidean 0
+- [ ] Both 1
+- [ ] Both 0
+> Cosine ignores length; distance does not.
+
+### When are the dot product and cosine similarity equal?
+- [x] When vectors are normalised to length 1
+- [ ] Never
+- [ ] Only with 3 dimensions
+- [ ] When distances are negative
+> Normalising removes length from the dot product.
 
 ## Cheat sheet
 | Topic | Rule of thumb |

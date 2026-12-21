@@ -213,6 +213,38 @@ A **penetration test** is an authorised simulated attack that proves a weakness 
 <!-- simple: Policies say what must happen; procedures say how; audits check it. -->
 <!-- deep: Governance documents, risk assessment and compliance frameworks. -->
 
+### How a request carries identity: Basic, API keys, sessions and bearer tokens
+Authentication answers "who is calling?" and each scheme answers it by sending something different with every request. **Basic** sends the username and password, only base64-encoded; base64 is a reversible encoding, not encryption, so Basic is safe only inside HTTPS and is rarely used outside internal tools. An **API key** is a random string issued per client and sent in a header; the server looks it up, so a leaked key works for anyone until you revoke it, and a key by itself says nothing about who holds it. A **session** stores state on the server: after login the server keeps a record and gives the browser a random id in a cookie, and each request is checked against the store. That is easy to revoke but needs shared storage once you have several servers. A **bearer token** (often a JSON Web Token) is sent as `Authorization: Bearer ...`; "bearer" means whoever holds it gets in, and a JWT is only one format for such a token. A signed JWT can be checked without a database lookup, so it scales, but you cannot unsay it before it expires, so keep access tokens short and pair them with a longer refresh token kept in an HttpOnly cookie.
+
+Two ideas sit next to these. **OAuth 2.0** is about delegated authorisation: letting an app act on your behalf with a limited token instead of handing over your password. **OpenID Connect** adds an identity layer on top, returning an ID token that says who signed in. **Single sign-on** is an experience built from such protocols: sign in once, reach many apps.
+
+- **Basic:** base64 is not encryption; HTTPS only.
+- **API key:** a lookup string; revoke it if it leaks.
+- **Session:** server-side state, easy to revoke.
+- **Bearer or JWT:** self-contained and quick to check, hard to revoke early.
+- **OAuth versus OIDC:** access to resources versus proof of who you are.
+
+<!-- simple: Each scheme sends a different proof of identity. -->
+<!-- deep: Base64 is reversible, sessions are stateful, bearer tokens are stateless, OAuth is authorisation and OIDC adds identity. -->
+
+### Authorisation models: RBAC, ABAC and access control lists
+Authorisation is the step after login: what may this person do? **Role-based access control (RBAC)** gives users roles and roles permissions, so "editor" can read and write but not delete. It is easy to explain and audit, and it is the common default. When rules depend on context it grows clumsy, which is where **attribute-based access control (ABAC)** helps: a rule over attributes of the user (department), the resource (classification) and the situation (time, place, device), such as "HR may read internal documents during office hours". It is flexible and harder to manage, because policies can clash. An **access control list (ACL)** hangs a permission list on each resource, as when you share one document with one colleague as a reader and another as an editor. It is precise and does not scale well to millions of objects unless managed carefully.
+
+Real systems mix them: roles for the broad strokes, attributes for context, an ACL for the exceptions. Keep two rules in every model: deny by default, and check on the server for every request, never in the page. A token can carry roles and scopes, but the model decides what they allow.
+
+- **RBAC:** user to role to permissions.
+- **ABAC:** a rule over user, resource and context.
+- **ACL:** a permission list on each resource.
+- **Always:** default deny, checked on the server.
+
+<!-- flow: Authenticate the caller:user|Load roles and attributes:db|Evaluate the policy:gear|Allow or deny:check|Log the decision:eye -->
+<!-- say: Login proves who you are; authorisation decides what you may do. | RBAC uses roles, ABAC uses rules over attributes, an ACL lists people per resource. | Deny by default and check on the server. -->
+<!-- ex: 20 -->
+<!-- q: Which model hangs a permission list on each document? | Access control ___ | list | Each resource has its own list. -->
+
+<!-- simple: Roles, attributes and lists decide what a user may do. -->
+<!-- deep: RBAC is simple, ABAC is contextual, ACLs are per object; default deny and server checks apply to all. -->
+
 ## Commands and examples
 ### Verify a download with a hash
 Use this before trusting any ISO, binary or release archive. A mismatch means do not use the file.
@@ -830,6 +862,51 @@ sha256sum evidence.img | tee evidence.img.sha256          # ___ the digest at co
 ```
 <details><summary>Check the blanks</summary><code>record</code></details>
 
+### RBAC, ABAC and an ACL side by side
+Answer the same question, "may this user do this?", three ways. Save it as `authz_models.py`.
+```python
+"""Three ways to answer 'may this user do this to that thing?': RBAC, ABAC and an ACL."""
+ROLE_PERMS = {"admin": {"read", "write", "delete"}, "editor": {"read", "write"}, "viewer": {"read"}}
+USER_ROLE = {"ana": "admin", "ben": "editor", "cy": "viewer"}
+
+def rbac(user, action):
+    """Role-based: the user's role holds the permissions. Simple, and the most common."""
+    return action in ROLE_PERMS.get(USER_ROLE.get(user), set())
+
+def abac(user_attrs, doc_attrs, action, hour):
+    """Attribute-based: a rule over user, resource and context. HR may read internal docs in office hours."""
+    return (action == "read" and user_attrs["dept"] == "hr" and doc_attrs["level"] == "internal" and 8 <= hour < 18)
+
+ACL = {"report.docx": {"ana": {"read", "write"}, "ben": {"read"}}}      # per-resource list of who may do what
+
+def acl(user, doc, action):
+    """Access control list: each resource carries its own permission list. Precise, but one list per object."""
+    return action in ACL.get(doc, {}).get(user, set())
+
+print("rbac  ben delete :", rbac("ben", "delete"))
+print("rbac  ana delete :", rbac("ana", "delete"))
+print("abac  hr, 10:00  :", abac({"dept": "hr"}, {"level": "internal"}, "read", 10))
+print("abac  hr, 22:00  :", abac({"dept": "hr"}, {"level": "internal"}, "read", 22))
+print("acl   ben write  :", acl("ben", "report.docx", "write"))
+print("acl   zed read   :", acl("zed", "report.docx", "read"))
+assert (not rbac("ben", "delete") and rbac("ana", "delete") and abac({"dept": "hr"}, {"level": "internal"}, "read", 10)
+        and not abac({"dept": "hr"}, {"level": "internal"}, "read", 22) and not acl("ben", "report.docx", "write") and not acl("zed", "report.docx", "read"))
+```
+
+**Predict first.** What do `rbac("ben", "delete")` and `abac(..., hour=22)` return, and why? <details><summary>Check your prediction</summary>Both return `False`. Ben is an editor and the editor role has no `delete` permission. The ABAC rule only allows reads from 08:00 to 17:59, so 22:00 is outside office hours. Run it to confirm.</details>
+
+**Trace it.**
+1. `ROLE_PERMS` maps each role to a set of actions, and `USER_ROLE` maps people to roles.
+2. `rbac` looks up the user's role, then checks the action is in that set; an unknown user gets an empty set, so the answer is no.
+3. `abac` is one rule over department, document level, action and hour.
+4. `acl` reads a per-document list and answers no when the user is not on it.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+return action in ROLE_PERMS.get(USER_ROLE.get(user), ___())
+```
+<details><summary>Check the blanks</summary><code>set</code></details>
+
 ## Try it
 ### Lab 1: Crypto toolkit on your laptop
 Goal: use hashing, signatures, key pairs and certificates by hand so the theory is concrete.
@@ -1081,6 +1158,27 @@ Goal: connect the running project idea (a small three-tier app: web UI, Node API
 - [ ] Moving servers
 - [ ] Logging less
 > Earlier checks are cheaper.
+
+### Why is HTTP Basic authentication unsafe without HTTPS?
+- [x] The password is only base64-encoded, which anyone can reverse
+- [ ] It uses too many cookies
+- [ ] It blocks caching
+- [ ] It needs a database
+> Base64 is an encoding, not encryption.
+
+### Which statement about OAuth 2.0 and OpenID Connect is right?
+- [x] OAuth delegates access to resources; OpenID Connect adds who signed in
+- [ ] They are the same thing
+- [ ] OAuth stores passwords
+- [ ] OpenID Connect replaces TLS
+> OIDC sits on top of OAuth to carry identity.
+
+### Which model best fits "HR may read internal documents during office hours"?
+- [ ] RBAC alone
+- [x] ABAC, a rule over user, resource and time
+- [ ] An ACL on every user
+- [ ] Basic authentication
+> The rule depends on attributes and context.
 
 ## Cheat sheet
 | Command / term | What it does |

@@ -416,6 +416,61 @@ A search box needs two different structures. To find documents, build an **inver
 <!-- simple: Search needs two structures. -->
 <!-- deep: Inverted index for documents, trie for typeahead. -->
 
+### Real-time delivery: polling, long polling, SSE and WebSockets
+Plain HTTP is a question and an answer: the client asks, the server replies, and a server cannot speak first. That is awkward for chat, live scores and notifications, where the news starts on the server. There are four common fixes. **Short polling** asks "anything new?" on a timer; it is simple, but most answers are "no", every ask costs a request, and a message can wait a whole interval. **Long polling** asks once and the server holds the request open until there is something to say (or a timeout), then the client asks again; delay drops to near zero and the wasted requests mostly disappear. **Server-sent events (SSE)** keep one HTTP response open and the server writes events down it, one direction only, with automatic reconnect built into browsers. A **WebSocket** upgrades one connection to a two-way channel, so either side can send at any time.
+
+Pick the weakest tool that meets the need. Notifications and AI token streams are one-way, so SSE is enough and works through ordinary HTTP infrastructure. Chat, games and collaborative editing need both directions, so use WebSockets. The cost of any held connection is that the server now keeps state: each open socket uses memory, and a load balancer must send the client back to the same machine or let any machine take over. Plan for reconnects, because connections drop, and send a heartbeat so a dead connection is noticed.
+
+- **Short polling:** easy, wasteful, delay up to the interval.
+- **Long polling:** the server holds the request until news exists.
+- **SSE:** one-way stream over HTTP with built-in reconnect.
+- **WebSocket:** two-way channel on one long-lived connection.
+- **Cost:** open connections are state; budget memory and handle reconnects.
+
+<!-- flow: Client asks:laptop|Server holds or streams:server|Event happens:fire|Message pushed:check|Client reconnects:net -->
+<!-- say: Plain HTTP cannot let the server speak first. | Polling wastes requests; long polling and push do not. | SSE is one-way, a WebSocket is two-way. | Open connections are state, so plan reconnects. -->
+<!-- ex: 28 -->
+<!-- q: For a one-way stream of notifications, the simplest push tool is ___ | Server-sent ___ | events | The browser reconnects by itself. -->
+
+<!-- simple: Pick polling, SSE or a WebSocket by how news must travel. -->
+<!-- deep: Held connections are state; budget memory, heartbeats and reconnects. -->
+
+### Read replicas, replication lag and denormalisation
+When reads far outnumber writes, add **read replicas**: copies of the database that apply the primary's changes and serve read-only queries, so the primary is left for writes. The catch is **replication lag**. A replica applies changes a little after the primary, so a read there can return the old value. Most pages tolerate that. A user who has just saved their profile does not: they reload and see the old data, and think the save failed. The usual fix is **read-your-writes**: for a short window after a user writes, send that user's reads to the primary, or compare a version number the replica must have reached.
+
+Replicas help reads, not writes, which still go to one primary until you shard. A related trade is **denormalisation**: copying data into the shape a read needs (a username stored on every comment, a running like count on a post) so a hot read needs no join. Reads get faster and writes get harder, because the copies must be updated together and can drift. Normalise first, measure the slow query, and denormalise only that path, with a plan for keeping copies in step.
+
+- **Replica:** a read-only copy that trails the primary.
+- **Lag:** a replica read can be stale for a moment.
+- **Read-your-writes:** route a user's reads to the primary right after they write.
+- **Denormalise:** store a copy for a fast read, and own the update cost.
+
+<!-- flow: Write to primary:db|Change replicates:copy|Replica serves reads:server|Check for staleness:eye|Pin recent writers:check -->
+<!-- say: Replicas scale reads, not writes. | Replication lag means a replica can be stale. | Read-your-writes sends a fresh writer to the primary. | Denormalising speeds one read and costs every write. -->
+<!-- ex: 29 -->
+<!-- q: A user saves then reloads and sees old data. The fix is read-your-___ | read-your-___ | writes | Route their reads to the primary for a short while. -->
+
+<!-- simple: Replicas speed reads but can be a moment behind. -->
+<!-- deep: Lag needs read-your-writes; denormalised copies need an update plan. -->
+
+### Choosing REST, GraphQL or gRPC by who is calling
+Choose the API style from the caller, not from fashion. **REST** models things as resources with standard verbs, works with every client and with HTTP caching, and is the safe default for public APIs. Its weakness is shape: each endpoint returns a fixed object, so a screen that needs a user, their posts and their followers may need three round trips and download fields it never shows. **GraphQL** gives one endpoint where the client names the fields it wants and receives exactly that, which suits varied screens and mobile networks. In return the server must defend against expensive queries (limit depth and cost), and HTTP caching is harder because everything is a POST to one URL. **gRPC** sends compact binary messages (Protocol Buffers) over HTTP/2 with a typed contract and streaming, which is fast and strict for service-to-service calls; browsers cannot speak it directly without a gateway.
+
+A common shape is REST or GraphQL at the edge for outside clients and gRPC between internal services. Whatever you pick, errors stay explicit: GraphQL usually returns HTTP 200 with an `errors` field, so clients must check the body, not just the status.
+
+- **REST:** resources and verbs, cacheable, the safe default.
+- **GraphQL:** the client picks fields; guard query depth and cost.
+- **gRPC:** typed binary calls between services; needs a gateway for browsers.
+- **Mix:** outside clients on REST or GraphQL, internal calls on gRPC.
+
+<!-- flow: Who is the caller:users|Public or varied screens:globe|Internal services:server|Pick the style:gear|Guard the cost:shield -->
+<!-- say: Choose the style from the caller. | REST is the cacheable default. | GraphQL cuts round trips but needs query limits. | gRPC suits service to service. -->
+<!-- ex: 30 -->
+<!-- q: Which style lets the client choose exactly which fields it receives? | ___QL | Graph | One endpoint, fields named by the client. -->
+
+<!-- simple: Pick the API style by who calls it. -->
+<!-- deep: REST caches, GraphQL trims round trips but needs cost limits, gRPC is typed and binary. -->
+
 ## Commands and examples
 ### Estimate load with a small script
 Turn the estimate formula into a script so you can change one assumption and see every number move.
@@ -1571,6 +1626,143 @@ from ___ import defaultdict
 ```
 <details><summary>Check the blanks</summary><code>collections</code></details>
 
+### Polling, long polling and push: count the requests
+See how many requests each delivery style spends for the same five messages in one minute. Save it as `sd_realtime.py`.
+```python
+"""Real-time delivery: how many requests do polling, long polling and push need for the same chat?"""
+events = [4, 11, 12, 37, 51]          # seconds (in a 60-second window) at which a new message arrives
+WINDOW = 60
+
+def short_polling(every):
+    """Ask 'anything new?' on a timer. Each ask is a request, answered at once, usually 'no'."""
+    asks = list(range(every, WINDOW + 1, every))
+    delays = []
+    for e in events:
+        next_ask = next(a for a in asks if a >= e)
+        delays.append(next_ask - e)            # the message waits until the next ask
+    return len(asks), max(delays)
+
+def long_polling():
+    """Ask once and the server holds the request open until a message exists, then the client asks again."""
+    requests = len(events) + 1                 # one held request per message, plus the one still waiting at the end
+    return requests, 0
+
+def push():
+    """WebSocket or SSE: one connection stays open and the server writes when something happens."""
+    return 1, 0
+
+for name, (reqs, worst) in [("polling every 5s", short_polling(5)), ("polling every 1s", short_polling(1)),
+                            ("long polling", long_polling()), ("push (SSE/WebSocket)", push())]:
+    print(f"{name:22} requests={reqs:3}  worst delay={worst}s")
+assert short_polling(5) == (12, 4) and short_polling(1) == (60, 0) and long_polling() == (6, 0)
+```
+
+**Predict first.** How many requests does polling every 5 seconds use, and what is the longest a message waits? <details><summary>Check your prediction</summary>12 requests (one every 5 seconds for 60 seconds) and a worst wait of 4 seconds, for the message that arrived one second after an ask. Push uses 1 connection and no wait. Run it to confirm.</details>
+
+**Trace it.**
+1. `short_polling(5)` makes an ask at 5, 10, 15 and so on, 12 in all.
+2. Each message waits until the first ask after it; the largest gap is 4 seconds.
+3. `long_polling` needs one held request per message plus one still waiting, 6 here, with no delay.
+4. `push` opens one connection and the server writes when events happen.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+asks = list(range(every, ___ + 1, every))
+```
+<details><summary>Check the blanks</summary><code>WINDOW</code></details>
+
+### A read replica that lags, and read-your-writes
+A replica applies each change two ticks late. Watch a stale read, then fix it for the user who just wrote. Save it as `sd_replica.py`.
+```python
+"""A read replica trails the primary. Show a stale read, then fix it with read-your-writes."""
+class Primary:
+    def __init__(self): self.data, self.log = {}, []
+    def write(self, k, v, t): self.data[k] = v; self.log.append((t, k, v))
+
+class Replica:
+    LAG = 2                                     # the replica applies a change 2 ticks after the primary
+    def __init__(self, primary): self.p, self.data = primary, {}
+    def read(self, k, now):
+        for t, key, v in self.p.log:            # apply only the changes that are old enough
+            if t + self.LAG <= now: self.data[key] = v
+        return self.data.get(k)
+
+p = Primary(); r = Replica(p)
+p.write("name", "Ada", t=0)
+assert r.read("name", now=2) == "Ada"            # old enough: replicated
+p.write("name", "Ada Lovelace", t=10)            # the user edits their profile at tick 10
+
+print("plain replica read at 11:", r.read("name", now=11))
+
+def read_my_writes(user_last_write, k, now):
+    """Route the read to the primary for a few ticks after this user's own write."""
+    if now - user_last_write < Replica.LAG + 1:
+        return p.data.get(k)
+    return r.read(k, now)
+
+print("with read-your-writes at 11:", read_my_writes(10, "name", 11))
+print("replica read at 13:", r.read("name", now=13))
+assert r.read("name", now=11) == "Ada" and read_my_writes(10, "name", 11) == "Ada Lovelace" and r.read("name", now=13) == "Ada Lovelace"
+```
+
+**Predict first.** At tick 11 the user edited their name at tick 10. What does a plain replica read return, and what does the read-your-writes read return? <details><summary>Check your prediction</summary>The plain replica returns `Ada`, the old name, because its lag is 2 ticks and the change is only 1 tick old. The read-your-writes read returns `Ada Lovelace` from the primary. At tick 13 the replica has caught up. Run it to confirm.</details>
+
+**Trace it.**
+1. The primary logs every write with its time.
+2. `Replica.read` applies only changes that are at least `LAG` ticks old, so the tick-10 edit is not visible at tick 11.
+3. `read_my_writes` sends reads to the primary for a few ticks after the user's own write.
+4. After tick 12 the replica has applied the change and plain reads agree again.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if t + self.___ <= now:
+```
+<details><summary>Check the blanks</summary><code>LAG</code></details>
+
+### One profile page in three API styles
+Compare round trips and bytes for REST, a GraphQL-style field selection and a packed binary message. A teaching model: no real servers or libraries. Save it as `sd_api_styles.py`.
+```python
+"""One profile page, three API styles: round trips and bytes (a teaching model, not real servers)."""
+import json, struct
+USER = {"id": 7, "name": "Ada", "email": "ada@example.com", "bio": "x" * 200, "plan": "pro", "created": "2024-01-02"}
+POSTS = [{"id": i, "title": f"Post {i}", "body": "y" * 300, "likes": i} for i in range(1, 4)]
+FOLLOWERS = [{"id": 100 + i, "name": f"User{i}", "email": f"u{i}@example.com", "bio": "z" * 150} for i in range(1, 6)]
+
+# REST: three resources, three round trips, each returns the full object.
+rest_calls = [USER, POSTS, FOLLOWERS]
+rest_bytes = sum(len(json.dumps(x)) for x in rest_calls)
+
+# GraphQL style: one request names only the fields the page shows.
+def select(obj, fields):
+    if isinstance(obj, list): return [select(o, fields) for o in obj]
+    return {f: obj[f] for f in fields}
+page = {"user": select(USER, ["name"]), "posts": select(POSTS, ["title"]), "followers": select(FOLLOWERS, ["name"])}
+gql_bytes = len(json.dumps(page))
+
+# gRPC style: a fixed binary layout both sides agreed on (id, likes), no field names on the wire.
+packed = b"".join(struct.pack("<ii", p["id"], p["likes"]) for p in POSTS)
+json_posts = len(json.dumps([{"id": p["id"], "likes": p["likes"]} for p in POSTS]))
+
+print(f"REST    : {len(rest_calls)} round trips, {rest_bytes} bytes")
+print(f"GraphQL : 1 round trip,  {gql_bytes} bytes")
+print(f"posts as JSON {json_posts} bytes, as packed binary {len(packed)} bytes")
+assert len(rest_calls) == 3 and gql_bytes < rest_bytes // 10 and len(packed) < json_posts
+```
+
+**Predict first.** How many round trips does the REST version need, and roughly how much smaller is the GraphQL-style response? <details><summary>Check your prediction</summary>REST needs 3 round trips and about 2,455 bytes; the field-selecting response is 1 round trip and about 209 bytes, roughly a tenth. The packed binary posts take 24 bytes against 69 as JSON. Run it to confirm.</details>
+
+**Trace it.**
+1. REST returns three full objects (user, posts, followers), one per call.
+2. `select` keeps only the fields the page shows, so one request carries just names and titles.
+3. `struct.pack("<ii", ...)` writes two integers as 8 bytes with no field names, as a gRPC message does in spirit.
+4. The asserts check three round trips, a much smaller selected response and a smaller binary form.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+page = {"user": select(USER, ["___"])}
+```
+<details><summary>Check the blanks</summary><code>name</code></details>
+
 ## Try it
 ### Lab 1: Estimate before you build
 Goal: produce the numbers that justify a design.
@@ -1921,6 +2113,27 @@ Goal: practise the whole method, not just the parts.
 - [x] A number over time
 - [ ] A cable
 > Metrics are numbers.
+
+### Why does a user sometimes see old data right after saving, when reads use a replica?
+- [ ] The cache is full
+- [x] Replication lag: the replica has not yet applied the change
+- [ ] The primary rejected the write
+- [ ] TLS expired
+> Replicas trail the primary; read-your-writes routes that user to the primary briefly.
+
+### When is SSE enough instead of a WebSocket?
+- [ ] When both sides must send at any time
+- [x] When the server only pushes updates to the client
+- [ ] Never, WebSockets are always better
+- [ ] Only for binary files
+> SSE is one-way and simpler to run.
+
+### What must a GraphQL server defend against that a fixed REST endpoint rarely does?
+- [x] Expensive deeply nested queries chosen by the client
+- [ ] Missing HTTP verbs
+- [ ] Slow DNS
+- [ ] Large images
+> Limit query depth and cost.
 
 ## Cheat sheet
 | Command / term | What it does |

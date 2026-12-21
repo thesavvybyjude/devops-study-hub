@@ -166,6 +166,19 @@ The rule of the AI-native engineer: the model proposes, the scanner re-checks, t
 <!-- simple: AI is a good assistant for explaining findings and a poor judge of them. -->
 <!-- deep: Use it to explain and draft fixes; review and test every change yourself. -->
 
+### Validate at the boundary: schemas for input and checks for uploads
+Every value that crosses into your program from outside is untrusted: form fields, JSON bodies, query strings, headers and files. Check it once, at the edge, against a **schema** that says which fields exist, what type each has and what range is allowed, and reject anything else before it reaches business logic or a query. Libraries do this for you (Zod in TypeScript, Pydantic in Python), but the idea is small: define the shape, parse, and return clear errors. Two details matter. Reject **unknown fields**, because accepting whatever the client sends is how a user sets `is_admin` on their own account (mass assignment). And treat validation as one layer: it limits damage, while parameterised queries and output encoding still stop injection and cross-site scripting.
+
+Uploads need their own checks because a file is code-shaped input. Allow only the types you expect, by extension and by the file's real first bytes (its "magic bytes"), because a name is easy to fake. Cap the size, store the file under a random name you generate (never the client's name or path), keep it outside the web root, and serve it with a safe content type. Scan it where you can. None of this replaces the others; each layer catches what the previous one missed.
+
+- **Schema:** fields, types and ranges, checked at the edge.
+- **Unknown fields:** reject them to stop mass assignment.
+- **Uploads:** allow-list type, check content and size, store under a random name.
+- **Layers:** validation does not replace parameterised queries or output encoding.
+
+<!-- simple: Check every outside value against a strict shape. -->
+<!-- deep: Schemas reject unknown fields; uploads need type, content, size and storage checks; layers still apply. -->
+
 ## Commands and examples
 ### Run SonarQube locally in Docker
 Start the free Community Build on your machine; it needs a kernel setting and about 2 to 4 GB of RAM.
@@ -723,6 +736,64 @@ import ___
 ```
 <details><summary>Check the blanks</summary><code>json</code></details>
 
+### A tiny schema validator and an upload checker
+Validate a JSON payload against a schema that rejects unknown fields, then accept or refuse uploads. Save it as `validate_boundary.py`.
+```python
+"""Validate untrusted input at the boundary: a tiny schema (the idea behind Zod and Pydantic) and upload checks."""
+import os, re, secrets
+
+SCHEMA = {"name": (str, 1, 40), "age": (int, 13, 120), "email": (str, 5, 120)}   # type, min, max (length for text, value for numbers)
+
+def validate(payload):
+    errors = []
+    for extra in sorted(set(payload) - set(SCHEMA)):          # reject fields we did not ask for (blocks mass assignment)
+        errors.append(f"{extra}: not allowed")
+    for field, (kind, lo, hi) in SCHEMA.items():
+        v = payload.get(field)
+        if not isinstance(v, kind) or isinstance(v, bool):
+            errors.append(f"{field}: must be {kind.__name__}"); continue
+        size = len(v) if kind is str else v
+        if not lo <= size <= hi: errors.append(f"{field}: out of range")
+    if isinstance(payload.get("email"), str) and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[a-z]{2,}", payload["email"]):
+        errors.append("email: not an address")
+    return errors
+
+assert validate({"name": "Ada", "age": 30, "email": "ada@x.io"}) == []
+bad = validate({"name": "", "age": "30", "email": "nope", "is_admin": True})
+print(bad)
+assert bad == ["is_admin: not allowed", "name: out of range", "age: must be int", "email: out of range", "email: not an address"]
+
+ALLOWED = {".png": b"\x89PNG\r\n\x1a\n", ".jpg": b"\xff\xd8\xff"}     # extension -> the first bytes a real file of that type has
+MAX_BYTES = 2_000_000
+
+def accept_upload(filename, data):
+    ext = os.path.splitext(filename.lower())[1]
+    if ext not in ALLOWED: return None, "type not allowed"
+    if len(data) > MAX_BYTES: return None, "too large"
+    if not data.startswith(ALLOWED[ext]): return None, "content does not match the extension"
+    return secrets.token_hex(8) + ext, "stored under a random name"     # never trust the client's filename or path
+
+print(accept_upload("cat.png", b"\x89PNG\r\n\x1a\n...")[1])
+print(accept_upload("shell.php", b"<?php ?>")[1])
+print(accept_upload("cat.png", b"<?php ?>")[1])
+print(accept_upload("../../etc/x.png", b"\x89PNG\r\n\x1a\n")[0].endswith(".png"))
+assert accept_upload("shell.php", b"x")[0] is None and accept_upload("cat.png", b"<?php ?>")[0] is None
+```
+
+**Predict first.** For the bad payload, which errors come back, and what happens to a file named `shell.php`? <details><summary>Check your prediction</summary>Five errors: `is_admin` is not allowed, the name is out of range (empty), the age is not an int (it is the text "30"), and the email is both out of range (4 characters) and not an address. `shell.php` is refused with "type not allowed". Run it to confirm.</details>
+
+**Trace it.**
+1. The first loop reports any field not in `SCHEMA`, so `is_admin` is rejected.
+2. The second loop checks type, then length or value against the limits; a bool is not accepted as an int.
+3. `accept_upload` checks extension, size, then whether the first bytes match the extension.
+4. A good file is stored under a random hex name, so the client path never reaches the disk.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if not data.___(ALLOWED[ext]): return None
+```
+<details><summary>Check the blanks</summary><code>startswith</code></details>
+
 ## Try it
 ### Lab 1: Scan the vulnerable API with Semgrep
 Goal: see static analysis catch real flaws in under a minute.
@@ -950,6 +1021,20 @@ Goal: connect this lesson to your running project: take one small API from edito
 - [ ] A branch
 - [ ] A tag
 > It arrives through another package.
+
+### Why reject unknown fields in a JSON body?
+- [ ] It saves bandwidth
+- [x] It stops a user setting fields like is_admin that you never meant them to set
+- [ ] It encrypts the data
+- [ ] It speeds up the database
+> That attack is called mass assignment.
+
+### Why check an upload's first bytes as well as its extension?
+- [x] Names are easy to fake
+- [ ] Bytes are shorter
+- [ ] Extensions are encrypted
+- [ ] It is required by HTTP
+> A script can be named like an image.
 
 ## Cheat sheet
 | Command / term | What it does |

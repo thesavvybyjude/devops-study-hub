@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Validate at the boundary: schemas for input and checks for uploads · Secure Coding, SAST &amp; SCA · Digital Study Hub</title>
+<meta name="description" content="Every value that crosses into your program from outside is untrusted: form fields, JSON bodies, query strings, headers and files. Check it once, at the…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/validate-at-the-boundary-schemas-for-input-and-c.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Validate at the boundary: schemas for input and checks for uploads · Secure Coding, SAST &amp; SCA · Digital Study Hub">
+<meta property="og:description" content="Every value that crosses into your program from outside is untrusted: form fields, JSON bodies, query strings, headers and files. Check it once, at the…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/validate-at-the-boundary-schemas-for-input-and-c.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Validate at the boundary: schemas for input and checks for uploads · Secure Coding, SAST &amp; SCA · Digital Study Hub">
+<meta name="twitter:description" content="Every value that crosses into your program from outside is untrusted: form fields, JSON bodies, query strings, headers and files. Check it once, at the…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Validate at the boundary: schemas for input and checks for uploads", "description": "Every value that crosses into your program from outside is untrusted: form fields, JSON bodies, query strings, headers and files. Check it once, at the…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/validate-at-the-boundary-schemas-for-input-and-c.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Secure Coding, SAST & SCA", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Secure Coding, SAST & SCA", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/"}, {"@type": "ListItem", "position": 4, "name": "Validate at the boundary: schemas for input and checks for uploads", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/validate-at-the-boundary-schemas-for-input-and-c.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Secure Coding, SAST &amp; SCA</a></nav>
+<article><h1>Validate at the boundary: schemas for input and checks for uploads</h1>
+<p class="meta">intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Check every outside value against a strict shape.</p></div>
+<div class="lead"><p>Every value that crosses into your program from outside is untrusted: form fields, JSON bodies, query strings, headers and files. Check it once, at the edge, against a <strong>schema</strong> that says which fields exist, what type each has and what range is allowed, and reject anything else before it reaches business logic or a query. Libraries do this for you (Zod in TypeScript, Pydantic in Python), but the idea is small: define the shape, parse, and return clear errors. Two details matter. Reject <strong>unknown fields</strong>, because accepting whatever the client sends is how a user sets <code>is_admin</code> on their own account (mass assignment). And treat validation as one layer: it limits damage, while parameterised queries and output encoding still stop injection and cross-site scripting.</p>
+<p>Uploads need their own checks because a file is code-shaped input. Allow only the types you expect, by extension and by the file's real first bytes (its "magic bytes"), because a name is easy to fake. Cap the size, store the file under a random name you generate (never the client's name or path), keep it outside the web root, and serve it with a safe content type. Scan it where you can. None of this replaces the others; each layer catches what the previous one missed.</p>
+<ul>
+<li><strong>Schema:</strong> fields, types and ranges, checked at the edge.</li>
+<li><strong>Unknown fields:</strong> reject them to stop mass assignment.</li>
+<li><strong>Uploads:</strong> allow-list type, check content and size, store under a random name.</li>
+<li><strong>Layers:</strong> validation does not replace parameterised queries or output encoding.</li>
+</ul>
+<!-- simple: Check every outside value against a strict shape. -->
+<!-- deep: Schemas reject unknown fields; uploads need type, content, size and storage checks; layers still apply. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>Schemas reject unknown fields; uploads need type, content, size and storage checks; layers still apply.</p></div>
+
+<p class="cta"><a class="btn" href="../../#secure-code/validate-at-the-boundary-schemas-for-input-and-c">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="ai-with-review.html">❮ AI with review · 9 min</a><a rel="next" href="../secrets-mgmt/what-is-a-secret.html">What is a secret · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

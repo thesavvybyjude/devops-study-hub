@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Choosing REST, GraphQL or gRPC by who is calling · System Design, Project by Project · Digital Study Hub</title>
+<meta name="description" content="Choose the API style from the caller, not from fashion. REST models things as resources with standard verbs, works with every client and with HTTP…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/choosing-rest-graphql-or-grpc-by-who-is-calling.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Choosing REST, GraphQL or gRPC by who is calling · System Design, Project by Project · Digital Study Hub">
+<meta property="og:description" content="Choose the API style from the caller, not from fashion. REST models things as resources with standard verbs, works with every client and with HTTP…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/choosing-rest-graphql-or-grpc-by-who-is-calling.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Choosing REST, GraphQL or gRPC by who is calling · System Design, Project by Project · Digital Study Hub">
+<meta name="twitter:description" content="Choose the API style from the caller, not from fashion. REST models things as resources with standard verbs, works with every client and with HTTP…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Choosing REST, GraphQL or gRPC by who is calling", "description": "Choose the API style from the caller, not from fashion. REST models things as resources with standard verbs, works with every client and with HTTP…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/choosing-rest-graphql-or-grpc-by-who-is-calling.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "System Design, Project by Project", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "System Design, Project by Project", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}, {"@type": "ListItem", "position": 4, "name": "Choosing REST, GraphQL or gRPC by who is calling", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/choosing-rest-graphql-or-grpc-by-who-is-calling.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">System Design, Project by Project</a></nav>
+<article><h1>Choosing REST, GraphQL or gRPC by who is calling</h1>
+<p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Pick the API style by who calls it.</p></div>
+<div class="lead"><p>Choose the API style from the caller, not from fashion. <strong>REST</strong> models things as resources with standard verbs, works with every client and with HTTP caching, and is the safe default for public APIs. Its weakness is shape: each endpoint returns a fixed object, so a screen that needs a user, their posts and their followers may need three round trips and download fields it never shows. <strong>GraphQL</strong> gives one endpoint where the client names the fields it wants and receives exactly that, which suits varied screens and mobile networks. In return the server must defend against expensive queries (limit depth and cost), and HTTP caching is harder because everything is a POST to one URL. <strong>gRPC</strong> sends compact binary messages (Protocol Buffers) over HTTP/2 with a typed contract and streaming, which is fast and strict for service-to-service calls; browsers cannot speak it directly without a gateway.</p>
+<p>A common shape is REST or GraphQL at the edge for outside clients and gRPC between internal services. Whatever you pick, errors stay explicit: GraphQL usually returns HTTP 200 with an <code>errors</code> field, so clients must check the body, not just the status.</p>
+<ul>
+<li><strong>REST:</strong> resources and verbs, cacheable, the safe default.</li>
+<li><strong>GraphQL:</strong> the client picks fields; guard query depth and cost.</li>
+<li><strong>gRPC:</strong> typed binary calls between services; needs a gateway for browsers.</li>
+<li><strong>Mix:</strong> outside clients on REST or GraphQL, internal calls on gRPC.</li>
+</ul>
+<!-- flow: Who is the caller:users|Public or varied screens:globe|Internal services:server|Pick the style:gear|Guard the cost:shield -->
+<!-- say: Choose the style from the caller. | REST is the cacheable default. | GraphQL cuts round trips but needs query limits. | gRPC suits service to service. -->
+<!-- ex: 30 -->
+<!-- q: Which style lets the client choose exactly which fields it receives? | ___QL | Graph | One endpoint, fields named by the client. -->
+
+<!-- simple: Pick the API style by who calls it. -->
+<!-- deep: REST caches, GraphQL trims round trips but needs cost limits, gRPC is typed and binary. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>REST caches, GraphQL trims round trips but needs cost limits, gRPC is typed and binary.</p></div>
+
+<p class="cta"><a class="btn" href="../../#system-design/choosing-rest-graphql-or-grpc-by-who-is-calling">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="read-replicas-replication-lag-and-denormalisatio.html">❮ Read replicas, replication lag and denormalisation · 3 min</a><a rel="next" href="../spec-driven-dev/what-is-sdd.html">What is SDD · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>
