@@ -67,7 +67,7 @@
     }
     if (!m && window.Paths) h += Paths.sideHtml(cur);
     [...new Set(IDX.map(x => x.group))].forEach(g => {
-      h += `<h5>${esc(g)}</h5>` + IDX.filter(x => x.group === g).map(x => { const [d, n] = progress(x); return `<a href="#${x.id}" class="${m && m.id === x.id && cur === x.id ? 'on' : ''} ${d === n && n ? 'done' : ''}"><i class="d"></i><span>${x.n}. ${esc(short(x.title))}</span></a>`; }).join('');
+      h += `<h5>${esc(g)}</h5>` + IDX.filter(x => x.group === g).map(x => { const [d, n] = progress(x); return `<a href="#${x.id}" class="${m && m.id === x.id && cur === x.id ? 'on' : ''} ${d === n && n ? 'done' : ''}"><i class="d"></i><span>${esc(short(x.title))}</span></a>`; }).join('');
     });
     h += `<h5>Practice &amp; reference</h5><a href="#exams">Exams &amp; certificates</a><a href="#certs">My certificates</a><a href="#sandbox">Sandbox simulators</a><a href="#share">Share your progress</a><a href="#labs">All labs</a><a href="#reference">Command reference</a><a href="#cards">Flashcards</a><a href="#library">Library</a><a href="#setup">Toolbox setup</a><a href="#plan">Study plan</a>`;
     side.innerHTML = h;
@@ -117,10 +117,10 @@
   function frame(m, route, title, crumbExtra) {
     const f = flat(), i = f.findIndex(x => x[0] === route), prev = f[i - 1], next = f[i + 1];
     const when = x => { const k = x[2] === 'page' ? x[3].pages.find(q => x[0] === x[3].id + '/' + q[0]) : null; return k && k[2] ? ` · ${k[2]} min` : ''; };
-    const lab = x => (m && x[3].id !== m.id ? `${x[3].n}. ${short(x[3].title)} › ` : '') + x[1];
+    const lab = x => (m && x[3].id !== m.id ? `${short(x[3].title)} › ` : '') + x[1];
     const pn = `<nav class="pn">${prev ? `<a href="#${prev[0]}" title="${esc(lab(prev))}">❮ Previous<small>${esc(lab(prev))}${when(prev)}</small></a>` : ''}<span></span>${next ? `<a href="#${next[0]}" title="${esc(lab(next))}">Next ❯<small>${esc(lab(next))}${when(next)}</small></a>` : ''}</nav>`;
     const col = document.createElement('article'); col.className = 'col';
-    col.innerHTML = `<div class="crumb">${esc(m.group)} › <a href="#${m.id}">${m.n}. ${esc(m.title)}</a>${crumbExtra ? ' › ' + esc(crumbExtra) : ''}</div><h1>${esc(title)}</h1>${pn}`;
+    col.innerHTML = `<div class="crumb">${esc(m.group)} › <a href="#${m.id}">${esc(m.title)}</a>${crumbExtra ? ' › ' + esc(crumbExtra) : ''}</div><h1>${esc(title)}</h1>${pn}`;
     main.innerHTML = ''; main.appendChild(col);
     return { col, end: () => { col.insertAdjacentHTML('beforeend', `<hr class="sep">${pn}<div class="foot">Digital Study Hub · free and open source · <a href="${REPO}">Star it on GitHub</a></div>`); window.Feedback && Feedback.widget(col, { route, title, file: `content/lessons/${String(m.order).padStart(2, '0')}-${m.id}.md` }); } };
   }
@@ -132,7 +132,7 @@
   /* ---------- module home ---------- */
   function moduleHome(m, M) {
     const { col, end } = frame(m, m.id, M.title + ' Tutorial');
-    col.insertAdjacentHTML('beforeend', `<div class="chips"><span class="chip em">Module ${M.n} of ${IDX.length}</span><span class="chip">${esc(M.level)}</span><span class="chip">⏱ ${esc(M.time)}</span><span class="chip">${m.pages.length} pages</span><span class="chip">${m.motions} animations</span><span class="chip">${m.labs} labs</span><span class="chip">${m.exercises} exercises</span></div><p class="lead">${esc(M.summary)}</p>`);
+    col.insertAdjacentHTML('beforeend', `<div class="chips"><span class="chip">${esc(M.level)}</span><span class="chip">⏱ ${esc(M.time)}</span><span class="chip">${m.pages.length} pages</span><span class="chip">${m.motions} animations</span><span class="chip">${m.labs} labs</span><span class="chip">${m.exercises} exercises</span></div><p class="lead">${esc(M.summary)}</p>`);
     if (window.Paths) col.insertAdjacentHTML('beforeend', Paths.chipsFor(m.id));
     col.appendChild(md(M.overview));
     col.insertAdjacentHTML('beforeend', `<p class="hint">Not sure where to start? <a href="#placement/${m.id}">Take the 8-question placement check</a> and get a suggested starting point.</p>`);
@@ -407,7 +407,7 @@
     IDX.forEach(m => {
       if (m.group !== g0) { g0 = m.group; cur.insertAdjacentHTML('beforeend', `<div class="cur-g">${esc(g0)}</div>`); }
       const [d, n] = progress(m);
-      cur.insertAdjacentHTML('beforeend', `<div class="mod"><div class="num">${String(m.n).padStart(2, '0')}</div><div><h3><a href="#${m.id}">${esc(m.title)}</a></h3><p>${esc(m.summary)}</p>
+      cur.insertAdjacentHTML('beforeend', `<div class="mod"><div><h3><a href="#${m.id}">${esc(m.title)}</a></h3><p>${esc(m.summary)}</p>
         <details><summary>${m.pages.length} pages · ${m.labs} labs · quiz · video script</summary><ol>${m.pages.map(p => `<li><a href="#${m.id}/${p[0]}">${esc(p[1])}</a></li>`).join('')}</ol></details></div>
         <div class="meta">⏱ ${esc(m.time)}<br>${esc(m.level)}<div class="bar2"><div style="width:${n ? d / n * 100 : 0}%"></div></div></div></div>`);
     });
@@ -467,7 +467,7 @@ bash install-devops-toolbox.sh core k8s   # only the tiers you name</code></pre>
       const hpw = +$('#hpw').value; store.set('dsh-hpw', hpw); let wk = 1, left = hpw, rows = {};
       IDX.forEach(m => { let need = hours(m.time); const start = wk; while (need > 0) { const take = Math.min(need, left); need -= take; left -= take; if (left <= 0 && need > 0) { wk++; left = hpw; } } (rows[start] = rows[start] || []).push([m, start, wk]); if (left <= 0) { wk++; left = hpw; } });
       const total = wk;
-      $('#weeks').innerHTML = `<p><b>About ${total} weeks</b> (${Math.round(total / 4.3)} months) at ${hpw} h/week.</p>` + Object.entries(rows).map(([w, ms]) => `<div class="week"><b>Week ${w}</b><div>${ms.map(([m, s, e]) => { const [d, n] = progress(m); return `<div><a href="#${m.id}">${m.n}. ${esc(m.title)}</a> <small style="color:var(--mut)">· ${esc(m.time)}${e > s ? ` · runs to week ${e}` : ''}${d ? ` · ${d}/${n} pages done` : ''}</small></div>`; }).join('')}</div></div>`).join('');
+      $('#weeks').innerHTML = `<p><b>About ${total} weeks</b> (${Math.round(total / 4.3)} months) at ${hpw} h/week.</p>` + Object.entries(rows).map(([w, ms]) => `<div class="week"><b>Week ${w}</b><div>${ms.map(([m, s, e]) => { const [d, n] = progress(m); return `<div><a href="#${m.id}">${esc(m.title)}</a> <small style="color:var(--mut)">· ${esc(m.time)}${e > s ? ` · runs to week ${e}` : ''}${d ? ` · ${d}/${n} pages done` : ''}</small></div>`; }).join('')}</div></div>`).join('');
     };
     $('#hpw').onchange = draw; $('#pr').onclick = () => print(); draw();
   }
@@ -477,9 +477,9 @@ bash install-devops-toolbox.sh core k8s   # only the tiers you name</code></pre>
     main.innerHTML = '<div class="col"><p>Loading every cheat sheet…</p></div>';
     const Ms = await allMods();
     main.innerHTML = `<article class="col" style="max-width:1000px"><div class="crumb">Reference</div><h1>Command reference</h1><p class="lead">Every module's cheat sheet in one place: the DevOps version of a tag reference. Type to filter rows across all of them.</p>
-      <div class="filters"><input id="rf" placeholder="Filter, e.g. kubectl logs, terraform plan, chmod" aria-label="Filter commands"><select id="rm" aria-label="Filter by module"><option value="">All modules</option>${Ms.map(M => `<option value="${M.id}">${M.n}. ${esc(M.title)}</option>`).join('')}</select></div><div id="refs"></div></article>`;
+      <div class="filters"><input id="rf" placeholder="Filter, e.g. kubectl logs, terraform plan, chmod" aria-label="Filter commands"><select id="rm" aria-label="Filter by module"><option value="">All modules</option>${Ms.map(M => `<option value="${M.id}">${esc(M.title)}</option>`).join('')}</select></div><div id="refs"></div></article>`;
     const box = $('#refs');
-    Ms.forEach(M => { const s = document.createElement('section'); s.dataset.id = M.id; s.innerHTML = `<h2><a href="#${M.id}/cheatsheet" style="color:inherit;text-decoration:none">${M.n}. ${esc(M.title)}</a></h2>`; s.appendChild(md(M.cheat)); box.appendChild(s); });
+    Ms.forEach(M => { const s = document.createElement('section'); s.dataset.id = M.id; s.innerHTML = `<h2><a href="#${M.id}/cheatsheet" style="color:inherit;text-decoration:none">${esc(M.title)}</a></h2>`; s.appendChild(md(M.cheat)); box.appendChild(s); });
     const f = () => { const q = $('#rf').value.toLowerCase(), mm = $('#rm').value;
       box.querySelectorAll('section').forEach(s => { let any = false; const okm = !mm || s.dataset.id === mm;
         s.querySelectorAll('tbody tr, li').forEach(r => { const hit = okm && (!q || r.textContent.toLowerCase().includes(q)); r.style.display = hit ? '' : 'none'; any = any || hit; });
@@ -490,7 +490,7 @@ bash install-devops-toolbox.sh core k8s   # only the tiers you name</code></pre>
   /* ---------- labs, flashcards, library, search ---------- */
   async function labsPage() {
     main.innerHTML = '<div class="col"><p>Collecting labs…</p></div>'; const Ms = await allMods(); let n = 0, d = 0;
-    const rows = Ms.map(M => `<h3>${M.n}. ${esc(M.title)}</h3>` + M.labs.map((l, k) => { n++; const ok = !!labs[M.id + '#' + k]; if (ok) d++; return `<a href="#${M.id}/labs"><b>${ok ? '✓ ' : ''}${esc(l.h)}</b></a>`; }).join('')).join('');
+    const rows = Ms.map(M => `<h3>${esc(M.title)}</h3>` + M.labs.map((l, k) => { n++; const ok = !!labs[M.id + '#' + k]; if (ok) d++; return `<a href="#${M.id}/labs"><b>${ok ? '✓ ' : ''}${esc(l.h)}</b></a>`; }).join('')).join('');
     main.innerHTML = `<article class="col"><div class="crumb">Practice</div><h1>All labs</h1><p class="lead">${d} of ${n} labs done. Labs build on each other: by the end you've taken one app through the whole pipeline.</p><div class="list">${rows}</div></article>`;
   }
   async function cards() {
@@ -526,7 +526,7 @@ bash install-devops-toolbox.sh core k8s   # only the tiers you name</code></pre>
       look(M, M.id + '/cheatsheet', 'Cheat sheet', M.cheat);
     });
     const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
-    main.innerHTML = `<article class="col"><h1>Results for “${esc(q)}”</h1><p>${hits.length} matches.</p><div class="list">${hits.slice(0, 150).map(([M, r, w, c]) => `<a href="#${r}"><b>${M.n}. ${esc(short(M.title))} › ${esc(w)}</b><small>…${esc(c.replace(/[#*`>|]/g, ' ')).replace(re, x => `<mark>${x}</mark>`)}…</small></a>`).join('')}</div></article>`;
+    main.innerHTML = `<article class="col"><h1>Results for “${esc(q)}”</h1><p>${hits.length} matches.</p><div class="list">${hits.slice(0, 150).map(([M, r, w, c]) => `<a href="#${r}"><b>${esc(short(M.title))} › ${esc(w)}</b><small>…${esc(c.replace(/[#*`>|]/g, ' ')).replace(re, x => `<mark>${x}</mark>`)}…</small></a>`).join('')}</div></article>`;
   }
   $('#sf').onsubmit = e => { e.preventDefault(); if (location.hash === '#search') route(); else location.hash = 'search'; };
 

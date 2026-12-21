@@ -27,9 +27,9 @@
 <header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
 <nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
 <main id="main">
-<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">15. Container Security</a></nav>
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Container Security</a></nav>
 <article><h1>The Docker daemon and socket are root</h1>
-<p class="meta">Module 15 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
 <section class="glance"><p><b>At a glance</b> · about 9 min</p><p>Anyone who can use the Docker socket can start a container with the host filesystem, which is as good as root.</p><p><b>After this page you can:</b></p><ul><li>Explain the risk of the socket</li><li>Avoid mounting it</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>The Docker socket is the master control panel. Whoever can press its buttons can start a container with the host's disk mounted, which means they are root on the host.</p></div>
 <div class="lead"><p>The Docker client talks to the daemon through <code>/var/run/docker.sock</code> (a Unix socket) or a TCP port. Anyone who can use that socket can start a container with the host filesystem mounted, which equals root on the host. This is why <strong>adding a user to the <code>docker</code> group is equivalent to giving them root</strong>, why <strong>mounting the socket into a container is almost never acceptable</strong> (a classic CI shortcut), and why the plain-text API port <strong>2375 must never be exposed</strong>. If remote access is needed use an SSH context (<code>docker context create ... host=ssh://user@host</code>) or TLS with client certificates on <strong>2376</strong>, plus a firewall. For CI, prefer daemonless or rootless builders (Kaniko, Buildah, rootless BuildKit) over a shared privileged daemon.</p>
