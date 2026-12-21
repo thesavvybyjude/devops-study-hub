@@ -263,6 +263,37 @@ Store refresh tokens as **hashes**, like passwords, so a stolen database does no
 <!-- simple: Short access tokens plus rotating refresh tokens, with a kill switch on reuse. -->
 <!-- deep: Local signature checks keep requests fast; hashed, rotated refresh tokens with reuse detection keep theft survivable. -->
 
+### A 2027 cybersecurity roadmap from zero: eight steps with proof
+If you are starting from nothing, the order matters more than the speed. This is a widely shared eight-step route into entry-level security work. The steps are the community's list; the proof column and the notes are this course's own. Courses and platforms change their names, prices and sign-up rules, so check each one is still available before you commit.
+
+| Step | What to learn | Typical resource | Proof to keep |
+|---|---|---|---|
+| 1 | IT fundamentals | Cisco Networking Academy intro courses | a notes page in your own words |
+| 2 | Networking | Cisco Networking Basics | a packet trace you can explain |
+| 3 | Linux and Windows | Cisco Linux Essentials, Microsoft Learn | a cheat sheet from real use |
+| 4 | Python basics | Cisco Python Essentials 1 | a small script on GitHub |
+| 5 | Security fundamentals | Cisco Intro to Cybersecurity | a one-page threat summary |
+| 6 | Security+ prep | Professor Messer's videos | a log of practice scores |
+| 7 | Hands-on practice | TryHackMe beginner paths | written walkthroughs |
+| 8 | Portfolio and job search | GitHub Skills, O*NET OnLine | a README and a list of target roles |
+
+Why this order works: networking and operating systems are the ground that every attack and defence stands on, Python lets you automate what you learn, and the certificate prep and practice labs only make sense once you have that ground. Do the labs on your own machines or on platforms that allow it, and stay on the defensive side of every exercise.
+
+The thing that turns study into a career is **proof**. A finished course proves you were present; a script, a write-up or a README proves you can do something. Keep one proof item per step, and say in plain words what you learned and what you would do differently. The hub's own modules cover each step in depth (networking, Linux, scripting, security foundations, the Security+ style exams and the career pages), so you can use them alongside the outside courses.
+
+- **Order:** fundamentals, networking, systems, Python, security basics, exam prep, labs, portfolio.
+- **Proof per step:** a note, trace, sheet, script, summary, score log, walkthrough or README.
+- **One step at a time:** finish it and keep its proof before starting the next.
+- **Check availability:** names and prices of courses change.
+
+<!-- flow: Fundamentals:laptop|Networking:net|Linux and Windows:terminal|Python:code|Security basics:shield|Exam prep:doc|Labs:bug|Portfolio:branch -->
+<!-- say: Learn in order: fundamentals, networking, systems, Python. | Then security basics, exam prep and labs. | Keep one piece of proof for every step. | Finish a step before you start the next. -->
+<!-- ex: 22 -->
+<!-- q: Every roadmap step should end with a piece of ___ you can show | a piece of ___ | proof | A finished course proves attendance; a script or write-up proves skill. -->
+
+<!-- simple: Eight steps in a fixed order, and for each one you keep something you made as proof. -->
+<!-- deep: The route runs IT fundamentals, networking, Linux and Windows, Python, security fundamentals, Security+ prep, hands-on labs, then portfolio and job search, with one proof artefact per step. -->
+
 ## Commands and examples
 ### Verify a download with a hash
 Use this before trusting any ISO, binary or release archive. A mismatch means do not use the file.
@@ -989,6 +1020,54 @@ if row["___"]: revoked_families.add(row["family"])
 ```
 <details><summary>Check the blanks</summary><code>used</code></details>
 
+### Track a roadmap and flag steps with no proof
+Eight steps, a dictionary of what you finished, and a report that also catches steps with no proof. Save it as `roadmap_tracker.py`.
+```python
+STEPS = [
+    ("IT fundamentals", "a short course on how computers and networks fit together", "notes page"),
+    ("Networking", "a networking basics course", "packet trace you explain"),
+    ("Linux and Windows", "a Linux essentials course plus vendor docs for Windows", "cheat sheet from real use"),
+    ("Python basics", "a beginner Python course", "script in a GitHub repo"),
+    ("Security fundamentals", "an intro to cybersecurity course", "one-page threat summary"),
+    ("Security+ prep", "free video lessons plus practice questions", "practice score log"),
+    ("Hands-on practice", "beginner rooms on a practice platform", "written walkthroughs"),
+    ("Portfolio and job search", "GitHub skills plus a job-role database", "README and a target role list"),
+]
+done = {"IT fundamentals": "notes.md", "Networking": "trace.md", "Linux and Windows": "",
+        "Python basics": "scan_logs.py"}
+
+
+def report(steps, done):
+    nxt = None
+    for i, (name, _, proof) in enumerate(steps, 1):
+        if name in done and done[name]:
+            status = "done"
+        elif name in done:
+            status = "finished but no proof"
+        else:
+            status = "next" if nxt is None else "later"
+            nxt = nxt or name
+        print(f"{i}. {name}: {status}")
+    return nxt
+
+
+print("Start here:", report(STEPS, done))
+```
+
+**Predict first.** Which step is reported as "finished but no proof", and which one is the start-here step? <details><summary>Check your prediction</summary>Step 3, Linux and Windows, is in `done` with an empty proof, so it prints "finished but no proof". The first step not in `done` is Security fundamentals, so that is the start-here step. In real use you would go back and add the proof for step 3 too. Not run against any real course: it only prints a report.</details>
+
+**Trace it.**
+1. `STEPS` lists each step with a resource and the proof to keep.
+2. `done` records what you finished and the proof file, if any.
+3. `report` marks a step done only when its proof is not empty.
+4. It marks the first step missing from `done` as next and the rest as later.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+status = "done" if name in done and ___ else "later"
+```
+<details><summary>Check the blanks</summary><code>done[name]</code></details>
+
 ## Try it
 ### Lab 1: Crypto toolkit on your laptop
 Goal: use hashing, signatures, key pairs and certificates by hand so the theory is concrete.
@@ -1275,6 +1354,20 @@ Goal: connect the running project idea (a small three-tier app: web UI, Node API
 - [ ] Browsers delete them
 - [ ] They hold passwords
 > Short life limits the damage of a stolen token.
+
+### What turns a finished course into evidence an employer can check?
+- [ ] The completion certificate alone
+- [x] A script, write-up or README you made and can explain
+- [ ] The number of hours watched
+- [ ] A list of course titles
+> Proof you made yourself shows skill; attendance only shows presence.
+
+### Why does the roadmap put networking and Linux before security labs?
+- [ ] Labs are always illegal
+- [x] Attacks and defences are built on how networks and operating systems work
+- [ ] Certificates require it
+- [ ] Python depends on it
+> Security work rests on networking and operating-system knowledge.
 
 ## Cheat sheet
 | Command / term | What it does |
