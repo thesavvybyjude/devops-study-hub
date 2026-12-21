@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Concurrent money movement: row locks, deadlocks and lock ordering · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub</title>
+<meta name="description" content="Two transfers can touch the same wallets at the same moment: Alice sends to Bob while Bob sends to Alice. Without protection each reads a balance…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/concurrent-money-movement-row-locks-deadlocks-an.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Concurrent money movement: row locks, deadlocks and lock ordering · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub">
+<meta property="og:description" content="Two transfers can touch the same wallets at the same moment: Alice sends to Bob while Bob sends to Alice. Without protection each reads a balance…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/concurrent-money-movement-row-locks-deadlocks-an.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Concurrent money movement: row locks, deadlocks and lock ordering · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub">
+<meta name="twitter:description" content="Two transfers can touch the same wallets at the same moment: Alice sends to Bob while Bob sends to Alice. Without protection each reads a balance…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Concurrent money movement: row locks, deadlocks and lock ordering", "description": "Two transfers can touch the same wallets at the same moment: Alice sends to Bob while Bob sends to Alice. Without protection each reads a balance…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/concurrent-money-movement-row-locks-deadlocks-an.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Backend Engineering Path: Distributed Systems to Production (12 Stages)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Backend Engineering Path: Distributed Systems to Production (12 Stages)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/"}, {"@type": "ListItem", "position": 4, "name": "Concurrent money movement: row locks, deadlocks and lock ordering", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/concurrent-money-movement-row-locks-deadlocks-an.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Backend Engineering Path: Distributed Systems to Production (12 Stages)</a></nav>
+<article><h1>Concurrent money movement: row locks, deadlocks and lock ordering</h1>
+<p class="meta">advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Lock wallets in sorted order so two transfers can never wait on each other.</p></div>
+<div class="lead"><p>Two transfers can touch the same wallets at the same moment: Alice sends to Bob while Bob sends to Alice. Without protection each reads a balance, subtracts, and writes back, and one update can overwrite the other, so money appears or vanishes. The fix is a <strong>row lock</strong>: in a database, <code>SELECT ... FOR UPDATE</code> locks the rows you are about to change until your transaction ends, so the second transfer waits and then sees the first one's result. The price is a new failure called a <strong>deadlock</strong>: transfer one holds Alice and waits for Bob, while transfer two holds Bob and waits for Alice, and neither can ever move. Databases such as Postgres notice the cycle and abort one transaction, but you should not rely on being rescued.</p>
+<p>The standard cure is <strong>lock ordering</strong>: every transaction must take its locks in one global order, for example by ascending wallet id, no matter which direction the money flows. With one agreed order a cycle cannot form, because no one ever waits for a lock that sorts before one they already hold. Keep transactions short, never call another service while holding a lock, and still retry a transaction the database aborted. Prove it by running many transfers at once and checking that the total money never changes; in Go the race detector helps find unsynchronised access, and the equivalent habit in any language is a concurrency test, not a single happy-path call.</p>
+<ul>
+<li><strong>Row lock:</strong> <code>SELECT ... FOR UPDATE</code> makes others wait.</li>
+<li><strong>Deadlock:</strong> two transactions each wait for what the other holds.</li>
+<li><strong>Lock ordering:</strong> always lock in sorted order, whatever the direction.</li>
+<li><strong>Proof:</strong> a concurrent test where the total balance stays constant.</li>
+</ul>
+<!-- flow: Two transfers start:users|Each locks a wallet:lock|Wait for the other:fire|Cycle forms:bug|Sort the locks:check -->
+<!-- say: Row locks stop two transfers overwriting each other. | Opposite directions can deadlock. | Lock in one global order and a cycle cannot form. | Test with many concurrent transfers. -->
+<!-- ex: 18 -->
+<!-- q: To avoid deadlocks, every transaction takes its locks in one agreed ___ | one agreed ___ | order | A cycle needs two different orders. -->
+
+<!-- simple: Lock wallets in sorted order so two transfers can never wait on each other. -->
+<!-- deep: FOR UPDATE row locks prevent lost updates; a global lock order removes deadlock cycles; test it concurrently. --></div>
+<p>Two people reaching for two doors from opposite sides can freeze each other. If everyone must open the lower-numbered door first, nobody can end up holding one door while waiting for the one the other holds.</p>
+<p>Lock wallets in sorted order, keep transactions short, and test with many transfers at once.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>FOR UPDATE row locks prevent lost updates; a global lock order removes deadlock cycles; test it concurrently.</p></div>
+
+<h2>Commands and examples</h2>
+<h3>Two opposite transfers with and without lock ordering</h3><p>Two threads move money in opposite directions between two wallets. First they lock in arrival order, then in sorted order. Save it as <code>lock_order.py</code>.</p>
+<pre tabindex="0"><code class="language-python">import threading
+
+wallets = {&quot;alice&quot;: 100, &quot;bob&quot;: 100}
+locks = {name: threading.Lock() for name in wallets}
+
+
+def transfer(src, dst, amount, ordered, barrier=None):
+    first, second = (sorted([src, dst]) if ordered else [src, dst])
+    if not locks[first].acquire(timeout=1):
+        return &quot;stuck&quot;
+    try:
+        if barrier:
+            try:
+                barrier.wait(timeout=1)
+            except threading.BrokenBarrierError:
+                pass
+        if not locks[second].acquire(timeout=0.3):
+            return &quot;deadlock (gave up waiting)&quot;
+        try:
+            wallets[src] -= amount
+            wallets[dst] += amount
+            return &quot;ok&quot;
+        finally:
+            locks[second].release()
+    finally:
+        locks[first].release()
+
+
+def run(ordered):
+    wallets.update(alice=100, bob=100)
+    barrier = threading.Barrier(2)
+    out = {}
+    t1 = threading.Thread(target=lambda: out.update(a=transfer(&quot;alice&quot;, &quot;bob&quot;, 10, ordered, barrier)))
+    t2 = threading.Thread(target=lambda: out.update(b=transfer(&quot;bob&quot;, &quot;alice&quot;, 10, ordered, barrier)))
+    t1.start(); t2.start(); t1.join(); t2.join()
+    return out, sum(wallets.values())
+
+
+for ordered in (False, True):
+    out, total = run(ordered)
+    print(&quot;sorted lock order&quot; if ordered else &quot;arrival order    &quot;, out, &quot;total&quot;, total)
+
+out, _ = run(False)
+assert &quot;deadlock (gave up waiting)&quot; in out.values()
+out, total = run(True)
+assert set(out.values()) == {&quot;ok&quot;} and total == 200 and wallets == {&quot;alice&quot;: 100, &quot;bob&quot;: 100}
+</code></pre>
+<p><strong>Predict first.</strong> With arrival-order locking, what happens, and what happens to the total money? What changes when locks are taken in sorted order? <details><summary>Check your prediction</summary>In arrival order the threads each hold one wallet and wait for the other, so one gives up with "deadlock (gave up waiting)" after its timeout (which one varies from run to run); the total stays 200 because the failed transfer changed nothing. In sorted order both succeed and the wallets end where they started. Run it to confirm.</details></p>
+<p><strong>Trace it.</strong>
+1. Each thread locks its first wallet; the barrier makes both reach that point together.
+2. With <code>ordered=False</code> thread one holds alice and wants bob, while thread two holds bob and wants alice, so each waits on the other.
+3. The 0.3 second timeout stands in for the database aborting one transaction, and one transfer reports a deadlock.
+4. With <code>ordered=True</code> both lock <code>alice</code> then <code>bob</code>; the second simply waits for the first to finish, and both succeed.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">first, second = (___([src, dst]) if ordered else [src, dst])
+</code></pre>
+<details><summary>Check the blanks</summary><code>sorted</code></details>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>To avoid deadlocks every transaction takes locks in one global ___</p><pre tabindex="0"><code>one global ___</code></pre><p class="hint">Hint: Cycles need different orders.</p>
+<p class="cta"><a class="btn" href="../../#backend-engineering/concurrent-money-movement-row-locks-deadlocks-an">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="clocks-causality-and-process-pauses.html">❮ Clocks, causality and process pauses · 10 min</a><a rel="next" href="durable-workflows-steps-that-survive-a-crash.html">Durable workflows: steps that survive a crash · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

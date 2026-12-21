@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Durable workflows: steps that survive a crash · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub</title>
+<meta name="description" content="Some jobs take longer than a request and must not be lost or repeated: onboarding a new customer (create the organisation, create its database, send a…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/durable-workflows-steps-that-survive-a-crash.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Durable workflows: steps that survive a crash · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub">
+<meta property="og:description" content="Some jobs take longer than a request and must not be lost or repeated: onboarding a new customer (create the organisation, create its database, send a…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/durable-workflows-steps-that-survive-a-crash.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Durable workflows: steps that survive a crash · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub">
+<meta name="twitter:description" content="Some jobs take longer than a request and must not be lost or repeated: onboarding a new customer (create the organisation, create its database, send a…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Durable workflows: steps that survive a crash", "description": "Some jobs take longer than a request and must not be lost or repeated: onboarding a new customer (create the organisation, create its database, send a…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/durable-workflows-steps-that-survive-a-crash.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Backend Engineering Path: Distributed Systems to Production (12 Stages)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Backend Engineering Path: Distributed Systems to Production (12 Stages)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/"}, {"@type": "ListItem", "position": 4, "name": "Durable workflows: steps that survive a crash", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/durable-workflows-steps-that-survive-a-crash.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Backend Engineering Path: Distributed Systems to Production (12 Stages)</a></nav>
+<article><h1>Durable workflows: steps that survive a crash</h1>
+<p class="meta">advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Save each step so a restart carries on instead of starting over.</p></div>
+<div class="lead"><p>Some jobs take longer than a request and must not be lost or repeated: onboarding a new customer (create the organisation, create its database, send a welcome email), a trial that ends in two weeks, a failed payment retried four times over days. A plain function loses its place if the process restarts. A <strong>durable workflow</strong> engine such as Temporal records the result of each finished step, and after a crash it replays the workflow from the start, <strong>skipping every step that already has a recorded result</strong> and carrying on from the first unfinished one. Each step therefore runs to completion once, even though the code runs again.</p>
+<p>Two rules follow. The workflow code that decides what comes next must be deterministic (no random numbers, no reading the clock directly), because it is replayed and must make the same choices. The steps that touch the outside world, called activities, may fail and are retried with backoff, so they should be idempotent: a retried "send welcome email" must not send two. Durable workflows pair well with sagas and the outbox: the workflow remembers where it is, and each step stays safe to repeat. They also cost another system to run, so use one when a process spans time, services or retries, not for a single quick call.</p>
+<ul>
+<li><strong>Replay:</strong> rerun the workflow code, reuse saved step results.</li>
+<li><strong>Deterministic:</strong> the decision code must behave the same each replay.</li>
+<li><strong>Activities:</strong> outside actions, retried, so make them idempotent.</li>
+<li><strong>When:</strong> long, multi-step processes that must survive restarts.</li>
+</ul>
+<!-- flow: Start workflow:gear|Step finishes:check|Result saved:disk|Crash:fire|Replay and skip done steps:eye -->
+<!-- say: A durable workflow saves each step result. | After a crash it replays and skips finished steps. | Decision code must be deterministic. | Outside steps are retried, so they must be idempotent. -->
+<!-- ex: 19 -->
+<!-- q: After a crash a durable workflow ___ finished steps instead of running them again | ___ finished steps | skips | It reuses the saved result. -->
+
+<!-- simple: Save each step so a restart carries on instead of starting over. -->
+<!-- deep: Replay with recorded results gives once-only steps; keep decisions deterministic and activities idempotent. --></div>
+<p>A durable workflow is a to-do list that is ticked off in a notebook. If the power fails, you read the notebook and carry on from the first unticked item.</p>
+<p>Keep the decision code deterministic and make the outside steps safe to repeat.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Replay with recorded results gives once-only steps; keep decisions deterministic and activities idempotent.</p></div>
+
+<h2>Commands and examples</h2>
+<h3>A workflow that resumes after a crash</h3><p>Each step saves its result to a log file; a crash in the last step is followed by a restart. Save it as <code>durable_steps.py</code>.</p>
+<pre tabindex="0"><code class="language-python">import json
+import os
+import tempfile
+
+LOG = os.path.join(tempfile.mkdtemp(), &quot;workflow.json&quot;)
+calls = []
+
+
+class Crash(Exception):
+    pass
+
+
+def load():
+    return json.load(open(LOG)) if os.path.exists(LOG) else {}
+
+
+def run_step(name, fn, crash_at=None):
+    log = load()
+    if name in log:
+        return log[name]  # finished before the crash: replay the saved result
+    if crash_at == name:
+        raise Crash(name)
+    result = fn()
+    calls.append(name)
+    log[name] = result
+    json.dump(log, open(LOG, &quot;w&quot;))
+    return result
+
+
+def onboard_tenant(crash_at=None):
+    org = run_step(&quot;create_org&quot;, lambda: &quot;org-42&quot;, crash_at)
+    run_step(&quot;create_db&quot;, lambda: f&quot;db-for-{org}&quot;, crash_at)
+    run_step(&quot;send_welcome&quot;, lambda: &quot;email-sent&quot;, crash_at)
+    return &quot;ready&quot;
+
+
+try:
+    onboard_tenant(crash_at=&quot;send_welcome&quot;)
+except Crash as e:
+    print(&quot;crashed before:&quot;, e, &quot;| steps done so far:&quot;, calls)
+
+print(&quot;after restart:&quot;, onboard_tenant(), &quot;| steps run in total:&quot;, calls)
+assert calls == [&quot;create_org&quot;, &quot;create_db&quot;, &quot;send_welcome&quot;]  # each ran exactly once
+assert load() == {&quot;create_org&quot;: &quot;org-42&quot;, &quot;create_db&quot;: &quot;db-for-org-42&quot;, &quot;send_welcome&quot;: &quot;email-sent&quot;}
+</code></pre>
+<p><strong>Predict first.</strong> After the crash and the restart, how many times does each step actually run? <details><summary>Check your prediction</summary>Exactly once each: <code>create_org</code> and <code>create_db</code> finished before the crash and are replayed from the log, and <code>send_welcome</code> runs only after the restart. The list of real calls is <code>create_org, create_db, send_welcome</code>. Run it to confirm.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>run_step</code> first looks in the log; if the name is there it returns the saved result without calling the function.
+2. The first run saves <code>create_org</code> and <code>create_db</code>, then raises <code>Crash</code> at <code>send_welcome</code>.
+3. The second run replays the first two from the log, then runs <code>send_welcome</code> and saves it.
+4. The assert checks each step appears once in <code>calls</code> and the log holds all three results.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">if name in log: return log[___]
+</code></pre>
+<details><summary>Check the blanks</summary><code>name</code></details>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>On replay a durable workflow ___ steps that already have a saved result</p><pre tabindex="0"><code>___ saved steps</code></pre><p class="hint">Hint: It does not run them again.</p>
+<p class="cta"><a class="btn" href="../../#backend-engineering/durable-workflows-steps-that-survive-a-crash">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="concurrent-money-movement-row-locks-deadlocks-an.html">❮ Concurrent money movement: row locks, deadlocks and lock ordering · 8 min</a><a rel="next" href="../ai-engineering-path/math-foundations.html">Math foundations · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

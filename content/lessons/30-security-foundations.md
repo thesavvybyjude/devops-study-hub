@@ -245,6 +245,24 @@ Real systems mix them: roles for the broad strokes, attributes for context, an A
 <!-- simple: Roles, attributes and lists decide what a user may do. -->
 <!-- deep: RBAC is simple, ABAC is contextual, ACLs are per object; default deny and server checks apply to all. -->
 
+### Access tokens, refresh tokens and rotation with reuse detection
+A login gives the client two different tokens because they solve opposite problems. The **access token**, often a signed JWT, is sent to every service on every request. Anyone can read it but nobody can change it, and a service checks it by verifying the signature locally, with no database call. Because it cannot be taken back, it lives only about 15 minutes. The **refresh token** is just a long random string kept by the auth service. It is used in one place only, to get a new access token when the old one expires, and it is looked up in a database, so it can be revoked at once and can live for weeks.
+
+Store refresh tokens as **hashes**, like passwords, so a stolen database does not hand out working tokens. **Rotate** them: every refresh returns a new refresh token and marks the old one used. Then add **reuse detection**: if a token that was already used shows up again, someone has a copy (the real user or a thief), and the safe response is to revoke the whole chain, or "family", of tokens from that login and make the user sign in again. This also explains why not one long-lived JWT (a stolen one would work for a month and nothing could stop it) and why not classic sessions on every request (every service would call the auth database, which becomes the bottleneck). The two-token design keeps the hot path cheap and the revocable part rare.
+
+- **Access token:** short-lived, signed, checked locally.
+- **Refresh token:** random, stored as a hash, revocable, used in one place.
+- **Rotation:** each refresh issues a new token and retires the old.
+- **Reuse detection:** a reused token revokes the whole family.
+
+<!-- flow: Login:user|Access and refresh tokens issued:key|Access token expires:fire|Refresh and rotate:gear|Reuse revokes family:shield -->
+<!-- say: Access tokens are short and checked without the database. | Refresh tokens are random, hashed and revocable. | Rotation retires the old token on every use. | Reuse of a retired token revokes everything from that login. -->
+<!-- ex: 21 -->
+<!-- q: A refresh token that is used twice means the whole token ___ is revoked | token ___ | family | Everything from that login is untrusted. -->
+
+<!-- simple: Short access tokens plus rotating refresh tokens, with a kill switch on reuse. -->
+<!-- deep: Local signature checks keep requests fast; hashed, rotated refresh tokens with reuse detection keep theft survivable. -->
+
 ## Commands and examples
 ### Verify a download with a hash
 Use this before trusting any ISO, binary or release archive. A mismatch means do not use the file.
@@ -907,6 +925,70 @@ return action in ROLE_PERMS.get(USER_ROLE.get(user), ___())
 ```
 <details><summary>Check the blanks</summary><code>set</code></details>
 
+### Rotating refresh tokens and catching a replay
+Issue a token, refresh it, then replay the old one as a thief would. Save it as `refresh_rotation.py`.
+```python
+import hashlib
+import secrets
+
+store = {}  # token hash -> {"user", "family", "used"}
+revoked_families = set()
+
+
+def h(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def issue(user, family=None):
+    token = secrets.token_hex(16)
+    store[h(token)] = {"user": user, "family": family or secrets.token_hex(4), "used": False}
+    return token
+
+
+def refresh(token):
+    row = store.get(h(token))
+    if row is None:
+        return None, "unknown token"
+    if row["family"] in revoked_families:
+        return None, "family revoked"
+    if row["used"]:
+        revoked_families.add(row["family"])
+        return None, "reuse detected: whole family revoked"
+    row["used"] = True
+    return issue(row["user"], row["family"]), "rotated"
+
+
+t1 = issue("ana")
+t2, msg = refresh(t1)
+print("legit refresh:", msg)
+stolen_replay, msg2 = refresh(t1)
+print("replay of old token:", msg2)
+after, msg3 = refresh(t2)
+print("newest token afterwards:", msg3)
+unknown, msg4 = refresh("made-up")
+print("forged token:", msg4)
+
+assert msg == "rotated" and t2 and t2 != t1
+assert stolen_replay is None and msg2.startswith("reuse detected")
+assert after is None and msg3 == "family revoked"
+assert msg4 == "unknown token"
+assert t1 not in str(store) and all(len(k) == 64 for k in store)  # only hashes are stored
+```
+
+**Predict first.** What happens when the old refresh token is used a second time, and does the newest token still work afterwards? <details><summary>Check your prediction</summary>The replay is refused with "reuse detected: whole family revoked", and the newest token then fails with "family revoked", so the legitimate user must log in again. A made-up token is just "unknown token". Run it to confirm.</details>
+
+**Trace it.**
+1. `issue` stores only the SHA-256 hash of the token, with a user and a family id.
+2. `refresh` finds the hash; if its family is revoked it refuses.
+3. A token already marked `used` revokes its family and is refused.
+4. A fresh token is marked used and replaced by a new one in the same family.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if row["___"]: revoked_families.add(row["family"])
+```
+<details><summary>Check the blanks</summary><code>used</code></details>
+
 ## Try it
 ### Lab 1: Crypto toolkit on your laptop
 Goal: use hashing, signatures, key pairs and certificates by hand so the theory is concrete.
@@ -1179,6 +1261,20 @@ Goal: connect the running project idea (a small three-tier app: web UI, Node API
 - [ ] An ACL on every user
 - [ ] Basic authentication
 > The rule depends on attributes and context.
+
+### Why store refresh tokens as hashes?
+- [x] A stolen database then does not hand out usable tokens
+- [ ] Hashes are shorter
+- [ ] JWTs require it
+- [ ] It speeds up logins
+> Same reason passwords are hashed.
+
+### Why give access tokens a short life?
+- [x] They cannot be recalled before they expire
+- [ ] They are expensive to sign
+- [ ] Browsers delete them
+- [ ] They hold passwords
+> Short life limits the damage of a stolen token.
 
 ## Cheat sheet
 | Command / term | What it does |

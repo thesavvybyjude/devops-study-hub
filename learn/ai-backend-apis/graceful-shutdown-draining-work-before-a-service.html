@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Graceful shutdown: draining work before a service stops · AI Stage 14: AI Backend and APIs (Streaming, Queues, Rate Limits, Caching, Cost, Security) · Digital Study Hub</title>
+<meta name="description" content="Servers are stopped all the time: every deploy, scale-down or node move sends the process a termination signal (SIGTERM). If the process just dies…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-backend-apis/graceful-shutdown-draining-work-before-a-service.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Graceful shutdown: draining work before a service stops · AI Stage 14: AI Backend and APIs (Streaming, Queues, Rate Limits, Caching, Cost, Security) · Digital Study Hub">
+<meta property="og:description" content="Servers are stopped all the time: every deploy, scale-down or node move sends the process a termination signal (SIGTERM). If the process just dies…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-backend-apis/graceful-shutdown-draining-work-before-a-service.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Graceful shutdown: draining work before a service stops · AI Stage 14: AI Backend and APIs (Streaming, Queues, Rate Limits, Caching, Cost, Security) · Digital Study Hub">
+<meta name="twitter:description" content="Servers are stopped all the time: every deploy, scale-down or node move sends the process a termination signal (SIGTERM). If the process just dies…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Graceful shutdown: draining work before a service stops", "description": "Servers are stopped all the time: every deploy, scale-down or node move sends the process a termination signal (SIGTERM). If the process just dies…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-backend-apis/graceful-shutdown-draining-work-before-a-service.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 14: AI Backend and APIs (Streaming, Queues, Rate Limits, Caching, Cost, Security)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-backend-apis/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 14: AI Backend and APIs (Streaming, Queues, Rate Limits, Caching, Cost, Security)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-backend-apis/"}, {"@type": "ListItem", "position": 4, "name": "Graceful shutdown: draining work before a service stops", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-backend-apis/graceful-shutdown-draining-work-before-a-service.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">AI Stage 14: AI Backend and APIs (Streaming, Queues, Rate Limits, Caching, Cost, Security)</a></nav>
+<article><h1>Graceful shutdown: draining work before a service stops</h1>
+<p class="meta">advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Stop taking new work, finish what is running, then exit on time.</p></div>
+<div class="lead"><p>Servers are stopped all the time: every deploy, scale-down or node move sends the process a termination signal (SIGTERM). If the process just dies, requests in flight are cut off and a client sees an error for a request that was only a moment from finishing. A <strong>graceful shutdown</strong> does three things in order. First, <strong>stop accepting</strong> new work (the instance reports itself not ready, so the load balancer sends no more). Second, <strong>drain</strong>: let the requests and jobs already running finish. Third, <strong>close</strong> what you hold, such as database pools and message connections, and exit.</p>
+<p>Put a <strong>deadline</strong> on the drain. An orchestrator like Kubernetes waits a set time (30 seconds by default) after SIGTERM and then sends SIGKILL, which cannot be caught, so your own limit must be shorter, say 10 seconds, and any work still running at the limit should be abandoned safely (a job handler that is idempotent can simply be retried elsewhere). In Go this is done by passing a <strong>context</strong>, an object that carries a deadline and a cancel signal down through every call; cancel the parent and every child sees it. Keep two health endpoints apart: <strong>liveness</strong> says "the process is alive" and <strong>readiness</strong> says "this instance can serve traffic right now", which is the one that goes false during shutdown. A service that cannot reach its database at startup should exit at once and let the orchestrator restart it, rather than look healthy while failing every request.</p>
+<ul>
+<li><strong>Order:</strong> stop accepting, drain in-flight work, close resources, exit.</li>
+<li><strong>Deadline:</strong> finish before the orchestrator's kill time.</li>
+<li><strong>Context:</strong> carries cancellation and deadlines through the call chain.</li>
+<li><strong>Probes:</strong> readiness goes false first; liveness stays true until exit.</li>
+</ul>
+<!-- flow: SIGTERM arrives:fire|Stop accepting:lock|Drain in-flight work:gear|Close pools:db|Exit before the deadline:check -->
+<!-- say: Stop accepting new work first. | Let running work finish, but only until a deadline. | Close pools and connections, then exit. | Readiness goes false first; liveness stays true. -->
+<!-- ex: 9 -->
+<!-- q: The probe that turns false first during shutdown is ___ | ___ probe | readiness | It decides whether traffic is sent. -->
+
+<!-- simple: Stop taking new work, finish what is running, then exit on time. -->
+<!-- deep: Drain with a deadline shorter than the orchestrator's kill time; use readiness to stop traffic and make jobs idempotent for the stragglers. --></div>
+<p>When a shop closes, the door is locked to new customers, the people already inside finish, then the lights go off.</p>
+<p>Do the same: stop accepting, drain with a deadline, close, exit.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Drain with a deadline shorter than the orchestrator's kill time; use readiness to stop traffic and make jobs idempotent for the stragglers.</p></div>
+
+<h2>Commands and examples</h2>
+<h3>Draining in-flight work with a deadline</h3><p>Three jobs are running when shutdown starts and a fourth arrives late. Compare a generous and a tiny drain window. Save it as <code>graceful_shutdown.py</code>.</p>
+<pre tabindex="0"><code class="language-python">import queue
+import threading
+import time
+
+
+def serve(drain_seconds, job_seconds):
+    inbox = queue.Queue()
+    done, dropped = [], []
+    accepting = threading.Event()
+    accepting.set()
+
+    def worker():
+        while True:
+            job = inbox.get()
+            if job is None:
+                return
+            time.sleep(job_seconds)
+            done.append(job)
+
+    t = threading.Thread(target=worker)
+    t.start()
+
+    def submit(job):
+        if not accepting.is_set():
+            dropped.append(job)  # refused cleanly: a load balancer would retry elsewhere
+            return False
+        inbox.put(job)
+        return True
+
+    for j in (&quot;r1&quot;, &quot;r2&quot;, &quot;r3&quot;):
+        submit(j)
+
+    accepting.clear()  # 1) stop accepting new work
+    submit(&quot;late&quot;)  # arrives after SIGTERM
+    inbox.put(None)  # 2) let in-flight work finish, then stop
+    t.join(timeout=drain_seconds)  # 3) but never wait past the deadline
+    finished = not t.is_alive()
+    return done[:], dropped, finished
+
+
+for label, drain in ((&quot;generous drain&quot;, 1.0), (&quot;tiny drain   &quot;, 0.15)):
+    done, dropped, finished = serve(drain, 0.1)
+    print(label, &quot;done:&quot;, done, &quot;refused:&quot;, dropped, &quot;exited cleanly:&quot;, finished)
+
+done, dropped, finished = serve(1.0, 0.1)
+assert done == [&quot;r1&quot;, &quot;r2&quot;, &quot;r3&quot;] and dropped == [&quot;late&quot;] and finished
+done, dropped, finished = serve(0.15, 0.1)
+assert len(done) &lt; 3 and not finished
+</code></pre>
+<p><strong>Predict first.</strong> With a one-second drain, which jobs finish and what happens to the late job? What changes with a 0.15-second drain? <details><summary>Check your prediction</summary>With one second all three jobs finish and the late job is refused cleanly (<code>done: [r1, r2, r3]</code>, <code>refused: [late]</code>, exited cleanly). With 0.15 seconds only <code>r1</code> finishes and the worker has not exited when the deadline hits, which is the case a real service must handle with idempotent retries. Run it to confirm.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>submit</code> queues jobs while <code>accepting</code> is set.
+2. Clearing <code>accepting</code> makes the next submit return False and record the job as refused.
+3. A <code>None</code> marker tells the worker to stop after the queue is drained.
+4. <code>t.join(timeout=...)</code> is the deadline: if the worker is still alive afterwards, <code>finished</code> is False.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">t.join(___=drain_seconds)
+</code></pre>
+<details><summary>Check the blanks</summary><code>timeout</code></details>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>The probe that says an instance can take traffic right now is ___</p><pre tabindex="0"><code>___ probe</code></pre><p class="hint">Hint: Not liveness.</p>
+<p class="cta"><a class="btn" href="../../#ai-backend-apis/graceful-shutdown-draining-work-before-a-service">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="rest-in-practice-resources-methods-status-codes-.html">❮ REST in practice: resources, methods, status codes and safe retries · 10 min</a><a rel="next" href="../mlops-llmops/from-devops-to-mlops-and-the-maturity-levels.html">From DevOps to MLOps, and the maturity levels · 10 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

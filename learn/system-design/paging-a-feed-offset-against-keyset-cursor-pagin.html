@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Paging a feed: offset against keyset (cursor) pagination · System Design, Project by Project · Digital Study Hub</title>
+<meta name="description" content="A feed is too long to send at once, so it goes out in pages. The obvious way is offset paging: &quot;skip 20 rows, give me the next 20&quot;. It is easy, but it has…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/paging-a-feed-offset-against-keyset-cursor-pagin.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Paging a feed: offset against keyset (cursor) pagination · System Design, Project by Project · Digital Study Hub">
+<meta property="og:description" content="A feed is too long to send at once, so it goes out in pages. The obvious way is offset paging: &quot;skip 20 rows, give me the next 20&quot;. It is easy, but it has…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/paging-a-feed-offset-against-keyset-cursor-pagin.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Paging a feed: offset against keyset (cursor) pagination · System Design, Project by Project · Digital Study Hub">
+<meta name="twitter:description" content="A feed is too long to send at once, so it goes out in pages. The obvious way is offset paging: &quot;skip 20 rows, give me the next 20&quot;. It is easy, but it has…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Paging a feed: offset against keyset (cursor) pagination", "description": "A feed is too long to send at once, so it goes out in pages. The obvious way is offset paging: \"skip 20 rows, give me the next 20\". It is easy, but it has…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/paging-a-feed-offset-against-keyset-cursor-pagin.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "System Design, Project by Project", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "System Design, Project by Project", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}, {"@type": "ListItem", "position": 4, "name": "Paging a feed: offset against keyset (cursor) pagination", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/paging-a-feed-offset-against-keyset-cursor-pagin.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">System Design, Project by Project</a></nav>
+<article><h1>Paging a feed: offset against keyset (cursor) pagination</h1>
+<p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Ask for "the next items after this one", not "skip N".</p></div>
+<div class="lead"><p>A feed is too long to send at once, so it goes out in pages. The obvious way is <strong>offset paging</strong>: "skip 20 rows, give me the next 20". It is easy, but it has two faults. While the reader is on page one, new posts arrive at the top, so everything shifts down and page two repeats items the reader has already seen (or skips some when rows are deleted). And the database must walk past every skipped row, so page 500 is far slower than page 1.</p>
+<p><strong>Keyset paging</strong>, also called cursor paging, asks a different question: "give me the 20 posts older than the last one I showed". The client sends back the id (or the time and id) of the last item, and the query says <code>WHERE id &lt; ? ORDER BY id DESC LIMIT 20</code>. New posts at the top cannot disturb it, and with an index on the sort column the database jumps straight to the right place, so every page costs about the same. The trade-offs: you can only go forward and back one page at a time, not jump to page 37, and the sort key must be unique and stable (add the id as a tiebreaker when sorting by time). Return the cursor inside a response object (<code>{"posts": [...], "next": 4821}</code>), not in a bare array, so the API can grow without breaking clients.</p>
+<ul>
+<li><strong>Offset:</strong> simple, but repeats rows when data changes and slows down deep pages.</li>
+<li><strong>Keyset:</strong> "after this item", stable and fast with an index.</li>
+<li><strong>Cost:</strong> no jumping to an arbitrary page; needs a unique sort key.</li>
+<li><strong>API shape:</strong> wrap the list in an object that carries the cursor.</li>
+</ul>
+<!-- flow: Client asks for page:laptop|Server returns items and cursor:server|New posts arrive:fire|Client sends cursor:key|Next page is stable:check -->
+<!-- say: Offset paging shifts when new rows arrive. | Keyset paging asks for items after the last one seen. | An index makes every page equally cheap. | Return the cursor inside an object. -->
+<!-- ex: 31 -->
+<!-- q: Paging by "items older than the last one I saw" is called ___ paging | ___ paging | keyset | It uses a cursor, not a skip count. -->
+
+<!-- simple: Ask for "the next items after this one", not "skip N". -->
+<!-- deep: Keyset paging is stable under inserts and index-friendly; it needs a unique sort key and gives up random page jumps. --></div>
+<p>Offset says "skip the first 20", so a new post at the top pushes an old one onto the next page again. Keyset says "give me posts older than this one", so it keeps its place.</p>
+<p>Keyset needs a unique sort key and an index, and cannot jump to page 37.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Keyset paging is stable under inserts and index-friendly; it needs a unique sort key and gives up random page jumps.</p></div>
+
+<h2>Commands and examples</h2>
+<h3>Offset and keyset paging while new posts arrive</h3><p>Page through ten posts, add two new ones between page one and page two, and compare the two styles. Save it as <code>keyset_paging.py</code>.</p>
+<pre tabindex="0"><code class="language-python">import sqlite3
+
+db = sqlite3.connect(&quot;:memory:&quot;)
+db.execute(&quot;create table posts (id integer primary key, body text)&quot;)
+db.executemany(&quot;insert into posts (body) values (?)&quot;, [(f&quot;post {i}&quot;,) for i in range(1, 11)])
+
+
+def offset_page(limit, offset):
+    return [r[0] for r in db.execute(&quot;select id from posts order by id desc limit ? offset ?&quot;, (limit, offset))]
+
+
+def keyset_page(limit, before=None):
+    if before is None:
+        rows = db.execute(&quot;select id from posts order by id desc limit ?&quot;, (limit,))
+    else:
+        rows = db.execute(&quot;select id from posts where id &lt; ? order by id desc limit ?&quot;, (before, limit))
+    return [r[0] for r in rows]
+
+
+# the reader loads page 1 of each style
+p1_off = offset_page(4, 0)
+p1_key = keyset_page(4)
+print(&quot;page 1:&quot;, p1_off)
+
+# two new posts arrive while the reader is looking
+db.executemany(&quot;insert into posts (body) values (?)&quot;, [(&quot;new a&quot;,), (&quot;new b&quot;,)])
+
+p2_off = offset_page(4, 4)
+p2_key = keyset_page(4, before=p1_key[-1])
+print(&quot;offset page 2:&quot;, p2_off, &quot;repeats:&quot;, sorted(set(p1_off) &amp; set(p2_off)))
+print(&quot;keyset page 2:&quot;, p2_key, &quot;repeats:&quot;, sorted(set(p1_key) &amp; set(p2_key)))
+
+assert p1_off == [10, 9, 8, 7]
+assert p2_off == [8, 7, 6, 5] and set(p1_off) &amp; set(p2_off) == {8, 7}
+assert p2_key == [6, 5, 4, 3] and not set(p1_key) &amp; set(p2_key)
+
+plan = &quot; &quot;.join(r[3] for r in db.execute(&quot;explain query plan select id from posts where id &lt; 5 order by id desc limit 4&quot;))
+print(&quot;keyset plan:&quot;, plan)
+assert &quot;SEARCH&quot; in plan
+</code></pre>
+<p><strong>Predict first.</strong> After two new posts arrive, which paging style repeats items on page two, and which ids come back from the keyset page? <details><summary>Check your prediction</summary>Offset paging repeats ids 8 and 7 on page two (it returns 8, 7, 6, 5). Keyset paging returns 6, 5, 4, 3 with no repeats. The query plan for the keyset query is a SEARCH on the primary key, not a scan. Run it to confirm.</details></p>
+<p><strong>Trace it.</strong>
+1. Page one returns ids 10, 9, 8, 7 for both styles.
+2. Two new posts get ids 11 and 12, pushing every old post two places down the offset list.
+3. <code>offset 4</code> therefore starts at id 8 and repeats 8 and 7.
+4. Keyset asks for <code>id &lt; 7</code>, which ignores the new rows and gives 6, 5, 4, 3, using the primary-key index.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">select id from posts where id &lt; ? order by id ___ limit ?
+</code></pre>
+<details><summary>Check the blanks</summary><code>desc</code></details>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which paging style uses the last item seen as its position?</p><pre tabindex="0"><code>___ paging</code></pre><p class="hint">Hint: It is also called cursor paging.</p>
+<p class="cta"><a class="btn" href="../../#system-design/paging-a-feed-offset-against-keyset-cursor-pagin">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="choosing-rest-graphql-or-grpc-by-who-is-calling.html">❮ Choosing REST, GraphQL or gRPC by who is calling · 8 min</a><a rel="next" href="../spec-driven-dev/what-is-sdd.html">What is SDD · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

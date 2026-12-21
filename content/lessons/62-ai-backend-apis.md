@@ -235,6 +235,24 @@ Status codes are part of the contract: `200` success, `201` created with a `Loca
 <!-- simple: Most AI endpoints are ordinary REST with a few twists. -->
 <!-- deep: Resources, methods, status codes and safe retries. -->
 
+### Graceful shutdown: draining work before a service stops
+Servers are stopped all the time: every deploy, scale-down or node move sends the process a termination signal (SIGTERM). If the process just dies, requests in flight are cut off and a client sees an error for a request that was only a moment from finishing. A **graceful shutdown** does three things in order. First, **stop accepting** new work (the instance reports itself not ready, so the load balancer sends no more). Second, **drain**: let the requests and jobs already running finish. Third, **close** what you hold, such as database pools and message connections, and exit.
+
+Put a **deadline** on the drain. An orchestrator like Kubernetes waits a set time (30 seconds by default) after SIGTERM and then sends SIGKILL, which cannot be caught, so your own limit must be shorter, say 10 seconds, and any work still running at the limit should be abandoned safely (a job handler that is idempotent can simply be retried elsewhere). In Go this is done by passing a **context**, an object that carries a deadline and a cancel signal down through every call; cancel the parent and every child sees it. Keep two health endpoints apart: **liveness** says "the process is alive" and **readiness** says "this instance can serve traffic right now", which is the one that goes false during shutdown. A service that cannot reach its database at startup should exit at once and let the orchestrator restart it, rather than look healthy while failing every request.
+
+- **Order:** stop accepting, drain in-flight work, close resources, exit.
+- **Deadline:** finish before the orchestrator's kill time.
+- **Context:** carries cancellation and deadlines through the call chain.
+- **Probes:** readiness goes false first; liveness stays true until exit.
+
+<!-- flow: SIGTERM arrives:fire|Stop accepting:lock|Drain in-flight work:gear|Close pools:db|Exit before the deadline:check -->
+<!-- say: Stop accepting new work first. | Let running work finish, but only until a deadline. | Close pools and connections, then exit. | Readiness goes false first; liveness stays true. -->
+<!-- ex: 9 -->
+<!-- q: The probe that turns false first during shutdown is ___ | ___ probe | readiness | It decides whether traffic is sent. -->
+
+<!-- simple: Stop taking new work, finish what is running, then exit on time. -->
+<!-- deep: Drain with a deadline shorter than the orchestrator's kill time; use readiness to stop traffic and make jobs idempotent for the stragglers. -->
+
 ## Commands and examples
 ### Validate a chat request: allowlists, ceilings and problem-style errors
 ```python
@@ -762,6 +780,73 @@ import ___, threading, urllib.request, urllib.error
 ```
 <details><summary>Check the blanks</summary><code>json</code></details>
 
+### Draining in-flight work with a deadline
+Three jobs are running when shutdown starts and a fourth arrives late. Compare a generous and a tiny drain window. Save it as `graceful_shutdown.py`.
+```python
+import queue
+import threading
+import time
+
+
+def serve(drain_seconds, job_seconds):
+    inbox = queue.Queue()
+    done, dropped = [], []
+    accepting = threading.Event()
+    accepting.set()
+
+    def worker():
+        while True:
+            job = inbox.get()
+            if job is None:
+                return
+            time.sleep(job_seconds)
+            done.append(job)
+
+    t = threading.Thread(target=worker)
+    t.start()
+
+    def submit(job):
+        if not accepting.is_set():
+            dropped.append(job)  # refused cleanly: a load balancer would retry elsewhere
+            return False
+        inbox.put(job)
+        return True
+
+    for j in ("r1", "r2", "r3"):
+        submit(j)
+
+    accepting.clear()  # 1) stop accepting new work
+    submit("late")  # arrives after SIGTERM
+    inbox.put(None)  # 2) let in-flight work finish, then stop
+    t.join(timeout=drain_seconds)  # 3) but never wait past the deadline
+    finished = not t.is_alive()
+    return done[:], dropped, finished
+
+
+for label, drain in (("generous drain", 1.0), ("tiny drain   ", 0.15)):
+    done, dropped, finished = serve(drain, 0.1)
+    print(label, "done:", done, "refused:", dropped, "exited cleanly:", finished)
+
+done, dropped, finished = serve(1.0, 0.1)
+assert done == ["r1", "r2", "r3"] and dropped == ["late"] and finished
+done, dropped, finished = serve(0.15, 0.1)
+assert len(done) < 3 and not finished
+```
+
+**Predict first.** With a one-second drain, which jobs finish and what happens to the late job? What changes with a 0.15-second drain? <details><summary>Check your prediction</summary>With one second all three jobs finish and the late job is refused cleanly (`done: [r1, r2, r3]`, `refused: [late]`, exited cleanly). With 0.15 seconds only `r1` finishes and the worker has not exited when the deadline hits, which is the case a real service must handle with idempotent retries. Run it to confirm.</details>
+
+**Trace it.**
+1. `submit` queues jobs while `accepting` is set.
+2. Clearing `accepting` makes the next submit return False and record the job as refused.
+3. A `None` marker tells the worker to stop after the queue is drained.
+4. `t.join(timeout=...)` is the deadline: if the worker is still alive afterwards, `finished` is False.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+t.join(___=drain_seconds)
+```
+<details><summary>Check the blanks</summary><code>timeout</code></details>
+
 ## Try it
 ### Lab 1: Contract first
 Goal: design before coding.
@@ -954,6 +1039,20 @@ Goal: apply the OWASP list.
 - [ ] A file size
 - [ ] A password
 > IDs correlate telemetry.
+
+### What is the right order for a graceful shutdown?
+- [ ] Close the database, then stop accepting
+- [x] Stop accepting new work, drain in-flight work, then close resources
+- [ ] Exit immediately
+- [ ] Drain first, accept more later
+> Stop the flow before closing what it uses.
+
+### Why must your drain deadline be shorter than the orchestrator's kill time?
+- [x] SIGKILL cannot be caught, so you must finish on your own terms first
+- [ ] The deadline sets the CPU speed
+- [ ] Kubernetes ignores signals
+- [ ] Readiness requires it
+> After the kill signal there is no cleanup.
 
 ## Cheat sheet
 | Topic | Rule of thumb |

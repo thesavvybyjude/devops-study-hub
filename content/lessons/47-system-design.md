@@ -471,6 +471,24 @@ A common shape is REST or GraphQL at the edge for outside clients and gRPC betwe
 <!-- simple: Pick the API style by who calls it. -->
 <!-- deep: REST caches, GraphQL trims round trips but needs cost limits, gRPC is typed and binary. -->
 
+### Paging a feed: offset against keyset (cursor) pagination
+A feed is too long to send at once, so it goes out in pages. The obvious way is **offset paging**: "skip 20 rows, give me the next 20". It is easy, but it has two faults. While the reader is on page one, new posts arrive at the top, so everything shifts down and page two repeats items the reader has already seen (or skips some when rows are deleted). And the database must walk past every skipped row, so page 500 is far slower than page 1.
+
+**Keyset paging**, also called cursor paging, asks a different question: "give me the 20 posts older than the last one I showed". The client sends back the id (or the time and id) of the last item, and the query says `WHERE id < ? ORDER BY id DESC LIMIT 20`. New posts at the top cannot disturb it, and with an index on the sort column the database jumps straight to the right place, so every page costs about the same. The trade-offs: you can only go forward and back one page at a time, not jump to page 37, and the sort key must be unique and stable (add the id as a tiebreaker when sorting by time). Return the cursor inside a response object (`{"posts": [...], "next": 4821}`), not in a bare array, so the API can grow without breaking clients.
+
+- **Offset:** simple, but repeats rows when data changes and slows down deep pages.
+- **Keyset:** "after this item", stable and fast with an index.
+- **Cost:** no jumping to an arbitrary page; needs a unique sort key.
+- **API shape:** wrap the list in an object that carries the cursor.
+
+<!-- flow: Client asks for page:laptop|Server returns items and cursor:server|New posts arrive:fire|Client sends cursor:key|Next page is stable:check -->
+<!-- say: Offset paging shifts when new rows arrive. | Keyset paging asks for items after the last one seen. | An index makes every page equally cheap. | Return the cursor inside an object. -->
+<!-- ex: 31 -->
+<!-- q: Paging by "items older than the last one I saw" is called ___ paging | ___ paging | keyset | It uses a cursor, not a skip count. -->
+
+<!-- simple: Ask for "the next items after this one", not "skip N". -->
+<!-- deep: Keyset paging is stable under inserts and index-friendly; it needs a unique sort key and gives up random page jumps. -->
+
 ## Commands and examples
 ### Estimate load with a small script
 Turn the estimate formula into a script so you can change one assumption and see every number move.
@@ -1763,6 +1781,64 @@ page = {"user": select(USER, ["___"])}
 ```
 <details><summary>Check the blanks</summary><code>name</code></details>
 
+### Offset and keyset paging while new posts arrive
+Page through ten posts, add two new ones between page one and page two, and compare the two styles. Save it as `keyset_paging.py`.
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("create table posts (id integer primary key, body text)")
+db.executemany("insert into posts (body) values (?)", [(f"post {i}",) for i in range(1, 11)])
+
+
+def offset_page(limit, offset):
+    return [r[0] for r in db.execute("select id from posts order by id desc limit ? offset ?", (limit, offset))]
+
+
+def keyset_page(limit, before=None):
+    if before is None:
+        rows = db.execute("select id from posts order by id desc limit ?", (limit,))
+    else:
+        rows = db.execute("select id from posts where id < ? order by id desc limit ?", (before, limit))
+    return [r[0] for r in rows]
+
+
+# the reader loads page 1 of each style
+p1_off = offset_page(4, 0)
+p1_key = keyset_page(4)
+print("page 1:", p1_off)
+
+# two new posts arrive while the reader is looking
+db.executemany("insert into posts (body) values (?)", [("new a",), ("new b",)])
+
+p2_off = offset_page(4, 4)
+p2_key = keyset_page(4, before=p1_key[-1])
+print("offset page 2:", p2_off, "repeats:", sorted(set(p1_off) & set(p2_off)))
+print("keyset page 2:", p2_key, "repeats:", sorted(set(p1_key) & set(p2_key)))
+
+assert p1_off == [10, 9, 8, 7]
+assert p2_off == [8, 7, 6, 5] and set(p1_off) & set(p2_off) == {8, 7}
+assert p2_key == [6, 5, 4, 3] and not set(p1_key) & set(p2_key)
+
+plan = " ".join(r[3] for r in db.execute("explain query plan select id from posts where id < 5 order by id desc limit 4"))
+print("keyset plan:", plan)
+assert "SEARCH" in plan
+```
+
+**Predict first.** After two new posts arrive, which paging style repeats items on page two, and which ids come back from the keyset page? <details><summary>Check your prediction</summary>Offset paging repeats ids 8 and 7 on page two (it returns 8, 7, 6, 5). Keyset paging returns 6, 5, 4, 3 with no repeats. The query plan for the keyset query is a SEARCH on the primary key, not a scan. Run it to confirm.</details>
+
+**Trace it.**
+1. Page one returns ids 10, 9, 8, 7 for both styles.
+2. Two new posts get ids 11 and 12, pushing every old post two places down the offset list.
+3. `offset 4` therefore starts at id 8 and repeats 8 and 7.
+4. Keyset asks for `id < 7`, which ignores the new rows and gives 6, 5, 4, 3, using the primary-key index.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+select id from posts where id < ? order by id ___ limit ?
+```
+<details><summary>Check the blanks</summary><code>desc</code></details>
+
 ## Try it
 ### Lab 1: Estimate before you build
 Goal: produce the numbers that justify a design.
@@ -2134,6 +2210,20 @@ Goal: practise the whole method, not just the parts.
 - [ ] Slow DNS
 - [ ] Large images
 > Limit query depth and cost.
+
+### Why can offset paging show the same post twice?
+- [ ] The database caches pages
+- [x] New rows arriving at the top shift later rows down
+- [ ] Offsets are random
+- [ ] Indexes duplicate rows
+> Items move while the reader is paging.
+
+### What is the main cost of keyset paging?
+- [ ] It repeats items
+- [x] You cannot jump straight to an arbitrary page number
+- [ ] It needs no index
+- [ ] It is slower on page one
+> It only moves relative to a cursor.
 
 ## Cheat sheet
 | Command / term | What it does |

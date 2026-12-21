@@ -331,6 +331,42 @@ A **Lamport clock** orders events by causality instead: each node keeps a counte
 <!-- simple: Clocks disagree and processes pause. -->
 <!-- deep: Causality, logical clocks and fencing. -->
 
+### Concurrent money movement: row locks, deadlocks and lock ordering
+Two transfers can touch the same wallets at the same moment: Alice sends to Bob while Bob sends to Alice. Without protection each reads a balance, subtracts, and writes back, and one update can overwrite the other, so money appears or vanishes. The fix is a **row lock**: in a database, `SELECT ... FOR UPDATE` locks the rows you are about to change until your transaction ends, so the second transfer waits and then sees the first one's result. The price is a new failure called a **deadlock**: transfer one holds Alice and waits for Bob, while transfer two holds Bob and waits for Alice, and neither can ever move. Databases such as Postgres notice the cycle and abort one transaction, but you should not rely on being rescued.
+
+The standard cure is **lock ordering**: every transaction must take its locks in one global order, for example by ascending wallet id, no matter which direction the money flows. With one agreed order a cycle cannot form, because no one ever waits for a lock that sorts before one they already hold. Keep transactions short, never call another service while holding a lock, and still retry a transaction the database aborted. Prove it by running many transfers at once and checking that the total money never changes; in Go the race detector helps find unsynchronised access, and the equivalent habit in any language is a concurrency test, not a single happy-path call.
+
+- **Row lock:** `SELECT ... FOR UPDATE` makes others wait.
+- **Deadlock:** two transactions each wait for what the other holds.
+- **Lock ordering:** always lock in sorted order, whatever the direction.
+- **Proof:** a concurrent test where the total balance stays constant.
+
+<!-- flow: Two transfers start:users|Each locks a wallet:lock|Wait for the other:fire|Cycle forms:bug|Sort the locks:check -->
+<!-- say: Row locks stop two transfers overwriting each other. | Opposite directions can deadlock. | Lock in one global order and a cycle cannot form. | Test with many concurrent transfers. -->
+<!-- ex: 18 -->
+<!-- q: To avoid deadlocks, every transaction takes its locks in one agreed ___ | one agreed ___ | order | A cycle needs two different orders. -->
+
+<!-- simple: Lock wallets in sorted order so two transfers can never wait on each other. -->
+<!-- deep: FOR UPDATE row locks prevent lost updates; a global lock order removes deadlock cycles; test it concurrently. -->
+
+### Durable workflows: steps that survive a crash
+Some jobs take longer than a request and must not be lost or repeated: onboarding a new customer (create the organisation, create its database, send a welcome email), a trial that ends in two weeks, a failed payment retried four times over days. A plain function loses its place if the process restarts. A **durable workflow** engine such as Temporal records the result of each finished step, and after a crash it replays the workflow from the start, **skipping every step that already has a recorded result** and carrying on from the first unfinished one. Each step therefore runs to completion once, even though the code runs again.
+
+Two rules follow. The workflow code that decides what comes next must be deterministic (no random numbers, no reading the clock directly), because it is replayed and must make the same choices. The steps that touch the outside world, called activities, may fail and are retried with backoff, so they should be idempotent: a retried "send welcome email" must not send two. Durable workflows pair well with sagas and the outbox: the workflow remembers where it is, and each step stays safe to repeat. They also cost another system to run, so use one when a process spans time, services or retries, not for a single quick call.
+
+- **Replay:** rerun the workflow code, reuse saved step results.
+- **Deterministic:** the decision code must behave the same each replay.
+- **Activities:** outside actions, retried, so make them idempotent.
+- **When:** long, multi-step processes that must survive restarts.
+
+<!-- flow: Start workflow:gear|Step finishes:check|Result saved:disk|Crash:fire|Replay and skip done steps:eye -->
+<!-- say: A durable workflow saves each step result. | After a crash it replays and skips finished steps. | Decision code must be deterministic. | Outside steps are retried, so they must be idempotent. -->
+<!-- ex: 19 -->
+<!-- q: After a crash a durable workflow ___ finished steps instead of running them again | ___ finished steps | skips | It reuses the saved result. -->
+
+<!-- simple: Save each step so a restart carries on instead of starting over. -->
+<!-- deep: Replay with recorded results gives once-only steps; keep decisions deterministic and activities idempotent. -->
+
 ## Commands and examples
 ### A booking saga with compensations and idempotency keys
 Three steps (flight, hotel, payment) run as local transactions. When payment fails, the completed steps are undone in reverse order, and a retry of an order that already finished changes nothing.
@@ -1220,6 +1256,134 @@ assert late is False and store.value == "client 2 writes"
 ```
 <details><summary>Check the blanks</summary><code>clocks</code></details>
 
+### Two opposite transfers with and without lock ordering
+Two threads move money in opposite directions between two wallets. First they lock in arrival order, then in sorted order. Save it as `lock_order.py`.
+```python
+import threading
+
+wallets = {"alice": 100, "bob": 100}
+locks = {name: threading.Lock() for name in wallets}
+
+
+def transfer(src, dst, amount, ordered, barrier=None):
+    first, second = (sorted([src, dst]) if ordered else [src, dst])
+    if not locks[first].acquire(timeout=1):
+        return "stuck"
+    try:
+        if barrier:
+            try:
+                barrier.wait(timeout=1)
+            except threading.BrokenBarrierError:
+                pass
+        if not locks[second].acquire(timeout=0.3):
+            return "deadlock (gave up waiting)"
+        try:
+            wallets[src] -= amount
+            wallets[dst] += amount
+            return "ok"
+        finally:
+            locks[second].release()
+    finally:
+        locks[first].release()
+
+
+def run(ordered):
+    wallets.update(alice=100, bob=100)
+    barrier = threading.Barrier(2)
+    out = {}
+    t1 = threading.Thread(target=lambda: out.update(a=transfer("alice", "bob", 10, ordered, barrier)))
+    t2 = threading.Thread(target=lambda: out.update(b=transfer("bob", "alice", 10, ordered, barrier)))
+    t1.start(); t2.start(); t1.join(); t2.join()
+    return out, sum(wallets.values())
+
+
+for ordered in (False, True):
+    out, total = run(ordered)
+    print("sorted lock order" if ordered else "arrival order    ", out, "total", total)
+
+out, _ = run(False)
+assert "deadlock (gave up waiting)" in out.values()
+out, total = run(True)
+assert set(out.values()) == {"ok"} and total == 200 and wallets == {"alice": 100, "bob": 100}
+```
+
+**Predict first.** With arrival-order locking, what happens, and what happens to the total money? What changes when locks are taken in sorted order? <details><summary>Check your prediction</summary>In arrival order the threads each hold one wallet and wait for the other, so one gives up with "deadlock (gave up waiting)" after its timeout (which one varies from run to run); the total stays 200 because the failed transfer changed nothing. In sorted order both succeed and the wallets end where they started. Run it to confirm.</details>
+
+**Trace it.**
+1. Each thread locks its first wallet; the barrier makes both reach that point together.
+2. With `ordered=False` thread one holds alice and wants bob, while thread two holds bob and wants alice, so each waits on the other.
+3. The 0.3 second timeout stands in for the database aborting one transaction, and one transfer reports a deadlock.
+4. With `ordered=True` both lock `alice` then `bob`; the second simply waits for the first to finish, and both succeed.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+first, second = (___([src, dst]) if ordered else [src, dst])
+```
+<details><summary>Check the blanks</summary><code>sorted</code></details>
+
+### A workflow that resumes after a crash
+Each step saves its result to a log file; a crash in the last step is followed by a restart. Save it as `durable_steps.py`.
+```python
+import json
+import os
+import tempfile
+
+LOG = os.path.join(tempfile.mkdtemp(), "workflow.json")
+calls = []
+
+
+class Crash(Exception):
+    pass
+
+
+def load():
+    return json.load(open(LOG)) if os.path.exists(LOG) else {}
+
+
+def run_step(name, fn, crash_at=None):
+    log = load()
+    if name in log:
+        return log[name]  # finished before the crash: replay the saved result
+    if crash_at == name:
+        raise Crash(name)
+    result = fn()
+    calls.append(name)
+    log[name] = result
+    json.dump(log, open(LOG, "w"))
+    return result
+
+
+def onboard_tenant(crash_at=None):
+    org = run_step("create_org", lambda: "org-42", crash_at)
+    run_step("create_db", lambda: f"db-for-{org}", crash_at)
+    run_step("send_welcome", lambda: "email-sent", crash_at)
+    return "ready"
+
+
+try:
+    onboard_tenant(crash_at="send_welcome")
+except Crash as e:
+    print("crashed before:", e, "| steps done so far:", calls)
+
+print("after restart:", onboard_tenant(), "| steps run in total:", calls)
+assert calls == ["create_org", "create_db", "send_welcome"]  # each ran exactly once
+assert load() == {"create_org": "org-42", "create_db": "db-for-org-42", "send_welcome": "email-sent"}
+```
+
+**Predict first.** After the crash and the restart, how many times does each step actually run? <details><summary>Check your prediction</summary>Exactly once each: `create_org` and `create_db` finished before the crash and are replayed from the log, and `send_welcome` runs only after the restart. The list of real calls is `create_org, create_db, send_welcome`. Run it to confirm.</details>
+
+**Trace it.**
+1. `run_step` first looks in the log; if the name is there it returns the saved result without calling the function.
+2. The first run saves `create_org` and `create_db`, then raises `Crash` at `send_welcome`.
+3. The second run replays the first two from the log, then runs `send_welcome` and saves it.
+4. The assert checks each step appears once in `calls` and the log holds all three results.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if name in log: return log[___]
+```
+<details><summary>Check the blanks</summary><code>name</code></details>
+
 ## Try it
 ### Lab 1: Break a quorum
 Goal: see why majorities matter.
@@ -1448,6 +1612,27 @@ Goal: see the trade between filter size and wasted reads.
 - [ ] A log
 - [ ] A password
 > SLOs are targets.
+
+### Why can two opposite transfers deadlock?
+- [ ] They use different currencies
+- [x] Each holds one wallet lock and waits for the one the other holds
+- [ ] The database is full
+- [ ] Locks expire instantly
+> A cycle of waiting never resolves.
+
+### What does lock ordering change?
+- [x] Every transaction takes locks in the same order, so no cycle can form
+- [ ] Locks become faster
+- [ ] Rows are copied
+- [ ] Transactions skip locks
+> Sorted order removes the cycle.
+
+### A durable workflow crashes after step two of three. What happens on restart?
+- [ ] It starts again and repeats steps one and two
+- [x] It reuses saved results for steps one and two and runs step three
+- [ ] It deletes the workflow
+- [ ] It asks the user to retry
+> Replay skips finished steps.
 
 ## Cheat sheet
 | Stage | Rule of thumb |

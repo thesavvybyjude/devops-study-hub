@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Access tokens, refresh tokens and rotation with reuse detection · Security Foundations (Security+) · Digital Study Hub</title>
+<meta name="description" content="A login gives the client two different tokens because they solve opposite problems. The access token, often a signed JWT, is sent to every service on…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/security-foundations/access-tokens-refresh-tokens-and-rotation-with-r.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Access tokens, refresh tokens and rotation with reuse detection · Security Foundations (Security+) · Digital Study Hub">
+<meta property="og:description" content="A login gives the client two different tokens because they solve opposite problems. The access token, often a signed JWT, is sent to every service on…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/security-foundations/access-tokens-refresh-tokens-and-rotation-with-r.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Access tokens, refresh tokens and rotation with reuse detection · Security Foundations (Security+) · Digital Study Hub">
+<meta name="twitter:description" content="A login gives the client two different tokens because they solve opposite problems. The access token, often a signed JWT, is sent to every service on…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Access tokens, refresh tokens and rotation with reuse detection", "description": "A login gives the client two different tokens because they solve opposite problems. The access token, often a signed JWT, is sent to every service on…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/security-foundations/access-tokens-refresh-tokens-and-rotation-with-r.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Security Foundations (Security+)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/security-foundations/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Security Foundations (Security+)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/security-foundations/"}, {"@type": "ListItem", "position": 4, "name": "Access tokens, refresh tokens and rotation with reuse detection", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/security-foundations/access-tokens-refresh-tokens-and-rotation-with-r.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Security Foundations (Security+)</a></nav>
+<article><h1>Access tokens, refresh tokens and rotation with reuse detection</h1>
+<p class="meta">beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Short access tokens plus rotating refresh tokens, with a kill switch on reuse.</p></div>
+<div class="lead"><p>A login gives the client two different tokens because they solve opposite problems. The <strong>access token</strong>, often a signed JWT, is sent to every service on every request. Anyone can read it but nobody can change it, and a service checks it by verifying the signature locally, with no database call. Because it cannot be taken back, it lives only about 15 minutes. The <strong>refresh token</strong> is just a long random string kept by the auth service. It is used in one place only, to get a new access token when the old one expires, and it is looked up in a database, so it can be revoked at once and can live for weeks.</p>
+<p>Store refresh tokens as <strong>hashes</strong>, like passwords, so a stolen database does not hand out working tokens. <strong>Rotate</strong> them: every refresh returns a new refresh token and marks the old one used. Then add <strong>reuse detection</strong>: if a token that was already used shows up again, someone has a copy (the real user or a thief), and the safe response is to revoke the whole chain, or "family", of tokens from that login and make the user sign in again. This also explains why not one long-lived JWT (a stolen one would work for a month and nothing could stop it) and why not classic sessions on every request (every service would call the auth database, which becomes the bottleneck). The two-token design keeps the hot path cheap and the revocable part rare.</p>
+<ul>
+<li><strong>Access token:</strong> short-lived, signed, checked locally.</li>
+<li><strong>Refresh token:</strong> random, stored as a hash, revocable, used in one place.</li>
+<li><strong>Rotation:</strong> each refresh issues a new token and retires the old.</li>
+<li><strong>Reuse detection:</strong> a reused token revokes the whole family.</li>
+</ul>
+<!-- flow: Login:user|Access and refresh tokens issued:key|Access token expires:fire|Refresh and rotate:gear|Reuse revokes family:shield -->
+<!-- say: Access tokens are short and checked without the database. | Refresh tokens are random, hashed and revocable. | Rotation retires the old token on every use. | Reuse of a retired token revokes everything from that login. -->
+<!-- ex: 21 -->
+<!-- q: A refresh token that is used twice means the whole token ___ is revoked | token ___ | family | Everything from that login is untrusted. -->
+
+<!-- simple: Short access tokens plus rotating refresh tokens, with a kill switch on reuse. -->
+<!-- deep: Local signature checks keep requests fast; hashed, rotated refresh tokens with reuse detection keep theft survivable. --></div>
+<p>The access token is a short visitor pass checked at every door. The refresh token is the receipt you show at one desk to get a new pass.</p>
+<p>Hash and rotate the receipts; if an old receipt is shown twice, cancel everything from that login.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Local signature checks keep requests fast; hashed, rotated refresh tokens with reuse detection keep theft survivable.</p></div>
+
+<h2>Commands and examples</h2>
+<h3>Rotating refresh tokens and catching a replay</h3><p>Issue a token, refresh it, then replay the old one as a thief would. Save it as <code>refresh_rotation.py</code>.</p>
+<pre tabindex="0"><code class="language-python">import hashlib
+import secrets
+
+store = {}  # token hash -&gt; {&quot;user&quot;, &quot;family&quot;, &quot;used&quot;}
+revoked_families = set()
+
+
+def h(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def issue(user, family=None):
+    token = secrets.token_hex(16)
+    store[h(token)] = {&quot;user&quot;: user, &quot;family&quot;: family or secrets.token_hex(4), &quot;used&quot;: False}
+    return token
+
+
+def refresh(token):
+    row = store.get(h(token))
+    if row is None:
+        return None, &quot;unknown token&quot;
+    if row[&quot;family&quot;] in revoked_families:
+        return None, &quot;family revoked&quot;
+    if row[&quot;used&quot;]:
+        revoked_families.add(row[&quot;family&quot;])
+        return None, &quot;reuse detected: whole family revoked&quot;
+    row[&quot;used&quot;] = True
+    return issue(row[&quot;user&quot;], row[&quot;family&quot;]), &quot;rotated&quot;
+
+
+t1 = issue(&quot;ana&quot;)
+t2, msg = refresh(t1)
+print(&quot;legit refresh:&quot;, msg)
+stolen_replay, msg2 = refresh(t1)
+print(&quot;replay of old token:&quot;, msg2)
+after, msg3 = refresh(t2)
+print(&quot;newest token afterwards:&quot;, msg3)
+unknown, msg4 = refresh(&quot;made-up&quot;)
+print(&quot;forged token:&quot;, msg4)
+
+assert msg == &quot;rotated&quot; and t2 and t2 != t1
+assert stolen_replay is None and msg2.startswith(&quot;reuse detected&quot;)
+assert after is None and msg3 == &quot;family revoked&quot;
+assert msg4 == &quot;unknown token&quot;
+assert t1 not in str(store) and all(len(k) == 64 for k in store)  # only hashes are stored
+</code></pre>
+<p><strong>Predict first.</strong> What happens when the old refresh token is used a second time, and does the newest token still work afterwards? <details><summary>Check your prediction</summary>The replay is refused with "reuse detected: whole family revoked", and the newest token then fails with "family revoked", so the legitimate user must log in again. A made-up token is just "unknown token". Run it to confirm.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>issue</code> stores only the SHA-256 hash of the token, with a user and a family id.
+2. <code>refresh</code> finds the hash; if its family is revoked it refuses.
+3. A token already marked <code>used</code> revokes its family and is refused.
+4. A fresh token is marked used and replaced by a new one in the same family.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">if row[&quot;___&quot;]: revoked_families.add(row[&quot;family&quot;])
+</code></pre>
+<details><summary>Check the blanks</summary><code>used</code></details>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Reusing a retired refresh token should revoke the whole token ___</p><pre tabindex="0"><code>token ___</code></pre><p class="hint">Hint: Everything from that login.</p>
+<p class="cta"><a class="btn" href="../../#security-foundations/access-tokens-refresh-tokens-and-rotation-with-r">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="authorisation-models-rbac-abac-and-access-contro.html">❮ Authorisation models: RBAC, ABAC and access control lists · 8 min</a><a rel="next" href="../threat-modeling/four-questions.html">Four questions · 9 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>
