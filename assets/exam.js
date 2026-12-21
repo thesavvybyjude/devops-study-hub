@@ -105,7 +105,7 @@
         <div class="xrow">${status}</div>
         <div class="btns">${locked ? `<span class="xs">Locked: pass the ${c.requires.filter(x => !R[x]?.passed).length} other certificate exam(s) first</span>` : `<a class="btn" href="#exam/${c.id}">${r ? 'Take it again' : 'Start exam'} ❯</a>`}${got ? `<a class="btn ghost" href="#certs">View certificate</a>` : ''}</div></div>`;
     };
-    const rows = D().IDX().map(m => { const r = R['m-' + m.id]; return `<tr><td><a href="#${m.id}">${+m.order}. ${esc(m.title)}</a></td><td>${r ? (r.passed ? '✔ ' : '') + r.best + '%' : '–'}</td><td>${r ? r.attempts.length : 0}</td><td><a href="#exam/m-${m.id}">${r ? 'Retake' : 'Start'}</a></td></tr>`; }).join('');
+    const rows = D().IDX().map(m => { const r = R['m-' + m.id]; return `<tr><td><a href="#${m.id}">${m.n}. ${esc(m.title)}</a></td><td>${r ? (r.passed ? '✔ ' : '') + r.best + '%' : '–'}</td><td>${r ? r.attempts.length : 0}</td><td><a href="#exam/m-${m.id}">${r ? 'Retake' : 'Start'}</a></td></tr>`; }).join('');
     main.innerHTML = `<article class="col" style="max-width:980px"><div class="crumb">Test yourself</div><h1>Exams and certificates</h1>
       <p class="lead">Check what you actually know. Take a short exam on any module, or a longer certificate exam for a whole track. Pass and you can download a certificate. Wrong answers come back with the reason, and the results page tells you which modules to revisit.</p>
       <div class="xnote"><b>Be clear about what these are.</b> Certificates here are self-assessed completion records from this site. They show you studied and passed its exams. They are not accredited, and nobody checks who sat the exam, so they do not replace industry certifications such as Security+ or the Kubernetes exams. Put them next to real projects, not instead of them.</div>
@@ -324,7 +324,7 @@ ${lines.map((l, i) => `<text x="600" y="${500 + i * 46}" text-anchor="middle" fo
     const r = rng((Date.now() ^ seedOf('place' + id)) >>> 0);
     const qs = shuffle(Object.values(bk).filter(q => q.m === id), r).slice(0, 8);
     const att = { seed: (Date.now() & 0xffff) >>> 0 }, V = qs.map(q => { const perm = shuffle(q.o.map((_, i) => i), rng(att.seed ^ seedOf(q.i))); return { q, perm, right: perm.indexOf(q.a) }; });
-    const crumb = `<div class="crumb"><a href="#${m.id}">${+m.order}. ${esc(m.title)}</a> › Placement check</div>`;
+    const crumb = `<div class="crumb"><a href="#${m.id}">${m.n}. ${esc(m.title)}</a> › Placement check</div>`;
     main.innerHTML = `<article class="col">${crumb}<h1>Where should you start in "${esc(m.title)}"?</h1>
       <p class="lead">Eight questions, no timer, nothing is saved or scored for a certificate. Pick the best answer for each, and you get a suggested starting point: Beginner, Intermediate or Experienced.</p>
       <form id="pf">${V.map((v, i) => `<fieldset class="qq"><legend><small class="xq">Question ${i + 1} of ${V.length}</small> ${inl(v.q.q)}</legend>${v.perm.map((oi, k) => `<label class="op"><input type="radio" name="q${i}" value="${k}"> <b>${'ABCD'[k] || k + 1}</b> ${inl(v.q.o[oi])}</label>`).join('')}</fieldset>`).join('')}

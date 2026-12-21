@@ -160,6 +160,11 @@ def build():
                       'exercises': sum(1 for p in pages if p['exercise']), 'script': bool(mod['script'])})
     rank = {g: i for i, g in enumerate(GROUPS)}
     index.sort(key=lambda e: (rank.get(e['group'], 50), e['order']))
+    # 'order' is the lesson file prefix (kept for the edit-on-GitHub path); 'n' is the real position in the course.
+    for k, e in enumerate(index):
+        e['n'] = k + 1
+        fp = os.path.join(OUT, e['id'] + '.json'); md = json.load(open(fp)); md['n'] = k + 1
+        json.dump(md, open(fp, 'w'), ensure_ascii=False, separators=(',', ':'))
     json.dump(index, open(os.path.join(OUT, 'index.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     # Learning paths: content/paths.json is validated against the real modules and certificates, then copied to data/.
     pj = json.load(open(os.path.join(ROOT, 'content', 'paths.json')))

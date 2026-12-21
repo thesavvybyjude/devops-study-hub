@@ -123,9 +123,9 @@ def main():
         path = f'learn/{m["id"]}/{p["slug"]}.html'
         title = f'{p["heading"] or p["title"]} · {m["title"]} · {SITE}'
         desc = plain(p.get('concept') or p.get('body'))
-        parts = [f'<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">{int(m["order"])}. {e(m["title"])}</a></nav>',
+        parts = [f'<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">{m["n"]}. {e(m["title"])}</a></nav>',
                  f'<article><h1>{e(p["heading"] or p["title"])}</h1>',
-                 f'<p class="meta">Module {int(m["order"])} of {len(idx)} · {e(m["level"])} · by {e(AUTHOR)} · updated {UPDATED}</p>']
+                 f'<p class="meta">Module {m["n"]} of {len(idx)} · {e(m["level"])} · by {e(AUTHOR)} · updated {UPDATED}</p>']
         L = p.get('layers') or {}
         if p.get('summary') or p.get('objectives'):
             parts.append(f'<section class="glance"><p><b>At a glance</b> · about {p.get("mins", 5)} min</p><p>{e(p.get("summary", ""))}</p>' +
@@ -180,7 +180,7 @@ def main():
         path = f'learn/{m["id"]}/'
         desc = plain(m['summary'])
         parts = [f'<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › {e(m["group"])}</nav>',
-                 f'<article><h1>{int(m["order"])}. {e(m["title"])}</h1>',
+                 f'<article><h1>{m["n"]}. {e(m["title"])}</h1>',
                  f'<p class="meta">{e(m["level"])} · about {e(m["time"])} · {len(M["pages"])} short pages · by {e(AUTHOR)} · updated {UPDATED}</p>',
                  f'<div class="lead">{md(m["summary"])}</div>']
         if M.get('overview'):
@@ -200,16 +200,16 @@ def main():
         if qa:
             ld.append({'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [
                 {'@type': 'Question', 'name': q[0], 'acceptedAnswer': {'@type': 'Answer', 'text': plain(q[1], 600)}} for q in qa]})
-        (ROOT / path / 'index.html').write_text(head(f'{int(m["order"])}. {m["title"]} · {SITE}', desc, path, '../../', ''.join(jsonld(x) for x in ld)) + chrome('../../', '\n'.join(parts)), encoding='utf-8')
+        (ROOT / path / 'index.html').write_text(head(f'{m["n"]}. {m["title"]} · {SITE}', desc, path, '../../', ''.join(jsonld(x) for x in ld)) + chrome('../../', '\n'.join(parts)), encoding='utf-8')
         urls.append((path, 0.8))
-        llms.append(f'- [{int(m["order"])}. {m["title"]}]({BASE}{path}): {plain(m["summary"], 140)}')
+        llms.append(f'- [{m["n"]}. {m["title"]}]({BASE}{path}): {plain(m["summary"], 140)}')
     # --- learn index
     groups = {}
     for m in idx:
         groups.setdefault(m['group'], []).append(m)
     parts = ['<article><h1>All modules</h1>', f'<p class="lead">{len(idx)} modules and {len(flat)} short pages, from Linux and Git to Kubernetes, DevSecOps and AI-native security. Each page is plain HTML here; the interactive site adds animated diagrams, exercises, labs, quizzes, exams and a sandbox.</p>']
     for g, ms in groups.items():
-        parts.append(f'<h2>{e(g)}</h2><ul class="mods">' + ''.join(f'<li><a href="{m["id"]}/">{int(m["order"])}. {e(m["title"])}</a> <span>{e(m["level"])} · {len(mods[m["id"]]["pages"])} pages</span></li>' for m in ms) + '</ul>')
+        parts.append(f'<h2>{e(g)}</h2><ul class="mods">' + ''.join(f'<li><a href="{m["id"]}/">{m["n"]}. {e(m["title"])}</a> <span>{e(m["level"])} · {len(mods[m["id"]]["pages"])} pages</span></li>' for m in ms) + '</ul>')
     parts.append('<p class="cta"><a class="btn" href="../">Open the interactive course</a></p></article>')
     ldx = [{'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': f'All modules · {SITE}', 'url': BASE + 'learn/', 'isAccessibleForFree': True,
             'hasPart': [{'@type': 'Course', 'name': m['title'], 'url': BASE + f'learn/{m["id"]}/'} for m in idx]}, crumbs([(SITE, ''), ('Modules', 'learn/')])]

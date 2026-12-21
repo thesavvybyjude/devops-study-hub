@@ -11,7 +11,7 @@ clear: true
 ## Overview
 AI engineering is the work of turning models into products that run, stay up and stay safe. A model on its own is a file of numbers. An AI engineer gets data into it, calls it from code, wraps it in an API, watches it in production and defends it against misuse. Much of that is ordinary engineering, which is why this path sits next to the DevOps modules.
 
-The path has **18 stages**. Early stages are foundations (maths, programming, Python libraries, data). Middle stages are the models (classic machine learning, deep learning, language models, generative AI). Later stages are the product and the operations around it (RAG, agents, frameworks, vector databases, backends, MLOps, infrastructure, security). The last stage is proof: real projects that you publish.
+The path has **18 stages**. Early stages are foundations (maths, programming, Python libraries, data). Middle stages are the models (classic machine learning, deep learning, language models, generative AI). Later stages are the product and the operations around it (RAG, agents, frameworks, vector databases, backends, MLOps, infrastructure, security). The last stage is proof: real projects that you publish. This course adds a nineteenth stage after the projects, Agent Evaluation Engineering, as its own module.
 
 Each stage has the same shape: **the idea** in one sentence, **use it** (what to build), then the topics to learn. You do not need to master a stage before starting the next. Learn the intuition first, then code it, then come back for depth. The structure follows a public 18-part roadmap graphic by @_sumitjha_; the explanations, code and exercises here are written for this course.
 
