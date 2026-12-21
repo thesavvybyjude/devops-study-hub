@@ -120,8 +120,9 @@
     const lab = x => (m && x[3].id !== m.id ? `${short(x[3].title)} › ` : '') + x[1];
     const pn = `<nav class="pn">${prev ? `<a href="#${prev[0]}" title="${esc(lab(prev))}">❮ Previous<small>${esc(lab(prev))}${when(prev)}</small></a>` : ''}<span></span>${next ? `<a href="#${next[0]}" title="${esc(lab(next))}">Next ❯<small>${esc(lab(next))}${when(next)}</small></a>` : ''}</nav>`;
     const col = document.createElement('article'); col.className = 'col';
-    col.innerHTML = `<div class="crumb">${esc(m.group)} › <a href="#${m.id}">${esc(m.title)}</a>${crumbExtra ? ' › ' + esc(crumbExtra) : ''}</div><h1>${esc(title)}</h1>${pn}`;
+    col.innerHTML = `<div class="crumb">${esc(m.group)} › <a href="#${m.id}">${esc(m.title)}</a>${crumbExtra ? ' › ' + esc(crumbExtra) : ''}</div><h1>${esc(title)}</h1><button type="button" class="btn ghost prt" title="Print this page or save it as a PDF">Print or save as PDF</button>${pn}`;
     main.innerHTML = ''; main.appendChild(col);
+    col.querySelector('.prt').onclick = () => window.print();
     return { col, end: () => { col.insertAdjacentHTML('beforeend', `<hr class="sep">${pn}<div class="foot">Digital Study Hub · free and open source · <a href="${REPO}">Star it on GitHub</a></div>`); window.Feedback && Feedback.widget(col, { route, title, file: `content/lessons/${String(m.order).padStart(2, '0')}-${m.id}.md` }); } };
   }
   function motion(host, spec) { if (spec && window.MotionDiagram) { try { MotionDiagram.mount(host, spec); } catch (e) { console.warn('motion', e); window.Feedback && Feedback.log('motion', (e && e.message) || 'animation failed'); } } }
