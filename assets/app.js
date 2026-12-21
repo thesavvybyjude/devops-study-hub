@@ -69,7 +69,7 @@
     [...new Set(IDX.map(x => x.group))].forEach(g => {
       h += `<h5>${esc(g)}</h5>` + IDX.filter(x => x.group === g).map(x => { const [d, n] = progress(x); return `<a href="#${x.id}" class="${m && m.id === x.id && cur === x.id ? 'on' : ''} ${d === n && n ? 'done' : ''}"><i class="d"></i><span>${esc(short(x.title))}</span></a>`; }).join('');
     });
-    h += `<h5>Practice &amp; reference</h5><a href="#exams">Exams &amp; certificates</a><a href="#certs">My certificates</a><a href="#sandbox">Sandbox simulators</a><a href="#share">Share your progress</a><a href="#labs">All labs</a><a href="#reference">Command reference</a><a href="#cards">Flashcards</a><a href="#library">Library</a><a href="#setup">Toolbox setup</a><a href="#plan">Study plan</a>`;
+    h += `<h5>Practice &amp; reference</h5><a href="#exams">Exams &amp; certificates</a><a href="#certs">My certificates</a><a href="#sandbox">Sandbox simulators</a><a href="#share">Share your progress</a><a href="#labs">All labs</a><a href="#reference">Command reference</a><a href="#cards">Flashcards</a><a href="#glossary">Glossary</a><a href="#library">Library</a><a href="#setup">Toolbox setup</a><a href="#plan">Study plan</a>`;
     side.innerHTML = h;
     const on = side.querySelector('a.on'); if (on) on.scrollIntoView({ block: 'nearest' });
   }
@@ -168,6 +168,7 @@
     if (p.activity) col.insertAdjacentHTML('beforeend', `<div class="act"><b class="t">▶ Your turn</b>${esc(p.activity)}</div>`);
     if (p.exercise) col.appendChild(exercise(p.exercise, r, 'Test yourself with an exercise'));
     if ((p.terms || []).length) col.insertAdjacentHTML('beforeend', `<section class="terms"><h3>Key terms</h3><ul>${p.terms.map(t => `<li><a href="#glossary/${termSlug(t)}">${esc(t)}</a></li>`).join('')}</ul></section>`);
+    if ((p.terms || []).length) inlineTerms(col, p.terms);
     end();
   }
 
@@ -190,6 +191,27 @@
       const w = document.createElement('div'); w.className = 'opt'; w.append(b, why); wrap.appendChild(w);
     });
     return box;
+  }
+
+  /* Underline the first use of each key term in the lesson text and link it to its glossary entry. */
+  async function inlineTerms(col, terms) {
+    try { GL = GL || await (await fetch('data/glossary.json')).json(); } catch (e) { return; }
+    const by = {}; GL.forEach(g => { by[g.slug] = g; });
+    const skip = 'pre,code,a,button,input,textarea,svg,h1,h2,h3,.exer,.terms,.cyu,details,.lbl,.t';
+    const walk = [], w = document.createTreeWalker(col, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode());) if (n.nodeValue.trim().length > 3 && !(n.parentElement && n.parentElement.closest(skip))) walk.push(n);
+    [...terms].sort((x, y) => y.length - x.length).forEach(t => {
+      const g = by[termSlug(t)]; if (!g || t.length < 3) return;
+      const re = new RegExp('(^|[^A-Za-z0-9])(' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')(?![A-Za-z0-9])', 'i');
+      for (const n of walk) {
+        if (!n.parentNode) continue;
+        const m = re.exec(n.nodeValue); if (!m) continue;
+        const at = m.index + m[1].length, a = document.createElement('a');
+        a.className = 'gt'; a.href = '#glossary/' + g.slug; a.title = g.def; a.textContent = m[2];
+        const after = n.splitText(at); after.nodeValue = after.nodeValue.slice(m[2].length);
+        n.parentNode.insertBefore(a, after); walk.splice(walk.indexOf(n) + 1, 0, after); break;
+      }
+    });
   }
 
   /* ---------- glossary ---------- */
@@ -397,7 +419,7 @@
       <div class="how">${HOW.map(h => `<div><svg viewBox="0 0 24 24">${h[2]}</svg><b>${h[0]}</b><span>${h[1]}</span></div>`).join('')}</div>
       <div class="sec-h"><h2>All modules</h2><small>${IDX.length} modules · about ${IDX.reduce((s, m) => s + hours(m.time), 0)} hours</small></div>
       <div id="cur"></div>
-      <div class="xband"><div><h2>Test yourself. Earn a certificate.</h2><p>Timed exams for every module and eight certificate exams, from DevOps Foundations to the AI-Native DevSecOps Engineer capstone. Each path page shows the ones that belong to it. Wrong answers explain themselves, and the results page tells you what to revisit.</p></div><div class="btns" style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#exams">Take an exam ❯</a><a class="btn ghost" href="#certs">My certificates</a><a class="btn ghost" href="#sandbox">Try the sandbox</a></div></div>
+      <div class="xband"><div><h2>Test yourself. Earn a certificate.</h2><p>Timed exams for every module and eight certificate exams, from DevOps Foundations to the AI-Native DevSecOps Engineer capstone. Each path page shows the ones that belong to it. Wrong answers explain themselves, and the results page tells you what to revisit.</p></div><div class="btns" style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#exams">Take an exam ❯</a><a class="btn ghost" href="#certs">My certificates</a><a class="btn ghost" href="#sandbox">Try the sandbox</a><a class="btn ghost" href="#glossary">Glossary (791 terms)</a></div></div>
       <div class="cta-band"><div><h2>Free, open source, built in public</h2><p>Use it, share it, fix a typo, add a lab. If it helps you, a star on GitHub helps more people find it.</p></div><div class="btns" style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="${REPO}">★ Star on GitHub</a><a class="btn ghost" style="color:#e5f0f5;border-color:#384d5c" href="#setup">Install the tools</a></div></div>
       <div class="foot">Digital Study Hub · content from 30 books, a Security+ course and 140+ video lessons, rewritten in plain English. Lessons and code are free to use; see the licence in the repo.</div>`;
     const pb = $('#pickbtn'); if (pb) pb.onclick = () => { const el = $('#pick'); if (el) el.scrollIntoView({ behavior: 'smooth' }); };
