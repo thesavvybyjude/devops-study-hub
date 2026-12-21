@@ -134,6 +134,102 @@ Long-lived access keys are the biggest practical risk. Prefer, in order: roles o
 <!-- simple: A long-lived access key is a key left under the doormat. Prefer short-lived keys that expire, and best of all, keys that never exist. -->
 <!-- deep: In order of preference: roles on AWS compute, Identity Center for people, OIDC for CI, then access keys only as a last resort with rotation. Use KMS for encryption and Secrets Manager for secrets. -->
 
+### AWS project ladder, level 1: seven beginner projects
+Reading about AWS teaches vocabulary; building teaches judgement. This ladder is a popular list of 21 projects, one a week, and the notes under each one are this course's own. Level 1 is seven small builds, each with one service pairing to master and one failure to cause on purpose.
+
+1. **Static website:** S3, CloudFront and Route 53 (plus a free ACM certificate). Keep the bucket private and let CloudFront read it. Break it by changing a file and watching the cache serve the old one until you invalidate it. A hosted zone has a small monthly fee.
+2. **Linux web server:** EC2, Nginx and a security group. Allow only ports 80 and 443 to the world and SSH from your address (or use Session Manager). Break it by rebooting and checking that Nginx starts by itself.
+3. **Automated file backup:** S3, Lambda and an EventBridge schedule. Break it by making the function fail, then find the error in the logs and raise an alarm. A backup you never restored is only a hope.
+4. **Serverless contact form:** API Gateway, Lambda and SES. A new SES account is in a sandbox and can only send to addresses you have verified until you ask for production access. Validate input and limit request rates.
+5. **Cloud cost monitoring:** AWS Budgets and SNS. Set a tiny threshold on purpose so the alert fires and you see the email. Billing data lags, so alerts are not instant.
+6. **Secure file storage:** S3, IAM and KMS. Block public access, require TLS, encrypt with a key you control, and test with a user who lacks permission to use the key.
+7. **Serverless to-do app:** Lambda, API Gateway and DynamoDB. Choose the table key from the question you ask most (all items for one user). Break it with two writes to the same item and use a conditional write.
+
+- **One pairing each:** every project teaches one idea, not twenty.
+- **Break one thing:** cause a failure on purpose and read the evidence.
+- **Cost traps:** hosted zones, idle servers and forgotten resources bill quietly.
+- **Prove it:** a screenshot or a log line beats a claim.
+
+<!-- flow: Plan on paper:doc|Build one service pair:gear|Break it:bug|Read the logs:eye|Tear down:check -->
+<!-- say: Each beginner project teaches one pairing of services. | Cause a failure on purpose and read the evidence. | Block public access and use least privilege from the start. | Tear down at the end and note the cost. -->
+<!-- ex: 22 -->
+<!-- q: In the secure storage project, a user without permission to use the ___ cannot read the objects | the ___ | KMS key | Encryption keys carry their own permissions. -->
+
+<!-- simple: Seven small builds, each pairing two or three services and one failure you cause on purpose. -->
+<!-- deep: Level 1 covers hosting, compute, scheduled automation, serverless APIs, cost alerts, encrypted storage and a DynamoDB app, each with a deliberate failure test. -->
+
+### AWS project ladder, level 2: seven intermediate projects
+Level 2 joins services together, so the interesting failures now live between them: a queue that fills, a role that is too wide, a health check that never turns green.
+
+8. **Serverless URL shortener:** Lambda, DynamoDB and API Gateway. Generate short codes, store them with a conditional write so two links never share a code, and add a time-to-live attribute so old links expire. Choose a redirect status deliberately: a permanent one is cached by browsers.
+9. **Three-tier web app:** EC2, an ALB, RDS and a VPC. Put the load balancer in public subnets and the servers and database in private ones across two Availability Zones. Let each tier accept traffic only from the tier in front of it. Break it by stopping a server and rebooting the database with failover.
+10. **CI/CD pipeline:** GitHub, CodeBuild and CodePipeline. Add a manual approval before production. A failing test must stop the release; prove it by committing one.
+11. **Image processing:** S3, Lambda and SQS. Put a dead-letter queue on the queue and never write results under the prefix that triggers the function, or it will trigger itself in a loop.
+12. **Real-time notifications:** SNS, SQS and Lambda. One topic fans out to several queues. Delivery is at least once, so make the consumer idempotent, and use filter policies so each queue gets only its messages.
+13. **Containerized web app:** Docker, ECR, ECS and Fargate behind a load balancer. Learn the two roles: the execution role pulls the image and writes logs; the task role is what your code uses.
+14. **Monitoring dashboard:** CloudWatch, CloudTrail and SNS. Build a dashboard, an alarm that emails you, and a CloudTrail search that answers "who changed this?".
+
+- **Failure lives between services:** test the seams, not just each part.
+- **Queues need a dead-letter queue** and an alarm on its depth.
+- **Idempotent consumers:** the same message may arrive twice.
+- **Two roles on containers:** execution role versus task role.
+
+<!-- flow: Client:laptop|Load balancer:net|App tier:server|Queue:queue|Worker:gear|Data store:db -->
+<!-- say: Level 2 joins services, so test the joins. | Every queue gets a dead-letter queue and an alarm. | Consumers must tolerate the same message twice. | Never let a function write to the prefix that triggers it. -->
+<!-- q: A function that writes its output into the same S3 prefix that triggers it will ___ | it will ___ | trigger itself in a loop | Use a separate prefix or bucket for results. -->
+
+<!-- simple: Seven projects where services meet, so the lessons are about seams: queues, roles and health checks. -->
+<!-- deep: Level 2 builds a shortener, a three-tier app, a pipeline, queue-based image processing, SNS fan-out, a Fargate service and an observability dashboard. -->
+
+### AWS project ladder, level 3: seven advanced projects
+Level 3 projects look like real work. Each one has a number you can measure (recovery time, requests per second, cost per month), so keep notes.
+
+15. **Auto-scaling e-commerce platform:** ALB, an EC2 Auto Scaling group and RDS. Keep sessions out of the servers, use target tracking for scaling, and run a load test (the Prometheus and k6 project in this course shows how) to watch it add servers.
+16. **Multi-region disaster recovery:** Route 53, S3 replication and AWS Backup. Write down your recovery point objective and recovery time objective first, then run a drill and time it. S3 replication needs versioning on both buckets.
+17. **Kubernetes application:** EKS, ECR and an ALB. Give pods their own AWS permissions through a role instead of node-wide access. The control plane bills hourly, so tear the cluster down after each session.
+18. **Streaming pipeline:** Kinesis, Lambda, S3 and Athena. Pick a partition key that spreads load, store data as columnar files and partition it by date so Athena scans less and costs less.
+19. **Infrastructure as Code deployment:** Terraform for a VPC, EC2 and RDS. Keep state in S3 with locking, run plan in pull requests, and prove you can destroy and recreate everything.
+20. **Serverless RAG chatbot:** Bedrock, Lambda and OpenSearch Serverless. Enable model access in your region first. Vector search collections have a minimum running charge, so check the current pricing page and delete the collection after the lab.
+21. **Production-ready microservices:** ECS, API Gateway, SQS and DynamoDB. Give each service its own data, trace requests across services, set timeouts and retries, and add a dead-letter queue.
+
+- **Measure:** recovery time, throughput and monthly cost are the proof.
+- **Drill the disaster:** an untested failover is a guess.
+- **Cost traps:** EKS control plane, NAT gateways, vector collections and shards bill while idle.
+- **Destroy and recreate:** if you cannot, it is not infrastructure as code.
+
+<!-- flow: Design:doc|Build with code:code|Load or fail it:fire|Measure:chart|Document and destroy:check -->
+<!-- say: Level 3 projects have numbers you can measure. | A disaster plan is only real after a timed drill. | Several services bill every hour they exist. | If you cannot destroy and recreate it, it is not code. -->
+<!-- q: A recovery drill measures your recovery ___ objective | the ___ | time | RTO is how long recovery may take; RPO is how much data may be lost. -->
+
+<!-- simple: Seven production-style builds where you measure scaling, recovery, cost and tracing. -->
+<!-- deep: Level 3 covers autoscaling, multi-region DR, EKS, streaming analytics, full Terraform, a Bedrock RAG chatbot and queue-linked microservices. -->
+
+### The seven-step finish line for every AWS project
+The same seven steps turn any of the 21 projects from a tutorial you followed into something you can defend in an interview. Do them in this order, and write the evidence into the README.
+
+1. **Draw the architecture:** boxes, arrows, and the trust boundary between public and private.
+2. **Least-privilege access:** each role may do only what the project needs, on only the resources it names.
+3. **Monitoring and logging:** at least one alarm and one log search that answers a real question.
+4. **Automate deployment:** the whole stack comes from code (Terraform, CloudFormation or CDK), not from clicks.
+5. **Test failure and recovery:** stop a server, fail a function, restore a backup, and record what happened.
+6. **Calculate the cost:** list every part, mark which ones bill while idle, and write the monthly estimate with the date you checked the pricing page.
+7. **Document on GitHub:** a README with the diagram, the commands, the evidence from step 5 and the teardown steps.
+
+Cost is the step people skip. Pay-per-use parts (functions, requests, storage) cost almost nothing when idle; always-on parts (servers, load balancers, NAT gateways, managed databases) cost money every hour even with no traffic. Splitting your estimate into those two groups shows you where the bill comes from and what to turn off first.
+
+- **Diagram first:** you cannot secure what you have not drawn.
+- **Evidence over claims:** logs, timings and screenshots go in the README.
+- **Split the cost:** idle cost versus usage cost.
+- **Teardown is a step:** write it down and run it.
+
+<!-- flow: Diagram:doc|Least privilege:lock|Monitor:eye|Automate:code|Break and recover:bug|Cost:chart|Document:check -->
+<!-- say: Draw it, lock it down, watch it, automate it. | Break it and record the recovery. | Split cost into idle and usage. | The README is the deliverable. -->
+<!-- ex: 21 -->
+<!-- q: Servers, load balancers and NAT gateways are ___ costs because they bill with no traffic | ___ costs | always-on | Pay-per-use parts cost almost nothing when idle. -->
+
+<!-- simple: Seven habits that make a cloud project portfolio-worthy: diagram, permissions, monitoring, code, failure test, cost and write-up. -->
+<!-- deep: Apply a fixed checklist to every project: architecture diagram, least privilege, monitoring, IaC, failure and recovery tests, a cost model split into idle and usage costs, and a GitHub README with evidence. -->
+
 ## Commands and examples
 ### Install AWS CLI v2 on Ubuntu
 The CLI is how you script everything. Use the v2 installer, not the old `pip install awscli` from some tutorials.
@@ -799,6 +895,98 @@ aws eks update-___ --name demo
 ```
 <details><summary>Check the blanks</summary><code>kubeconfig</code></details>
 
+### Estimate a project bill and find the idle cost
+Add up the parts of two stacks and separate what you pay even with no traffic. The rates are made-up placeholders, not AWS prices. Save it as `aws_project_cost.py`.
+```python
+"""Estimate the monthly bill of a project from its parts. The rates are ILLUSTRATIVE
+placeholders, not real AWS prices: replace them from the AWS pricing page."""
+RATES = {                      # price per month, or per unit where noted
+    "small_server": 8.0,       # always-on virtual server
+    "load_balancer": 16.0,     # billed while it exists
+    "small_database": 15.0,    # always-on managed database
+    "nat_gateway": 32.0,       # billed while it exists, plus data
+    "million_requests": 1.0,   # pay per use
+    "gb_stored": 0.02,         # pay per use
+}
+ALWAYS_ON = {"small_server", "load_balancer", "small_database", "nat_gateway"}
+
+STACKS = {
+    "serverless to-do": {"million_requests": 1, "gb_stored": 1},
+    "three-tier app": {"small_server": 2, "load_balancer": 1, "small_database": 1,
+                       "nat_gateway": 1, "million_requests": 1, "gb_stored": 20},
+}
+
+
+def bill(parts):
+    total = sum(RATES[name] * qty for name, qty in parts.items())
+    idle = sum(RATES[name] * qty for name, qty in parts.items() if name in ALWAYS_ON)
+    return round(total, 2), round(idle, 2)
+
+
+for name, parts in STACKS.items():
+    total, idle = bill(parts)
+    print(f"{name}: about {total} a month, of which {idle} is paid even with zero traffic")
+```
+
+**Predict first.** Which stack has idle cost, and roughly how big is it compared with the other stack? <details><summary>Check your prediction</summary>The serverless to-do prints about 1.02 with 0 idle. The three-tier app prints about 80.4 with 79.0 idle, because servers, the load balancer, the database and the NAT gateway bill with no traffic. The numbers are illustrative; real prices vary by region and change, so check the pricing page. Not run against AWS: no account needed.</details>
+
+**Trace it.**
+1. `RATES` gives a placeholder monthly price per part.
+2. `ALWAYS_ON` names the parts that bill even when nothing runs.
+3. `bill` totals every part, then totals only the always-on parts as the idle cost.
+4. The loop prints both numbers for each stack.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+idle = sum(RATES[n] * q for n, q in parts.items() if n in ___)
+```
+<details><summary>Check the blanks</summary><code>ALWAYS_ON</code></details>
+
+### Lint an IAM policy for wildcards (secure storage project)
+A tiny checker flags `*` actions and `*` resources, the two most common signs of an over-wide policy. Save it as `policy_lint.py`.
+```python
+import json
+
+BAD = json.loads("""{"Statement": [{"Effect": "Allow", "Action": "s3:*", "Resource": "*"}]}""")
+GOOD = json.loads("""{"Statement": [
+  {"Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject"],
+   "Resource": "arn:aws:s3:::my-docs/uploads/*"},
+  {"Effect": "Allow", "Action": "kms:Decrypt",
+   "Resource": "arn:aws:kms:eu-west-1:111122223333:key/example-key-id"}]}""")
+
+
+def lint(policy):
+    findings = []
+    for i, st in enumerate(policy["Statement"], 1):
+        if st["Effect"] != "Allow":
+            continue
+        actions = st["Action"] if isinstance(st["Action"], list) else [st["Action"]]
+        if any(a == "*" or a.endswith(":*") for a in actions):
+            findings.append(f"statement {i}: wildcard action {actions}")
+        if st["Resource"] == "*":
+            findings.append(f"statement {i}: resource is *")
+    return findings
+
+
+for label, policy in (("bad", BAD), ("good", GOOD)):
+    found = lint(policy)
+    print(label, "->", "clean" if not found else "; ".join(found))
+```
+
+**Predict first.** What does the bad policy report, and why is the good one clean? <details><summary>Check your prediction</summary>The bad policy reports a wildcard action (`s3:*`) and a `*` resource. The good policy lists two exact S3 actions on one prefix and one KMS action on one key ARN, so it is clean. Not run against AWS: it only reads JSON.</details>
+
+**Trace it.**
+1. Both policies are loaded from JSON text.
+2. `lint` skips Deny statements and turns a single action into a list.
+3. It flags any action that is `*` or ends in `:*`.
+4. It flags a resource of `*`.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if any(a == "*" or a.endswith(___) for a in actions):
+```
+<details><summary>Check the blanks</summary><code>:*</code></details>
+
 ## Try it
 ### Lab 1: Safe account, MFA, budget and CLI
 Goal: a locked-down account and a working CLI with an alarm on spending, before you build anything.
@@ -1033,6 +1221,34 @@ Goal: take one small app (your Dockerised app from the Docker and Jenkins lesson
 - [ ] Free storage
 - [x] Short-lived cloud credentials with no stored key
 > The job exchanges a signed token for temporary access.
+
+### A function writes thumbnails into the same S3 prefix that triggers it. What happens?
+- [ ] Nothing, S3 ignores its own writes
+- [x] It triggers itself repeatedly, a loop that can run up the bill
+- [ ] The bucket becomes read only
+- [ ] The function loses its role
+> Output written under the trigger prefix creates new events. Use a separate prefix or bucket.
+
+### Your new AWS account sends contact-form email through SES, but only some messages arrive. Most likely cause?
+- [x] SES is in the sandbox and only sends to verified addresses
+- [ ] Lambda cannot call SES
+- [ ] API Gateway blocks email
+- [ ] CloudFront caches the email
+> New SES accounts start in a sandbox until you request production access.
+
+### Which pair of numbers should you write down before a multi-region disaster recovery drill?
+- [ ] CPU and memory
+- [x] Recovery point objective and recovery time objective
+- [ ] Region count and zone count
+- [ ] Bandwidth and latency
+> RPO is how much data you can lose; RTO is how long recovery may take.
+
+### For S3 cross-region replication, what must be enabled on the buckets?
+- [ ] Public access
+- [x] Versioning
+- [ ] Static website hosting
+- [ ] Transfer acceleration
+> Replication requires versioning on the source and destination buckets.
 
 ## Cheat sheet
 | Command / term | What it does |
