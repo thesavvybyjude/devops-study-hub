@@ -115,7 +115,8 @@ class Film:
         s.b.draw(t,dur,[('t',a,cx,y+i*size*1.02,size,c)for i,a in enumerate(L_)]);m=max(textw(a,size)for a in L_);return(cx-m/2,y-size*.8,cx+m/2,y+(len(L_)-1)*size+size*.3)
 U=lambda a,b:(min(a[0],b[0]),min(a[1],b[1]),max(a[2],b[2]),max(a[3],b[3]))
 def outro(f,x,y,l1,l2):
-    q=f.write(l1,x,y-60,150,f.t+.3,.9,INK);e_=q[3];f.cam(f.t-.35,f.t+.55,x,(q[1]+e_+230)/2,1.0);f.b.draw(f.t+1.15,.35,[('s',spline([(x-330,e_+40),(x-100,e_+28),(x+120,e_+44),(x+330,e_+30)],n=10),10,YEL)])
+    w=l1.split();wd=min([textw(l1,150)]+[max(textw(' '.join(w[:i]),150),textw(' '.join(w[i:]),150))for i in range(1,len(w))]) if textw(l1,150)>1500 else 0
+    q=f.write(l1,x,y-60,150 if wd<1560 else 150*1560/wd,f.t+.3,.9,INK);e_=q[3];f.cam(f.t-.35,f.t+.55,x,(q[1]+e_+230)/2,1.0);f.b.draw(f.t+1.15,.35,[('s',spline([(x-330,e_+40),(x-100,e_+28),(x+120,e_+44),(x+330,e_+30)],n=10),10,YEL)])
     f.b.draw(f.t+1.5,.8,[('t',l2,x,e_+175,92,DEEP)]);f.fx('ding',f.t+1.4,.5)
 def link(b,t,p,q,cy):
     """the pale line from one drawing to the next. p = (cx, box, cy) of the last one"""

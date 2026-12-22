@@ -55,7 +55,7 @@ if __name__=='__main__':
         url=SITE+f"learn/{v['mod']}/"+('' if cov else v['page']['slug']+'.html')
         title=f"{mt}, explained on one board" if cov else f"{t} | {mt}"
         if len(title)>100:title=title[:97]+'...'
-        if cov:d=f"{sc[0]}\n\nThis is the introduction to {mt}. Every lesson after it is under a minute.\n\nRead the lessons and do the labs, free:\n{url}"
+        if cov:d=f"{sc[0]}\n\nThis is the introduction to {mt}. Every lesson after it is about a minute.\n\nRead the lessons and do the labs, free:\n{url}"
         else:d=f"{sc[0]} {sc[1]}\n\nThe exercise is on the lesson page, free, no sign-up:\n{url}\n\nPart of the {mt} module in the Digital Study Hub."
         d+="\n\nDrawn by code, read by a computer voice. Script and lessons by Savvy by Jude.\n\n#DevOps #LearnToCode #DigitalStudyHub"
         e=dict(id=v['id'],ready=os.path.exists(mp),mod=v['mod'],mt=mt,slug='cover'if cov else v['page']['slug'],title=title,desc=d,file=f"{int(v['id'][:2])}.{v['n']:02d} {safe(t)}{' - cover'if cov else''}")
@@ -67,6 +67,9 @@ if __name__=='__main__':
             c=f.b.cam;tt=c[2][0]-.1
             thumb(mp,tt,t.replace('&','and'),j)
         K.append(e)
+    if os.path.exists('out/01-00.mp4'):          # the first video was built by hand; use its designed thumbnail, YouTube writes its captions
+        if not os.path.exists('kit/01-00.jpg'):cv2.imwrite('kit/01-00.jpg',cv2.imread('/home/claude/th/jt/a0100.jpg'))
+        K.insert(0,dict(id='01-00',ready=True,mod='intro',mt=MT['intro'],slug='cover',title='What is DevOps? The wall it knocks down',desc=f"Two teams, one wall, and a website that breaks. This is why DevOps exists.\n\nThis is the introduction to {MT['intro']}. Every lesson after it is about a minute.\n\nRead the lessons and do the labs, free:\n{SITE}learn/intro/\n\nDrawn by code, read by a computer voice. Script and lessons by Savvy by Jude.\n\n#DevOps #LearnToCode #DigitalStudyHub",file='1.00 DevOps Introduction and Culture - cover'))
     json.dump(K,open('kit/kit.json','w'),indent=0);print(sum(k['ready']for k in K),'of',len(K))
     os.makedirs('site/t',exist_ok=True);json.dump(K,open('site/kit.json','w'))
     import numpy as np
