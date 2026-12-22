@@ -196,7 +196,8 @@
     });
     if (!best) best = { pts: [[a.x, a.y], [a.x, a.y], [b.x, b.y], [b.x, b.y]] };
     const p = best.pts;
-    return { d: `M${f(p[0][0])} ${f(p[0][1])}C${p.slice(1).map(q => q.map(f).join(' ')).join(' ')}`, mid: at(p, .5) };
+    const seen = []; for (let i = 0; i <= 12; i++) seen.push(at(p, i / 12));
+    return { seen, d: `M${f(p[0][0])} ${f(p[0][1])}C${p.slice(1).map(q => q.map(f).join(' ')).join(' ')}`, mid: at(p, .5) };
   };
 
   Motion.prototype.draw = function () {
@@ -222,7 +223,7 @@
       const g = el('g', { class: 'mo-edge' + (e.dashed ? ' dashed' : '') }, eG);
       const path = el('path', { d: R.d, class: 'mo-line', 'marker-end': `url(#ar${uid})` }, g);
       if (e.label) { const t = el('text', { x: R.mid[0], y: R.mid[1] - 8, 'text-anchor': 'middle', class: 'mo-elabel', 'font-size': 13 }, g); t.textContent = e.label; }
-      this.edges.push({ e, g, path });
+      this.edges.push({ e, g, path, seen: R.seen, mid: R.mid });
     });
     this.nodes = {};
     (s.nodes || []).forEach(n => {
@@ -246,7 +247,7 @@
     const badge = (s.steps || []).some(t => (t.badge || []).length) ? 14 : 0;
     Object.values(this.xy).forEach(p => grow(p.x - nw / 2, p.y - nh / 2 - badge, p.x + nw / 2, p.y + nh / 2 + 3));
     this.groups.forEach(g => g.ids.forEach(i => { const p = this.xy[i]; grow(p.x - nw / 2 - 14, p.y - nh / 2 - this.gt, p.x + nw / 2 + 14, p.y + nh / 2 + 16); }));
-    try { this.edges.forEach(({ g }) => { const b = g.getBBox(); if (b.width || b.height) grow(b.x, b.y, b.x + b.width, b.y + b.height); }); } catch (e) { }
+    this.edges.forEach(({ e, seen, mid }) => { seen.forEach(q => grow(q[0] - 4, q[1] - 4, q[0] + 4, q[1] + 4)); if (e.label) { const w = textW(e.label, 13) / 2 + 4; grow(mid[0] - w, mid[1] - 22, mid[0] + w, mid[1]); } });
     if (!isFinite(x1)) { x1 = y1 = 0; x2 = 400; y2 = 200; }
     const pad = P ? 12 : 26, minW = P ? 350 : 700; x1 -= pad; x2 += pad; y1 -= P ? 16 : 24; y2 += P ? 14 : 24;
     if (x2 - x1 < minW) { const c = (x1 + x2) / 2; x1 = c - minW / 2; x2 = c + minW / 2; }
@@ -271,6 +272,12 @@
     }
     return { vis, label, badge };
   };
+  Motion.prototype.frame = function (g, ids) {
+    const ps = ids.map(i => this.xy[i]); g.G.classList.toggle('hid', !ps.length); if (!ps.length) return;
+    const w = this.nw / 2 + 14, x = Math.min(...ps.map(p => p.x)) - w, y = Math.min(...ps.map(p => p.y)) - this.nh / 2 - this.gt;
+    const a = { x, y, width: Math.max(...ps.map(p => p.x)) + w - x, height: Math.max(...ps.map(p => p.y)) + this.nh / 2 + 16 - y };
+    for (const q in a) g.r.setAttribute(q, a[q]); g.t.setAttribute('x', x + 14); g.t.setAttribute('y', y + 21);
+  };
   Motion.prototype.apply = function (k, quiet) {
     if (!this.nodes) return;
     const s = (this.spec.steps || [])[k] || {}, S = this.state(k), flow = s.flow || [];
@@ -285,12 +292,7 @@
       if (on) { N.bd.querySelector('text').textContent = b; const w = Math.max(40, textW(b, 13) + 24), r = N.bd.querySelector('rect'); r.setAttribute('x', -w / 2); r.setAttribute('width', w); }
       N.bd.classList.toggle('on', !!on);
     }
-    this.groups.forEach(g => {                                      // a group frames only what is on screen
-      const ps = g.ids.filter(i => S.vis[i]).map(i => this.xy[i]); g.G.classList.toggle('hid', !ps.length); if (!ps.length) return;
-      const w = this.nw / 2 + 14, x = Math.min(...ps.map(p => p.x)) - w, y = Math.min(...ps.map(p => p.y)) - this.nh / 2 - this.gt;
-      const a = { x, y, width: Math.max(...ps.map(p => p.x)) + w - x, height: Math.max(...ps.map(p => p.y)) + this.nh / 2 + 16 - y };
-      for (const q in a) g.r.setAttribute(q, a[q]); g.t.setAttribute('x', x + 14); g.t.setAttribute('y', y + 21);
-    });
+    this.groups.forEach(g => this.frame(g, g.ids.filter(i => S.vis[i])));      // a group frames only what is on screen
     this.edges.forEach(({ e, g, path }) => {
       g.classList.toggle('hid', !(S.vis[e.from] && S.vis[e.to]));
       const f = flow.some(f => f[0] === e.from && f[1] === e.to), r = flow.some(f => f[0] === e.to && f[1] === e.from);
@@ -337,5 +339,23 @@
   };
   Motion.prototype.pause = function () { this.playing = false; clearTimeout(this.timer); this.label(); };
 
-  window.MotionDiagram = { mount: (host, spec) => new Motion(host, spec), icons: I, family: i => famOf[i] || 'run' };
+  /* The same diagram for paper: every card and arrow at once, a number where each step happens,
+     and all the captions as a numbered list. Nothing moves and nothing is hidden. */
+  function paper(host, spec) {
+    const fig = document.createElement('figure'), M = Object.create(Motion.prototype); fig.className = 'mo mo-paper';
+    fig.innerHTML = `<div class="mo-top"><b>${esc(spec.title || '')}</b></div><div class="mo-stage"></div><ol class="mo-list">${(spec.steps || []).map(s => `<li>${esc(s.say || '')}</li>`).join('')}</ol>`;
+    host.appendChild(fig);
+    Object.assign(M, { spec, fig, stage: fig.querySelector('.mo-stage'), portrait: false }); M.draw();
+    M.groups.forEach(g => M.frame(g, g.ids));
+    const at = {}, put = (k, x, y, n) => { (at[k] = at[k] || { x, y, n: [] }).n.includes(n) || at[k].n.push(n); };
+    (spec.steps || []).forEach((s, i) => {
+      let done = false;
+      (s.flow || []).forEach(([a, b]) => { const E = M.edges.find(x => (x.e.from === a && x.e.to === b) || (x.e.from === b && x.e.to === a)); if (E) { done = true; put('e' + M.edges.indexOf(E), E.mid[0], E.mid[1] + (E.e.label ? 13 : 0), i + 1); } });
+      if (!done) [...(s.glow || []), ...(s.show || []), ...(s.badge || []).map(b => b.node), ...(s.set || []).map(b => b.node)].filter((x, k, l) => M.xy[x] && l.indexOf(x) === k).slice(0, 2).forEach(id => { const q = M.xy[id]; put('n' + id, q.x - M.nw / 2 + 4, q.y - M.nh / 2 + 2, i + 1); });
+    });
+    for (const k in at) { const q = at[k], t = q.n.join(', '), w = Math.max(24, textW(t, 13) + 14), g = el('g', { class: 'mo-num', transform: `translate(${q.x} ${q.y})` }, M.svg); el('rect', { x: -w / 2, y: -12, width: w, height: 24, rx: 12 }, g); const x = el('text', { y: 4.5, 'text-anchor': 'middle', 'font-size': 13 }, g); x.textContent = t; }
+    return fig;
+  }
+
+  window.MotionDiagram = { paper, mount: (host, spec) => new Motion(host, spec), icons: I, family: i => famOf[i] || 'run' };
 })();

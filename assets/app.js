@@ -18,7 +18,7 @@
     const add = (src, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); };
     add('vendor/mermaid.min.js', () => add('https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js', () => { merP = null; no(new Error('mermaid failed to load')); }));
   }));
-  const initMer = () => { try { const d = dark(); mermaid.initialize({ startOnLoad: false, theme: 'base', securityLevel: 'strict', fontFamily: '"Schibsted Grotesk",system-ui,sans-serif', themeVariables: { fontFamily: '"Schibsted Grotesk",system-ui,sans-serif', fontSize: '16px', darkMode: d, background: d ? '#161b22' : '#ffffff', textColor: d ? '#e6e9ee' : '#0a2038', primaryColor: d ? '#22303f' : '#e3f1fb', primaryTextColor: d ? '#eef2f7' : '#0a2038', primaryBorderColor: d ? '#6fb3ff' : '#1264c4', lineColor: d ? '#8b97a8' : '#4d7fa8', edgeLabelBackground: d ? '#161b22' : '#ffffff', clusterBkg: d ? '#1a2029' : '#f3f8fc', clusterBorder: d ? '#3a4553' : '#b9d3e6', titleColor: d ? '#e6e9ee' : '#0a2038' }, flowchart: { useMaxWidth: false, curve: 'basis', padding: 14, nodeSpacing: 34, rankSpacing: 52 }, sequence: { useMaxWidth: false } }) } catch (e) { } };
+  const initMer = light => { try { const d = !light && dark(); mermaid.initialize({ startOnLoad: false, theme: 'base', securityLevel: 'strict', fontFamily: '"Schibsted Grotesk",system-ui,sans-serif', themeVariables: { fontFamily: '"Schibsted Grotesk",system-ui,sans-serif', fontSize: '16px', darkMode: d, background: d ? '#161b22' : '#ffffff', textColor: d ? '#e6e9ee' : '#0a2038', primaryColor: d ? '#22303f' : '#e3f1fb', primaryTextColor: d ? '#eef2f7' : '#0a2038', primaryBorderColor: d ? '#6fb3ff' : '#1264c4', lineColor: d ? '#8b97a8' : '#4d7fa8', edgeLabelBackground: d ? '#161b22' : '#ffffff', clusterBkg: d ? '#1a2029' : '#f3f8fc', clusterBorder: d ? '#3a4553' : '#b9d3e6', titleColor: d ? '#e6e9ee' : '#0a2038' }, flowchart: { useMaxWidth: false, curve: 'basis', padding: 14, nodeSpacing: 34, rankSpacing: 52 }, sequence: { useMaxWidth: false } }) } catch (e) { } };
   const cut = t => t.split(/\s+(?:&|and|\(|—|:|,)\s*/)[0].replace(/\)$/, '');
   // Keep the "Capstone:" / "Project:" prefix on short names; other titles are cut at the first connector.
   const short = t => { const q = t.match(/^((?:Bonus|Capstone|Project)):\s*(.*)$/); return q ? q[1] + ': ' + cut(q[2].split(/,\s*/)[0]) : cut(t); };
@@ -63,13 +63,13 @@
       });
       h += '<h5>All modules</h5>';
     } else {
-      h += `<h4>Start here</h4><a href="#home" class="${cur === 'home' ? 'on' : ''}">Home</a><a href="#setup" class="${cur === 'setup' ? 'on' : ''}">Set up your toolbox</a><a href="#plan" class="${cur === 'plan' ? 'on' : ''}">Study plan</a>`;
+      h += `<h4>Start here</h4><a href="#home" class="${cur === 'home' ? 'on' : ''}">Home</a><a href="#setup" class="${cur === 'setup' ? 'on' : ''}">Set up your toolbox</a><a href="#plan" class="${cur.startsWith('plan') ? 'on' : ''}">Study plan and curriculum</a>`;
     }
     if (!m && window.Paths) h += Paths.sideHtml(cur);
     [...new Set(IDX.map(x => x.group))].forEach(g => {
       h += `<h5>${esc(g)}</h5>` + IDX.filter(x => x.group === g).map(x => { const [d, n] = progress(x); return `<a href="#${x.id}" class="${m && m.id === x.id && cur === x.id ? 'on' : ''} ${d === n && n ? 'done' : ''}"><i class="d"></i><span>${esc(short(x.title))}</span></a>`; }).join('');
     });
-    h += `<h5>Practice &amp; reference</h5><a href="#exams">Exams &amp; certificates</a><a href="#certs">My certificates</a><a href="#sandbox">Sandbox simulators</a><a href="#share">Share your progress</a><a href="#labs">All labs</a><a href="#reference">Command reference</a><a href="#cards">Flashcards</a><a href="#glossary">Glossary</a><a href="#book">Print a module or the book</a><a href="#library">Library</a><a href="#setup">Toolbox setup</a><a href="#plan">Study plan</a>`;
+    h += `<h5>Practice &amp; reference</h5><a href="#exams">Exams &amp; certificates</a><a href="#certs">My certificates</a><a href="#sandbox">Sandbox simulators</a><a href="#share">Share your progress</a><a href="#labs">All labs</a><a href="#reference">Command reference</a><a href="#cards">Flashcards</a><a href="#glossary">Glossary</a><a href="#book">Print a module or the book</a><a href="#library">Library</a><a href="#setup">Toolbox setup</a><a href="#plan">Study plan and curriculum</a>`;
     side.innerHTML = h;
     const on = side.querySelector('a.on'); if (on) on.scrollIntoView({ block: 'nearest' });
   }
@@ -93,7 +93,7 @@
     drawSide(h, m);
     document.title = 'Digital Study Hub';
     if (!m) {
-      const parts = h.split('/'), P = { home, paths: () => window.Paths ? Paths.indexPage() : home(), path: () => window.Paths ? Paths.page(parts[1]) : home(), setup, plan, reference, labs: labsPage, share: () => Share.page(), cards, library, search: () => searchPage($('#q').value), exams: () => Exam.hub(), exam: () => Exam.run(parts[1]), certs: () => Exam.certs(), placement: () => Exam.placement(parts[1]), sandbox: () => window.Sandbox ? Sandbox.page(parts[1]) : home(), glossary: () => glossaryPage(parts[1]), book: bookPage, print: () => printBook(parts[1]), verify: () => Exam.verify(parts.slice(1)) }[a];
+      const parts = h.split('/'), P = { home, paths: () => window.Paths ? Paths.indexPage() : home(), path: () => window.Paths ? Paths.page(parts[1]) : home(), setup, plan: () => Planner.page(parts[1]), cv: () => CV.page(parts[1]), reference, labs: labsPage, share: () => Share.page(), cards, library, search: () => searchPage($('#q').value), exams: () => Exam.hub(), exam: () => Exam.run(parts[1]), certs: () => Exam.certs(), placement: () => Exam.placement(parts[1]), sandbox: () => window.Sandbox ? Sandbox.page(parts[1]) : home(), glossary: () => glossaryPage(parts[1]), book: bookPage, print: () => printBook(parts[1]), verify: () => Exam.verify(parts.slice(1)) }[a];
       return (P || home)();
     }
     main.innerHTML = '<div class="col"><p>Loading…</p></div>';
@@ -125,14 +125,14 @@
     col.querySelector('.prt').onclick = () => window.print();
     return { col, end: () => { col.insertAdjacentHTML('beforeend', `<hr class="sep">${pn}<div class="foot">Digital Study Hub · free and open source · <a href="${REPO}">Star it on GitHub</a></div>`); window.Feedback && Feedback.widget(col, { route, title, file: `content/lessons/${String(m.order).padStart(2, '0')}-${m.id}.md` }); } };
   }
-  function motion(host, spec) { if (spec && window.MotionDiagram) { try { MotionDiagram.mount(host, spec); } catch (e) { console.warn('motion', e); window.Feedback && Feedback.log('motion', (e && e.message) || 'animation failed'); } } }
+  function motion(host, spec) { if (spec && window.MotionDiagram) { try { MotionDiagram.mount(host, spec); MotionDiagram.paper(host, spec); } catch (e) { console.warn('motion', e); window.Feedback && Feedback.log('motion', (e && e.message) || 'animation failed'); } } }
   // Draw a chart, then fit it: scale down a little if needed, and turn a very wide one so it reads top to bottom.
-  async function drawMer(b) {
+  async function drawMer(b, fixed) {
     const run = async src => { b.innerHTML = '<pre class="mermaid"></pre>'; b.firstChild.textContent = src; await mermaid.run({ nodes: [b.firstChild] }); const g = b.querySelector('svg'); return { g, w: g.viewBox.baseVal.width }; };
-    const room = b.clientWidth - 34; let src = b.dataset.src, r = await run(src);
+    const room = fixed || b.clientWidth - 34; let src = b.dataset.src, r = await run(src);
     if (room / r.w < .78 && /^\s*(flowchart|graph) LR/.test(src)) { const t = await run(src.replace(/^(\s*(?:flowchart|graph)) LR/, '$1 TB')); r = t.w < r.w ? t : await run(src); }
     r.g.style.width = Math.round(r.w * Math.max(.74, Math.min(1, room / r.w))) + 'px';
-    if (b.scrollWidth > b.clientWidth + 4 && !(b.nextElementSibling && b.nextElementSibling.className === 'merhint')) b.insertAdjacentHTML('afterend', '<p class="merhint">Swipe the chart sideways to see the rest.</p>');
+    if (!fixed && b.scrollWidth > b.clientWidth + 4 && !(b.nextElementSibling && b.nextElementSibling.className === 'merhint')) b.insertAdjacentHTML('afterend', '<p class="merhint">Swipe the chart sideways to see the rest.</p>');
     r.g.querySelectorAll('.node rect').forEach(x => { x.setAttribute('rx', 10); x.setAttribute('ry', 10); });
   }
   async function mermaidIn(el) { try { if (!el.querySelector('.mer')) return; await loadMer(); if (document.fonts) await document.fonts.ready; initMer(); for (const b of el.querySelectorAll('.mer')) await drawMer(b); } catch (e) { window.Feedback && Feedback.log('diagram', (e && e.message) || 'diagram failed'); el.querySelectorAll('.mer').forEach(x => { if (!x.querySelector('svg')) x.innerHTML = '<pre style="text-align:left">' + esc(x.dataset.src) + '</pre>'; }); } }
@@ -224,6 +224,22 @@
     });
   }
 
+  /* ---------- print helpers ----------
+     Folded answers do not open on paper, so each one gets a number and the answers go together at the end. */
+  function answerKey(root) {
+    const list = [];
+    root.querySelectorAll('details').forEach(d => { const s = d.querySelector('summary'); if (!s || !/^(Check your prediction|Check the blanks)/.test(s.textContent)) return; const c = d.cloneNode(true); c.querySelector('summary').remove(); list.push(c.innerHTML.trim()); const n = document.createElement('p'); n.className = 'ansref'; n.textContent = `Answer ${list.length} is at the end.`; d.after(n); });
+    if (!list.length) return null;
+    const k = document.createElement('section'); k.className = 'ans'; k.innerHTML = `<h2>Answers</h2><ol>${list.map(x => `<li>${x}</li>`).join('')}</ol>`; return k;
+  }
+  let PR = [];
+  addEventListener('beforeprint', () => {
+    if (PR.length || main.querySelector('.book')) return;
+    const col = main.querySelector('.col'); if (!col) return;
+    const k = answerKey(col); if (k) { col.appendChild(k); PR = [k, ...col.querySelectorAll('.ansref')]; }
+  });
+  addEventListener('afterprint', () => { PR.forEach(x => x.remove()); PR = []; });
+
   /* ---------- print a module, a selection, or the whole book ---------- */
   let PTOK = 0;
   function bookPage() {
@@ -258,10 +274,12 @@
       box.innerHTML = `<div class="crumb">${esc(M.group)} · ${esc(M.level || '')} · about ${esc(M.time || '')}</div><h1 class="bk-t">${esc(M.title)}</h1>`;
       if (M.summary) box.insertAdjacentHTML('beforeend', `<p class="lead">${esc(M.summary)}</p>`);
       [['Overview', M.overview], ['Why it matters', M.why]].forEach(([t, x]) => { const d = sec(t, x); if (d) { d.firstChild.outerHTML = `<h2>${t}</h2>`; box.appendChild(d); } });
+      if (M.diagram) { box.insertAdjacentHTML('beforeend', '<h2>The big picture</h2>'); box.appendChild(mer(M.diagram)); if (M.diagramNote) box.appendChild(md(M.diagramNote)); }
       (M.pages || []).forEach(p => {
         pages++; const L = p.layers || {}, d = document.createElement('section'); d.className = 'bk-p';
         d.innerHTML = `<h2>${esc(p.title)}</h2>${p.summary ? `<p><em>${esc(p.summary)}</em></p>` : ''}${(p.objectives || []).length ? `<p><b>After this page you can:</b></p><ul>${p.objectives.map(o => `<li>${esc(o)}</li>`).join('')}</ul>` : ''}`;
         [L.simple, p.concept, p.body, L.deep].forEach(x => { if (x) d.appendChild(md(x)); });
+        if (p.motion && window.MotionDiagram) { try { MotionDiagram.paper(d, p.motion); } catch (e) { console.warn('paper', e); } }
         (p.examples || []).forEach(e => { d.insertAdjacentHTML('beforeend', `<h3>${esc(e.h)}</h3>`); d.appendChild(md(e.md)); });
         if (p.exercise) { d.insertAdjacentHTML('beforeend', `<div class="bk-ex"><b>Exercise.</b> ${esc(p.exercise.q || '')}<pre>${esc(String(p.exercise.code || '').replace(/___/g, '________'))}</pre></div>`); }
         if (p.activity) d.insertAdjacentHTML('beforeend', `<p><b>Your turn.</b> ${esc(p.activity)}</p>`);
@@ -270,13 +288,16 @@
       });
       if ((M.labs || []).length) { box.insertAdjacentHTML('beforeend', '<h2>Labs</h2>'); M.labs.forEach(l => { box.insertAdjacentHTML('beforeend', `<h3>${esc(l.h)}</h3>`); box.appendChild(md(l.md)); }); }
       [['Common mistakes', M.mistakes], ['Security notes', M.security], ['Cheat sheet', M.cheat], ['Go deeper', M.deeper]].forEach(([t, x]) => { const d = sec(t, x); if (d) { d.firstChild.outerHTML = `<h2>${t}</h2>`; box.appendChild(d); } });
-      chunks.push(box); toc.push(`<li>${esc(M.title)} <small>(${(M.pages || []).length} pages)</small></li>`);
+      const key = answerKey(box); if (key) box.appendChild(key);
+      chunks.push(box); toc.push(`<li><b>${esc(M.title)}</b> <small>about ${esc(M.time || '')}</small><div class="bk-l">${(M.pages || []).map(p => esc(p.title)).join(' · ')}</div></li>`);
     }
     if (tok !== PTOK) return;
     const cover = document.createElement('section'); cover.className = 'bk-cover';
     cover.innerHTML = `<h1 class="bk-t">Digital Study Hub</h1><p class="lead">A study copy: ${ids.length} module${ids.length === 1 ? '' : 's'}, ${pages} lesson pages. Free and open source. Printed ${new Date().toLocaleDateString()}.</p><h2>Contents</h2><ol>${toc.join('')}</ol>`;
     body.appendChild(cover); chunks.forEach(c => body.appendChild(c));
     col.querySelectorAll('.cp').forEach(b => b.remove());
+    const charts = [...body.querySelectorAll('.mer')];
+    if (charts.length) { try { await loadMer(); initMer(true); for (let i = 0; i < charts.length; i++) { if (tok !== PTOK) return; st.textContent = `Drawing chart ${i + 1} of ${charts.length}…`; await drawMer(charts[i], 660); } } catch (e) { console.warn('book charts', e); } }
     st.textContent = `Ready: ${ids.length} module${ids.length === 1 ? '' : 's'}, ${pages} lesson pages.`;
     const pb = col.querySelector('#bk-print'); pb.disabled = false; pb.onclick = () => window.print();
   }
@@ -397,7 +418,7 @@
     const { col, end } = frame(m, m.id + '/video', 'Video script: ' + M.title, 'Video script');
     const S = parseScript(M.script || '');
     col.insertAdjacentHTML('beforeend', `<div class="chips"><span class="chip em">Script ready · video not produced yet</span>${S.fm.length ? `<span class="chip">⏱ ${esc(S.fm.length)}s</span>` : ''}${S.fm.character ? `<span class="chip">Character: ${esc(S.fm.character)}</span>` : ''}${S.fm.hook_style ? `<span class="chip">Hook: ${esc(S.fm.hook_style)}</span>` : ''}</div>
-      <p class="lead">A 75-100 second explainer for this module, in the dot-grid, stick-figure, glowing-accent style. Press play for a rough <b>animatic</b>: the voiceover, pill labels and shot notes timed beat by beat.</p>`);
+      <p class="lead">${esc(S.fm.title || '')}</p><p>A short story that opens one question, answers it at the end and teaches the main idea of this module on the way. Press play for a rough <b>animatic</b>: the voiceover, on-screen words and shot notes, timed beat by beat.</p>`);
     if (S.beats.length) col.appendChild(animatic(S, M));
     col.insertAdjacentHTML('beforeend', '<h2>Full script</h2>'); col.appendChild(md(S.body));
     end();
@@ -545,20 +566,6 @@ bash install-devops-toolbox.sh core k8s   # only the tiers you name</code></pre>
     <h2>Windows and macOS</h2><div class="md"><ul><li><b>Windows:</b> in PowerShell as admin run <code>wsl --install -d Ubuntu-24.04</code>, reboot, open Ubuntu, then run the script there. Install Docker Desktop with the WSL2 backend <i>or</i> let the script install Docker Engine inside WSL.</li><li><b>macOS:</b> install <a href="https://brew.sh">Homebrew</a>, then <code>brew install git jq gh kubectl kind helm k9s terraform ansible awscli azure-cli trivy gitleaks k6 hadolint</code> and Docker Desktop or Colima.</li><li><b>Low-spec laptop?</b> Core + Containers is enough for modules 1-12. Use a free cloud shell (GitHub Codespaces, Killercoda) for Kubernetes labs.</li></ul></div>
     <h2>The monitoring playground</h2><div class="md"><p>Modules 23-24 use a small local stack. From <code>setup/playground</code> run <code>docker compose up -d</code>, then open Grafana at <code>http://localhost:3000</code> (admin / admin, you'll be asked to change it) and Prometheus at <code>http://localhost:9090</code>.</p></div>
     <p><a class="btn" href="#${IDX[0].id}">Start module 1 ❯</a></p></article>`;
-  }
-
-  /* ---------- study plan ---------- */
-  function plan() {
-    const h0 = store.get('dsh-hpw', 8);
-    main.innerHTML = `<article class="col" style="max-width:900px"><div class="crumb">Start here</div><h1>Your study plan</h1><p class="lead">Pick how many hours a week you can give. The plan spreads the ${IDX.length} modules over weeks using each module's estimated time. Your progress ticks show up here too.</p>
-      <div class="filters"><label style="display:flex;gap:8px;align-items:center;font-weight:700">Hours per week <select id="hpw">${[3, 5, 8, 10, 15, 20, 30].map(v => `<option ${v === h0 ? 'selected' : ''}>${v}</option>`).join('')}</select></label><button id="pr" class="btn ghost">Print this plan</button></div><div id="weeks"></div></article>`;
-    const draw = () => {
-      const hpw = +$('#hpw').value; store.set('dsh-hpw', hpw); let wk = 1, left = hpw, rows = {};
-      IDX.forEach(m => { let need = hours(m.time); const start = wk; while (need > 0) { const take = Math.min(need, left); need -= take; left -= take; if (left <= 0 && need > 0) { wk++; left = hpw; } } (rows[start] = rows[start] || []).push([m, start, wk]); if (left <= 0) { wk++; left = hpw; } });
-      const total = wk;
-      $('#weeks').innerHTML = `<p><b>About ${total} weeks</b> (${Math.round(total / 4.3)} months) at ${hpw} h/week.</p>` + Object.entries(rows).map(([w, ms]) => `<div class="week"><b>Week ${w}</b><div>${ms.map(([m, s, e]) => { const [d, n] = progress(m); return `<div><a href="#${m.id}">${esc(m.title)}</a> <small style="color:var(--mut)">· ${esc(m.time)}${e > s ? ` · runs to week ${e}` : ''}${d ? ` · ${d}/${n} pages done` : ''}</small></div>`; }).join('')}</div></div>`).join('');
-    };
-    $('#hpw').onchange = draw; $('#pr').onclick = () => print(); draw();
   }
 
   /* ---------- reference (all cheat sheets) ---------- */

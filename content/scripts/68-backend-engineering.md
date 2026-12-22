@@ -1,34 +1,43 @@
 ---
 module: backend-engineering
-title: Backend Engineering: Distributed Systems to Production (12 Stages)
-length: 85
-hook_style: problem-first
-character: Halima
+title: The customer paid twice. Nobody made a mistake.
+length: 79
+hook_style: paradox
+character: Emeka
 ---
-
-**Topic tag:** MODULE 68 / BACKEND-ENGINEERING
 
 | # | VO line | Pill label | Visual | Screen asset | Sec |
 |---|---|---|---|---|---|
-| 1 | A write commits only when a majority has it. | STAGE 1: DISTRIBUTED S | The Request node lights up | diagram: Stage 1: Distributed systems: consistency, consensus and failure | 5 |
-| 2 | The log is written before the data. | STAGE 2: DATABASE INTE | The Write node lights up | diagram: Stage 2: Database internals: B-trees, LSM trees, the write-ahead log and MVCC | 5 |
-| 3 | Order is kept inside one partition. | STAGE 3: EVENT-DRIVEN  | The Producer node lights up | diagram: Stage 3: Event-driven architecture, streaming and consumer groups | 5 |
-| 4 | Fields are identified by number, not name. | STAGE 4: HIGH-PERFORMA | The Client node lights up | diagram: Stage 4: High-performance API design: gRPC, Protobuf, REST, streaming and limits | 5 |
-| 5 | A hot key expires and many callers miss together. | STAGE 5: CACHING STRAT | The Request node lights up | diagram: Stage 5: Caching strategies: invalidation, stampedes and consistent hashing | 5 |
-| 6 | Opening ten thousand connections would crash the database. | STAGE 6: CONCURRENCY,  | The Many requests node lights up | diagram: Stage 6: Concurrency, async I/O, connection pools and backpressure | 5 |
-| 7 | Infrastructure is described in files. | STAGE 7: INFRASTRUCTUR | The Code node lights up | diagram: Stage 7: Infrastructure as code and orchestration for backend services | 5 |
-| 8 | Each service passes the trace context on. | STAGE 8: OBSERVABILITY | The Request node lights up | diagram: Stage 8: Observability, tracing and SRE: SLIs, SLOs, error budgets and burn rates | 5 |
-| 9 | The tenant comes from the verified token. | STAGE 9: SECURITY, AUT | The Request node lights up | diagram: Stage 9: Security, authentication and cryptography for APIs | 5 |
-| 10 | Add the new column first. | STAGE 10: DEPLOYMENT S | The Expand schema node lights up | diagram: Stage 10: Deployment strategies and zero-downtime database migrations | 5 |
-| 11 | Measure before changing anything. | STAGE 11: FINOPS, SCAL | The Measure node lights up | diagram: Stage 11: FinOps, scaling and profiling: sharding, leaks and cost | 5 |
-| 12 | Write the decision down before building. | STAGE 12: OPEN SOURCE  | The Problem node lights up | diagram: Stage 12: Open source and system design portfolios: ADRs, RFCs and teardowns | 5 |
-| 13 | First ask whether the work waits or computes. | CPU-BOUND AGAINST I/O- | The Work arrives node lights up | diagram: CPU-bound against I/O-bound work, threads, processes and the GIL | 5 |
-| 14 | A read may have to check several sorted files. | THE LSM READ PATH, BLO | The Lookup a key node lights up | diagram: The LSM read path, Bloom filters and tombstones | 5 |
-| 15 | Server clocks disagree, so timestamps can pick the older write. | CLOCKS, CAUSALITY AND  | The Two nodes write node lights up | diagram: Clocks, causality and process pauses | 5 |
+| 1 | A customer pays once. The bank takes the money twice. No bug. No hacker. | PAID TWICE | One tap; two coins leave | world scene | 6 |
+| 2 | Every program did exactly what it was told. | NO MISTAKE | Three machines shrug | world scene | 4 |
+| 3 | So what happened? Watch it slowly. | SLOWLY | The scene rewinds | world scene | 3 |
+| 4 | The app sends the payment. The bank takes the money. Then the network drops. | THE NETWORK DROPS | The answer falls into a gap | diagram: lost reply | 6 |
+| 5 | The app hears nothing. So it does the sensible thing. It tries again. | TRIES AGAIN | A second arrow leaves | diagram: retry | 6 |
+| 6 | From the app's side, no answer and no payment look the same. | LOOK THE SAME | Two identical silent phones | versus split: lost request vs lost reply | 5 |
+| 7 | You cannot fix the network. You can make the second try harmless. | HARMLESS | A shield appears around the second arrow | world scene | 5 |
+| 8 | Give each payment a number. The bank writes it down. | GIVE IT A NUMBER | A ticket: A-1042 | terminal: Idempotency-Key: A-1042 | 5 |
+| 9 | The same number again? The bank does not pay. It repeats the first answer. | SAME NUMBER | The clerk points at the book | diagram: idempotency | 6 |
+| 10 | One idea, and it is everywhere. Queues deliver twice. Jobs run twice. People click twice. | EVERYTHING TWICE | Three scenes, each doubled | world scene | 7 |
+| 11 | Second idea. Flight, hotel, payment. The payment fails. Now undo the hotel, then the flight. | UNDO BACKWARDS | Steps light up, then fade in reverse | diagram: saga | 7 |
+| 12 | Third. Two servers disagree. Who is right? The side with more than half. | MORE THAN HALF | Five servers split, three and two | diagram: quorum | 6 |
+| 13 | And clocks lie. The newer change may carry the older time. So count, do not look at the clock. | CLOCKS LIE | Two clocks argue; a counter clicks | diagram: logical clock | 8 |
+| 14 | The network drops again. The app tries again. The customer pays once. | PAYS ONCE | Two arrows, one coin | big number: 1 | 5 |
 
-**Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
+**Held question:** So who is to blame?
+**What the viewer keeps:**
+1. No answer does not mean it did not happen.
+2. Give every request a key, so repeating it changes nothing.
+3. Undo steps in reverse; trust more than half; do not order events by clocks.
+
+**Who shares it:** Send this to anyone who has clicked "Pay" twice.
+**Comment question:** Have you ever been charged twice? What did they tell you?
+
+**Payoff line:** MAKE TWICE HARMLESS / Everything will happen twice, one day.
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** From the Digital Study Hub: Backend Engineering: Distributed Systems to Production (12 Stages).
-**On-screen terms:** stage 1: distributed systems: consistency, consensus and failure, stage 2: database internals: b-trees, lsm trees, the write-ahead log and mvcc, stage 3: event-driven architecture, streaming and consumer groups, stage 4: high-performance api design: grpc, protobuf, rest, streaming and limits, stage 5: caching strategies: invalidation, stampedes and consistent hashing, stage 6: concurrency, async i/o, connection pools and backpressure
+**Caption:** Paid once, charged twice, and nobody made a mistake. One small number on each request fixes it.
+**Lessons that teach the rest:** Stage 1: Distributed systems: consistency, consensus and failure, Stage 2: Database internals: B-trees, LSM trees, the write-ahead log and MVCC, Stage 3: Event-driven architecture, streaming and consumer groups, Stage 4: High-performance API design: gRPC, Protobuf, REST, streaming and limits, Stage 5: Caching strategies: invalidation, stampedes and consistent hashing, Stage 6: Concurrency, async I/O, connection pools and backpressure, Stage 7: Infrastructure as code and orchestration for backend services, Stage 8: Observability, tracing and SRE: SLIs, SLOs, error budgets and burn rates, Stage 9: Security, authentication and cryptography for APIs, Stage 10: Deployment strategies and zero-downtime database migrations and more
 **Motion notes:**
-- Each beat reuses the matching motion diagram from the module.
+- First three seconds: show beat 1 as a picture, with no logo and no greeting.
+- The question from beat 3 stays small in a corner until the last beats answer it.
+- Change the picture on every beat. Hold still only on a big number.
+- End on the payoff line in silence for one second, then the CTA card.

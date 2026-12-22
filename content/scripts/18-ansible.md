@@ -1,12 +1,10 @@
 ---
 module: ansible
 title: One playbook instead of a 2 a.m. rebuild
-length: 80
+length: 86
 hook_style: self-interview question
 character: Halima
 ---
-
-**Topic tag:** DEVOPS 16 / ANSIBLE
 
 | # | VO line | Pill label | Visual | Screen asset | Sec |
 |---|---|---|---|---|---|
@@ -20,12 +18,22 @@ character: Halima
 | 8 | She lists her servers in an inventory, then runs one playbook. | ONE PLAYBOOK | Terminal frame glows; command types; green lines scroll | terminal: ansible-playbook bootstrap.yml | 7 |
 | 9 | Each task says what should be true. Install Docker, state present. | DECLARE STATE | YAML lines draw on; the words state: present pulse emerald | terminal: ansible.builtin.apt with name docker-ce and state present | 5 |
 | 10 | Run it again. changed equals zero. Nothing left to fix. | CHANGED = 0 | Recap line zooms in; the zero grows to fill the frame | big number: changed=0 | 4 |
-| 11 | That is idempotency, like a thermostat. It only acts when the room is wrong. | IDEMPOTENT | A thermostat dial at 21; heater glows only when the room dips | diagram: thermostat vs server state | 5 |
-| 12 | A handler restarts nginx only when its config really changed. | HANDLERS | A bell icon rings once at the end of the play; a second run leaves it silent | diagram: task, notify, handler | 6 |
-| 13 | Before rollout she checks first. A dry run with diff, then one canary host. | CHECK, THEN CANARY | Three steps tick in order; the canary box turns green first | checklist: --check --diff, --limit web1, the rest | 5 |
-| 14 | Secrets stay in Ansible Vault. Encrypted, and safe in Git. | VAULT | A padlock snaps shut over a YAML file; the Git icon stays calm | terminal: ansible-vault create group_vars/prod/vault.yml | 5 |
-| 15 | Now a rebuild takes minutes. Two commands. The same result every time. | MINUTES | Halima smiles; two server boxes match; both show a green check | world scene | 5 |
-| 16 | Write the setup once. Run it anywhere. | WRITE ONCE | Playbook icon splits into a hundred small server dots, all green | big number: 1 PLAYBOOK, MANY SERVERS | 4 |
+| 11 | You run it a second time. What should change? | YOUR TURN | The picture freezes and dims; a small ring counts down three seconds | pause ring: 3 2 1 | 6 |
+| 12 | That is idempotency, like a thermostat. It only acts when the room is wrong. | IDEMPOTENT | A thermostat dial at 21; heater glows only when the room dips | diagram: thermostat vs server state | 5 |
+| 13 | A handler restarts nginx only when its config really changed. | HANDLERS | A bell icon rings once at the end of the play; a second run leaves it silent | diagram: task, notify, handler | 6 |
+| 14 | Before rollout she checks first. A dry run with diff, then one canary host. | CHECK, THEN CANARY | Three steps tick in order; the canary box turns green first | checklist: --check --diff, --limit web1, the rest | 5 |
+| 15 | Secrets stay in Ansible Vault. Encrypted, and safe in Git. | VAULT | A padlock snaps shut over a YAML file; the Git icon stays calm | terminal: ansible-vault create group_vars/prod/vault.yml | 5 |
+| 16 | Now a rebuild takes minutes. Two commands. The same result every time. | MINUTES | Halima smiles; two server boxes match; both show a green check | world scene | 5 |
+| 17 | Write the setup once. Run it anywhere. | WRITE ONCE | Playbook icon splits into a hundred small server dots, all green | big number: 1 PLAYBOOK, MANY SERVERS | 4 |
+
+**Held question:** Why does her second server never match the first?
+**What the viewer keeps:**
+1. Each task says how things should be, not what to do.
+2. The second run should report zero changes.
+3. Try it with --check and on one machine first.
+
+**Who shares it:** Send this to someone following a wiki page at 2 a.m.
+**Comment question:** How many of your servers are really identical?
 
 **Payoff line:** WRITE IT ONCE / run it on every server, as often as you like
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
@@ -36,4 +44,4 @@ character: Halima
 - Beat 3 is the first big-number punch: the 4 slams in on "four hours".
 - Beat 6 is the act break: the world goes from messy hand-typing to clean line art, and emerald enters for the first time.
 - Beat 10 is the biggest impact: the zero fills the screen on "zero", then holds for a half second of silence.
-- Beats 13 and 14 tick in rhythm with the checklist; the lock snap on beat 14 lands on the word "encrypted".
+- Beats 14 and 15 tick in rhythm with the checklist; the lock snap on beat 15 lands on the word "encrypted".

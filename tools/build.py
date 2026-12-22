@@ -161,6 +161,9 @@ def build():
                       'qa': len(mod['qa']), 'quiz': len(mod['quiz']), 'more': bool(rest),
                       'motions': sum(1 for p in pages if p['motion']),
                       'exercises': sum(1 for p in pages if p['exercise']), 'script': bool(mod['script'])})
+    # lab titles for the hour-by-hour curriculum (kept out of index.json so the first page load stays small)
+    json.dump({e['id']: [re.sub(r'^Lab \d+( \([^)]*\))?:\s*', '', l['h']) for l in json.load(open(os.path.join(OUT, e['id'] + '.json')))['labs']] for e in index},
+              open(os.path.join(OUT, 'labs.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     rank = {g: i for i, g in enumerate(GROUPS)}
     index.sort(key=lambda e: (rank.get(e['group'], 50), e['order']))
     # 'order' is the lesson file prefix (kept for the edit-on-GitHub path); 'n' is the real position in the course.
@@ -182,6 +185,16 @@ def build():
     covered = [mid for st in pj['ultimate']['stages'] for mid in st['m']]
     if sorted(covered) != sorted(ids): problems.append('paths.json: the ultimate path must contain every module exactly once')
     json.dump(pj, open(os.path.join(OUT, 'paths.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+    # Demo CVs: one per path. Every project must point at modules on that path, and every number must sit in [brackets].
+    cj = json.load(open(os.path.join(ROOT, 'content', 'cvs.json')))
+    for pa in pj['paths'] + [pj['ultimate']]:
+        cvd = cj['cvs'].get(pa['id'])
+        if not cvd: problems.append(f'cvs.json: no demo CV for path {pa["id"]}'); continue
+        on = {m for st in pa['stages'] for m in st['m']}
+        for q in cvd['projects']:
+            for m in q['mods']:
+                if m not in on: problems.append(f'cvs.json: {pa["id"]}: "{q["name"]}" points at {m}, which is not on that path')
+    json.dump(cj, open(os.path.join(OUT, 'cvs.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     gl = []
     for k, g in sorted(GLOSS.items()):
         gl.append({'term': g['term'], 'def': g['def'], 'slug': re.sub(r'[^a-z0-9]+', '-', k.replace('^', '-hat-')).strip('-'), 'pages': term_pages.get(k, [])})

@@ -48,7 +48,10 @@ Paths are defined in `content/paths.json`. `tools/build.py` checks that every mo
 - **Labs with a Verify step** so you know it worked, plus a quiz, interview questions and a cheat sheet per module
 - **A toolbox installer** (`setup/`) that installs the free tools you need, including a Python environment with NumPy, pandas and scikit-learn for the maths, ML and NLP modules, and a verify script that checks them
 - **A local monitoring playground** (Prometheus, Grafana) in `setup/playground/`
-- **A video script for every module**, written for short animated explainers
+- **A video script for every module**: a hook, one question held open to the end, a pause for the viewer, and three takeaways. See [docs/VIDEO-SCRIPTS.md](docs/VIDEO-SCRIPTS.md)
+- **An hour-by-hour curriculum for every path** (`#plan`): modules, lessons, labs and exams in one-hour blocks, with your own weekly hours and start date. Print it or download it as a spreadsheet
+- **A demo CV at the end of every path** (`#cv`): one page, editable in the browser, with blanks for your own numbers and links to the labs that give you the proof
+- **Made for paper too**: diagrams print as numbered pictures with every step written out, answers go to the end, and pages are numbered
 - **Print a lesson, a module or the whole book**: a print button on every lesson and module, and a picker that builds one document with a cover and contents
 - **Works offline** once opened (installable as an app), and loads fast: home page about 190 KB, diagrams load only when a page needs them
 - **Feedback on every lesson**: 👍/👎, report a problem, suggest an improvement, flag wrong content, or edit the lesson on GitHub. Anything that breaks is captured and can be reported in one click. See [docs/FEEDBACK_SETUP.md](docs/FEEDBACK_SETUP.md)

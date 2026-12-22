@@ -1,12 +1,10 @@
 ---
 module: architecture
 title: Four things that stop a small shop crashing all at once
-length: 78
+length: 85
 hook_style: list ("4 things...")
 character: Emeka
 ---
-
-**Topic tag:** DEVOPS 24 / MICROSERVICES + EDGE
 
 | # | VO line | Pill label | Visual | Screen asset | Sec |
 |---|---|---|---|---|---|
@@ -25,10 +23,20 @@ character: Emeka
 | 13 | Four: watch everything. | 4 WATCH | Stick figure puts on a thin emerald frame like glasses; a dashboard grid draws on behind | world scene | 2 |
 | 14 | Uptime Kuma asks, is it up? Prometheus shows why it is slow. | UP VS WHY | Split screen: left a green UP badge, right a rising latency chart | versus split | 5 |
 | 15 | k6 sends a crowd of virtual users to find the limit. | LOAD TEST | Terminal punch-in with a stream of small dots flowing into a box | terminal: `docker run --rm -i --network host grafana/k6 run - < loadtest.js` | 4 |
-| 16 | Now Emeka stops the API on purpose. | STOP ONE | Emeka presses a key; the api box dims | terminal: `docker compose stop api` | 3 |
-| 17 | The edge answers 502. Kuma turns red. Everything else still works. | ONLY ONE DOWN | The api box is red, the web and database boxes stay emerald, a red 502 pill pops above the door | terminal: `curl -i localhost:8080/api/health` shows 502, plus Kuma tile | 5 |
-| 18 | One command, and it comes back. | BACK UP | Terminal types the command, the api box relights, status goes green | terminal: `docker compose start api` | 3 |
-| 19 | Small services, one safe door, and eyes on everything. | PAYOFF | Four dots from the start reconnect into one glowing ring around the shop | big number | 4 |
+| 16 | He switches the API off. What do you think falls over? | YOUR TURN | The picture freezes and dims; a small ring counts down three seconds | pause ring: 3 2 1 | 7 |
+| 17 | Now Emeka stops the API on purpose. | STOP ONE | Emeka presses a key; the api box dims | terminal: `docker compose stop api` | 3 |
+| 18 | The edge answers 502. Kuma turns red. Everything else still works. | ONLY ONE DOWN | The api box is red, the web and database boxes stay emerald, a red 502 pill pops above the door | terminal: `curl -i localhost:8080/api/health` shows 502, plus Kuma tile | 5 |
+| 19 | One command, and it comes back. | BACK UP | Terminal types the command, the api box relights, status goes green | terminal: `docker compose start api` | 3 |
+| 20 | Small services, one safe door, and eyes on everything. | PAYOFF | Four dots from the start reconnect into one glowing ring around the shop | big number | 4 |
+
+**Held question:** What still works when one part dies?
+**What the viewer keeps:**
+1. Split by business job, and give each service its own data.
+2. One front door; everything behind it stays private.
+3. Break it on purpose, so you know what survives.
+
+**Who shares it:** Send this to someone whose whole app is one big box.
+**Comment question:** What happens in your system if one part stops?
 
 **Payoff line:** SMALL SERVICES / one safe front door, eyes on everything
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
@@ -37,6 +45,6 @@ character: Emeka
 **Motion notes:**
 - Beat 2 is the first impact moment: the numeral 4 slams in with a short bass hit and the dot grid ripples once.
 - Act breaks land at beats 5, 8 and 13, each with a one-word numeral slam (2, 3, 4) so the list structure stays clear.
-- Beats 6, 12 and 16 punch in on a single terminal line, with the real command typed word by word in sync with the captions.
-- Beat 17 is the emotional turn: only the api box goes red while everything else stays emerald, held for one full second.
+- Beats 6, 12 and 17 punch in on a single terminal line, with the real command typed word by word in sync with the captions.
+- Beat 18 is the emotional turn: only the api box goes red while everything else stays emerald, held for one full second.
 - Use the emerald accent (#00a86b) only for the thing that is working or being taught; failures are white outline with a red flicker.

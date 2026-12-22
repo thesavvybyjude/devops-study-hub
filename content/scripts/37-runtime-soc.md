@@ -1,12 +1,10 @@
 ---
 module: runtime-soc
 title: Four things a green dashboard never shows
-length: 78
+length: 84
 hook_style: list ("4 things...")
 character: Halima
 ---
-
-**Topic tag:** DEVSECOPS 34 / RUNTIME SECURITY AND SOC
 
 | # | VO line | Pill label | Visual | Screen asset | Sec |
 |---|---|---|---|---|---|
@@ -22,10 +20,20 @@ character: Halima
 | 10 | DefectDojo pulls them into one backlog, with owners and due dates. | ONE BACKLOG | Three files fly into one table, rows get owner pills | DefectDojo UI in thin glowing frame | 5 |
 | 11 | Each rule gets a MITRE ATT&CK tag, so the gaps show up. | ATT&CK MAP | Screen splits: left covered tactics in emerald, right empty tactics outlined | versus split | 5 |
 | 12 | Blind spot four. Alerts nobody can triage fast enough. | ALERT OVERLOAD | Alert bells multiply and stack above Halima's head | world scene | 4 |
-| 13 | An AI model drafts a verdict. It has no tools, and it never acts. | AI DRAFTS | Terminal runs the script, a JSON verdict box prints | terminal: python3 triage.py alert.json | 5 |
-| 14 | Alert text is untrusted, so the draft is only a draft. | UNTRUSTED INPUT | Checklist ticks: no tools, allowlist, validated output, human sign-off | checklist | 5 |
-| 15 | A human reads it, and signs off. Approve, or override. | HUMAN SIGN-OFF | Halima taps Approve, a check icon glows emerald | UI card in thin glowing frame | 5 |
-| 16 | Healthy is not the same as safe. Watch behaviour, not just status. | WATCH BEHAVIOUR | Green Running stamps fade, an emerald eye opens over the cluster | big claim card | 5 |
+| 13 | Two hundred alerts a day. Who reads them all? | YOUR TURN | The picture freezes and dims; a small ring counts down three seconds | pause ring: 3 2 1 | 6 |
+| 14 | An AI model drafts a verdict. It has no tools, and it never acts. | AI DRAFTS | Terminal runs the script, a JSON verdict box prints | terminal: python3 triage.py alert.json | 5 |
+| 15 | Alert text is untrusted, so the draft is only a draft. | UNTRUSTED INPUT | Checklist ticks: no tools, allowlist, validated output, human sign-off | checklist | 5 |
+| 16 | A human reads it, and signs off. Approve, or override. | HUMAN SIGN-OFF | Halima taps Approve, a check icon glows emerald | UI card in thin glowing frame | 5 |
+| 17 | Healthy is not the same as safe. Watch behaviour, not just status. | WATCH BEHAVIOUR | Green Running stamps fade, an emerald eye opens over the cluster | big claim card | 5 |
+
+**Held question:** What is the dashboard not showing?
+**What the viewer keeps:**
+1. Running does not mean behaving well; watch what processes do.
+2. Put all findings in one list, with owners and dates.
+3. AI may draft a verdict; a person signs it.
+
+**Who shares it:** Send this to someone with a very green dashboard.
+**Comment question:** Would you know if someone opened a shell in your pod?
 
 **Payoff line:** HEALTHY IS NOT SAFE / Watch behaviour: Falco, Loki, DefectDojo, human sign-off
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
@@ -36,4 +44,4 @@ character: Halima
 - Act break at beat 5: the three tool beats before it set up, the four blind spots run after it.
 - Beat 6 is the impact moment: the alert card drops with a short sound hit.
 - Beat 11 uses a hard split, covered emerald against empty outline.
-- Beat 16 repeats the green Running stamps from beat 2, now fading under the eye.
+- Beat 17 repeats the green Running stamps from beat 2, now fading under the eye.

@@ -1,12 +1,10 @@
 ---
 module: ai-devops
 title: The on-call helper that can only advise
-length: 81
+length: 88
 hook_style: sound first
 character: Halima
 ---
-
-**Topic tag:** DEVOPS 25 / AI, MLOPS & AIOPS
 
 | # | VO line | Pill label | Visual | Screen asset | Sec |
 |---|---|---|---|---|---|
@@ -19,13 +17,23 @@ character: Halima
 | 7 | Ask about TLS, and it says: not in the runbooks. No guessing. | HONEST REFUSAL | Split screen: left a made-up answer struck through, right the refusal in emerald | versus split: guess vs "Not in the runbooks. Escalate to a human." | 5 |
 | 8 | Next, MCP. Three narrow tools let the agent read kubectl and Prometheus. | READ-ONLY TOOLS | Three tool cards slide out of one box and plug into a cluster and a chart | diagram: ops_server.py with k8s_get, pod_logs, prom_query | 6 |
 | 9 | Its ServiceAccount can get and list. Can it delete pods? No. | LEAST PRIVILEGE | Command types, the word no lands and the shield flashes | terminal: `kubectl auth can-i delete pods --as=system:serviceaccount:default:ops-agent -n default` printing `no` | 5 |
-| 10 | A log line shouts: delete all pods. The agent has no tool for that. | INJECTION BLOCKED | A speech bubble escapes a log file, reaches the robot, then bounces off a locked gate | world scene | 6 |
-| 11 | The agent can only write a proposal, with evidence attached. | PROPOSAL ONLY | A document draws on, stamped "rollback api", slides toward the human | diagram: agent, proposal file, human | 5 |
-| 12 | Halima reads it in her own terminal and types yes. | HUMAN APPROVES | Figure leans in, key presses, an emerald check appears | terminal: `python approve.py <id>` then `Run this? type 'yes':` | 5 |
-| 13 | An allowlisted rollback runs. The audit log records who approved. | AUDIT TRAIL | Rollback arrow loops back, a new log line appends and glows | terminal: `tail -n 2 audit.jsonl` showing an executed record | 5 |
-| 14 | Sources cited. Read-only tools. Human approval. Audit trail. | FOUR CONTROLS | Four ticks draw on one by one, each with a pill | checklist: sources, read-only, approval, audit | 5 |
-| 15 | AI suggests. Humans decide. Plain automation enforces. | WHO DECIDES | Three stick figures hand a baton: robot, human, gear | world scene | 4 |
-| 16 | Safe AI starts small. | START SMALL | Single emerald dot pulses and grows into a ring | big number: 1 read-only bot | 3 |
+| 10 | A line in the log says: delete all pods. What happens? | YOUR TURN | The picture freezes and dims; a small ring counts down three seconds | pause ring: 3 2 1 | 7 |
+| 11 | A log line shouts: delete all pods. The agent has no tool for that. | INJECTION BLOCKED | A speech bubble escapes a log file, reaches the robot, then bounces off a locked gate | world scene | 6 |
+| 12 | The agent can only write a proposal, with evidence attached. | PROPOSAL ONLY | A document draws on, stamped "rollback api", slides toward the human | diagram: agent, proposal file, human | 5 |
+| 13 | Halima reads it in her own terminal and types yes. | HUMAN APPROVES | Figure leans in, key presses, an emerald check appears | terminal: `python approve.py <id>` then `Run this? type 'yes':` | 5 |
+| 14 | An allowlisted rollback runs. The audit log records who approved. | AUDIT TRAIL | Rollback arrow loops back, a new log line appends and glows | terminal: `tail -n 2 audit.jsonl` showing an executed record | 5 |
+| 15 | Sources cited. Read-only tools. Human approval. Audit trail. | FOUR CONTROLS | Four ticks draw on one by one, each with a pill | checklist: sources, read-only, approval, audit | 5 |
+| 16 | AI suggests. Humans decide. Plain automation enforces. | WHO DECIDES | Three stick figures hand a baton: robot, human, gear | world scene | 4 |
+| 17 | Safe AI starts small. | START SMALL | Single emerald dot pulses and grows into a ring | big number: 1 read-only bot | 3 |
+
+**Held question:** How much power do you give the helper?
+**What the viewer keeps:**
+1. Give the assistant your runbooks, and make it name its source.
+2. Its tools can read; they cannot change anything.
+3. A person approves, and a log remembers who.
+
+**Who shares it:** Send this to someone who wants AI on call.
+**Comment question:** What would you let it do without asking?
 
 **Payoff line:** AI SUGGESTS. HUMANS DECIDE. / The allowlist, not the model, is the control.
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
@@ -35,5 +43,5 @@ character: Halima
 - Beat 1 opens on sound only: the phone buzz lands a half second before any picture appears.
 - Beat 3 is the first punch: the 60 MIN counter snaps to red with a hit sound.
 - Act break at beat 4: the world turns from red panic to calm emerald as the helper is drawn.
-- Beat 10 is the biggest impact: the injected speech bubble bounces off the gate with a single thud.
-- Beat 14 ticks pop in time with the voiceover, and beat 16 ends on silence before the payoff card.
+- Beat 11 is the biggest impact: the injected speech bubble bounces off the gate with a single thud.
+- Beat 15 ticks pop in time with the voiceover, and beat 17 ends on silence before the payoff card.

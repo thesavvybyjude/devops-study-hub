@@ -103,20 +103,20 @@
       const [d, t] = modDone(m), ex = exams()['m-' + m.id], pc = t ? Math.round(d / t * 100) : 0;
       return `<div class="mod"><div><h3><a href="#${m.id}">${esc(m.title)}</a></h3><p>${esc(m.summary)}</p>
         <div class="plinks"><a href="#${m.id}">${m.pages.length} pages</a><a href="#${m.id}/labs">${m.labs} labs</a><a href="#${m.id}/exercises">${m.exercises} exercises</a><a href="#${m.id}/quiz">Quiz</a><a href="#exam/m-${m.id}">${ex?.passed ? 'Exam passed ' + ex.best + '%' : 'Module exam'}</a></div></div>
-        <div class="meta">⏱ ${esc(m.time)}<br>${esc(m.level)}<div class="bar2"><div style="width:${pc}%"></div></div>${d === t && t ? '<b class="okc">Done</b>' : pc + '%'}</div></div>`;
+        <div class="meta">⏱ ${esc(m.time)}<br>${esc(m.level)}<div class="bar2"><div style="width:${pc}%"></div></div>${d === t && t ? '<b class="okc">Done</b>' : `<span class="pct">${pc}%</span>`}</div></div>`;
     }).join('')}</section>`).join('');
     main.innerHTML = `<article class="col" style="max-width:1040px"><div class="crumb"><a href="#paths">Learning paths</a> › ${esc(p.title)}</div>
       <div class="phead">${pic(p, true)}<div><h1>${esc(p.title)}</h1><p class="lead">${esc(p.tag)}</p></div></div>
       <p><b>Who it is for.</b> ${esc(p.who)}</p><p><b>What you can do at the end.</b> ${esc(p.outcome)}</p>
       <div class="chips"><span class="chip em">${n} modules</span><span class="chip">about ${s.hours} hours</span><span class="chip">${s.pages} pages</span><span class="chip">${s.motions} animations</span><span class="chip">${s.ex} exercises</span><span class="chip">${s.labs} labs</span><span class="chip">${p.certs.length ? p.certs.length + ' certificate' + (p.certs.length > 1 ? 's' : '') : n + ' module exams'}</span></div>
       <div class="pnow"><div><small>Your progress on this path</small><div class="bar2 wide"><div style="width:${s.pct}%"></div></div><small>${s.pct}% of the pages done · ${s.passed} of ${n} module exams passed</small></div>
-        <div class="btns">${nx ? `<a class="btn" href="#${nx.id}">${s.seen ? 'Continue' : 'Start'}: ${esc(nx.title)} ❯</a>` : '<span class="chip em">Every page done</span>'}<button class="btn ghost" id="mine">${mine ? '✓ This is my path' : 'Make this my path'}</button></div></div>
-      <div class="pcols"><div>${stages}</div>
+        <div class="btns">${nx ? `<a class="btn" href="#${nx.id}">${s.seen ? 'Continue' : 'Start'}: ${esc(nx.title)} ❯</a>` : '<span class="chip em">Every page done</span>'}<button class="btn ghost" id="mine">${mine ? '✓ This is my path' : 'Make this my path'}</button><a class="btn ghost" href="#plan/${p.id}">Hour-by-hour curriculum</a></div></div>
+      <div class="pcols"><div>${stages}${window.CV ? CV.block(p.id) : ''}</div>
       <aside class="pside">
         <div class="pbox"><h3>Certificates</h3>${p.certs.length ? `<ul>${p.certs.map(certRow).join('')}</ul>` : '<p>No certificate exam for this track. Pass the module exams below each module, or take a certificate exam from a wider path.</p>'}
           <p class="xs">Certificates here are self-assessed completion records from this site, not accredited qualifications.</p><a class="btn ghost" href="#exams">All exams</a></div>
         ${sims.length ? `<div class="pbox"><h3>Sandboxes</h3><p>Practise in the browser, nothing to install.</p><ul>${sims.map(x => `<li><a href="#sandbox/${x}">${esc(SIMS[x] || x)} simulator</a></li>`).join('')}</ul></div>` : ''}
-        <div class="pbox"><h3>Practice</h3><ul><li><a href="#labs">All hands-on labs</a></li><li><a href="#cards">Flashcards</a></li><li><a href="#reference">Command reference</a></li><li><a href="#plan">Study plan with dates</a></li><li><a href="#share">Share your progress</a></li></ul></div>
+        <div class="pbox"><h3>Practice</h3><ul><li><a href="#labs">All hands-on labs</a></li><li><a href="#cards">Flashcards</a></li><li><a href="#reference">Command reference</a></li><li><a href="#plan/${p.id}">Hour-by-hour curriculum</a></li><li><a href="#cv/${p.id}">Demo CV for this path</a></li><li><a href="#share">Share your progress</a></li></ul></div>
         <div class="pbox"><h3>Other paths</h3><ul>${all().filter(x => x.id !== p.id).map(x => `<li><a href="#path/${x.id}">${esc(x.title)}</a></li>`).join('')}</ul></div>
       </aside></div></article>`;
     const b = main.querySelector('#mine'); if (b) b.onclick = () => { ST().set('dsh-path', p.id); page(id); };

@@ -1,33 +1,43 @@
 ---
 module: oncall-final
-title: On-Call Shift and Final Practical
+title: Three alarms at 2 a.m. You may fix only one.
 length: 80
-hook_style: problem-first
+hook_style: you decide
 character: Halima
 ---
 
-**Topic tag:** MODULE 26 / ONCALL-FINAL
-
 | # | VO line | Pill label | Visual | Screen asset | Sec |
 |---|---|---|---|---|---|
-| 1 | You are the first responder. | WHAT ON-CALL MEANS | The Page node lights up | diagram: What on-call means | 5 |
-| 2 | The last engineer writes open items and changes. | THE HANDOVER | The Previous shift node lights up | diagram: The handover | 5 |
-| 3 | Know where traffic enters. | THE SYSTEM MAP | The Entry point node lights up | diagram: The system map | 5 |
-| 4 | Ask what is broken and who is affected. | TRIAGE AND SEVERITY | The Alert node lights up | diagram: Triage and severity | 5 |
-| 5 | Reduce harm before finding the cause. | MITIGATE FIRST | The Users failing node lights up | diagram: Mitigate first | 5 |
-| 6 | Check deploys and config. | FIRST QUESTIONS | The What changed node lights up | diagram: First questions | 5 |
-| 7 | Order by user impact. | OVERLAPPING INCIDENTS | The Incident list node lights up | diagram: Overlapping incidents | 5 |
-| 8 | Write what users see, what you know, what you do. | COMMUNICATION | The Facts node lights up | diagram: Communication | 5 |
-| 9 | The lead decides. | ROLES | The Lead node lights up | diagram: Roles | 5 |
-| 10 | Say what you will do. | SAFE CHANGES | The Announce node lights up | diagram: Safe changes | 5 |
-| 11 | Each alert links to a short checklist. | RUNBOOKS | The Alert node lights up | diagram: Runbooks | 5 |
-| 12 | You hit a limit of knowledge or time. | ESCALATION | The Limit reached node lights up | diagram: Escalation | 5 |
-| 13 | Write what happened with times. | BLAMELESS POSTMORTEM | The Timeline node lights up | diagram: Blameless postmortem | 5 |
-| 14 | Tired people make mistakes. | LOOKING AFTER YOURSELF | The Long incident node lights up | diagram: Looking after yourself | 5 |
+| 1 | Three alarms ring at two in the morning. You can fix one. Which one? | PICK ONE | Three red bells on a dark screen, each with a label | world scene | 6 |
+| 2 | A: a disk is eighty percent full. B: checkout fails for half of customers. C: a test server is down. | A, B OR C | Three cards flip over | diagram: three cards | 9 |
+| 3 | Choose now. You will see the answer in a minute. | CHOOSE NOW | A three-second ring counts down | big number: 3 2 1 | 7 |
+| 4 | Halima is on call. She wants to start with the first one that rang. | FIRST ONE? | Her hand moves to card A | world scene | 6 |
+| 5 | Stop. Time of arrival tells you nothing. | STOP | A red line crosses the clock | world scene | 3 |
+| 6 | Ask one question. Who is hurting right now? | WHO IS HURTING? | The three cards sort by number of people | diagram: people per card | 4 |
+| 7 | B. Real customers, right now. So B is first. | B FIRST | Card B jumps to the top | diagram: ranked cards | 4 |
+| 8 | Next surprise. She does not look for the cause. | NOT THE CAUSE | A detective puts down a magnifying glass | world scene | 4 |
+| 9 | She stops the pain. A release went out at one fifty. She rolls it back. | STOP THE PAIN | A tape rewinds; errors fall | terminal: kubectl rollout undo deploy/checkout | 7 |
+| 10 | Then she tells people. What they see, what we know, when we speak again. | TELL PEOPLE | A short message types on in three lines | diagram: status update, 3 lines | 6 |
+| 11 | Stuck for fifteen minutes? She calls for help. That is not weakness. It is the job. | CALL | A second figure sits down beside her | world scene | 7 |
+| 12 | Only now does she look for the cause, with everybody safe. | NOW THE CAUSE | The magnifying glass returns, in daylight | diagram: timeline | 5 |
+| 13 | In the morning, they write what happened. No blame. One fix, one owner, one date. | NO BLAME | A page with three boxes | checklist: fix, owner, date | 7 |
+| 14 | Did you pick B? Then you already think like on-call. | DID YOU? | Card B gets a tick | world scene | 5 |
 
-**Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
+**Held question:** Which alarm comes first?
+**What the viewer keeps:**
+1. Order problems by who is hurt, not by which rang first.
+2. Stop the pain first, usually by rolling back; look for the cause later.
+3. Update people in three lines: what you see, what we know, when we speak next.
+
+**Who shares it:** Send this to someone with their first on-call shift this week.
+**Comment question:** A, B or C? What did you pick, honestly?
+
+**Payoff line:** WHO IS HURTING? / Rank by people, not by time.
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** From the Digital Study Hub: On-Call Shift and Final Practical.
-**On-screen terms:** what on-call means, the handover, the system map, triage and severity, mitigate first, first questions
+**Caption:** Three alarms, one pair of hands. Here is how on-call engineers decide in ten seconds.
+**Lessons that teach the rest:** What on-call means, The handover, The system map, Triage and severity, Mitigate first, First questions, Overlapping incidents, Communication, Roles, Safe changes and more
 **Motion notes:**
-- Each beat reuses the matching motion diagram from the module.
+- First three seconds: show beat 1 as a picture, with no logo and no greeting.
+- The question from beat 1 stays small in a corner until the last beats answer it.
+- Change the picture on every beat. Hold still only on a big number.
+- End on the payoff line in silence for one second, then the CTA card.

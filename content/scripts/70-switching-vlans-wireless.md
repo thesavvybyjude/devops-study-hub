@@ -1,27 +1,43 @@
 ---
 module: switching-vlans-wireless
-title: Switching, VLANs, Spanning Tree and Wireless
-length: 50
-hook_style: problem-first
+title: Your guest just printed on the boss's printer
+length: 77
+hook_style: awkward moment
 character: Halima
 ---
 
-**Topic tag:** MODULE 70 / SWITCHING-VLANS-WIRELESS
-
 | # | VO line | Pill label | Visual | Screen asset | Sec |
 |---|---|---|---|---|---|
-| 1 | A frame arrives at the switch. | SWITCH FORWARDING IN P | The Frame in node lights up | diagram: Switch forwarding in practice | 5 |
-| 2 | A PC in VLAN 10 sends a broadcast. | VLANS: MANY LOGICAL LA | The PC in VLAN 10 node lights up | diagram: VLANs: many logical LANs on one switch | 5 |
-| 3 | A frame enters on an access port. | TRUNKS, 802.1Q TAGS AN | The Access port node lights up | diagram: Trunks, 802.1Q tags and inter-VLAN routing | 5 |
-| 4 | Switches exchange BPDUs and elect a root. | SPANNING TREE: LOOPS,  | The Elect root node lights up | diagram: Spanning Tree: loops, the root bridge and RSTP | 5 |
-| 5 | Each new flow is hashed. | LINK AGGREGATION AND R | The Flow A node lights up | diagram: Link aggregation and redundancy | 5 |
-| 6 | A device is plugged into an edge port. | LAYER 2 SECURITY: PORT | The Plug in node lights up | diagram: Layer 2 security: port security and the common attacks | 5 |
-| 7 | A client associates with an access point. | WI-FI FUNDAMENTALS: ST | The Client node lights up | diagram: Wi-Fi fundamentals: standards, bands and channels | 5 |
-| 8 | A site survey shows coverage and walls. | WIRELESS SECURITY AND  | The Survey node lights up | diagram: Wireless security and design | 5 |
+| 1 | A guest joins the office Wi-Fi. Five minutes later, he prints on the boss's printer. | OOPS | A holiday photo slides out of a printer | world scene | 7 |
+| 2 | He did not hack anything. He was simply in the same room. | SAME ROOM | Walls fade; everyone stands together | world scene | 5 |
+| 3 | Halima could buy a second network. Or she could draw a line. | BUY OR DRAW? | A price tag; a piece of chalk | versus split: second switch vs VLAN | 5 |
+| 4 | One switch. Two groups. They cannot see each other. That is a VLAN. | A LINE | Chalk splits the switch in two colours | diagram: VLAN 10, VLAN 20 | 6 |
+| 5 | Staff are ten. Guests are twenty. | 10 AND 20 | Two colours, two numbers | terminal: vlan 10, vlan 20 | 3 |
+| 6 | But there are two floors and one cable between them. How does it carry both? | ONE CABLE | Two colours meet at one cable | world scene | 7 |
+| 7 | Each message wears a small tag. Ten, or twenty. That cable is a trunk. | A TAG | Envelopes get coloured stickers | diagram: trunk, 802.1Q | 6 |
+| 8 | Then she adds a second cable, for safety. And the whole network stops. | EVERYTHING STOPS | A spare cable clicks in; lights out | world scene | 6 |
+| 9 | Why would a spare cable break it? | WHY? | Freeze on the spare cable | world scene | 3 |
+| 10 | Because now there is a circle, and messages run round it for ever. | A CIRCLE | Envelopes race in a ring | diagram: loop | 6 |
+| 11 | So the switches vote for a leader, and put one cable to sleep. | ONE SLEEPS | A crown; one cable dims with a blanket | diagram: spanning tree | 6 |
+| 12 | If the first cable breaks, the sleeping one wakes up. That is spanning tree. | IT WAKES UP | A cut; the dim cable lights up | diagram: failover | 6 |
+| 13 | Wi-Fi has the same idea of rooms. And slow Wi-Fi is often just too many neighbours on one channel. | TOO MANY NEIGHBOURS | Overlapping circles; one moves away | diagram: channels 1, 6, 11 | 8 |
+| 14 | The guest prints again. Printer not found. | NOT FOUND | A polite message; the boss's printer sleeps | world scene | 3 |
 
-**Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
+**Held question:** How do you split one network without buying another?
+**What the viewer keeps:**
+1. A VLAN splits one switch into separate networks; a trunk carries several with tags.
+2. Spare links make loops, so spanning tree puts one to sleep.
+3. On 2.4 GHz Wi-Fi use channels 1, 6 or 11.
+
+**Who shares it:** Send this to whoever runs your office Wi-Fi.
+**Comment question:** Can your guests see your printer? Go and check.
+
+**Payoff line:** DRAW THE LINE / One switch, many separate rooms.
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** From the Digital Study Hub: Switching, VLANs, Spanning Tree and Wireless.
-**On-screen terms:** switch forwarding in practice, vlans: many logical lans on one switch, trunks, 802.1q tags and inter-vlan routing, spanning tree: loops, the root bridge and rstp, link aggregation and redundancy, layer 2 security: port security and the common attacks
+**Caption:** A guest printed on the boss's printer and hacked nothing. One line inside the switch fixes it, for free.
+**Lessons that teach the rest:** Switch forwarding in practice, VLANs: many logical LANs on one switch, Trunks, 802.1Q tags and inter-VLAN routing, Spanning Tree: loops, the root bridge and RSTP, Link aggregation and redundancy, Layer 2 security: port security and the common attacks, Wi-Fi fundamentals: standards, bands and channels, Wireless security and design
 **Motion notes:**
-- Each beat reuses the matching motion diagram from the module.
+- First three seconds: show beat 1 as a picture, with no logo and no greeting.
+- The question from beat 6 stays small in a corner until the last beats answer it.
+- Change the picture on every beat. Hold still only on a big number.
+- End on the payoff line in silence for one second, then the CTA card.

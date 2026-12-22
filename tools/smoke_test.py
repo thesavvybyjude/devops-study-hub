@@ -6,7 +6,7 @@ from playwright.async_api import async_playwright
 import os
 B=os.environ.get('BASE','http://localhost:8765/')
 I=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','data','index.json')))
-routes=['home','paths']+['path/'+x['id'] for x in json.load(open('content/paths.json'))['paths']]+['path/ultimate','setup','plan','reference','labs','cards','library','glossary','glossary/shift-left','book','search','share','exams','certs','verify','exam/foundations','exam/engineer','exam/m-docker','sandbox','sandbox/docker','sandbox/k8s','sandbox/network','sandbox/git','sandbox/flow','sandbox/keys','sandbox/review','sandbox/docs','placement/docker','placement/k8s-by-hand']
+routes=['home','paths']+['path/'+x['id'] for x in json.load(open('content/paths.json'))['paths']]+['path/ultimate','setup','plan','plan/devops','plan/career','cv/devops','cv/ultimate','cv/career','reference','labs','cards','library','glossary','glossary/shift-left','book','search','share','exams','certs','verify','exam/foundations','exam/engineer','exam/m-docker','sandbox','sandbox/docker','sandbox/k8s','sandbox/network','sandbox/git','sandbox/flow','sandbox/keys','sandbox/review','sandbox/docs','placement/docker','placement/k8s-by-hand']
 meta={}
 GSLUGS={g['slug'] for g in json.load(open('data/glossary.json'))}
 for m in I:
@@ -49,7 +49,7 @@ async def main():
             if await pg.evaluate("()=>document.documentElement.scrollWidth>innerWidth+1"): probs.append('horizontal overflow on a phone')
             await pg.set_viewport_size({'width':1280,'height':900})
             if errs: probs.append('errors: '+'; '.join(errs[:2]))
-            bad_links=[l for l in info['links'] if l and l.split('/')[0] not in ['home','paths','path','setup','plan','reference','labs','cards','library','search','share','exams','exam','certs','verify','sandbox','placement','glossary','book','print'] and l.split('/')[0] not in [m['id'] for m in I]] + [l for l in info['links'] if l.startswith('glossary/') and l.split('/',1)[1] not in GSLUGS]
+            bad_links=[l for l in info['links'] if l and l.split('/')[0] not in ['home','paths','path','setup','plan','cv','reference','labs','cards','library','search','share','exams','exam','certs','verify','sandbox','placement','glossary','book','print'] and l.split('/')[0] not in [m['id'] for m in I]] + [l for l in info['links'] if l.startswith('glossary/') and l.split('/',1)[1] not in GSLUGS]
             if bad_links: probs.append('bad links '+str(bad_links[:3]))
             if probs: bad.append((r,probs))
         await b.close()

@@ -1,32 +1,44 @@
 ---
 module: agent-evaluation
-title: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works)
-length: 75
-hook_style: problem-first
-character: Halima
+title: It works 95% of the time. So it fails half the time.
+length: 76
+hook_style: maths shock
+character: Bitrus
 ---
-
-**Topic tag:** MODULE 67 / AGENT-EVALUATION
 
 | # | VO line | Pill label | Visual | Screen asset | Sec |
 |---|---|---|---|---|---|
-| 1 | A task is a test, a trial is one attempt. | ANATOMY OF AN AGENT EV | The Define task and success node lights up | diagram: Anatomy of an agent eval: tasks, trials, transcripts, outcomes and graders | 5 |
-| 2 | Pass to the k punishes inconsistency. | RELIABILITY IS NOT ACC | The Estimate per-trial success node lights up | diagram: Reliability is not accuracy: pass at k versus pass to the k | 5 |
-| 3 | Stratify so rare cases are present. | PROJECT 1: A GOLDEN DA | The Sample real tasks node lights up | diagram: Project 1: a golden dataset and a deterministic baseline | 5 |
-| 4 | A right answer can hide wrong steps. | PROJECT 2: GRADING THE | The Record every tool call node lights up | diagram: Project 2: grading the trajectory, not just the answer | 5 |
-| 5 | Disagreement between judges is information. | PROJECTS 3 AND 8: CALI | The Run several judges node lights up | diagram: Projects 3 and 8: calibrated judges and the human-disagreement miner | 5 |
-| 6 | Test the failure paths, not only the happy path. | PROJECTS 4 AND 5: HOST | The Inject faults on a seed node lights up | diagram: Projects 4 and 5: hostile tools and long memories | 5 |
-| 7 | A gate turns an eval into a rule. | PROJECT 6 AND 10: GATE | The Replay golden tasks on PR node lights up | diagram: Project 6 and 10: gates before release, shadow traffic after | 5 |
-| 8 | Automate the attack to automate the defense. | PROJECT 7: AN ADVERSAR | The Define goals and injection points node lights up | diagram: Project 7: an adversarial red-team fuzzer | 5 |
-| 9 | Cost is a metric, not an afterthought. | PROJECT 9: COST, ACCUR | The Run candidates on one set node lights up | diagram: Project 9: cost, accuracy and the Pareto curve | 5 |
-| 10 | Execute the code, do not just read it. | PROJECT 11: AN EXECUTI | The Take generated code node lights up | diagram: Project 11: an execution sandbox for code and SQL agents | 5 |
-| 11 | If others cannot reproduce it, it is an opinion. | PROJECT 12: A REPRODUC | The Design probes for failure modes node lights up | diagram: Project 12: a reproducible public teardown | 5 |
-| 12 | Start with whether the goal was met. | WHERE AGENTS BREAK: FI | The Judge the whole task node lights up | diagram: Where agents break: first-failure labels, transition matrices and replaying real conversations | 5 |
-| 13 | Turn a wish into numbers anyone can check. | FROM A FUZZY GOAL TO S | The Fuzzy goal node lights up | diagram: From a fuzzy goal to success criteria, and suspecting the grader first | 5 |
+| 1 | Each step works ninety-five percent of the time. The whole job fails almost half the time. | 95% = FAIL? | A chain of ten links; it snaps | big number: 95% | 7 |
+| 2 | Check it. Ten steps. Ninety-five percent, times ninety-five percent, ten times. | x 10 | The number shrinks with every link | big number: 60% | 5 |
+| 3 | Sixty percent. And that is a good agent. | 60% | The chain hangs in two pieces | big number: 60% | 4 |
+| 4 | So how do you test something that gives a new answer each time? | NEW ANSWER | A dice with words on it | world scene | 6 |
+| 5 | Rule one. Never try it once. Try each task five times. | 1. TRY 5 TIMES | Five attempts: tick, tick, cross, tick, tick | diagram: trials | 5 |
+| 6 | A demo needs one success. A customer needs success every time. | EVERY TIME | A stage light; then a queue of people | versus split: once vs always | 5 |
+| 7 | Rule two. Do not read what it says. Look at what it did. | 2. WHAT IT DID | A bubble says "Refunded!"; the drawer is empty | world scene | 6 |
+| 8 | It said: refund done. It refunded the wrong order. | WRONG ORDER | Two orders; the wrong one glows | diagram: state before and after | 4 |
+| 9 | Rule three. Who checks the checker? | 3. THE CHECKER | A judge with a wig; behind him, another | world scene | 3 |
+| 10 | A model as judge likes the answer it sees first. Swap the order, and it changes its mind. | SWAP THEM | Two answers trade places; the judge turns | diagram: position bias | 8 |
+| 11 | So a person marks fifty answers, and you compare. | 50 BY HAND | A pen ticks a list | checklist: agreement with a person | 4 |
+| 12 | Rule four. Break its tools on purpose. | 4. BREAK THE TOOLS | A cable is pulled | terminal: HTTP 500, 429 | 3 |
+| 13 | Failing is allowed. Failing in silence is not. | NOT IN SILENCE | The robot raises a hand: "I could not do it" | world scene | 4 |
+| 14 | Last. Put it all in the pipeline. Two points worse? It does not ship. | 2 POINTS | A gate drops | terminal: GATE: FAIL | 6 |
+| 15 | Next time you see a perfect demo, ask one thing. How many tries? | HOW MANY TRIES? | The stage light goes out | world scene | 6 |
 
-**Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
+**Held question:** How do you test something that changes its mind?
+**What the viewer keeps:**
+1. Errors multiply over steps, so repeat every task several times.
+2. Check what it changed, not what it said.
+3. Check the judge against people, break tools on purpose, gate releases.
+
+**Who shares it:** Send this to someone impressed by a demo.
+**Comment question:** Guess before you calculate: 90% per step, ten steps. What is left?
+
+**Payoff line:** HOW MANY TRIES? / Ask that after every demo.
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** From the Digital Study Hub: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works).
-**On-screen terms:** anatomy of an agent eval: tasks, trials, transcripts, outcomes and graders, reliability is not accuracy: pass at k versus pass to the k, project 1: a golden dataset and a deterministic baseline, project 2: grading the trajectory, not just the answer, projects 3 and 8: calibrated judges and the human-disagreement miner, projects 4 and 5: hostile tools and long memories
+**Caption:** 95% per step is only 60% after ten steps. Four rules for testing an agent that never answers the same way twice.
+**Lessons that teach the rest:** Anatomy of an agent eval: tasks, trials, transcripts, outcomes and graders, Reliability is not accuracy: pass at k versus pass to the k, Project 1: a golden dataset and a deterministic baseline, Project 2: grading the trajectory, not just the answer, Projects 3 and 8: calibrated judges and the human-disagreement miner, Projects 4 and 5: hostile tools and long memories, Project 6 and 10: gates before release, shadow traffic after, Project 7: an adversarial red-team fuzzer, Project 9: cost, accuracy and the Pareto curve, Project 11: an execution sandbox for code and SQL agents and more
 **Motion notes:**
-- Each beat reuses the matching motion diagram from the module.
+- First three seconds: show beat 1 as a picture, with no logo and no greeting.
+- The question from beat 4 stays small in a corner until the last beats answer it.
+- Change the picture on every beat. Hold still only on a big number.
+- End on the payoff line in silence for one second, then the CTA card.
