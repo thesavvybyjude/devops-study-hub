@@ -1,0 +1,66 @@
+[
+ {
+  "slug": "data-collection-and-ingestion",
+  "hook": "You cleaned the data. Then you noticed a mistake in how you cleaned it. The original's gone.",
+  "draw": "An empty folder and a cleaned sheet",
+  "ask": "What should you have kept?",
+  "answer": "The raw copy. Untouched, dated, with a note of where it came from.",
+  "middle": "Data lives all over the place. In databases, in files, behind APIs, and in streams that never stop. You can collect it in batches, say, once a night. Or you can take it as it comes, if you need it fresh. Batches are simpler, so start there. Whatever you do, save it first, exactly as it arrived. Don't fix a thing. Then clean a copy. When you find a mistake next month, you can go back and do it right."
+ },
+ {
+  "slug": "data-cleaning-and-validation",
+  "hook": "One row says that a customer is minus three years old. Your model believed it.",
+  "draw": "A birthday cake with minus three candles",
+  "ask": "Who should've stopped that row?",
+  "answer": "A rule, at the door. And the row goes to one side, with a reason. It doesn't just vanish.",
+  "middle": "Write down what good looks like. An age is between nought and a hundred and twenty. An email has an at sign. A price isn't negative. Then check every row. If you can fix it safely, fix it. If you can't, put it in a separate place, called quarantine, and note why. Don't quietly delete it. If a thousand rows fail today, and only ten failed yesterday, something upstream broke. You want to know that."
+ },
+ {
+  "slug": "preprocessing-for-models",
+  "hook": "You worked out the average from all of your data. Then you split it. You've just cheated.",
+  "draw": "A test paper with the answers showing through",
+  "ask": "How? You didn't mean to.",
+  "answer": "The test data helped to make that average. So split first, and learn everything from the training part.",
+  "middle": "Models like tidy numbers. So you scale big ones and small ones to a similar size. You turn words, like red and blue, into columns. You fill in gaps. But each of those steps learns something. The average. The list of colours. It has to learn that from the training data, and nothing else. Then you apply the very same step to the rest. Save it with your model, too. In production, tomorrow's data has to go through the same door."
+ },
+ {
+  "slug": "etl-and-elt-pipelines",
+  "hook": "Two words in a different order. Transform, load. Load, transform. Does it matter?",
+  "draw": "Three blocks, two of them swapping places",
+  "ask": "Which one would you choose?",
+  "answer": "Usually, load first. Then you've still got the original, when you change your mind.",
+  "middle": "In the old way, you cleaned the data on its journey, and stored only the clean version. It saved space. These days, storage's cheap. So you load the raw data into the warehouse first, and clean it in there, with SQL. If your rules change, you just run them again. An orchestrator runs each step in order, tries again if one fails, and tells you. And make each step safe to repeat. Running it twice shouldn't give you two of everything."
+ },
+ {
+  "slug": "warehouses-lakes-and-file-formats",
+  "hook": "You need two columns out of two hundred. Your file makes you read all of them.",
+  "draw": "A wide page with two thin stripes glowing",
+  "ask": "Is there a smarter file?",
+  "answer": "Yes. One that's stored by column. You only read what you ask for.",
+  "middle": "A lake is cheap storage for files of any kind. A warehouse holds tidy tables, ready for questions. Many teams use both. In a CSV, each row's written out in full. So to add up one column, you read everything. Parquet stores each column together. It's smaller, it's faster, and it remembers the types. Then split your files by date. If you only want March, it doesn't even open the others."
+ },
+ {
+  "slug": "feature-engineering",
+  "hook": "Your model could predict who'd cancel. It was amazing. It was using the date that they cancelled.",
+  "draw": "A crystal ball with a calendar inside",
+  "ask": "Is that cheating?",
+  "answer": "It's called leakage. Ask one question about every column. Would I have known this, at that moment?",
+  "middle": "Raw events don't say much. She logged in. She bought something. A feature sums them up. How many times did she log in, during the last thirty days? How long since she last bought anything? Those help. But the clock matters. If you're predicting on the first of May, then you can't use anything from the second. So build each feature as of a date. And work it out the same way in training and in production, or your model will see two different worlds."
+ },
+ {
+  "slug": "data-quality-privacy-and-governance",
+  "hook": "The pipeline ran. No errors. The table's empty.",
+  "draw": "A green tick beside an empty box",
+  "ask": "Who's going to notice?",
+  "answer": "Your customers, unless you check. Did it run isn't the same question as, is it any good.",
+  "middle": "Every day, ask your data three things. Are you complete? Are you fresh? Is there about as much of you as usual? If one of those moves, send an alert. Then there's the question of people. Do you really need their date of birth? If not, don't collect it. If you do, hide it, and limit who can see it, and delete it on time. Then write one page about the dataset. Where it's from, what's missing, and what it shouldn't be used for."
+ },
+ {
+  "slug": "data-contracts-and-schema-changes",
+  "hook": "Another team renamed a column. They were being tidy. Your model's been wrong for nine days.",
+  "draw": "A tidy label and a crooked graph",
+  "ask": "How do you stop that, without stopping them?",
+  "answer": "Write down what you promise each other. Then let a test keep the promise.",
+  "middle": "A data contract's a short agreement. This table has these columns, with these types, and it arrives by six. Adding a new optional column is fine. Nobody gets hurt. Renaming one, or changing its type, is breaking. So that gets a new version, and some warning. A check runs before anything's published, and fails if the promise is broken. Save the version number next to your data. Then, for any model, you can say exactly what it was trained on."
+ }
+]

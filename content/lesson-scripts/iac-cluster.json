@@ -1,0 +1,98 @@
+[
+ {
+  "slug": "providers-resources-plan",
+  "hook": "You're going to build a whole cluster of machines without opening a single web page.",
+  "draw": "A cluster growing out of a text file",
+  "ask": "What do you check before you say yes?",
+  "answer": "The plan. Write what you want, read what will change, and only then apply.",
+  "middle": "You start with a file that says, I want these machines and this network. The provider knows how to ask for them. Then you run plan, and it shows you a list. Plus means new. Minus means gone. Tilde means changed. Read it slowly. When it matches what's in your head, you run apply."
+ },
+ {
+  "slug": "state-and-drift",
+  "hook": "Your code says three machines. Reality says two. Somebody's been busy.",
+  "draw": "Three drawn, two real",
+  "ask": "How does Terraform notice?",
+  "answer": "It keeps notes. Then it compares your code, its notes, and the real world.",
+  "middle": "After every apply, Terraform writes down what it made, and the ID of each thing. That's the state. Next time, it looks at the real machines, and compares. If someone deleted one by hand, the plan will offer to put it back. That gap is called drift. A plan every day keeps it small."
+ },
+ {
+  "slug": "variables-outputs-modules",
+  "hook": "Terraform knows the new server's address. Ansible needs it. They've never met.",
+  "draw": "Two boxes with a gap between them",
+  "ask": "Who makes the introduction?",
+  "answer": "An output. One tool says it out loud, and the next one listens.",
+  "middle": "Variables go in. How many machines, how big, which region. The module takes those and builds. Then outputs come out, like the addresses of the new servers. You write those into Ansible's inventory, and nobody has to copy anything by hand. In, build, out. That's how you join tools together."
+ },
+ {
+  "slug": "replace-move-import",
+  "hook": "You renamed one thing in your code. Terraform wants to delete your server.",
+  "draw": "A name tag swapped, and an axe",
+  "ask": "It's only a name. Why?",
+  "answer": "It thinks the old one's gone, and a new one's needed. Tell it that you moved, and it'll relax.",
+  "middle": "Terraform tracks each thing by its name in the code. Change the name, and it sees one thing missing and one thing new. So it plans to destroy, and create. A moved block explains, this is the same server, with a new name. And if something was built by hand, an import brings it in, without rebuilding it."
+ },
+ {
+  "slug": "ansible-inventory-and-playbooks",
+  "hook": "You have three empty machines. One will lead, and two will work.",
+  "draw": "Three blank boxes, one with a star",
+  "ask": "How do you tell Ansible who's who?",
+  "answer": "In the inventory. Group them, and each group gets its own list of jobs.",
+  "middle": "You put the leader in one group, and the workers in another. Then the playbook has a part for each. Everybody gets the basics, such as packages and settings. Only the leader starts the cluster. Only the workers join it. When you add a fourth machine, you add one line, and run the same playbook again."
+ },
+ {
+  "slug": "idempotence-and-creates",
+  "hook": "You ran the cluster setup twice. The second time, it broke the first.",
+  "draw": "A sandcastle, and a second bucket coming down",
+  "ask": "How do you make it safe to run again?",
+  "answer": "Give it a way to see that it's already done.",
+  "middle": "Most Ansible modules check before they act. But a raw command doesn't. It has no memory. It'll happily start your cluster again, on top of the old one. So you add a guard called creates. It says, if this file already exists, skip me. Now you can run the playbook ten times, and nothing gets hurt."
+ },
+ {
+  "slug": "handlers-check-mode-diff",
+  "hook": "You want to see exactly what Ansible is about to do, before it does it.",
+  "draw": "A pair of glasses over a playbook",
+  "ask": "Can you get a preview?",
+  "answer": "Yes. Check mode shows what would change. Diff shows you the lines.",
+  "middle": "Run with check, and nothing on the servers moves. You only see what would. Add diff, and it shows the old lines next to the new. Then run it for real. If a config file changed, the task tells a handler, and the handler restarts the service once, at the end. It doesn't matter how many tasks asked."
+ },
+ {
+  "slug": "roles-and-precedence",
+  "hook": "Your setting is being ignored. It's right there, in the file.",
+  "draw": "A note waving its arms",
+  "ask": "Who's talking over it?",
+  "answer": "Something more specific. Role defaults are the quietest voice in the room.",
+  "middle": "Defaults inside a role are there to be overridden. That's their job. A group setting beats them. A setting for one host beats the group. Values set inside the role's own vars are much harder to beat. And anything you type with dash e wins. So when a value looks wrong, ask who's louder."
+ },
+ {
+  "slug": "vms-to-cluster-as-roles",
+  "hook": "Three empty machines at ten. A working cluster by lunch. And you can do it again tomorrow.",
+  "draw": "Three grey boxes lighting up",
+  "ask": "What happens in between?",
+  "answer": "Three clear steps. Make them, prepare them, join them.",
+  "middle": "First, Terraform creates the machines and the network. Then Ansible prepares each one. It turns off swap, installs a container runtime, and adds the Kubernetes tools. Then kubeadm starts the first machine as the leader, and prints a join command. The others run it. Add a network plugin, and the nodes turn Ready."
+ },
+ {
+  "slug": "argo-cd",
+  "hook": "Your cluster's running. Now, how do you stop everybody typing commands at it?",
+  "draw": "Many hands reaching for one keyboard",
+  "ask": "What if nobody had to?",
+  "answer": "Put what you want in Git. The cluster reads it, and keeps itself in line.",
+  "middle": "You install Argo CD in the cluster, and point it at a repo. It compares what's in Git with what's running. If there's a difference, it syncs. So to deploy, you merge a change. To roll back, you revert it. And you get a full history of who changed what, for free."
+ },
+ {
+  "slug": "certificates-skew-upgrades",
+  "hook": "One year after you build it, your cluster can stop talking to itself. Same day, no warning.",
+  "draw": "A birthday cake with a padlock",
+  "ask": "What happened?",
+  "answer": "The certificates ran out. Put the date in your calendar, today.",
+  "middle": "The parts of a cluster trust each other through certificates, and with kubeadm most of them last a year. An upgrade renews them, which is one good reason to upgrade. But go one minor version at a time. The control plane goes first, then the nodes. A node may be a little older than the control plane. It must never be newer."
+ },
+ {
+  "slug": "cost-and-cleanup",
+  "hook": "The lab went perfectly. You closed your laptop. Three machines are still running.",
+  "draw": "A closed laptop, and a coin dropping, over and over",
+  "ask": "How much is that by Friday?",
+  "answer": "More than you'd like. Destroy it, then check with your own eyes.",
+  "middle": "Cloud machines charge you by the hour, whether you use them or not. So the last step of every lab is destroy. It removes everything in Terraform's notes. But anything you made by hand isn't in those notes, and it stays. So open the console, look for leftover disks and addresses, and keep a budget alert on."
+ }
+]

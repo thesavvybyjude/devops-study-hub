@@ -1,0 +1,106 @@
+[
+ {
+  "slug": "metrics-and-labels",
+  "hook": "A metric with no labels is like a total with no receipt.",
+  "draw": "A bill showing one big number",
+  "ask": "What did you actually spend it on?",
+  "answer": "Labels tell you. Which service, which path, which status. Only keep the lists short.",
+  "middle": "Prometheus visits your app on a timer, and reads a page of numbers. Each number has a name, and a few labels. Every different set of labels becomes its own line in the database. Two paths and three status codes make six. That's fine. But put a user ID in there, and you'll have a million."
+ },
+ {
+  "slug": "counter-gauge-histogram",
+  "hook": "Your car has a speedometer and a mileage counter. Nobody mixes those up.",
+  "draw": "A car dashboard with two dials",
+  "ask": "So why do we mix them up in our graphs?",
+  "answer": "A counter only climbs. A gauge moves both ways. Know which one you're holding.",
+  "middle": "A counter goes up, and only resets when the app restarts. Requests served. Errors seen. A gauge goes up and down. Memory in use, or people in a queue. A histogram is the third one. It sorts things into buckets, such as how many requests took less than a tenth of a second. You need that one to talk about slow users."
+ },
+ {
+  "slug": "promql-basics",
+  "hook": "Four million requests. Is that good?",
+  "draw": "A huge number on a blank wall",
+  "ask": "Per day? Since last year?",
+  "answer": "Alone, it means nothing. Ask how fast it's growing, and now you've got something.",
+  "middle": "A raw counter only ever climbs. Wrap it in rate, with a window such as five minutes, and it becomes requests per second. It even copes when the app restarts, and the counter drops to zero. Pick a window that covers at least four scrapes, or you'll get gaps. Rate is for counters only. Don't use it on a gauge."
+ },
+ {
+  "slug": "aggregation",
+  "hook": "Fifty pods. Fifty lines on one graph. It looks like spaghetti.",
+  "draw": "A tangle of fifty lines",
+  "ask": "What did you want to know?",
+  "answer": "Probably one number for each service. So sum them, and say what to keep.",
+  "middle": "Every pod reports for itself. That's good for finding one bad pod, and useless for the big picture. So you add them up. Sum by service gives you one line for each. Do it in the right order, though. Rate first, then sum. If you sum the raw counters, a single restart will look like a cliff."
+ },
+ {
+  "slug": "quantiles",
+  "hook": "The average response is two hundred milliseconds. One in a hundred people waits nine seconds.",
+  "draw": "A calm average hiding one screaming spike",
+  "ask": "Which number would you show your boss?",
+  "answer": "Both. The average hides people. The ninety-ninth percentile finds them.",
+  "middle": "You can't get this from an average. You need a histogram, which counts how many requests came in under each time. From those buckets, Prometheus estimates the percentile. It's only as good as the buckets you chose. If there's nothing between one second and ten, it's guessing. So put a bucket edge right at your target."
+ },
+ {
+  "slug": "recording-and-alert-rules",
+  "hook": "One bad second shouldn't wake anybody up.",
+  "draw": "A tiny spike and a sleeping phone",
+  "ask": "How do you tell a hiccup from a fire?",
+  "answer": "Time. It has to stay bad for a while, before anyone's called.",
+  "middle": "An alert rule is a question that Prometheus asks again and again. When the answer turns bad, the alert goes to pending. If it stays bad for the whole wait, it fires. If it clears up, nobody hears a thing. And for heavy queries, a recording rule works out the answer ahead of time, so your dashboards load quickly."
+ },
+ {
+  "slug": "what-to-alert-on",
+  "hook": "The processor hit ninety percent, and you got paged. Not one user noticed.",
+  "draw": "A red dial and a smiling crowd, drawn as dots",
+  "ask": "So was it an emergency?",
+  "answer": "No. Page people for pain, not for numbers.",
+  "middle": "Ask one thing before you create an alert. Would a user feel this? Errors, yes. Slow pages, yes. A busy processor on its own, no. That can go on a dashboard. Then ask another. What should the person do? If you can't write that down, don't wake them. Every page should link to a short runbook."
+ },
+ {
+  "slug": "alertmanager",
+  "hook": "One switch dies. Two hundred alerts arrive in one minute.",
+  "draw": "A phone buried in messages",
+  "ask": "How many problems do you have?",
+  "answer": "One. Alertmanager's job is to make it look like one.",
+  "middle": "Prometheus finds the trouble. Alertmanager decides who hears about it. It sends each alert down a route, by its labels. It groups the ones that belong together, so you get one message. If the whole building's down, it hides the small alerts from inside it. And when you're doing planned work, you can silence it for an hour."
+ },
+ {
+  "slug": "logql",
+  "hook": "Three million log lines since breakfast. You want the four that matter.",
+  "draw": "A haystack and four gold needles",
+  "ask": "Do you search all of it?",
+  "answer": "No. Narrow it with labels first. Then search what's left.",
+  "middle": "A Loki query has two halves. First, you choose the streams with labels, inside curly braces. App equals checkout. That's fast. Then you filter the lines. Keep the ones that contain error. If your logs are JSON, parse them, and filter by a field. You can even count the matches over time, and turn logs into a graph."
+ },
+ {
+  "slug": "traces",
+  "hook": "The user clicked once. Behind that click, nine things happened.",
+  "draw": "One click with nine ripples",
+  "ask": "Which one took all the time?",
+  "answer": "Read the longest bar. A trace is the story of one request, with a clock beside it.",
+  "middle": "When a request comes in, it gets an ID. Every service it visits passes that ID along. Each piece of work is recorded as a span, with a start and an end. Put them together, and you see a waterfall. You see what waited for what. And if your logs carry the same ID, you can jump from the slow bar straight to the reason."
+ },
+ {
+  "slug": "use-and-red",
+  "hook": "Somebody hands you a system you've never seen, and it's on fire.",
+  "draw": "A strange machine with smoke coming out",
+  "ask": "Where do you even look?",
+  "answer": "Two short lists. One for the things, and one for the services.",
+  "middle": "For things, like disks and processors, ask U, S, E. How busy is it? Is anything waiting? Are there errors? For services, ask R, E, D. How many requests? How many fail? How long do they take? Start with RED, because that's what users feel. Then use USE to find which machine part is behind it."
+ },
+ {
+  "slug": "investigating-with-metrics",
+  "hook": "You have sixty dashboards. Something's wrong. You open them all.",
+  "draw": "Sixty tiny windows",
+  "ask": "Now what?",
+  "answer": "Close them. Start with what the user feels, and follow that.",
+  "middle": "First, find the graph that shows the pain. Errors, or slowness. When did it begin? Write down the minute. What changed at that minute? A deploy? A spike in traffic? Now split by label. Is it every pod, or one? Every region, or one? Each split throws away half the places to look. Then open the logs, for that pod, at that minute."
+ },
+ {
+  "slug": "watching-kubernetes",
+  "hook": "Every node is healthy. Your app's been restarting for two hours.",
+  "draw": "Healthy green squares, one blinking dot between them",
+  "ask": "Why didn't you see it?",
+  "answer": "You were watching the machines. You also have to watch what Kubernetes thinks.",
+  "middle": "There are three views. The node exporter tells you about the machine. Its disk, its memory, its load. cAdvisor tells you what each container's using. And kube-state-metrics tells you about the objects. How many replicas did you ask for, and how many do you have? How often has it restarted? That last one is where the quiet problems live."
+ }
+]

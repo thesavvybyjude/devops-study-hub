@@ -1,0 +1,66 @@
+[
+ {
+  "slug": "error-detection-parity-2d-parity-and-the-checksu",
+  "hook": "One bit flipped on the way. How would you ever know?",
+  "draw": "A row of ones and zeros, one of them upside down",
+  "ask": "Could the message check itself?",
+  "answer": "Add something you can recompute at the other end. If it doesn't match, something changed.",
+  "middle": "The simplest way is parity. Count the ones, and add a bit to make the count even. If one bit flips, the count goes odd, and you know. If two flip, you're fooled. A checksum adds up whole blocks and sends the total. The receiver adds again. Same total, probably fine. Different, throw it away."
+ },
+ {
+  "slug": "crc-the-cyclic-redundancy-check",
+  "hook": "Every Ethernet frame you send ends with the leftovers of a division.",
+  "draw": "A long division with the remainder circled",
+  "ask": "Why would you send that?",
+  "answer": "Because damage almost always changes the remainder.",
+  "middle": "Treat your data as one enormous binary number. Divide it by a number both sides agreed on. Send the data, and stick the remainder on the end. The receiver divides again. If it comes out clean, good. If not, the frame was hurt on the way, and it's dropped. It catches bursts of errors that a simple sum would miss."
+ },
+ {
+  "slug": "error-correction-hamming-codes-and-arq-versus-fe",
+  "hook": "Finding the mistake is one thing. What if the message could repair itself?",
+  "draw": "A torn note stitching itself",
+  "ask": "With nobody resending anything?",
+  "answer": "Yes, if you send a few clever extra bits. They point at the broken one.",
+  "middle": "A Hamming code takes four data bits, and adds three check bits. Each check watches a different group. If one bit flips, some checks fail, and together they spell out its position. Flip it back, and you're done. That costs extra bits every time. The other way is to ask again, which costs time. Space probes prefer the first."
+ },
+ {
+  "slug": "flow-control-and-arq-stop-and-wait-and-sliding-w",
+  "hook": "Send one. Wait. Send one. Wait. Your fast link is asleep most of the time.",
+  "draw": "A snail carrying one brick at a time",
+  "ask": "How do you keep it busy?",
+  "answer": "Send several before you need an answer. That's a sliding window.",
+  "middle": "With stop and wait, the line sits empty while the reply travels back. So let the sender have a few in the air at once. As each one is confirmed, the window slides forward, and a new one goes out. If one's lost, you either go back and resend from there, or send only the missing one."
+ },
+ {
+  "slug": "media-access-sharing-one-channel",
+  "hook": "Everyone at the table talks at once, and nobody hears a thing.",
+  "draw": "Speech bubbles crashing together",
+  "ask": "How do machines sharing one channel take turns?",
+  "answer": "Listen first. If you crash anyway, wait a random time, and try again.",
+  "middle": "Old Ethernet listened while it talked. If it heard a crash, it stopped, and waited a random time. Wi-Fi can't hear others while it's shouting, so it tries to avoid the crash, by waiting before it speaks. Modern wired links give each side its own lane, so there's nothing left to crash."
+ },
+ {
+  "slug": "udp-tcp-and-the-three-way-handshake",
+  "hook": "One of them checks that you got the message. The other throws it at your door and runs.",
+  "draw": "A neat parcel, and a flying newspaper",
+  "ask": "Why would you ever want the second one?",
+  "answer": "Because late is sometimes worse than lost. Ask anyone on a video call.",
+  "middle": "TCP begins with a handshake. The client sends SYN. The server answers SYN-ACK. The client sends ACK. Now both sides know the other is there, and every byte is counted. UDP skips all that. It just sends. So use TCP for files and web pages. Use UDP when speed matters more than one missing piece."
+ },
+ {
+  "slug": "tcp-reliability-and-flow-control",
+  "hook": "The internet loses packets all the time. Your downloads still arrive perfect.",
+  "draw": "A broken bridge, and a whole parcel on the far side",
+  "ask": "Who's putting them back together?",
+  "answer": "TCP. It numbers everything, and keeps asking until nothing's missing.",
+  "middle": "Each piece carries a number. The receiver keeps saying, I have everything up to here. If one goes missing, it repeats itself, again and again, and that tells the sender which piece to resend. It also says how much room it has left. If the receiver is slow, the sender slows down too."
+ },
+ {
+  "slug": "tcp-congestion-control",
+  "hook": "Nobody tells your download how fast the internet is. It has to find out by breaking something.",
+  "draw": "A car speeding up toward a traffic jam",
+  "ask": "How does it know when to slow down?",
+  "answer": "It pushes until something is lost. Then it backs off, and climbs again.",
+  "middle": "It starts small, and doubles every round trip. That's called slow start, though it isn't slow for long. After a certain point, it grows gently, one step at a time. When a packet goes missing, it takes that as a sign of a crowd, and cuts its speed. Millions of connections do this at once, and the internet holds together."
+ }
+]

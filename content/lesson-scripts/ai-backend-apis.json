@@ -1,0 +1,98 @@
+[
+ {
+  "slug": "shapes-of-ai-endpoints-sync-streaming-and-asynch",
+  "hook": "Your API takes forty seconds. The browser gave up after thirty.",
+  "draw": "Two clocks, one stopped",
+  "ask": "How do you serve something slow?",
+  "answer": "It depends how slow. Wait, watch, or come back later. Pick the right one of the three.",
+  "middle": "If it takes a second or two, just answer. A normal request and a normal reply. If somebody's watching, like in a chat, stream it. Send each word as it comes, and forty seconds feels fine. If it takes minutes, don't make anybody wait. Take the job, give them a ticket number straight away, and get to work. They can check the ticket, or you can call them when it's ready. Decide this first, because changing it later means that every client has to change, too."
+ },
+ {
+  "slug": "api-and-schema-design-for-llm-endpoints",
+  "hook": "Somebody sent your API a temperature of nine hundred. It said, okay.",
+  "draw": "A thermometer bursting",
+  "ask": "Who should've said no?",
+  "answer": "You should have. Say what you accept, check it at the door, and be just as strict about what goes out.",
+  "middle": "Describe the request, once, with types. The message is text, and not longer than this. The temperature's between nought and two. Anything that you didn't ask for is refused, with a clear reason. Do the same on the way out. Don't just hand back a blob of text. Return the answer, the model that wrote it, and how many tokens it used. Then put a version in the address, such as v one. One day, you'll need to change something, and people are already depending on this one."
+ },
+ {
+  "slug": "streaming-with-server-sent-events",
+  "hook": "It's writing you a long answer. You go into a lift. The doors open, and it carries on.",
+  "draw": "A lift and half a sentence",
+  "ask": "How did it know where you were?",
+  "answer": "Your phone remembered the last piece that it got, and asked for the next one.",
+  "middle": "Server-sent events are very simple. The browser opens one connection, and leaves it open. The server sends small pieces of text down it, whenever it's got something. Each piece can have a number. If the line drops, the browser connects again by itself, and says, the last one I had was forty-two. If the server's kept them, it carries on from forty-three. Send a little heartbeat now and then, so nothing in the middle closes it. And if the user leaves, stop generating. You're paying for every word."
+ },
+ {
+  "slug": "long-running-work-queues-workers-idempotency-and",
+  "hook": "You clicked, make my report. Nothing happened. You clicked again. Now, there are two reports, and two bills.",
+  "draw": "Two identical reports with two price tags",
+  "ask": "How do you make clicking twice safe?",
+  "answer": "Put a ticket on the click. Same ticket, same job. It doesn't matter how many times it's sent.",
+  "middle": "The browser makes up a unique key, and sends it with the request. Your API looks. Have I seen this one? If so, here's the job that you already have. If not, put it in the queue, and answer straight away with a job number. A worker picks it up, when it's free. If the worker dies, somebody else gets the job. When it's done, the client can ask, or you can call an address that they gave you. That's a webhook. Sign it, so that they know it's really you."
+ },
+ {
+  "slug": "reliability-timeouts-retries-circuit-breakers-an",
+  "hook": "The provider's down for one minute. All of your servers try again, at the same time. It's now down for ten.",
+  "draw": "A crowd running at one small door",
+  "ask": "What did you do?",
+  "answer": "You helped it to fall over. Wait a random amount, a bit longer each time. And know when to stop.",
+  "middle": "Start with a timeout. Nobody should wait forever. If it fails, ask what kind of failure it was. A bad request won't get better, so don't repeat it. A busy signal might. So wait a moment, then wait longer, and add some randomness, so that everyone doesn't come back together. If it tells you how long to wait, listen. If it keeps on failing, stop calling for a while. That's a circuit breaker. And then use your second choice. A smaller model, or an honest message."
+ },
+ {
+  "slug": "rate-limiting-quotas-and-cost-control",
+  "hook": "One customer used more yesterday than all of the others put together. You found out from the invoice.",
+  "draw": "One tall bar and a long receipt",
+  "ask": "How do you find out sooner?",
+  "answer": "Count tokens, and not only requests. And check the budget before the call. After's too late.",
+  "middle": "One request can cost a hundred times more than another. So counting requests isn't enough. Before you call the model, guess the cost. How long's the prompt? What's the most that it could write? Is there enough left in this customer's bucket, and in their month? If there isn't, say so, politely, and say when to come back. After the call, you know the real number, so correct your guess. And set one limit for the whole system. That's the one that saves you, on the night when something loops."
+ },
+ {
+  "slug": "caching-prompt-caching-exact-caches-and-semantic",
+  "hook": "Two customers ask the same question. The second one gets the first one's answer. With the first one's name in it.",
+  "draw": "A name tag on the wrong coat",
+  "ask": "What did you forget?",
+  "answer": "Whose question it was. A cache key has to hold everything that could change the answer.",
+  "middle": "There are three kinds. Prompt caching happens at the provider. If the start of your prompt's always the same, they don't have to read it again, and it's cheaper. So put the parts that never change first. An exact cache is yours. The same question, the same settings, the same customer, and you hand back the saved answer. A semantic cache goes further. It says, that question's close enough. It saves more, and it's riskier. How do I open an account, and, how do I close an account, look very alike."
+ },
+ {
+  "slug": "authentication-authorisation-multi-tenancy-and-t",
+  "hook": "You're logged in. You've got a valid key. You're reading somebody else's chat.",
+  "draw": "A valid ticket at the wrong seat",
+  "ask": "How did that get through?",
+  "answer": "It checked that you were allowed in. It never checked that this was yours.",
+  "middle": "Those are two questions. Who are you? And, is this one yours? Ask the second one every time, for every object, on the server. This is the most common hole in APIs, and it's the easiest to miss, because everything works. Take the customer from the token, and never from the request. Limit the size of what people can send, and how often. And with AI, there's one more. The model's answer's just text from a stranger. Don't run it, and don't paste it into a page, before you've cleaned it."
+ },
+ {
+  "slug": "observability-and-operating-the-service",
+  "hook": "Someone says that your AI was rude to them. Last Tuesday. In the afternoon. Can you find it?",
+  "draw": "A calendar and a magnifying glass",
+  "ask": "What would you need?",
+  "answer": "An ID on every request, that follows it all the way through. And careful notes, with nothing private in them.",
+  "middle": "Give each request an ID, at the front door, and pass it to everything. Then log the useful facts. Which customer, which model, which prompt version, how many tokens, how long, and what it cost. Leave out keys and personal details. Turn those into graphs. How slow's the slowest one percent? How many fail? What are we spending an hour? Then set alerts for things that people feel. And keep a trace, so you can open one bad request, and see each step. Now, Tuesday afternoon takes two minutes."
+ },
+ {
+  "slug": "rest-in-practice-resources-methods-status-codes-",
+  "hook": "The network dropped. Did your order go through? You can't tell. Do you press it again?",
+  "draw": "A broken line in the middle of an arrow",
+  "ask": "Is it safe?",
+  "answer": "It depends on the verb. Some you can repeat all day. One of them needs a ticket.",
+  "middle": "In REST, everything has an address. Slash orders, slash seven. And there are a few verbs. GET reads. PUT replaces. DELETE removes. You can repeat any of those, and end up in the same place. POST makes a new one, so doing it twice makes two. That's why POST needs a key, to spot the repeat. Then read the number that comes back. Two hundreds, it worked. Four hundreds, you did something wrong. Five hundreds, they did. Four two nine, slow down. Those numbers tell your code what to do next."
+ },
+ {
+  "slug": "graceful-shutdown-draining-work-before-a-service",
+  "hook": "You deployed a new version. Eleven people were halfway through an answer. It just stopped.",
+  "draw": "Eleven half-finished sentences",
+  "ask": "How should a service leave?",
+  "answer": "Like a good shop at closing time. Lock the door, finish with who's inside, and then turn off the lights.",
+  "middle": "When you deploy, the old copy gets a signal. It's time to go. Don't quit on the spot. First, say that you're not ready any more, so that no new visitors are sent to you. Then finish what you've started. Put a limit on that, say, thirty seconds. AI answers can be long, so you may need more. Give unfinished jobs back to the queue, so that another worker can take them. Close your connections, and leave. Then deploy in the middle of the day, and check that nobody notices."
+ },
+ {
+  "slug": "an-ai-gateway-one-front-door-for-caching-routing",
+  "hook": "Six teams. Six API keys. Four providers. And nobody knows what you spend.",
+  "draw": "Six wires going into a fog",
+  "ask": "Where would you even start?",
+  "answer": "With one front desk. Every call goes past it, so you can see it, limit it, and change it in one place.",
+  "middle": "Think of a hotel. The front desk answers the common questions from memory. That's the cache. It sends the hard ones to the right person. That's routing. If somebody's away, it finds a replacement. That's fallback. And it knows when a room's gone over its limit. A gateway does that for model calls. The teams only talk to the gateway, and the real keys stay behind it. Two warnings. It mustn't be the one thing that brings everybody down. And watch what it logs, because everything goes through it."
+ }
+]

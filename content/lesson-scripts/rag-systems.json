@@ -1,0 +1,130 @@
+[
+ {
+  "slug": "the-rag-pipeline-and-when-to-use-it",
+  "hook": "Ask it about your refund policy. It'll give you a lovely answer. It'll be some other company's.",
+  "draw": "A confident speech bubble with the wrong logo space",
+  "ask": "How do you make it use yours?",
+  "answer": "Find the right page, put it in front of it, and tell it to answer from that.",
+  "middle": "That's all that RAG is. Search first, then write. Somebody asks a question. You search your own documents, and take the best few passages. You give those to the model, and say, use only this, and show me where. It's a good fit when the facts change, when they're private, or when you need to show a source. You don't always need it. If everything fits on one page, just give it the page. And if you want to change how it speaks, that's a different job."
+ },
+ {
+  "slug": "ingestion-and-chunking",
+  "hook": "You cut the page in half, right in the middle of the sentence that mattered.",
+  "draw": "A page torn through one glowing line",
+  "ask": "What does the search find now?",
+  "answer": "Half an answer. So cut where the writer already did, and let the pieces overlap a little.",
+  "middle": "First, read the file properly. Keep the headings, and keep the tables as tables. Then split at the natural breaks. Sections first, and then paragraphs. Too big, and the search gets vague. Too small, and the piece makes no sense by itself. Let each piece share a sentence or two with its neighbour. Then add a small label. Which document, which section, what date. A piece that says, it costs forty, is useless, if nobody knows what it is. Then read twenty of them yourself."
+ },
+ {
+  "slug": "embeddings-similarity-and-what-can-go-wrong",
+  "hook": "You search for error E four oh four one. It brings you a lovely page about errors, in general.",
+  "draw": "A specific code and a vague cloud",
+  "ask": "Why did it miss the obvious one?",
+  "answer": "It searches by meaning, and a code hasn't got one. Know what this tool's blind to.",
+  "middle": "Every piece gets turned into numbers once, and stored. Your question's turned into numbers with the very same model. It has to be the same, or the two maps won't match. Then the nearest pieces come back. It's wonderful at, how do I get my money back. It's bad at exact names, codes and numbers. It can mix up, allowed, and, not allowed. And it always returns something, even when nothing fits. So set a minimum score. And keep an ordinary word search beside it."
+ },
+ {
+  "slug": "approximate-nearest-neighbour-indexes",
+  "hook": "Ten million pieces. You want the closest five. You've got a fiftieth of a second.",
+  "draw": "Ten million dots and a stopwatch",
+  "ask": "Do you check them all?",
+  "answer": "No. You accept being right nearly every time, and it's hundreds of times faster.",
+  "middle": "There are two popular ways. In one, you sort everything into neighbourhoods first. Then you only look in the nearest few. That's called IVF. In the other, you link each point to its neighbours, like a web of friends. You start somewhere, and keep stepping to whoever's closer. That's HNSW. Both have a dial. Look a bit harder, and you'll miss less, but it's slower. So measure it. How often does it find what a full search would've found? If you've only got a few thousand, don't bother. Check them all."
+ },
+ {
+  "slug": "hybrid-search-and-rank-fusion",
+  "hook": "One search understands you, but it can't spell. The other can spell, but it doesn't understand you.",
+  "draw": "Two searchers, each with one eye covered, as shapes",
+  "ask": "Which one do you hire?",
+  "answer": "Both. Then let them agree on a list.",
+  "middle": "Word search finds the exact code, the name, the odd bit of jargon. Meaning search finds the page that says the same thing in other words. Run them side by side. Now you've got two lists, and their scores don't compare. One goes to forty, and the other stops at one. So ignore the scores. Look at the places. Something that's third on one list and fifth on the other beats something that's first on just one. That's rank fusion. It's a tiny bit of code, and it's hard to beat."
+ },
+ {
+  "slug": "reranking-and-query-transformation",
+  "hook": "The right answer was in there. It was number fourteen. You only looked at the top five.",
+  "draw": "A list with number fourteen glowing",
+  "ask": "How do you get it to the top?",
+  "answer": "Bring back fifty quickly. Then let a slower, smarter reader put them in order.",
+  "middle": "The first search is quick, because it compares numbers that were made ahead of time. It never reads your question and the page together. A reranker does. It takes each pair, reads them side by side, and gives a proper score. It's too slow for a million, and it's perfect for fifty. Keep the best few, and drop the weak ones. You can also help from the other end. If the question's messy, or it says, what about the other one, rewrite it first."
+ },
+ {
+  "slug": "grounded-generation-with-citations",
+  "hook": "The answer has a little number beside it. That means that it's true, right? You click. The page says nothing of the kind.",
+  "draw": "A small footnote leading to a blank page",
+  "ask": "Who checked?",
+  "answer": "Nobody. So make it show its source, and then check that the source agrees.",
+  "middle": "Put each passage between tags, with an ID. Tell the model, answer only from these, and after each claim, give the ID. And if the answer isn't there, say so. That helps a lot, but it isn't enough. Models can cite the wrong one, quite happily. So your code checks. Does that ID exist? Did we really give it that one? Then, does the passage support the sentence? If not, remove it, or flag it. A citation that nobody checks is just decoration."
+ },
+ {
+  "slug": "evaluating-rag-retrieval-first-then-the-answer",
+  "hook": "The answer's wrong. You rewrite the prompt. Still wrong. You rewrite it again.",
+  "draw": "A pencil worn down to a stub",
+  "ask": "What if it was never the prompt?",
+  "answer": "It often isn't. Check whether it was given the right page. Then, blame the writer.",
+  "middle": "There are two machines here, so test them apart. Take fifty real questions. For each one, note which passage holds the answer. Now ask, did the search bring it back, in the top five? If it didn't, no prompt will save you. Fix the pieces, or the search. If it did, then look at the answer. Is it backed up by the passage? Does it really answer the question? Fix whichever's weaker, and run the same fifty again. Add every new failure to the list."
+ },
+ {
+  "slug": "production-rag-access-freshness-cost-and-failure",
+  "hook": "A new employee asks the assistant about bonuses. It quotes the CEO's contract.",
+  "draw": "A mail slot with the wrong letter",
+  "ask": "What went wrong?",
+  "answer": "The search didn't ask who was asking. Filter before you search.",
+  "middle": "Every piece should know who's allowed to see it. Then the search itself only looks at what this person may read. Don't leave that to the prompt. Next, keep it fresh. When a document changes, or it's deleted, its pieces have to go, too. Save answers to common questions, but never share them between people with different rights. When the search is down, say so, and don't guess. And log which sources were used. When somebody says that it's wrong, you'll want to see what it saw."
+ },
+ {
+  "slug": "query-translation-multi-query-fusion-decompositi",
+  "hook": "People don't ask questions the way that documents answer them.",
+  "draw": "A question mark and a page facing different ways",
+  "ask": "So who should change?",
+  "answer": "Rewrite the question. A few versions, a few searches, and the good pages show up in most of them.",
+  "middle": "One way is to ask it four different ways, search with each, and mix the lists. Pages that keep turning up are probably good. If the question's really two questions, split it, and answer each part. If it's too narrow, step back, and search for the bigger idea first. And there's a strange one, called HyDE. Ask the model to make up an answer. It may be wrong, but it's written like a document. So search with that. Every trick costs time, so keep only the ones that help your questions."
+ },
+ {
+  "slug": "routing-and-query-construction-pick-the-source-w",
+  "hook": "How many invoices did we send in March? You don't need a clever search. You need a database.",
+  "draw": "A calculator beside a pile of essays",
+  "ask": "How does your app know that?",
+  "answer": "A router reads the question first, and sends it to the right place.",
+  "middle": "Give it a short list of places. The policy documents. The sales database. The product manual. It picks one, or it says that it isn't sure. Then the question has to be put into the language of that place. Cheap red shoes from this year becomes a search for shoes, with filters. Colour's red, price is under fifty, year is this one. Never run a query that a model wrote, without checking it. Is each field real? Is it read only? Does it only touch this user's data?"
+ },
+ {
+  "slug": "smarter-indexes-multi-representation-raptor-tree",
+  "hook": "What's this whole report about? Your search brings back one paragraph, from page ninety.",
+  "draw": "A tiny paragraph and a huge book",
+  "ask": "How can it answer a big question with a small piece?",
+  "answer": "Store more than one view. The detail, and the summary, and let each question find its own size.",
+  "middle": "You can search one thing, and return another. Search a short summary, and then hand over the full section. That's multi-representation. Or build a tree. Group pieces that belong together, and summarise each group. Then summarise the summaries. A small question lands on a leaf. A big one lands near the top. That's RAPTOR. Another way keeps numbers for every word, not one for the whole piece, so it matches more closely. It needs much more space. Build these only when the simple index has let you down."
+ },
+ {
+  "slug": "corrective-and-self-checking-rag-grade-rewrite-f",
+  "hook": "The search came back with rubbish. Your app shrugged, and wrote an answer from it.",
+  "draw": "A chef cooking with an old boot",
+  "ask": "What should it have done?",
+  "answer": "Looked at the ingredients first. Bad ones? Search again, somewhere else. Or say, I don't know.",
+  "middle": "Add a quick check after the search. Is this passage about the question, yes or no? If most of them are, carry on. If they aren't, rewrite the question, and try once more. If that fails, too, go to another source, or tell the user that you haven't got it. Then add a check at the end. Is each sentence backed up by a passage? If it isn't, write it again. Put a limit on the number of rounds. Otherwise a hard question will go round all night, on your money."
+ },
+ {
+  "slug": "context-aware-chunks-and-graph-retrieval-context",
+  "hook": "Revenue grew by three percent. Whose? Which year? The piece doesn't say.",
+  "draw": "A sentence floating with no name on it",
+  "ask": "How would anyone find it?",
+  "answer": "They won't, unless you put the name back, before you store it.",
+  "middle": "When you cut a document up, each piece loses its surroundings. So write one line on top. This is from Acme's report, for the second quarter. Then store them together. It costs a bit, once, and it can save a lot of missed answers. Another way is to read the whole document first, and cut it after the numbers are made, so each piece remembers its neighbours. And for questions about how things connect, you can build a graph of people, places and links, and sum up each cluster."
+ },
+ {
+  "slug": "deterministic-chunk-ids-and-incremental-updates",
+  "hook": "You fixed one comma. Your system just paid to process nine thousand documents again.",
+  "draw": "A single comma and a very long receipt",
+  "ask": "Why?",
+  "answer": "It couldn't tell what had changed. Give every piece a fingerprint, and it only does the new ones.",
+  "middle": "Make each piece's ID from what's inside it, plus the version of your model. The same text always gives the same ID. When you run it again, make the list of IDs, and compare it with what's stored. New ones, you process. Missing ones, you delete. Everything else, you leave alone. So if it crashes halfway, just run it again. Nothing's doubled. And when you change your model, every ID changes. That's right, because old numbers and new numbers don't belong on the same map."
+ },
+ {
+  "slug": "distance-metrics-cosine-similarity-euclidean-dis",
+  "hook": "Two arrows point the same way. One's short, and one's long. Are they close?",
+  "draw": "A short arrow and a long one, side by side",
+  "ask": "Well?",
+  "answer": "It depends on your ruler. For text, look at the direction, and ignore the length.",
+  "middle": "Cosine looks at the angle between them. Same direction, high score. It doesn't care how long they are, and that's what you want for text. Euclidean measures the straight line between their tips. The dot product mixes both, so a long arrow gets extra points. Here's a useful trick. If you make every arrow exactly one long, then cosine and the dot product give you the same answer. And whichever you choose, search with the same one that you built the index with. Mix them up, and nothing makes sense."
+ }
+]

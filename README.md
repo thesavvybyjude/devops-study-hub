@@ -48,7 +48,7 @@ Paths are defined in `content/paths.json`. `tools/build.py` checks that every mo
 - **Labs with a Verify step** so you know it worked, plus a quiz, interview questions and a cheat sheet per module
 - **A toolbox installer** (`setup/`) that installs the free tools you need, including a Python environment with NumPy, pandas and scikit-learn for the maths, ML and NLP modules, and a verify script that checks them
 - **A local monitoring playground** (Prometheus, Grafana) in `setup/playground/`
-- **A video script for every module**: a hook, one question held open to the end, a pause for the viewer, and three takeaways. See [docs/VIDEO-SCRIPTS.md](docs/VIDEO-SCRIPTS.md)
+- **A video script for every module and every lesson** (74 covers, 933 lessons): a hook, one question held open to the end, and a pointer to the exercise below. No characters, just a board drawn while the voice explains. See [docs/VIDEO-SCRIPTS.md](docs/VIDEO-SCRIPTS.md)
 - **An hour-by-hour curriculum for every path** (`#plan`): modules, lessons, labs and exams in one-hour blocks, with your own weekly hours and start date. Print it or download it as a spreadsheet
 - **A demo CV at the end of every path** (`#cv`): one page, editable in the browser, with blanks for your own numbers and links to the labs that give you the proof
 - **Made for paper too**: diagrams print as numbered pictures with every step written out, answers go to the end, and pages are numbered

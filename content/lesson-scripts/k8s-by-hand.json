@@ -1,0 +1,114 @@
+[
+ {
+  "slug": "layers-of-a-cluster",
+  "hook": "Most people meet Kubernetes from the top. Today you go in from the floor.",
+  "draw": "A building with its walls taken off",
+  "ask": "What's holding it all up?",
+  "answer": "Machines first, then the brain, then your apps. When it breaks, you'll know which floor you're on.",
+  "middle": "At the bottom are ordinary Linux machines. Each one has a container runtime, and a small worker called the kubelet. On top of that sits the control plane. It remembers, it decides, and it checks. Your own apps come last, spread across the nodes. A problem on one floor often shows up on the one above."
+ },
+ {
+  "slug": "reconcile-loop",
+  "hook": "Kubernetes has one idea. It uses it for everything.",
+  "draw": "One circle, drawn again and again",
+  "ask": "What's the idea?",
+  "answer": "Look at what you want, look at what you have, and close the gap. Forever.",
+  "middle": "You say, I want three. A controller looks, and counts two. So it makes one more. Then it looks again. It doesn't remember what it did a minute ago, and it doesn't need to. It only compares. That's why it can recover from nearly anything, even its own crash. Deployments, nodes and services all run on the same loop."
+ },
+ {
+  "slug": "scheduler-and-kubelet",
+  "hook": "Your pod says pending. Nothing's crashed. Nothing's moving either.",
+  "draw": "A small box waiting on a bench",
+  "ask": "Who's supposed to pick it up?",
+  "answer": "The scheduler finds it a home. The kubelet starts it. Pending usually means that there's no home that fits.",
+  "middle": "A new pod begins with no node. The scheduler looks at every node, removes the ones that can't take it, and scores the rest. It writes down the winner's name, and its job is done. The kubelet on that node notices, and asks the runtime to start the containers. So if it's pending, describe the pod. The reason is in the events."
+ },
+ {
+  "slug": "static-pods",
+  "hook": "The API server is a pod. But you need the API server to start a pod.",
+  "draw": "A chicken and an egg",
+  "ask": "So who starts the first one?",
+  "answer": "The kubelet does, straight from a folder. No permission needed.",
+  "middle": "When kubeadm builds the control plane, it writes a few files into one folder on the machine. The kubelet watches that folder. Anything in there, it runs, even if there's no API server to ask. That's how the brain starts itself. To stop one, you move its file away. To fix one, you edit the file, and the kubelet restarts it."
+ },
+ {
+  "slug": "certificates-and-pki",
+  "hook": "Every part of your cluster carries an identity card. They all have an expiry date.",
+  "draw": "A row of tiny ID cards",
+  "ask": "What happens on that date?",
+  "answer": "They stop trusting each other, all at once. So know the date, and renew before it.",
+  "middle": "When you create the cluster, it makes its own certificate authority. That signs a card for every component. When the kubelet calls the API server, both show their cards. With kubeadm, most of the cards last for a year, and the authority itself lasts for ten. One command shows you the dates. An upgrade renews them for you."
+ },
+ {
+  "slug": "bootstrapping-with-kubeadm",
+  "hook": "An empty machine becomes the brain of a cluster, in one command. If you prepared it.",
+  "draw": "An empty box growing a brain-shaped tangle of wires",
+  "ask": "What do you have to do first?",
+  "answer": "Swap off, modules on, runtime ready. Then init, then join.",
+  "middle": "First you get the machine ready. Kubernetes wants swap turned off, by default. You load two kernel modules, let traffic be forwarded, and install a container runtime. Then kubeadm init builds the control plane, and prints a join command. You run that on each worker. The nodes will say not ready. That's normal. They're waiting for a network."
+ },
+ {
+  "slug": "pod-networking-with-cilium",
+  "hook": "Your cluster's built. All the nodes say, not ready. You didn't do anything wrong.",
+  "draw": "Three nodes with grey faces, drawn as dots",
+  "ask": "What are they waiting for?",
+  "answer": "A network. Kubernetes doesn't bring one. You choose it.",
+  "middle": "Kubernetes has a rule. Every pod gets its own address, and can reach every other pod. But it doesn't say how, and it leaves that to a plugin. Cilium is one of them. It gives out addresses, and builds the paths between nodes, using a part of the Linux kernel called eBPF. It can also enforce your network rules. Install it, and the nodes go Ready."
+ },
+ {
+  "slug": "gateway-api",
+  "hook": "One team owns the front door. Another team owns the rooms. Ingress made them share one form.",
+  "draw": "Two hands on one pen",
+  "ask": "Is there a better way?",
+  "answer": "Gateway API splits it. One owns the door, and the other owns the directions.",
+  "middle": "The platform team creates a Gateway. That's the entrance, with its ports and certificates. Each app team writes its own route. It says, for this host and this path, go to my service. They don't have to touch each other's files. And splitting traffic by weight is built in, so a canary doesn't need any tricks."
+ },
+ {
+  "slug": "helm",
+  "hook": "Fourteen files to install one app. And now you need it in three environments.",
+  "draw": "Fourteen pages, three times",
+  "ask": "Are you really going to write forty-two?",
+  "answer": "One chart, three small lists of values. Helm fills in the rest.",
+  "middle": "A chart is a box of templates. They look like your normal files, with gaps. You give Helm a values file, and it fills in the gaps. What it installs is called a release, and it keeps the history. So you can upgrade it, and if that goes badly, you can roll back to the one before."
+ },
+ {
+  "slug": "statefulsets",
+  "hook": "Most pods are cattle. Your database is not.",
+  "draw": "A herd of identical dots, and one with a name",
+  "ask": "What does it need that the others don't?",
+  "answer": "A name that never changes, and a disk that's always its own.",
+  "middle": "In a StatefulSet, pods are numbered. Zero, one, two. They start in order, and stop in reverse. If number one dies, the new one's also called number one. It comes back to the same disk. And other pods can find it by the same name. If you delete the set, the disks stay. That's on purpose, so nobody loses data by accident."
+ },
+ {
+  "slug": "rbac",
+  "hook": "Somebody new joined the team. They need to read logs, and nothing more.",
+  "draw": "A badge with one small stamp",
+  "ask": "How do you give them exactly that?",
+  "answer": "A role with the verbs, a binding with the name. Then test it, before you hand it over.",
+  "middle": "You write a Role that says, get and list, on pods and their logs. By itself, it does nothing. Then you write a RoleBinding that joins their name to it, in one namespace. Now check it. There's a command, kubectl auth can-i, and you can ask it as them. Can they read logs? Yes. Can they delete? No. Good."
+ },
+ {
+  "slug": "etcd-backup-and-restore",
+  "hook": "Everything your cluster knows is in one small database. When did you last back it up?",
+  "draw": "A tiny drum holding up a city",
+  "ask": "And would the backup even work?",
+  "answer": "You only know once you've restored it. Practise that on a quiet day.",
+  "middle": "etcd holds it all. Every deployment, every secret, every setting. One command saves a snapshot to a file. Copy that file off the machine, and protect it, because your secrets are inside. To go back, you restore the snapshot into a new folder, and point etcd at it. What it doesn't hold is your app's data. That needs its own backup."
+ },
+ {
+  "slug": "upgrading-node-by-node",
+  "hook": "You have to change the engine of a plane that's in the air, with passengers on it.",
+  "draw": "A plane with one engine lit and one being changed",
+  "ask": "Where do you start?",
+  "answer": "At the front. Control plane first, then one worker at a time.",
+  "middle": "Go up by one minor version. Never skip. Take a snapshot of etcd before you touch anything. Upgrade the control plane. Then pick one worker, and drain it, which moves its pods away politely. Upgrade it. Bring it back, and check that it's ready. Then go to the next one. If your apps run more than one copy, nobody should notice."
+ },
+ {
+  "slug": "breaking-it-on-purpose",
+  "hook": "The best engineers you know have broken more clusters than you have.",
+  "draw": "A hammer beside a small cluster",
+  "ask": "Isn't that a bad thing?",
+  "answer": "Not when they did it on purpose, in a lab. That's how you learn what broken looks like.",
+  "middle": "Pick one thing. Stop the kubelet. Move the scheduler's file. Break a name in the DNS. Before you look, write down what you think will happen. Then watch. What does the cluster say? What's the first clue? Fix it, and write the cause down. Do that ten times, and one night the real one will look familiar."
+ }
+]

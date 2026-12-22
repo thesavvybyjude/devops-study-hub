@@ -16,8 +16,9 @@ for f in files:
     if not any('?' in r[1] for r in rows): say('nothing asks the viewer a question')
     for r in rows:
         if len(r[1].split()) > 32: say(f'beat {r[0]} has {len(r[1].split())} words; split it')
-        if len(r[1].split()) / float(r[5]) > 3.6: say(f'beat {r[0]} is too fast to say in {r[5]} seconds')
+        if len(r[1].split()) / float(r[5]) > 2.8: say(f'beat {r[0]} is too fast to say in {r[5]} seconds')
         if 'node lights up' in r[3]: say(f'beat {r[0]} has a filler visual')
+    if re.search(r'Tunde|Zainab|Chidi|Ngozi|Emeka|Bitrus|Halima|Amara|stick figure|^character:', t, re.I | re.M): say('names a character; the board has none')
     if sum(int(r[5]) for r in rows) != int(re.search(r'^length: (\d+)', t, re.M)[1]): say('length does not match the beats')
     for k in ('**Held question:**', '**What the viewer keeps:**', '**Who shares it:**', '**Comment question:**', '**Payoff line:**', '**Caption:**'):
         if k not in t: say(f'missing {k}')

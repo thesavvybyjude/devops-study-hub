@@ -1,0 +1,74 @@
+[
+ {
+  "slug": "a-process-in-a-box",
+  "hook": "There's no such thing as a container. Not really. Not in the kernel.",
+  "draw": "A box dissolving into dots",
+  "ask": "Then what have you been running?",
+  "answer": "An ordinary process, with a smaller view and a smaller allowance.",
+  "middle": "When you start a container, the kernel starts a normal process. You can even see it from the host. Two things make it feel like a machine. Namespaces limit what it can see. Control groups limit what it can use. Put those around any process, and you've built the box yourself."
+ },
+ {
+  "slug": "namespaces",
+  "hook": "Inside the container, your app thinks it's process number one. Outside, it's number four thousand and something.",
+  "draw": "The same dot with two different numbers",
+  "ask": "Which number is true?",
+  "answer": "Both. It depends on which side of the wall you're standing.",
+  "middle": "A namespace gives a process its own version of something. Its own list of processes. Its own hostname. Its own network. Its own mounts. The command unshare asks for one, so you can try it without Docker. Inside, everything looks fresh and empty. From the host, you can still see it all."
+ },
+ {
+  "slug": "chroot-and-pivot-root",
+  "hook": "You can make a process believe that one folder is the entire world.",
+  "draw": "A figure-free globe inside a folder",
+  "ask": "What would it see?",
+  "answer": "Only what you put there. And pivot root shuts the old door behind it.",
+  "middle": "You unpack a small Linux filesystem into a folder. Then you tell the process, this is your root now. When it looks at slash, it sees your folder, and nothing above it. The old way, chroot, can be escaped by root. pivot root swaps the whole root and then removes the old one, so real runtimes use that."
+ },
+ {
+  "slug": "cgroups",
+  "hook": "Exit code one three seven. If you work with containers, you will meet it.",
+  "draw": "The number 137 on a tombstone-shaped card",
+  "ask": "Who killed your app?",
+  "answer": "The kernel, because it asked for more memory than it was allowed.",
+  "middle": "A control group is a budget. You create one, write a memory limit into a file, and put a process inside. As long as it stays under, nothing happens. When it goes over and nothing can be freed, the kernel kills it. A hundred and twenty-eight, plus signal nine. That's where the number comes from."
+ },
+ {
+  "slug": "capabilities-seccomp-users",
+  "hook": "Root in a container is not quite root. Docker already took some of its toys away.",
+  "draw": "A crown with some of its points missing",
+  "ask": "Which ones, and are the rest safe?",
+  "answer": "Some powers and some system calls are blocked. Drop the rest too, and stop being root at all.",
+  "middle": "Linux splits root's power into pieces, called capabilities. A container starts with a short list of them. Seccomp blocks risky system calls, whoever's asking. And a user namespace can map root inside to a nobody outside. Each one is a separate wall, and they're better together."
+ },
+ {
+  "slug": "images-and-layers",
+  "hook": "You start fifty containers from one image. The disk barely notices.",
+  "draw": "Fifty small boxes standing on one slab",
+  "ask": "Where are the other forty-nine copies?",
+  "answer": "There aren't any. They all read the same layers, and only write down their own changes.",
+  "middle": "An image is a stack of read-only layers. When a container starts, it gets one thin writable layer on top. Overlay FS shows the whole stack as one folder. If you change a file, it's copied up first, and you change the copy. The layers below never move."
+ },
+ {
+  "slug": "networking-by-hand",
+  "hook": "A new network namespace has no cable, no address, and no way out.",
+  "draw": "A room with no doors",
+  "ask": "How do you wire it up yourself?",
+  "answer": "One virtual cable, one bridge, and one rule. That's what Docker does for you every time.",
+  "middle": "You make a pair of virtual interfaces, joined like the two ends of a cable. One end goes into the namespace. The other goes to a bridge on the host, which works like a switch. You give it an address and a route. Then a NAT rule lets it borrow the host's address to reach the internet."
+ },
+ {
+  "slug": "the-runtime-chain",
+  "hook": "You type docker run. Docker doesn't run it.",
+  "draw": "A baton being passed along a line",
+  "ask": "Then who does?",
+  "answer": "runc builds the box, and leaves. Everyone before it is passing the message on.",
+  "middle": "The command line tells the daemon. The daemon tells containerd, which looks after the lifecycle. containerd starts a small helper, the shim. And runc sets up the namespaces and the limits, starts your process, and exits. The shim stays with your container. That's why containers can keep running while containerd restarts."
+ },
+ {
+  "slug": "reading-a-failure",
+  "hook": "Your container died, and left one number behind.",
+  "draw": "A single number on a scrap of paper",
+  "ask": "Can you work out the rest?",
+  "answer": "Usually. Start from the number, check its limits, then check what it could see.",
+  "middle": "One three seven usually means killed, often for memory. One two seven means the command wasn't found. One two six means it was found, but couldn't run. If it's alive and can't connect, look at its network from the inside. Because a container is only a process, all your normal Linux tools still work."
+ }
+]

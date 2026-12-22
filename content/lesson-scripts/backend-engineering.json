@@ -1,0 +1,138 @@
+[
+ {
+  "slug": "stage-1-distributed-systems-consistency-consensu",
+  "hook": "Two servers both believe that they're the boss. Both are giving orders.",
+  "draw": "Two crowns on two boxes",
+  "ask": "How does everybody else know who to follow?",
+  "answer": "They count votes, and they check the number on the order. Old numbers are ignored.",
+  "middle": "A write only counts when more than half of them have it. So if the group's split in two, only the bigger side can carry on. The smaller side has to stop, even if its leader's still alive. Each new leader gets a higher number, called a term. When the old one comes back, and tries to give an order, the others see an old number, and refuse. Nobody has to argue. It's just counting."
+ },
+ {
+  "slug": "stage-2-database-internals-b-trees-lsm-trees-the",
+  "hook": "Someone pulls the plug, halfway through saving your order. The power comes back. Your order's there.",
+  "draw": "A plug, a spark, and a page still readable",
+  "ask": "How did it survive?",
+  "answer": "The database wrote down what it was going to do, before it did it.",
+  "middle": "That's the write-ahead log. The promise goes to disk first. The real tables can be updated a bit later. After a crash, it reads the log, and finishes the job. And while somebody's writing, you can still read, because it keeps the old version for you until you're done. Under that, there are two ways to store things. A B-tree is a tidy filing cabinet. An LSM tree piles up new pages, and sorts them later, so it's quick to write to."
+ },
+ {
+  "slug": "stage-3-event-driven-architecture-streaming-and-",
+  "hook": "Your worker crashed just after it did the job, and just before it said so.",
+  "draw": "A finished box with no tick on it",
+  "ask": "What happens when it wakes up?",
+  "answer": "It does the job again. So make sure that twice is as good as once.",
+  "middle": "Events sit in partitions, in order. Workers in a group share them out, and each partition has one worker at a time. After it finishes, a worker saves its place. If it dies before that, the next one starts from the old place, and repeats a bit. That's normal. So remember the IDs you've already done, and skip them. And if one message fails again and again, move it to a side queue. Don't let it block everyone behind it."
+ },
+ {
+  "slug": "stage-4-high-performance-api-design-grpc-protobu",
+  "hook": "You removed a field, and used its number for something else. An old phone just showed somebody's age as their balance.",
+  "draw": "A number with two different labels",
+  "ask": "How?",
+  "answer": "The phone only knows the number. So never use a number twice.",
+  "middle": "In Protobuf, the message doesn't carry names. It carries numbers. That's why it's so small. Field one is this, and field two is that. If an old app sees a number it doesn't know, it skips it, and carries on. So adding is safe. Removing is fine, as long as you mark that number as taken forever. gRPC sends these messages between services, and it can stream them, both ways. And put limits on size and time, for the day that someone sends too much."
+ },
+ {
+  "slug": "stage-5-caching-strategies-invalidation-stampede",
+  "hook": "One popular item drops out of your cache. In the next second, ten thousand people go looking for it.",
+  "draw": "One gap in a wall, and a stampede of arrows",
+  "ask": "What happens to your database?",
+  "answer": "It falls over. Unless you send one, and make the rest wait for the answer.",
+  "middle": "That's called a stampede. All of them miss at once, and all of them ask the database the same thing. So let only the first one through. The others wait a moment, and share what it brings back. It also helps if things don't all expire at the same time, so add a little randomness. And when the data changes, delete the cached copy, or give it a short life. An old answer's fine for a like count. It isn't fine for a price."
+ },
+ {
+  "slug": "stage-6-concurrency-async-i-o-connection-pools-a",
+  "hook": "Ten thousand people want to talk to your database. It has a hundred chairs.",
+  "draw": "A tiny table and a very long queue",
+  "ask": "Do you bring more chairs?",
+  "answer": "No. You hold the queue, and when it's too long, you tell people honestly.",
+  "middle": "A connection isn't free. Too many, and the database spends all its time juggling. So you keep a pool. A fixed number of them, and everyone takes turns. If they're all busy, you wait a little. But the waiting line needs a limit, too. If it grows forever, you'll run out of memory, and everyone's answer comes too late to matter. So when it's full, say no straight away. That's backpressure. A fast no is kinder than a slow nothing."
+ },
+ {
+  "slug": "stage-7-infrastructure-as-code-and-orchestration",
+  "hook": "Your service got popular overnight. Nobody was awake to add servers.",
+  "draw": "A moon and boxes multiplying",
+  "ask": "Who did?",
+  "answer": "A rule that you wrote last month. Watch the line, and add workers when it grows.",
+  "middle": "First, everything's in files. The network, the database, the service itself. You read the plan before you change anything, and you keep it in Git. Then you tell Kubernetes how the service should live. How much memory, how to check that it's healthy, and how many copies. For a web app, scale on load. For workers, scale on how long the queue is. Set a top limit, so a bug can't empty your wallet. And let each copy finish its work, before it's stopped."
+ },
+ {
+  "slug": "stage-8-observability-tracing-and-sre-slis-slos-",
+  "hook": "You're allowed forty-three minutes of trouble this month. You've just used thirty. In one morning.",
+  "draw": "A jar emptying fast",
+  "ask": "Do you wake someone up?",
+  "answer": "Look at the speed, and not only the level. If it's burning that fast, yes.",
+  "middle": "Start with a target. Say, ninety-nine point nine percent of requests succeed. What's left over is your error budget. Now watch how quickly it goes. If you'd run out in a few hours, page somebody. If you'd run out in a week, write a ticket. To find the cause, every service passes along the same trace ID. So one slow request can be followed, from the first box to the last, and you see where the time went."
+ },
+ {
+  "slug": "stage-9-security-authentication-and-cryptography",
+  "hook": "A customer changed one number in the request. They're now reading another company's invoices.",
+  "draw": "One digit flipping, and a drawer sliding open",
+  "ask": "Where should that have been stopped?",
+  "answer": "In at least two places. Your code, and then the database, in case your code forgets.",
+  "middle": "Never trust the customer number in the request. The user typed that. Take it from the token, because you've checked its signature. Then every question you ask the database includes it. Only rows that belong to this customer. But people forget, and one day, someone will write a query without it. So put the same rule in the database, as a safety net. Then a forgotten line gives back nothing, instead of giving back everything."
+ },
+ {
+  "slug": "stage-10-deployment-strategies-and-zero-downtime",
+  "hook": "You need to rename a column. There are ten million rows, and nobody's allowed to notice.",
+  "draw": "A name tag being swapped on a moving train",
+  "ask": "How many steps does that take?",
+  "answer": "More than one. Add, copy, switch, and only then remove.",
+  "middle": "While you deploy, old code and new code run side by side. If you just rename it, the old code breaks. So first, add the new column. Nothing uses it yet. Then, write to both. Then copy the old rows across, in small batches, so you don't lock the table. Now switch the reads to the new one, and watch. When you're sure that nothing touches the old column, drop it. Each step can be undone. That's why it's safe."
+ },
+ {
+  "slug": "stage-11-finops-scaling-and-profiling-sharding-l",
+  "hook": "It's slow. Everybody has a theory. You've already started rewriting the wrong thing.",
+  "draw": "Five theories and one untouched graph",
+  "ask": "What did you forget to do?",
+  "answer": "Measure. Almost all the time's hiding in one small place.",
+  "middle": "Run a profiler, and let it tell you. Often it's one function, or one query being called four hundred times. Fix that one thing. Then measure again, the same way, to prove it. If memory grows all day, and never comes down, you've got a leak. Before you split your database into pieces, try an index, a cache, and a bigger machine. Sharding's hard to undo. And work out what one request costs you. That number makes many decisions for you."
+ },
+ {
+  "slug": "stage-12-open-source-and-system-design-portfolio",
+  "hook": "Anyone can draw a box, and write scalable on it.",
+  "draw": "A box with a glittery word on it",
+  "ask": "How do you show that yours is?",
+  "answer": "Show the choice, show the numbers, and show what doesn't work yet.",
+  "middle": "Before you build, write a page. Here's the problem, here are three ways, and here's the one I picked, and why. Then test it, and write down exactly how, so that somebody else can get the same numbers. Then say what's missing. It breaks above two thousand a second. It doesn't handle two regions. That doesn't make you look weak. It makes people trust the rest. And send one small fix to a project you use. Somebody good will read your code."
+ },
+ {
+  "slug": "cpu-bound-against-i-o-bound-work-threads-process",
+  "hook": "You added eight threads. It got slower.",
+  "draw": "Eight arrows stuck in one doorway",
+  "ask": "How's that even fair?",
+  "answer": "They weren't waiting. They were all thinking, and in Python, only one of them thinks at a time.",
+  "middle": "Ask one question. Is this work waiting, or computing? Downloading fifty pages is mostly waiting. Threads are great there, and so is async. While one waits, another goes. But resizing fifty pictures is computing. In standard Python, a lock lets only one thread run Python code at a time. So use processes, and each one gets its own. Some libraries step around the lock by themselves. And always time the simple version first. It might be good enough."
+ },
+ {
+  "slug": "the-lsm-read-path-bloom-filters-and-tombstones",
+  "hook": "You delete a record. The database writes something new.",
+  "draw": "An eraser that leaves a mark",
+  "ask": "It wrote something, to delete something?",
+  "answer": "It did. It's a small gravestone that says, ignore the old one.",
+  "middle": "This kind of database never changes old files. New data goes into new files. So to read one thing, it may have to look in several, newest first. That would be slow. So each file has a quick test, called a Bloom filter. It can say, definitely not here, and then you skip that file. A delete is just another write, a marker called a tombstone. Later, in the background, files are merged. The old versions and the markers are finally thrown away."
+ },
+ {
+  "slug": "clocks-causality-and-process-pauses",
+  "hook": "Two servers. Two clocks. One's half a second fast. That's enough to lose your data.",
+  "draw": "Two watches that don't agree",
+  "ask": "How can half a second matter?",
+  "answer": "If the newest one wins, then the fast clock always wins. Even when it's wrong.",
+  "middle": "So don't trust the time to tell you what came first. Use a counter. Every time you do something, add one. When you hear from someone, jump ahead of their number. Now, if one thing caused another, its number's always bigger. There's another trap. A program can freeze for ten seconds, and not know it. It wakes up, and still thinks it holds the lock. So give each lock a number that goes up. The storage refuses the old one."
+ },
+ {
+  "slug": "concurrent-money-movement-row-locks-deadlocks-an",
+  "hook": "You send me money. At the same moment, I send you money. Both payments freeze.",
+  "draw": "Two arrows, nose to nose",
+  "ask": "Who's waiting for whom?",
+  "answer": "Each holds what the other needs. The fix is simple. Everybody picks up the locks in the same order.",
+  "middle": "You locked your wallet, and you're waiting for mine. I locked mine, and I'm waiting for yours. Neither of us can move. That's a deadlock. Now make one rule. Always lock the lower number first. If your wallet's number five, and mine's number nine, we both start with five. One of us gets it, and the other waits, and nobody's stuck. Keep each transaction short. And test it, with hundreds of transfers at once, going both ways."
+ },
+ {
+  "slug": "durable-workflows-steps-that-survive-a-crash",
+  "hook": "Charge the card. Reserve the seat. Send the ticket. The server dies after step one.",
+  "draw": "Three boxes, one ticked, and a dark server",
+  "ask": "What happens to the customer's money?",
+  "answer": "Nothing bad, if it wrote down that step one was done. It wakes up, and carries on from step two.",
+  "middle": "Think of a to-do list in a notebook. After each step, you tick it off, on paper. If the power fails, you don't start again. You read the notebook, and find the first thing without a tick. A durable workflow does that for your code. There are two rules. The part that decides must give the same answer each time it's replayed. So no random numbers, and no checking the clock there. And each outside step must be safe to repeat, in case it finished, but didn't get its tick."
+ }
+]
