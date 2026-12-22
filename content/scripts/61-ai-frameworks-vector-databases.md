@@ -1,6 +1,6 @@
 ---
 module: ai-frameworks-vector-databases
-title: AI Stage 12-13: AI Frameworks and Vector Databases (Choose, Wrap, Operate, Benchmark)
+title: AI Frameworks and Vector Databases (Choose, Wrap, Operate, Benchmark)
 length: 65
 hook_style: problem-first
 character: Halima
@@ -24,7 +24,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** From the Digital Study Hub: AI Stage 12-13: AI Frameworks and Vector Databases (Choose, Wrap, Operate, Benchmark).
+**Caption:** From the Digital Study Hub: AI Frameworks and Vector Databases (Choose, Wrap, Operate, Benchmark).
 **On-screen terms:** what ai frameworks give you, and what they cost, the framework landscape and how to choose, using frameworks without being trapped, the vector database landscape, choosing a database and planning capacity, filtered search, hybrid search and multi-tenancy
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.
