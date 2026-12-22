@@ -14,7 +14,7 @@ Every device on an IP network needs an address, a mask that says which part of t
 
 You will convert between decimal and binary, find the network, broadcast and usable range for any address and mask, split a block into subnets with the block-size shortcut, plan different-sized subnets with VLSM, summarise routes with CIDR, read and shorten IPv6 addresses, follow a DHCP lease, and see how NAT and PAT rewrite addresses. Each skill comes with a small program, and you can check your paper answers against Python's ipaddress module.
 
-Module 04 gave the quick version aimed at cloud and containers. This module is the slower, exam-level version that matches the CompTIA Network+ addressing objectives and the first half of most networking university courses.
+[Networking Essentials](#networking) gave the quick version aimed at cloud and containers. This module is the slower, exam-level version that matches the CompTIA Network+ addressing objectives and the first half of most networking university courses.
 
 After this lesson you will be able to: turn any IPv4 address and mask into its network, broadcast and host range by hand and with code; split a block into equal and variable-size subnets; summarise a list of routes; read, compress and classify IPv6 addresses; follow a DHCP exchange and a NAT translation; and diagnose the common addressing faults.
 
@@ -143,7 +143,7 @@ print(times) | 1 | More than once would be ambiguous. -->
 ### DHCP: how a host gets its settings
 **DHCP** (Dynamic Host Configuration Protocol) hands out an IP address, mask, default gateway, DNS servers and other options on a **lease**. The client has no address yet, so it uses broadcasts: **Discover** (is there a server?), **Offer** (here is an address), **Request** (I accept that one), **Acknowledge** (it is yours for the lease time). Remember **DORA**. At half the lease time the client asks to **renew**; if the lease expires the address returns to the pool.
 
-An administrator defines a **scope** (the address pool, mask, gateway, DNS, lease time), **exclusions** (ranges for static devices such as routers and servers) and **reservations** (always give this MAC the same address, ideal for printers). Because broadcasts do not cross routers, a **DHCP relay agent** (IP helper) on the router forwards requests to a central server. If a client gets nothing it falls back to a 169.254.x.x **APIPA** address. A **rogue DHCP server** can poison a whole LAN with a wrong gateway, which is why DHCP snooping (module 70) matters.
+An administrator defines a **scope** (the address pool, mask, gateway, DNS, lease time), **exclusions** (ranges for static devices such as routers and servers) and **reservations** (always give this MAC the same address, ideal for printers). Because broadcasts do not cross routers, a **DHCP relay agent** (IP helper) on the router forwards requests to a central server. If a client gets nothing it falls back to a 169.254.x.x **APIPA** address. A **rogue DHCP server** can poison a whole LAN with a wrong gateway, which is why DHCP snooping ([Switching and VLANs](#switching-vlans-wireless)) matters.
 
 - **DORA:** Discover, Offer, Request, Acknowledge
 - **Scope, exclusion, reservation:** pool, static devices, fixed assignments
@@ -753,4 +753,4 @@ Goal: meet link-local and global addresses.
 - RFC 8200 (IPv6) and RFC 4291 (IPv6 addressing architecture): https://www.rfc-editor.org/rfc/rfc8200 and https://www.rfc-editor.org/rfc/rfc4291
 - RFC 2131 (DHCP) and RFC 3022 (traditional NAT): https://www.rfc-editor.org/rfc/rfc2131 and https://www.rfc-editor.org/rfc/rfc3022
 - freeCodeCamp, Computer Networking Fundamentals Course (IPv4 addressing, CIDR and VLSM sections): https://www.youtube.com/watch?v=fQbBPa0ADvs
-- Module 04 (networking essentials) and module 72 (routing) in this hub.
+- [Networking Essentials](#networking) and [Routing and WAN](#routing-and-wan) in this hub.

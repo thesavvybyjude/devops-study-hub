@@ -21,7 +21,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** Module 53 of the Study Hub: AI Stage 4: Data Engineering for AI.
+**Caption:** Data Engineering for AI of the Study Hub: AI Stage 4: Data Engineering for AI.
 **On-screen terms:** data collection and ingestion, data cleaning and validation, preprocessing for models, etl and elt pipelines, warehouses, lakes and file formats, feature engineering
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

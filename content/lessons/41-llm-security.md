@@ -1202,7 +1202,7 @@ Goal: connect the lesson to the running project idea (one app taken through the 
 | `llm_tool_denied_total` | Example metric counting refused tool calls, alert on spikes |
 
 ## Go deeper
-- Module 65 (AI Security) goes further on adversarial ML, poisoning, privacy and model supply chain; module 42 shows the AI-native DevSecOps workflow built on this lesson.
+- [AI Security](#ai-security) goes further on adversarial ML, poisoning, privacy and model supply chain; [AI-Native DevSecOps](#ai-native-devsecops) shows the AI-native DevSecOps workflow built on this lesson.
 - P10 | Devops vs DevSecOps vs MLOps vs LLMOps vs AIOps | Explained Simply (video) — the vocabulary: where DevSecOps, LLMOps and guardrails fit, and why shift-left checks matter.
 - P10 | Full Stack AI DevOps Course + Real Projects, EmbarkX (video) — the pipeline context (Docker, Kubernetes, CI/CD) that your AI security controls plug into.
 - DevSecOps Masterclass 2026 playlist titles (no captions; titles used only as the syllabus) — the LLM Security and Prompt Injection (defence only) topics, plus the neighbouring secrets, SBOM, container and runtime lessons.

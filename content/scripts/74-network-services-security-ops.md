@@ -21,7 +21,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** Module 74 of the Study Hub: Network Engineering 6: Services, Monitoring, Virtual Networks, Security and Operations.
+**Caption:** Network Services and Operations of the Study Hub: Network Engineering 6: Services, Monitoring, Virtual Networks, Security and Operations.
 **On-screen terms:** application protocols and ports, dns records and resolution, email and its authentication, monitoring: snmp, syslog, flow data and packet capture, baselines, thresholds and reading reports, virtual networks, overlays and sdn
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

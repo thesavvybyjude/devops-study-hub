@@ -304,5 +304,71 @@
     }
    ]
   }
+ },
+ "graceful-shutdown-draining-work-before-a-service": {
+  "summary": "On a stop signal, refuse new work, finish what is running before a deadline, then close and exit.",
+  "objectives": [
+   "Put the shutdown steps in order",
+   "Tell the job of each probe during shutdown"
+  ],
+  "terms": [
+   "signal",
+   "readiness probe",
+   "liveness probe",
+   "connection pool"
+  ],
+  "cyu": {
+   "q": "Which probe should change first when a service begins to stop?",
+   "options": [
+    {
+     "t": "Readiness",
+     "ok": true,
+     "why": "It tells the load balancer to send traffic elsewhere while work finishes."
+    },
+    {
+     "t": "Liveness",
+     "ok": false,
+     "why": "Failing it asks for a restart, which can cut off running requests."
+    },
+    {
+     "t": "Neither, just exit",
+     "ok": false,
+     "why": "Exiting at once drops requests that were nearly done."
+    }
+   ]
+  }
+ },
+ "an-ai-gateway-one-front-door-for-caching-routing": {
+  "summary": "One front door for model calls gives you caching, routing, fallback and spending limits in one place.",
+  "objectives": [
+   "List what a gateway handles",
+   "Explain a fallback and a budget check"
+  ],
+  "terms": [
+   "API gateway",
+   "semantic cache",
+   "quota",
+   "rate limiter"
+  ],
+  "cyu": {
+   "q": "When should the gateway check the budget?",
+   "options": [
+    {
+     "t": "Before the model call",
+     "ok": true,
+     "why": "Only a check made first can stop the spending."
+    },
+    {
+     "t": "After the monthly bill arrives",
+     "ok": false,
+     "why": "By then the money is gone."
+    },
+    {
+     "t": "Only when a model fails",
+     "ok": false,
+     "why": "Spending grows on successful calls too."
+    }
+   ]
+  }
  }
 }

@@ -23,7 +23,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** Module 62 of the Study Hub: AI Stage 14: AI Backend and APIs (Streaming, Queues, Rate Limits, Caching, Cost, Security).
+**Caption:** AI Backend and APIs of the Study Hub: AI Stage 14: AI Backend and APIs (Streaming, Queues, Rate Limits, Caching, Cost, Security).
 **On-screen terms:** shapes of ai endpoints: sync, streaming and asynchronous jobs, api and schema design for llm endpoints, streaming with server-sent events, long-running work: queues, workers, idempotency and webhooks, reliability: timeouts, retries, circuit breakers and fallbacks, rate limiting, quotas and cost control
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

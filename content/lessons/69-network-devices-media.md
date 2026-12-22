@@ -31,7 +31,7 @@ After this lesson you will be able to: place any device on the OSI layer map and
 
 **After:** the engineer reads the diagram layer by layer: cabling and link lights first, then the switch's MAC table, then the router. Domains are counted before a design is signed off, cable runs are checked against distance limits, and each device is bought for the layer it needs.
 
-**Real-world example:** an office in Jos replaces an old hub with a managed switch. Collisions disappear because each port becomes its own collision domain, but a printer's broadcast chatter still reaches every desk until the staff network is split into VLANs (module 70). Knowing which problem belongs to which layer saves a week of guessing.
+**Real-world example:** an office in Jos replaces an old hub with a managed switch. Collisions disappear because each port becomes its own collision domain, but a printer's broadcast chatter still reaches every desk until the staff network is split into VLANs ([Switching and VLANs](#switching-vlans-wireless)). Knowing which problem belongs to which layer saves a week of guessing.
 
 ## Diagram
 ```mermaid
@@ -101,7 +101,7 @@ print(action) | flood | It cannot know the right port yet. -->
 <!-- deep: A switch records each frame's source MAC against the arrival port in its MAC (CAM) table. It forwards known destinations to one port, floods unknown or broadcast destinations to all other ports, and never sends a frame back out its arrival port. Each switch port is its own collision domain, but all ports share one broadcast domain unless VLANs split it. -->
 
 ### Layer 3 and above: routers, firewalls, load balancers and proxies
-A **router** connects different networks. It reads the destination IP address, looks it up in its routing table (module 72) and sends the packet toward the next hop. Because routers do not pass broadcasts, each router interface is its own **broadcast domain** as well as its own collision domain. A **layer 3 switch** combines fast switching with routing between VLANs.
+A **router** connects different networks. It reads the destination IP address, looks it up in its routing table ([Routing and WAN](#routing-and-wan)) and sends the packet toward the next hop. Because routers do not pass broadcasts, each router interface is its own **broadcast domain** as well as its own collision domain. A **layer 3 switch** combines fast switching with routing between VLANs.
 
 Above the router sit devices that read more of the message. A **firewall** allows or blocks traffic by address, port, connection state or application. A **load balancer** spreads requests across servers. A **proxy** makes requests on behalf of clients, and a **reverse proxy** does the same on behalf of servers. An **IDS** raises alerts about suspicious traffic and an **IPS** also blocks it. A **VPN concentrator** terminates encrypted tunnels. Placement matters: put a firewall at every trust boundary, and put an IDS where it can see the traffic it should judge.
 
@@ -551,14 +551,14 @@ Goal: see MACs change at the gateway.
 - **Using single-mode transceivers on multimode fibre (or the reverse)** — links run badly or not at all → match the module to the fibre type and distance.
 - **Thinking the MAC address crosses routers** — it changes on every link → debug layer 2 on each segment separately.
 - **Ignoring duplex mismatches** — one side full and one side half causes late collisions and slow transfers → use auto-negotiation on both ends.
-- **Forgetting the switch is a single point of failure in a star** — one device failure drops the whole LAN → plan redundant links (module 70).
+- **Forgetting the switch is a single point of failure in a star** — one device failure drops the whole LAN → plan redundant links ([Switching and VLANs](#switching-vlans-wireless)).
 
 ## Security notes
-- **Unused switch ports are open doors** — disable them or put them in an unused VLAN, and turn on port security (module 70).
+- **Unused switch ports are open doors** — disable them or put them in an unused VLAN, and turn on port security ([Switching and VLANs](#switching-vlans-wireless)).
 - **Cables and patch panels are physical attack surfaces** — lock wiring closets and label them without revealing sensitive device names.
 - **A hub lets every device hear everyone's frames** — that makes eavesdropping trivial, which is another reason hubs are gone.
 - **MAC addresses are not a security control** — they are easy to change or spoof, so never rely on a MAC filter as your only protection.
-- **ARP has no authentication** — any host can claim another's address (ARP spoofing); use dynamic ARP inspection and encrypted protocols (module 70).
+- **ARP has no authentication** — any host can claim another's address (ARP spoofing); use dynamic ARP inspection and encrypted protocols ([Switching and VLANs](#switching-vlans-wireless)).
 - **Run capture tools only on networks you own or are allowed to test** — packet captures may include other people's data.
 
 ## Interview questions
@@ -686,4 +686,4 @@ Goal: see MACs change at the gateway.
 - RFC 826, An Ethernet Address Resolution Protocol: https://www.rfc-editor.org/rfc/rfc826
 - IEEE 802.3 (Ethernet) and the IEEE OUI registry, to look up who owns a MAC prefix: https://standards.ieee.org/products-programs/regauth/
 - CompTIA Network+ exam objectives (a free PDF from CompTIA) for the official topic list
-- Module 04 (networking essentials), module 07 (troubleshooting) and module 70 (switching, VLANs and wireless) in this hub.
+- [Networking Essentials](#networking), [Network Troubleshooting](#network-troubleshooting) and [Switching and VLANs](#switching-vlans-wireless) in this hub.

@@ -122,6 +122,9 @@ def build():
                         problems.append(f'{f}: page {s}: option "{o["t"]}" has a thin reason; say why it is right or wrong')
             if ml and not (ml.get('summary') and 2 <= len(ml.get('objectives', [])) <= 4 and cy and ml.get('terms')):
                 problems.append(f'{f}: page {s}: MLCC block needs summary, 2-4 objectives, a check-your-understanding question and key terms')
+            if not ml: problems.append(f'{f}: page {s}: no at-a-glance block in content/mlcc/{mid}.json')
+            ex = p.get('exercise')
+            if ex and ex.get('code', '').count('___') != len(ex.get('answers', [])): problems.append(f'{f}: page {s}: exercise needs one answers list per blank (put alternatives inside the same list)')
             words = len((md + ' ' + p.get('body', '')).split()) + sum(len(x['md'].split()) for x in exs) // 2
             mins = max(3, round((words / 200 + (2 if p.get('exercise') else 0) + (3 if p.get('activity') else 0) + (1 if cy else 0)) / 1))
             pages.append({'slug': s, 'title': p.get('title') or h, 'mins': mins, 'summary': ml.get('summary', ''), 'objectives': ml.get('objectives', []),
@@ -181,8 +184,10 @@ def build():
     json.dump(pj, open(os.path.join(OUT, 'paths.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     gl = []
     for k, g in sorted(GLOSS.items()):
-        gl.append({'term': g['term'], 'def': g['def'], 'slug': re.sub(r'[^a-z0-9]+', '-', k).strip('-'), 'pages': term_pages.get(k, [])})
+        gl.append({'term': g['term'], 'def': g['def'], 'slug': re.sub(r'[^a-z0-9]+', '-', k.replace('^', '-hat-')).strip('-'), 'pages': term_pages.get(k, [])})
         if not term_pages.get(k): problems.append(f'glossary: term {g["term"]} is not used by any page')
+    gs = [x['slug'] for x in gl]
+    for s in {x for x in gs if gs.count(x) > 1}: problems.append(f'glossary: two terms share the link {s}')
     json.dump(gl, open(os.path.join(OUT, 'glossary.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     print(f'{len(gl)} glossary terms')
     # Exam bank: every module quiz question plus the hand-written scenario questions in content/exams/extra.json.

@@ -980,4 +980,4 @@ Goal: a troubleshooting table you wrote yourself.
 - Cilium documentation: https://docs.cilium.io/
 - Helm documentation: https://helm.sh/docs/
 - Kubernetes the Hard Way (Kelsey Hightower) for building every piece with no installer.
-- Module 20 (Kubernetes) and Module 21 (Kubernetes Security) in this course.
+- [Kubernetes](#kubernetes) and [Kubernetes Security](#k8s-security) in this course.

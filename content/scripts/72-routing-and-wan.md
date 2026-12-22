@@ -21,7 +21,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** Module 72 of the Study Hub: Network Engineering 4: Routing, Dynamic Protocols, Delay and WAN.
+**Caption:** Routing and WAN of the Study Hub: Network Engineering 4: Routing, Dynamic Protocols, Delay and WAN.
 **On-screen terms:** how a router decides: the routing table, static and default routes, distance-vector routing: rip and bellman-ford, link-state routing: ospf and dijkstra, bgp and the internet, switching techniques, mpls, delay and mtu
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

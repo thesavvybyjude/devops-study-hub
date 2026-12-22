@@ -173,7 +173,7 @@
     end();
   }
 
-  const termSlug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const termSlug = t => t.toLowerCase().replace(/\^/g, '-hat-').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   /* MLCC-style check: pick an answer, then every option explains why it is right or wrong */
   function checkUnderstanding(c) {
     const box = document.createElement('section'); box.className = 'cyu';
@@ -477,7 +477,7 @@
       <div class="how">${HOW.map(h => `<div><svg viewBox="0 0 24 24">${h[2]}</svg><b>${h[0]}</b><span>${h[1]}</span></div>`).join('')}</div>
       <div class="sec-h"><h2>All modules</h2><small>${IDX.length} modules · about ${IDX.reduce((s, m) => s + hours(m.time), 0)} hours</small></div>
       <div id="cur"></div>
-      <div class="xband"><div><h2>Test yourself. Earn a certificate.</h2><p>Timed exams for every module and eight certificate exams, from DevOps Foundations to the AI-Native DevSecOps Engineer capstone. Each path page shows the ones that belong to it. Wrong answers explain themselves, and the results page tells you what to revisit.</p></div><div class="btns" style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#exams">Take an exam ❯</a><a class="btn ghost" href="#certs">My certificates</a><a class="btn ghost" href="#sandbox">Try the sandbox</a><a class="btn ghost" href="#glossary">Glossary (791 terms)</a></div></div>
+      <div class="xband"><div><h2>Test yourself. Earn a certificate.</h2><p>Timed exams for every module and eight certificate exams, from DevOps Foundations to the AI-Native DevSecOps Engineer capstone. Each path page shows the ones that belong to it. Wrong answers explain themselves, and the results page tells you what to revisit.</p></div><div class="btns" style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#exams">Take an exam ❯</a><a class="btn ghost" href="#certs">My certificates</a><a class="btn ghost" href="#sandbox">Try the sandbox</a><a class="btn ghost" href="#glossary">Glossary</a></div></div>
       <div class="cta-band"><div><h2>Free, open source, built in public</h2><p>Use it, share it, fix a typo, add a lab. If it helps you, a star on GitHub helps more people find it.</p></div><div class="btns" style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="${REPO}">★ Star on GitHub</a><a class="btn ghost" style="color:#e5f0f5;border-color:#384d5c" href="#setup">Install the tools</a></div></div>
       <div class="foot">Digital Study Hub · content from 30 books, a Security+ course and 140+ video lessons, rewritten in plain English. Lessons and code are free to use; see the licence in the repo.</div>`;
     const pb = $('#pickbtn'); if (pb) pb.onclick = () => { const el = $('#pick'); if (el) el.scrollIntoView({ behavior: 'smooth' }); };

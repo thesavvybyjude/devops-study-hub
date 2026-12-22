@@ -9,7 +9,7 @@ summary: Order three labelled machines with Terraform, prepare them with Ansible
 clear: true
 ---
 ## Overview
-In Module 22 you built a cluster by typing commands on three machines. In this project you build the same cluster from code, so it can be destroyed and rebuilt in minutes. Terraform creates the three labelled machines. Ansible roles prepare them, run `kubeadm`, join the workers and install the network. Argo CD then deploys an application from a Git repository. At the end you rebuild everything from scratch with one sequence of commands and clean up so you are not charged for idle machines.
+In Kubernetes by Hand you built a cluster by typing commands on three machines. In this project you build the same cluster from code, so it can be destroyed and rebuilt in minutes. Terraform creates the three labelled machines. Ansible roles prepare them, run `kubeadm`, join the workers and install the network. Argo CD then deploys an application from a Git repository. At the end you rebuild everything from scratch with one sequence of commands and clean up so you are not charged for idle machines.
 
 Along the way you learn the parts of Terraform and Ansible that real projects need beyond the basics: variables, outputs and modules, `moved` and `import` blocks, refresh-only plans and drift, handlers, check mode, roles, the order of variable precedence, and the `creates` guard that makes a command safe to run twice.
 
@@ -109,7 +109,7 @@ Do each step once by hand first, so you understand it, then turn it into tasks. 
 <!-- deep: An <code>Application</code> points at a repo path and a destination namespace, with automated sync, prune and self-heal. A release is a commit. -->
 
 ### Certificate lifetimes, version skew and upgrades, as code
-The upgrade steps from Module 22 become an Ansible playbook that works through the nodes with `serial: 1`, drains, upgrades, restarts the kubelet and uncordons. Put the target version in one variable. Run `kubeadm certs check-expiration` as a task and fail the play if a certificate has less than thirty days left.
+The upgrade steps from [Kubernetes by Hand](#k8s-by-hand) become an Ansible playbook that works through the nodes with `serial: 1`, drains, upgrades, restarts the kubelet and uncordons. Put the target version in one variable. Run `kubeadm certs check-expiration` as a task and fail the play if a certificate has less than thirty days left.
 
 <!-- simple: Upgrades are the same careful steps, one node at a time, written as a playbook. Certificates have lifetimes and versions can only differ by so much. -->
 <!-- deep: A playbook with <code>serial: 1</code> drains, upgrades and uncordons each node. Respect version skew limits between control plane and kubelets, and renew certificates before they expire. -->
@@ -888,4 +888,4 @@ Goal: leave nothing that bills.
 - Ansible documentation, roles and handlers: https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_reuse_roles.html
 - Argo CD documentation: https://argo-cd.readthedocs.io/
 - Multipass: https://multipass.run/docs
-- Module 17 (Terraform), Module 18 (Ansible), Module 14 (Release Strategies & GitOps) and Module 22 in this course.
+- [Terraform](#terraform), [Ansible](#ansible), [Release Strategies & GitOps](#releases-gitops) and [Kubernetes by Hand](#k8s-by-hand) in this course.

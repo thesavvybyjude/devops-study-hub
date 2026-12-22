@@ -25,7 +25,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** Module 07 of the Study Hub: Network Troubleshooting: ARP, DHCP and the Path of a URL.
+**Caption:** Network Troubleshooting of the Study Hub: Network Troubleshooting: ARP, DHCP and the Path of a URL.
 **On-screen terms:** path of a url, arp, ip and routing, dhcp, dns, tcp and ports
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

@@ -22,7 +22,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** Module 10 of the Study Hub: Containers from Scratch: Namespaces, cgroups and Layers.
+**Caption:** Containers from Scratch of the Study Hub: Containers from Scratch: Namespaces, cgroups and Layers.
 **On-screen terms:** a process in a box, namespaces, chroot and pivot_root, cgroups, capabilities, seccomp, users, images and layers
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

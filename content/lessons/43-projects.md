@@ -15,7 +15,7 @@ Think of it as building a house in stages. Lessons 03 to 25 gave you the bricks,
 
 After this lesson you will be able to plan a project with a clear definition of done, build it in small tagged steps, document it so a stranger can reproduce it, control cloud cost, and explain what broke and how you fixed it. That last skill is what interviewers actually probe. Free tools are used throughout (Docker, minikube or kind, Jenkins, Prometheus, Grafana, Uptime Kuma, k6, Terraform's Docker provider). Cloud steps are marked with a cost warning and have a free or local alternative.
 
-**Where this fits:** this is the capstone-sized build for the whole DevOps and DevSecOps course. For smaller builds on real machines use module 46, for AI-flavoured projects use module 66, and for interview and CV work use modules 44 and 45.
+**Where this fits:** this is the capstone-sized build for the whole DevOps and DevSecOps course. For smaller builds on real machines use [Ten Pet Projects](#pet-projects), for AI-flavoured projects use [Real-World AI Projects](#real-world-projects), and for interview and CV work use [Interview Prep](#interview) and [Career](#career).
 
 **You will be able to:**
 - Follow a staged ladder of projects built on one running app.
@@ -1039,7 +1039,7 @@ Goal: assemble projects 1 to 9 into one pipeline and document it as if for a hir
 | `verify.sh` | One script running every proof after each change |
 
 ## Go deeper
-- Module 46 (Ten Pet Projects) gives smaller builds on real machines, and module 66 (Real-World Projects) gives the AI-flavoured equivalents; use this module for the capstone-sized pipelines.
+- [Ten Pet Projects](#pet-projects) gives smaller builds on real machines, and [Real-World AI Projects](#real-world-projects) gives the AI-flavoured equivalents; use this module for the capstone-sized pipelines.
 - Securing DevOps: Security in the Cloud (Julien Vehent) — practical pipeline, logging, detection and incident case studies, and why a missed control becomes a breach.
 - DevOps for Finance: Reducing Risk Through Continuous Delivery — how continuous delivery and audit trails reduce risk in regulated settings.
 - Effective DevOps with AWS (Nathaniel Felsen) — building an AWS delivery pipeline, infrastructure as code and monitoring step by step.

@@ -9,7 +9,7 @@ summary: How machines read text. Cleaning and normalising text, tokenization fro
 clear: true
 ---
 ## Overview
-Natural language processing (NLP) turns text into something a program can compare, classify, search and generate. Every language model in module 57 sits on the ideas here, so this module is the bridge between deep learning (module 55) and large language models.
+Natural language processing (NLP) turns text into something a program can compare, classify, search and generate. Every language model in Large Language Models sits on the ideas here, so this module is the bridge between deep learning (Deep Learning) and large language models.
 
 The pipeline has a clear order. **Text processing** cleans and normalises raw strings. **Tokenization** cuts them into units a model can index. **Representation** turns tokens into numbers: first by counting (bag of words, TF-IDF), then by learning **embeddings**, where meaning becomes direction in a vector space. **Tasks** sit on top: classification, named entity recognition (NER), semantic search and question answering. **Evaluation** tells you whether any of it works.
 
@@ -84,7 +84,7 @@ Tokenization has real consequences. Prices, context limits and speed are counted
 ### Counting representations: bag of words and TF-IDF
 Before embeddings, text was a **bag of words**: a vector with one entry per vocabulary word counting how often it appears, ignoring order. Add **n-grams** (pairs and triples of words) to capture a little order, such as "not good". **TF-IDF** improves raw counts: **term frequency** says how often a word appears in this document, **inverse document frequency** down-weights words that appear in almost every document (like "the"), so rare, informative words stand out. The vectors are **sparse** (mostly zeros) and have one dimension per word, so they are large but cheap to compute.
 
-These methods are fast, need no GPU, are easy to inspect (you can read the words that drive a decision) and are an excellent **baseline**: a TF-IDF plus logistic regression classifier frequently comes within a few points of far heavier models on topic-like tasks. Their weakness is meaning: "car" and "automobile" are different columns, so they share nothing, and word order and context are mostly lost. That gap is exactly what embeddings fill. Use `TfidfVectorizer` in scikit-learn, put it in a `Pipeline` with the classifier to avoid leakage (module 52) and tune `ngram_range`, `min_df` and `max_features`.
+These methods are fast, need no GPU, are easy to inspect (you can read the words that drive a decision) and are an excellent **baseline**: a TF-IDF plus logistic regression classifier frequently comes within a few points of far heavier models on topic-like tasks. Their weakness is meaning: "car" and "automobile" are different columns, so they share nothing, and word order and context are mostly lost. That gap is exactly what embeddings fill. Use `TfidfVectorizer` in scikit-learn, put it in a `Pipeline` with the classifier to avoid leakage ([Python for AI](#python-for-ai)) and tune `ngram_range`, `min_df` and `max_features`.
 
 - **Bag of words:** counts per vocabulary word.
 - **n-gram:** a run of n consecutive tokens.
@@ -101,7 +101,7 @@ These methods are fast, need no GPU, are easy to inspect (you can read the words
 <!-- deep: Bag of words and TF-IDF with sparse vectors. -->
 
 ### Embeddings and similarity
-An **embedding** is a dense vector, usually a few hundred to a few thousand numbers, that represents meaning so that similar things sit close together. The idea comes from the distributional hypothesis: words used in similar contexts have similar meanings. **Static** word embeddings (word2vec, GloVe, fastText) give each word one vector learned from co-occurrence, and famously capture relations such as king minus man plus woman near queen. **Contextual** embeddings from transformers (BERT and its descendants) give a word a different vector in each sentence, so "bank" in "river bank" and "bank account" differ. **Sentence and document embeddings** (Sentence-Transformers, modern embedding models from many providers) map a whole passage to one vector trained so that related texts score high; these power semantic search and retrieval-augmented generation (module 59).
+An **embedding** is a dense vector, usually a few hundred to a few thousand numbers, that represents meaning so that similar things sit close together. The idea comes from the distributional hypothesis: words used in similar contexts have similar meanings. **Static** word embeddings (word2vec, GloVe, fastText) give each word one vector learned from co-occurrence, and famously capture relations such as king minus man plus woman near queen. **Contextual** embeddings from transformers (BERT and its descendants) give a word a different vector in each sentence, so "bank" in "river bank" and "bank account" differ. **Sentence and document embeddings** (Sentence-Transformers, modern embedding models from many providers) map a whole passage to one vector trained so that related texts score high; these power semantic search and retrieval-augmented generation ([RAG Systems](#rag-systems)).
 
 Compare vectors with **cosine similarity**: the dot product of the vectors after dividing by their lengths, which depends only on direction. Higher means closer in meaning. Practical points: use the same model for queries and documents, normalise vectors if the model expects it, remember that embeddings from different models are not comparable, and check the model's language coverage and maximum input length. Embeddings can encode **bias** from their training text, and they can leak information about the text they were built from, so treat stored embeddings of private text as sensitive data too. Classic **LSA** (SVD on TF-IDF) is a tiny, runnable example of the same idea.
 
@@ -120,7 +120,7 @@ Compare vectors with **cosine similarity**: the dot product of the vectors after
 <!-- deep: Cosine similarity and nearest neighbours. -->
 
 ### Text classification
-**Text classification** assigns a label to a text: topic, sentiment, intent, spam, language, urgency, toxicity. The progression is a good habit for every project. **Step one:** a rule or keyword baseline. **Step two:** TF-IDF with logistic regression or a linear SVM. **Step three:** embeddings from a pretrained model with a simple classifier on top. **Step four:** fine-tune a small transformer (module 57 covers fine-tuning). **Step five:** only if needed, prompt a large language model with examples and compare. Each step must beat the previous one on a held-out set before you accept its extra cost.
+**Text classification** assigns a label to a text: topic, sentiment, intent, spam, language, urgency, toxicity. The progression is a good habit for every project. **Step one:** a rule or keyword baseline. **Step two:** TF-IDF with logistic regression or a linear SVM. **Step three:** embeddings from a pretrained model with a simple classifier on top. **Step four:** fine-tune a small transformer ([Large Language Models](#large-language-models) covers fine-tuning). **Step five:** only if needed, prompt a large language model with examples and compare. Each step must beat the previous one on a held-out set before you accept its extra cost.
 
 Details that decide success: label quality (have two people label a sample and measure agreement, such as Cohen's kappa), class imbalance (use macro F1, per-class recall and a confusion matrix), duplicates between train and test (a common leak in text), domain shift (a model trained on tweets may fail on emails) and **calibration** so a confidence score means something. Look at the errors: they usually reveal ambiguous labels, missing classes or sarcasm and code-switching the model never saw. For multi-label problems (a ticket can be about billing and about delivery) use one sigmoid output per label rather than a single softmax.
 
@@ -158,7 +158,7 @@ Evaluate NER at the **entity level**, not the token level: an entity counts as c
 <!-- deep: Named entity recognition with BIO tags. -->
 
 ### Semantic search and question answering
-**Lexical search** (BM25, the improved cousin of TF-IDF) matches words. **Semantic search** embeds the query and the documents and ranks by cosine similarity, so "I want my money back" finds "refund policy". The two have complementary strengths: lexical search is better for exact names, codes and rare terms, semantic search for paraphrase and intent. **Hybrid search** combines both scores and is a strong default; a **reranker** (a cross-encoder that reads the query and a candidate together) then reorders the top results for higher precision. This is the retrieval half of RAG (module 59), and the vector storage side is in module 61.
+**Lexical search** (BM25, the improved cousin of TF-IDF) matches words. **Semantic search** embeds the query and the documents and ranks by cosine similarity, so "I want my money back" finds "refund policy". The two have complementary strengths: lexical search is better for exact names, codes and rare terms, semantic search for paraphrase and intent. **Hybrid search** combines both scores and is a strong default; a **reranker** (a cross-encoder that reads the query and a candidate together) then reorders the top results for higher precision. This is the retrieval half of RAG ([RAG Systems](#rag-systems)), and the vector storage side is in [AI Frameworks and Vector Databases](#ai-frameworks-vector-databases).
 
 Build it in stages: split documents into sensible **chunks**, embed each chunk once, store the vectors and search with a nearest-neighbour index (exact for small sets, approximate for large). Evaluate with a small labelled set of queries and the right passage for each, measuring **recall@k** (is the right passage in the top k?) and **MRR** (how high is it?). **Extractive question answering** finds an answer span inside a passage; **generative** question answering lets a language model write the answer from retrieved text. Retrieval quality limits answer quality, so measure retrieval separately before blaming the generator.
 
@@ -177,7 +177,7 @@ Build it in stages: split documents into sensible **chunks**, embed each chunk o
 <!-- deep: BM25 versus embeddings, hybrid search and QA. -->
 
 ### Evaluating language tasks and working across languages
-Pick metrics that match the task. Classification: precision, recall, F1 and the confusion matrix. NER: entity-level F1. Retrieval: recall@k, MRR and nDCG. Summarisation and translation: **ROUGE** and **BLEU** compare overlap with a reference but are crude; add **human review**, a rubric and, carefully, an LLM judge (module 63). For any metric, look at the **per-slice** numbers: by language, by length, by customer segment. A strong average can hide a language the model cannot handle.
+Pick metrics that match the task. Classification: precision, recall, F1 and the confusion matrix. NER: entity-level F1. Retrieval: recall@k, MRR and nDCG. Summarisation and translation: **ROUGE** and **BLEU** compare overlap with a reference but are crude; add **human review**, a rubric and, carefully, an LLM judge ([MLOps and LLMOps](#mlops-llmops)). For any metric, look at the **per-slice** numbers: by language, by length, by customer segment. A strong average can hide a language the model cannot handle.
 
 Low-resource and code-switched text needs deliberate care. Nigeria alone has hundreds of languages; English, Pidgin, Hausa, Yoruba and Igbo often appear in one message. Check what the tokenizer and model were trained on, measure fertility on your text, collect a small labelled test set in each language you serve (even a few hundred examples is revealing), and prefer multilingual or Africa-focused models when they exist (for example multilingual encoders and community models trained on African languages). Respect licences and consent when collecting language data, and involve native speakers in labelling. Treat model confidence with suspicion on languages it has seen rarely.
 
@@ -594,9 +594,9 @@ Goal: feel why zero-shot is flexible.
 ## Security notes
 - **Mask personal data before logging or sending text out** — names, phone numbers and account numbers in prompts and logs are a breach waiting to happen; follow the Nigeria Data Protection Act and similar laws.
 - **Embeddings are not anonymous** — vectors of private text can leak information; store and protect them like the source.
-- **Prompt injection in retrieved text** — a document can contain instructions aimed at a model that reads it later; treat retrieved text as data (module 65).
+- **Prompt injection in retrieved text** — a document can contain instructions aimed at a model that reads it later; treat retrieved text as data ([AI Security](#ai-security)).
 - **Poisoned or biased training text** — scraped data may contain hidden triggers and stereotypes; review sources and test on sensitive slices.
-- **Model downloads** — pin model versions and hashes, prefer safe weight formats and check licences (module 34).
+- **Model downloads** — pin model versions and hashes, prefer safe weight formats and check licences ([Software Supply Chain Security](#supply-chain)).
 - **Toxic or harmful content** — classification systems used for moderation need appeal paths and human review.
 
 ## Interview questions
@@ -753,7 +753,7 @@ Goal: feel why zero-shot is flexible.
 | Zero-shot classification | Labels as statements, scored by entailment; add a threshold and an unsure path |
 
 ## Go deeper
-- Module 55 (Deep Learning) before this one and Module 57 (Large Language Models) after.
+- [Deep Learning](#deep-learning) before this one and [Large Language Models](#large-language-models) after.
 - Hugging Face LLM course, tokenizers and NLP tasks: https://huggingface.co/learn/llm-course
 - Hugging Face Transformers, summary of the tokenizers: https://huggingface.co/docs/transformers/tokenizer_summary
 - Jurafsky and Martin, Speech and Language Processing (3rd ed. draft, free): https://web.stanford.edu/~jurafsky/slp3/

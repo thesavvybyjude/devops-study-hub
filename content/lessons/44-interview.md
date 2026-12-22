@@ -15,7 +15,7 @@ A typical loop for an early-career DevOps, SRE or DevSecOps role has five parts:
 
 After this lesson you will be able to: narrate a pipeline you built in two minutes, run a calm troubleshooting method out loud, sketch and defend a small architecture in 30 minutes, tell five STAR stories from your own projects, handle "I do not know" without panic, and use a drill routine that keeps hundreds of facts fresh without cramming. Where the other lessons already contain interview questions on a tool, this lesson links to the idea instead of repeating it, and adds the strategy and scenario layer.
 
-**Where this fits:** this module drills the questions and methods asked in interviews. Module 45 covers the CV, portfolio and job search around them, and modules 43 and 46 supply the projects you will talk about.
+**Where this fits:** this module drills the questions and methods asked in interviews. [Career](#career) covers the CV, portfolio and job search around them, and [Projects & Capstones](#projects) and [Ten Pet Projects](#pet-projects) supply the projects you will talk about.
 
 **You will be able to:**
 - Know what each interview round tests.
@@ -939,7 +939,7 @@ Goal: take the running project app (a small status board: web, API, database) th
 | Evidence portfolio | Working repo, diagram, runbook, postmortem, no secrets in history |
 
 ## Go deeper
-- Module 45 (Career: Interviews, CV and the Job Hunt) covers the CV, portfolio and job search around these questions.
+- [Career](#career) covers the CV, portfolio and job search around these questions.
 - The Phoenix Project (Gene Kim, Kevin Behr, George Spafford) — the story behind DevOps culture, work in progress, bottlenecks and unplanned work; interviews often assume you know it.
 - DevOps Troubleshooting: Linux Server Best Practices — the divide-the-problem method, "what changed", resisting reboots, load average, disks, DNS and postmortem habits.
 - Axel DevOps Runbook — a real runbook showing scope split, scale-correctly-on-one-box thinking, two restart layers and what to do at 3 AM.

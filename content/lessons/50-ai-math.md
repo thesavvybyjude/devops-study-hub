@@ -811,7 +811,7 @@ Goal: see how sample size changes what a test can detect.
 | Type I, type II, power | False alarm; missed effect; one minus the miss rate |
 
 ## Go deeper
-- Module 49 (AI Engineering Path) for the full roadmap, and Module 51 (Programming Basics for AI) next.
+- [AI Engineering Roadmap](#ai-engineering-path) for the full roadmap, and [Programming Basics for AI](#ai-programming) next.
 - NumPy documentation and quickstart: https://numpy.org/doc/stable/user/quickstart.html
 - 3Blue1Brown, "Essence of linear algebra" and "Neural networks" video series: https://www.3blue1brown.com/
 - Khan Academy: linear algebra, multivariable calculus, statistics and probability: https://www.khanacademy.org/math

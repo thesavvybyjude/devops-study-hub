@@ -54,7 +54,7 @@ Use it: learn each idea by coding it next to a small model. Gradient descent on 
 - **Optimization:** gradient descent minimises the loss a little at a time.
 - **Discrete mathematics:** logic, graphs and combinatorics behind algorithms.
 
-**Full lesson:** module 50.
+**Full lesson:** [Math Foundations for AI](#ai-math).
 
 <!-- simple: Models are numbers and arithmetic underneath, so start with math. -->
 <!-- deep: Vectors, derivatives, probability and statistics. -->
@@ -68,10 +68,10 @@ Use it: build small projects, not just tutorials. A command-line tool that reads
 - **SQL:** joins, aggregations and queries on relational data.
 - **Data structures and algorithms:** arrays, trees, graphs, Big-O and efficiency.
 - **Object-oriented programming:** classes and clean, reusable design.
-- **Git and GitHub:** branches, pull requests and collaboration (module 6).
-- **Linux and the command line:** shell, files, processes and servers (module 3).
+- **Git and GitHub:** branches, pull requests and collaboration ([Git & GitHub](#git)).
+- **Linux and the command line:** shell, files, processes and servers ([Linux](#linux)).
 
-**Full lesson:** module 51.
+**Full lesson:** [Programming Basics for AI](#ai-programming).
 
 <!-- simple: Python, SQL and Git cover most daily AI work. -->
 <!-- deep: Core programming, data structures and version control. -->
@@ -88,7 +88,7 @@ Use it: take one real dataset (your own expenses, a public CSV) and go from raw 
 - **Jupyter Notebook:** run experiments with code and notes together.
 - **Python APIs:** call web APIs with `requests` or an HTTP client.
 
-**Full lesson:** module 52.
+**Full lesson:** [Python for AI](#python-for-ai).
 
 <!-- simple: A few libraries do most of the daily work. -->
 <!-- deep: NumPy, pandas, matplotlib and scikit-learn. -->
@@ -105,7 +105,7 @@ Use it: build one ETL pipeline end to end: pull data, clean it, load it somewher
 - **Data warehousing:** central analytics storage such as BigQuery or Snowflake.
 - **Feature engineering:** build inputs that make patterns easier to learn.
 
-**Full lesson:** module 53.
+**Full lesson:** [Data Engineering for AI](#ai-data-engineering).
 
 <!-- simple: Models are only as good as their data. -->
 <!-- deep: Collect, clean, store and serve data reliably. -->
@@ -123,7 +123,7 @@ Use it: train a baseline model, measure it on held-out data, then try to beat it
 - **Model evaluation:** accuracy, F1, ROC-AUC and cross-validation.
 - **Hyperparameter tuning:** grid, random and Bayesian search.
 
-**Full lesson:** module 54.
+**Full lesson:** [Machine Learning](#machine-learning).
 
 <!-- simple: Learn patterns from examples, starting simple. -->
 <!-- deep: Regression, classification, trees and evaluation. -->
@@ -141,7 +141,7 @@ Use it: pick PyTorch first and TensorFlow later. Train a small network on a smal
 - **TensorFlow:** production-focused framework with Keras.
 - **GPU computing:** parallel hardware that trains models quickly.
 
-**Full lesson:** module 55.
+**Full lesson:** [Deep Learning](#deep-learning).
 
 <!-- simple: Stack simple layers to learn complex patterns. -->
 <!-- deep: Neural networks, training and architectures. -->
@@ -159,7 +159,7 @@ Use it: build semantic search as a first project: embed a folder of notes and fi
 - **Named entity recognition:** extract names, places and dates.
 - **Semantic search:** find text by meaning, not keywords.
 
-**Full lesson:** module 56.
+**Full lesson:** [NLP Essentials](#nlp-essentials).
 
 <!-- simple: Text becomes tokens and then vectors. -->
 <!-- deep: Tokenisation, embeddings and sequence models. -->
@@ -178,7 +178,7 @@ Use it: prompt first, fine-tune only if needed. Most products are solved with go
 - **Fine-tuning:** adapt a model with supervised fine-tuning or LoRA on your data.
 - **Model quantization:** shrink weights to 8 or 4 bits to run cheaper.
 
-**Full lesson:** module 57.
+**Full lesson:** [Large Language Models](#large-language-models).
 
 <!-- simple: LLMs predict the next token at huge scale. -->
 <!-- deep: Transformers, pretraining, prompting and fine-tuning. -->
@@ -196,7 +196,7 @@ Use it: combine two modalities in one small product, for example an image upload
 - **Multimodal AI:** one model for text, image and audio.
 - **Vision-language models:** understand images and answer questions about them.
 
-**Full lesson:** module 58.
+**Full lesson:** [Generative AI](#generative-ai).
 
 <!-- simple: Generative models create text, images and more. -->
 <!-- deep: Diffusion, multimodal models and safe use. -->
@@ -215,7 +215,7 @@ Use it: hybrid search plus reranking beats naive vector search. Build the naive 
 - **Hybrid search:** combine keyword (BM25) and vector search.
 - **RAG evaluation:** measure retrieval quality and faithfulness to the sources.
 
-**Full lesson:** module 59.
+**Full lesson:** [RAG Systems](#rag-systems).
 
 <!-- simple: RAG looks up your documents before answering. -->
 <!-- deep: Chunking, embeddings, retrieval and evaluation. -->
@@ -234,7 +234,7 @@ Use it: start with one agent and two tools. Add a step limit and a human approva
 - **MCP:** a standard protocol to connect tools and data to models.
 - **Agent orchestration:** control flow, retries and human approval.
 
-**Full lesson:** module 60.
+**Full lesson:** [AI Agents](#ai-agents).
 
 <!-- simple: An agent is an LLM with tools and a loop. -->
 <!-- deep: Planning, tool calling, memory and guardrails. -->
@@ -252,7 +252,7 @@ Use it: run a model locally with Ollama, serve one with vLLM, and only then reac
 - **vLLM:** a high-throughput LLM serving engine.
 - **Ollama:** run open models locally with one command.
 
-**Full lesson:** module 61 (merged with stage 13).
+**Full lesson:** [AI Frameworks and Vector Databases](#ai-frameworks-vector-databases) (merged with stage 13).
 
 <!-- simple: Frameworks handle plumbing. -->
 <!-- deep: LangChain, LlamaIndex and when not to use them. -->
@@ -269,7 +269,7 @@ Use it: already on PostgreSQL? Start with pgvector. Move to a dedicated engine o
 - **Qdrant:** a fast Rust engine with rich filtering.
 - **PostgreSQL with pgvector:** vectors inside your existing Postgres.
 
-**Full lesson:** module 61 (merged with stage 12).
+**Full lesson:** [AI Frameworks and Vector Databases](#ai-frameworks-vector-databases) (merged with stage 12).
 
 <!-- simple: Vector databases search by meaning. -->
 <!-- deep: Indexes, similarity search and filtering. -->
@@ -287,7 +287,7 @@ Use it: FastAPI is a common default for AI APIs. Wrap one model call in an endpo
 - **Background jobs:** queues (Celery) for slow tasks.
 - **Streaming responses:** send tokens as they generate (server-sent events).
 
-**Full lesson:** module 62.
+**Full lesson:** [AI Backend and APIs](#ai-backend-apis).
 
 <!-- simple: A backend turns a model into a product. -->
 <!-- deep: APIs, queues, auth and streaming. -->
@@ -302,11 +302,11 @@ Use it: log every run with MLflow from day one, so any result can be reproduced 
 - **MLflow:** open-source tracking and model registry.
 - **DVC:** Git-like versioning for data and pipelines.
 - **Model monitoring:** catch drift, latency spikes and failures.
-- **CI/CD pipelines:** automate test, build and deploy (modules 11 and 14).
+- **CI/CD pipelines:** automate test, build and deploy ([CI/CD & GitHub Actions](#cicd) and [Release Strategies & GitOps](#releases-gitops)).
 - **Model evaluation:** regression tests and LLM evals.
-- **Observability:** traces, logs and cost for LLM apps (modules 23 and 25).
+- **Observability:** traces, logs and cost for LLM apps ([Observability](#observability) and [Monitoring Deep Dive](#monitoring-deep)).
 
-**Full lesson:** module 63.
+**Full lesson:** [MLOps and LLMOps](#mlops-llmops).
 
 <!-- simple: Production is where models drift and fail. -->
 <!-- deep: CI/CD for models, monitoring and evaluation. -->
@@ -316,16 +316,16 @@ Package, orchestrate and scale models on GPUs and the cloud. Containers plus GPU
 
 Use it: learn Docker first, then one cloud. Most of this stage is what the earlier DevOps modules already teach, applied to heavier workloads.
 
-- **Docker:** package apps into reproducible containers (modules 8 and 10).
-- **Kubernetes:** orchestrate and autoscale containers (modules 20 and 22).
-- **Cloud computing:** rent compute, storage and managed services (modules 15 and 16).
+- **Docker:** package apps into reproducible containers ([Docker & Compose](#docker) and [Containers from Scratch](#containers-scratch)).
+- **Kubernetes:** orchestrate and autoscale containers ([Kubernetes](#kubernetes) and [Kubernetes by Hand](#k8s-by-hand)).
+- **Cloud computing:** rent compute, storage and managed services ([AWS for DevOps](#aws) and [Azure, GCP & Serverless](#cloud-other)).
 - **GPU infrastructure:** pick, schedule and share GPUs.
 - **Model serving:** low-latency inference endpoints.
 - **Distributed training:** split training across many GPUs.
 - **Ray:** scale Python and ML workloads.
 - **AWS, Azure and GCP:** the big clouds and their AI services.
 
-**Full lesson:** module 64.
+**Full lesson:** [AI Infrastructure](#ai-infrastructure).
 
 <!-- simple: Package, orchestrate and scale models. -->
 <!-- deep: Containers, Kubernetes, GPUs and cloud. -->
@@ -333,7 +333,7 @@ Use it: learn Docker first, then one cloud. Most of this stage is what the earli
 ### Stage 17: AI security
 AI apps add new attack surfaces, so defend them from the start. Treat model input as untrusted, because the model cannot reliably tell data from instructions.
 
-Use it: red team your own app before users do, and keep the tests in CI (see modules 41 and 42).
+Use it: red team your own app before users do, and keep the tests in CI (see [LLM & AI Application Security](#llm-security) and [AI-Native DevSecOps](#ai-native-devsecops)).
 
 - **Prompt injection defence:** stop inputs that hijack instructions.
 - **Data privacy:** protect personal data, secrets and user data.
@@ -343,7 +343,7 @@ Use it: red team your own app before users do, and keep the tests in CI (see mod
 - **Responsible AI:** fairness, bias and transparency.
 - **AI governance:** policies, audits and regulations.
 
-**Full lesson:** module 65.
+**Full lesson:** [AI Security](#ai-security).
 
 <!-- simple: AI apps add new attack surfaces. -->
 <!-- deep: Prompt injection, data leakage and model supply chain. -->
@@ -359,7 +359,7 @@ Use it: ship publicly and share on GitHub, with a README, a diagram, a way to ru
 - **Recommendation engine:** suggest items using embeddings.
 - **AI research agent:** search, read and summarise the web.
 
-**Full lesson:** module 66.
+**Full lesson:** [Real-World AI Projects](#real-world-projects).
 
 <!-- simple: Projects are proof that you can build and ship. -->
 <!-- deep: Portfolio projects with write-ups and demos. -->
@@ -496,14 +496,14 @@ Goal: connect the stages to something you care about.
 
 ### Lab 2: Plan the first four stages
 Goal: a realistic schedule.
-1. Open modules 50 to 53 and read the time estimate on each.
+1. Open [Math Foundations for AI](#ai-math) to [Data Engineering for AI](#ai-data-engineering) and read the time estimate on each.
 2. Fit them into your weekly routine and write dates for each proof (a notebook, a tested repo, an end-to-end notebook, an idempotent pipeline).
 
 **Verify:** every stage has a date and a proof you could show someone.
 
 ### Lab 3: Choose a capstone early
 Goal: aim the whole path at one project.
-1. Read the five projects in module 66.
+1. Read the five projects in [Real-World AI Projects](#real-world-projects).
 2. Pick one and write the stages it needs.
 3. Note which later modules (15 to 17) you will practise alongside it instead of after it.
 
@@ -518,7 +518,7 @@ Goal: aim the whole path at one project.
 - **Copying a roadmap without a goal** — no direction → choose the project the roadmap serves.
 
 ## Security notes
-- **Security is a stage, not a footer** — stage 17 (module 65) covers AI-specific risks, and the DevSecOps modules cover everything underneath (secrets in module 33, supply chain in module 34, containers in module 9, LLM security in module 41).
+- **Security is a stage, not a footer** — stage 17 ([AI Security](#ai-security)) covers AI-specific risks, and the DevSecOps modules cover everything underneath (secrets in [Secrets Management](#secrets-mgmt), supply chain in [Software Supply Chain Security](#supply-chain), containers in [Container Security](#container-security), LLM security in [LLM & AI Application Security](#llm-security)).
 - **Never publish live keys in your project repositories** — scan before every push.
 - **Only test systems you own** — practise prompt-injection and red-team exercises on your own apps.
 - **Keep sample data free of personal information** — use synthetic or public data for portfolio projects.
@@ -571,13 +571,13 @@ Goal: aim the whole path at one project.
 - [x] 54
 - [ ] 59
 - [ ] 63
-> Module 54 is stage 5.
+> Machine Learning is stage 5.
 
 ### Where is RAG covered in depth?
-- [ ] Module 50
-- [ ] Module 56
-- [x] Module 59
-- [ ] Module 66
+- [ ] Math Foundations for AI
+- [ ] NLP Essentials
+- [x] RAG Systems
+- [ ] Real-World AI Projects
 > Stage 10 has its own module.
 
 ### Why practise MLOps and security alongside RAG and agents?
@@ -588,10 +588,10 @@ Goal: aim the whole path at one project.
 > Evaluation, tracing and injection tests shape the design.
 
 ### Which stage and module cover AI security?
-- [ ] Stage 8, module 57
-- [ ] Stage 12, module 61
-- [x] Stage 17, module 65
-- [ ] Stage 2, module 51
+- [ ] Stage 8, Large Language Models
+- [ ] Stage 12, AI Frameworks and Vector Databases
+- [x] Stage 17, AI Security
+- [ ] Stage 2, Programming Basics for AI
 > It builds on the DevSecOps modules.
 
 ### What is the best way to prove a stage?
@@ -606,7 +606,7 @@ Goal: aim the whole path at one project.
 - [x] 12 and 13 (frameworks and vector databases)
 - [ ] 5 and 6
 - [ ] 16 and 18
-> Module 61 covers both.
+> AI Frameworks and Vector Databases covers both.
 
 ### What should you do before building a chatbot?
 - [ ] Skip evaluation
@@ -672,6 +672,6 @@ Goal: aim the whole path at one project.
 | 18 | Real-world projects | 66 |
 
 ## Go deeper
-- The stage modules 50 to 66 in this course hold the full lessons, code, labs and quizzes.
-- DevOps and DevSecOps foundations: modules 3 (Linux), 6 (Git), 7 (Docker), 9 (CI/CD), 30 (Secrets), 36 (LLM security) and 37 (AI-native DevSecOps).
+- The stage [Math Foundations for AI](#ai-math) to [Real-World AI Projects](#real-world-projects) in this course hold the full lessons, code, labs and quizzes.
+- DevOps and DevSecOps foundations: [Linux](#linux), [Git & GitHub](#git), [Docker](#docker), [CI/CD](#cicd), [Secrets Management](#secrets-mgmt), [LLM Security](#llm-security) and [AI-Native DevSecOps](#ai-native-devsecops).
 - The structure follows a public 18-part graphic by @_sumitjha_; the explanations and code are written for this course.

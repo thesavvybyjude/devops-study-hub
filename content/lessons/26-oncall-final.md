@@ -13,7 +13,7 @@ Everything in this course comes together on a shift. Being on call means that fo
 
 This module is a **simulated shift**. You use a small system that you built in earlier modules (a cluster or a Compose stack with a web app, a database, monitoring and a pipeline) and a partner, or a script, breaks it while you work. You practise four things: taking over and mapping the system, handling several incidents at once, communicating while you work and closing the shift with a handover and a postmortem. The module ends with a **final practical** with three parts: build, repair and defend. It comes with a rubric so you can mark your own work or have a friend mark it.
 
-You need the lab from Module 19 or Module 25, or any stack you can break safely. Break only your own systems.
+You need the lab from [A Cluster with Terraform and Ansible](#iac-cluster) or [Monitoring Deep Dive](#monitoring-deep), or any stack you can break safely. Break only your own systems.
 
 **You will be able to:**
 - Take over a shift with a proper handover and a system map.
@@ -130,7 +130,7 @@ Sleep, eat and take a break after a long incident. Tired people make mistakes. S
 <!-- deep: Sleep, food, handover after long incidents and fair rotas. -->
 
 ## Commands and examples
-These examples assume the Module 25 monitoring lab or a Kubernetes cluster. Adapt names to your own stack.
+These examples assume [Monitoring Deep Dive](#monitoring-deep) monitoring lab or a Kubernetes cluster. Adapt names to your own stack.
 
 ### A handover note template
 Copy this to a file and fill it in at the start and end of every shift.
@@ -648,4 +648,4 @@ Goal: show that you can build, repair and defend a system. Do this over a day or
 - Google SRE Workbook: incident response and on-call chapters.
 - Atlassian incident handbook: https://www.atlassian.com/incident-management
 - PagerDuty incident response documentation: https://response.pagerduty.com/
-- Module 24 (SRE, Incidents and Troubleshooting) and Module 25 (Monitoring Deep Dive) in this course.
+- [SRE & Incidents](#sre) and [Monitoring Deep Dive](#monitoring-deep) in this course.

@@ -24,13 +24,19 @@ MD = markdown.Markdown(extensions=['fenced_code', 'tables', 'sane_lists'])
 e = html.escape
 
 
+IDS = {m['id'] for m in json.loads((Path(__file__).resolve().parent.parent / 'data' / 'index.json').read_text())}
+
+
 def md(s):
     MD.reset()
     # scrollable code blocks must be reachable by keyboard (WCAG 2.1.1)
-    return MD.convert(s or '').replace('<pre>', '<pre tabindex="0">')
+    # in-app links (#docker, #docker/compose) become links between the static pages
+    h = re.sub(r'href="#([a-z0-9-]+)(?:/([a-z0-9-]+))?"', lambda m: f'href="../{m[1]}/{m[2] + ".html" if m[2] else ""}"' if m[1] in IDS else m[0], MD.convert(s or ''))
+    return h.replace('<pre>', '<pre tabindex="0">')
 
 
 def plain(s, n=155):
+    s = re.sub(r'\[([^\]]+)\]\([^)]*\)', r'\1', s or '')
     t = re.sub(r'[`*_#>\[\]]', '', re.sub(r'\s+', ' ', s or '')).strip()
     if len(t) <= n:
         return t

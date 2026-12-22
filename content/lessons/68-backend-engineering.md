@@ -13,7 +13,7 @@ Backend work pays well because the hard parts are not syntax. They are what happ
 
 Each stage has a plain explanation, a short list of what to remember, and at least one **runnable simulation** written with the Python standard library. The simulations are small on purpose: they show the behaviour (a quorum refusing a write, a crash replayed from a log, a cache stampede, a burn-rate alert firing) so you can change a number and watch what happens.
 
-Honest limits: the simulations run in one process with made-up numbers, so they teach the idea, not production performance. Details about Postgres, Kafka, PgBouncer, Kubernetes and Terraform come from their documentation (linked in Go deeper) and were not run here. The one Postgres-only snippet is labelled as such. This module builds on module 47 (system design), 62 (AI backend APIs) and the operations modules.
+Honest limits: the simulations run in one process with made-up numbers, so they teach the idea, not production performance. Details about Postgres, Kafka, PgBouncer, Kubernetes and Terraform come from their documentation (linked in Go deeper) and were not run here. The one Postgres-only snippet is labelled as such. This module builds on [System Design](#system-design), [AI Backend and APIs](#ai-backend-apis) and the operations modules.
 
 **You will be able to:**
 - Reason about distributed systems, database internals and event-driven design.
@@ -163,7 +163,7 @@ Databases cannot accept unlimited connections, so a **connection pool** caps the
 ### Stage 7: Infrastructure as code and orchestration for backend services
 A backend is more than code: it is the cluster, network, database and secrets around it, described as files. **Terraform** keeps a **state file** that maps resources in code to real ones, so state must be stored remotely, locked and never edited by hand. **Helm** packages Kubernetes manifests with values per environment, and **Kustomize** patches them without templates.
 
-In Kubernetes a **Service** gives pods a stable address, an **Ingress** or gateway routes outside traffic, and a **sidecar** runs beside the app for proxying, logging or mTLS. **HPA** scales pods on CPU or custom metrics and **KEDA** scales on events such as queue length. Set resource requests and limits, readiness and liveness probes, and a PodDisruptionBudget so rollouts do not take everything down. Modules 17 (Terraform), 19 to 22 (clusters and Kubernetes) cover the tools in depth; this stage is about knowing what a backend needs from them.
+In Kubernetes a **Service** gives pods a stable address, an **Ingress** or gateway routes outside traffic, and a **sidecar** runs beside the app for proxying, logging or mTLS. **HPA** scales pods on CPU or custom metrics and **KEDA** scales on events such as queue length. Set resource requests and limits, readiness and liveness probes, and a PodDisruptionBudget so rollouts do not take everything down. [Terraform](#terraform) and [Kubernetes](#kubernetes) cover the tools in depth; this stage is about knowing what a backend needs from them.
 
 - **Terraform state:** remote, locked, never hand-edited.
 - **Helm / Kustomize:** per-environment configuration.
@@ -1654,7 +1654,7 @@ Goal: see the trade between filter size and wasted reads.
 | Time and order | Wall clocks skew; use logical clocks or versions for order and fencing tokens for locks |
 
 ## Go deeper
-- Modules 47 (system design), 62 (AI backend and APIs), 17 to 22 (infrastructure and Kubernetes), 23 to 25 (observability and SRE), 29 to 36 (DevSecOps, secure code and secrets).
+- [System Design](#system-design), [AI Backend and APIs](#ai-backend-apis), [Terraform](#terraform), [Kubernetes](#kubernetes), [Observability](#observability), [SRE & Incidents](#sre), [DevSecOps Pipeline](#devsecops) and [Secrets Management](#secrets-mgmt).
 - Ongaro and Ousterhout, "In Search of an Understandable Consensus Algorithm" (Raft), USENIX ATC 2014: https://www.usenix.org/conference/atc14/technical-sessions/presentation/ongaro
 - PostgreSQL documentation, index-only scans: https://www.postgresql.org/docs/current/indexes-index-only-scans.html
 - PostgreSQL documentation, row security policies: https://www.postgresql.org/docs/current/ddl-rowsecurity.html

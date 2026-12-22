@@ -189,12 +189,12 @@ Level 3 projects look like real work. Each one has a number you can measure (rec
 17. **Kubernetes application:** EKS, ECR and an ALB. Give pods their own AWS permissions through a role instead of node-wide access. The control plane bills hourly, so tear the cluster down after each session.
 18. **Streaming pipeline:** Kinesis, Lambda, S3 and Athena. Pick a partition key that spreads load, store data as columnar files and partition it by date so Athena scans less and costs less.
 19. **Infrastructure as Code deployment:** Terraform for a VPC, EC2 and RDS. Keep state in S3 with locking, run plan in pull requests, and prove you can destroy and recreate everything.
-20. **Serverless RAG chatbot:** Bedrock, Lambda and OpenSearch Serverless. Enable model access in your region first. Vector search collections have a minimum running charge, so check the current pricing page and delete the collection after the lab.
+20. **Serverless RAG chatbot:** Bedrock, Lambda and OpenSearch Serverless. Check that your model is offered in your region and accept any terms it needs. Classic vector collections bill a minimum even when idle; the newer NextGen ones can scale compute to zero and then charge only for storage. Check which kind you created, read the current pricing page, and delete it after the lab.
 21. **Production-ready microservices:** ECS, API Gateway, SQS and DynamoDB. Give each service its own data, trace requests across services, set timeouts and retries, and add a dead-letter queue.
 
 - **Measure:** recovery time, throughput and monthly cost are the proof.
 - **Drill the disaster:** an untested failover is a guess.
-- **Cost traps:** EKS control plane, NAT gateways, vector collections and shards bill while idle.
+- **Cost traps:** EKS control plane, NAT gateways, classic vector collections and provisioned shards bill while idle.
 - **Destroy and recreate:** if you cannot, it is not infrastructure as code.
 
 <!-- flow: Design:doc|Build with code:code|Load or fail it:fire|Measure:chart|Document and destroy:check -->

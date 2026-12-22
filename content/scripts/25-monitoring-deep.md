@@ -26,7 +26,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** Module 25 of the Study Hub: Monitoring Deep Dive: PromQL, Alertmanager, LogQL and Traces.
+**Caption:** Monitoring Deep Dive of the Study Hub: Monitoring Deep Dive: PromQL, Alertmanager, LogQL and Traces.
 **On-screen terms:** metrics and labels, counter, gauge, histogram, promql basics, aggregation, quantiles, recording and alert rules
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

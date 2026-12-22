@@ -22,7 +22,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** Module 55 of the Study Hub: AI Stage 6: Deep Learning (Neural Nets, CNNs, RNNs, Transformers, PyTorch).
+**Caption:** Deep Learning of the Study Hub: AI Stage 6: Deep Learning (Neural Nets, CNNs, RNNs, Transformers, PyTorch).
 **On-screen terms:** neurons, layers and backpropagation, training craft: initialisation, normalisation, regularisation and optimisers, convolutional neural networks (cnns) for images, recurrent networks, lstm and gru, attention and the transformer, pytorch: tensors, autograd and the training loop
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

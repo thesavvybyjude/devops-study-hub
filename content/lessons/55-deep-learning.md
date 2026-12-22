@@ -9,7 +9,7 @@ summary: How neural networks learn and why they work. Layers and backpropagation
 clear: true
 ---
 ## Overview
-Deep learning is machine learning with many-layered neural networks. It is the reason images, speech and language became solvable at scale, and it is the base under every large language model in module 57. The core idea is small: stack simple functions with adjustable weights, measure the error, and nudge every weight to reduce it using the chain rule of calculus (backpropagation).
+Deep learning is machine learning with many-layered neural networks. It is the reason images, speech and language became solvable at scale, and it is the base under every large language model in Large Language Models. The core idea is small: stack simple functions with adjustable weights, measure the error, and nudge every weight to reduce it using the chain rule of calculus (backpropagation).
 
 This module builds the idea from the ground up. **Neural networks and backpropagation** in plain NumPy so nothing is magic. **Training craft**: initialisation, normalisation, regularisation, optimisers and schedules. **CNNs** for images, **RNNs and LSTMs** for sequences, **attention and the transformer** for almost everything now. Then the tools: **PyTorch** (the research and industry default), **TensorFlow and Keras**, and **GPUs**.
 
@@ -46,7 +46,7 @@ Every deep learning framework runs this loop: forward, loss, backward, update, r
 ### Neurons, layers and backpropagation
 A **neuron** computes a weighted sum of its inputs plus a bias, then passes it through an **activation function**. A **layer** is many neurons side by side; a **network** stacks layers. Without activations a stack of layers collapses into one linear map, so activations (ReLU, GELU, tanh, sigmoid, softmax at the output) are what let a network model curved, complex relationships. The **universal approximation theorem** says a wide enough network can approximate almost any function, but it does not say how easily it can be learned.
 
-Training needs a **loss** (mean squared error for numbers, **cross-entropy** for classes) and **gradients**. **Backpropagation** applies the chain rule layer by layer, from the loss back to every weight, reusing intermediate results so the cost is about that of the forward pass. Each weight then moves a small step against its gradient (gradient descent, module 50). Frameworks do this automatically (**autograd**), but building one network by hand in NumPy is the best way to demystify it. A key test: a correct implementation can **overfit a tiny dataset to near-zero loss**; if it cannot, there is a bug.
+Training needs a **loss** (mean squared error for numbers, **cross-entropy** for classes) and **gradients**. **Backpropagation** applies the chain rule layer by layer, from the loss back to every weight, reusing intermediate results so the cost is about that of the forward pass. Each weight then moves a small step against its gradient (gradient descent, [Math Foundations for AI](#ai-math)). Frameworks do this automatically (**autograd**), but building one network by hand in NumPy is the best way to demystify it. A key test: a correct implementation can **overfit a tiny dataset to near-zero loss**; if it cannot, there is a bug.
 
 - **Forward pass:** compute outputs layer by layer.
 - **Backward pass:** compute gradients with the chain rule.
@@ -122,7 +122,7 @@ RNNs are inherently sequential, so they train slowly on modern hardware and stil
 ### Attention and the transformer
 **Attention** lets a model weigh which parts of the input matter for each output. Each token makes a **query**, a **key** and a **value** vector. A token's output is a weighted average of all values, where the weight comes from how well its query matches each key: `softmax(Q·Kᵀ / √d) · V`. This is **scaled dot-product attention**, and the √d keeps the scores in a range where softmax gradients stay healthy. **Multi-head attention** runs several attention operations in parallel so different heads can specialise (syntax, position, topic). Because attention has no built-in order, **positional encodings** (sinusoidal, learned or rotary) tell the model where each token sits.
 
-The **transformer** (Vaswani et al., 2017, *Attention Is All You Need*) stacks blocks of multi-head attention and a feed-forward network, each wrapped with residual connections and layer normalisation. All positions are processed in parallel, which is why transformers train fast on GPUs and scale to huge sizes. The **encoder** (bidirectional, like BERT) suits understanding tasks; the **decoder** (causal masked, like GPT) predicts the next token and generates text; encoder-decoder models (T5) translate and summarise. A **causal mask** hides future tokens so generation cannot cheat. The cost of attention grows with the square of the sequence length, which motivates efficient variants such as FlashAttention, grouped-query attention and long-context tricks covered in module 57.
+The **transformer** (Vaswani et al., 2017, *Attention Is All You Need*) stacks blocks of multi-head attention and a feed-forward network, each wrapped with residual connections and layer normalisation. All positions are processed in parallel, which is why transformers train fast on GPUs and scale to huge sizes. The **encoder** (bidirectional, like BERT) suits understanding tasks; the **decoder** (causal masked, like GPT) predicts the next token and generates text; encoder-decoder models (T5) translate and summarise. A **causal mask** hides future tokens so generation cannot cheat. The cost of attention grows with the square of the sequence length, which motivates efficient variants such as FlashAttention, grouped-query attention and long-context tricks covered in [Large Language Models](#large-language-models).
 
 - **Query, key, value:** what I look for, what I offer, what I pass on.
 - **Self-attention:** every token attends to every token in the same sequence.
@@ -160,7 +160,7 @@ The standard loop: for each batch, move data to the device, zero the gradients, 
 ### TensorFlow, Keras, JAX and choosing a framework
 **TensorFlow** with its high-level **Keras** API is the other major framework, strong in production tooling (TensorFlow Serving, TFLite for mobile and edge, TensorFlow.js for browsers). Keras 3 now runs on top of TensorFlow, PyTorch or JAX, so the same model code can target different backends. Keras gives a concise `model.fit()` workflow: define layers, `compile` with an optimiser and loss, then `fit`. **JAX** offers NumPy-style code with automatic differentiation, JIT compilation and easy vectorisation and parallelism; it is popular in research and large-scale training.
 
-How to choose: for learning, jobs and the open-source language model ecosystem (Hugging Face, vLLM, most papers) use **PyTorch**. Choose Keras for quick, readable prototypes and when your deployment target is the TensorFlow ecosystem. Consider JAX for research that needs fine control over compilation and TPUs. Whatever you pick, learn the concepts once; the frameworks differ in syntax far more than in ideas. To move a model between frameworks and runtimes use **ONNX**, and for fast CPU or edge inference use ONNX Runtime or TFLite (module 64).
+How to choose: for learning, jobs and the open-source language model ecosystem (Hugging Face, vLLM, most papers) use **PyTorch**. Choose Keras for quick, readable prototypes and when your deployment target is the TensorFlow ecosystem. Consider JAX for research that needs fine control over compilation and TPUs. Whatever you pick, learn the concepts once; the frameworks differ in syntax far more than in ideas. To move a model between frameworks and runtimes use **ONNX**, and for fast CPU or edge inference use ONNX Runtime or TFLite ([AI Infrastructure](#ai-infrastructure)).
 
 - **Keras `fit` workflow:** compile, fit, evaluate, predict.
 - **TFLite and ONNX Runtime:** lightweight inference for devices and servers.
@@ -179,7 +179,7 @@ How to choose: for learning, jobs and the open-source language model ecosystem (
 ### GPUs, memory and good practice
 Neural networks are mostly matrix multiplications, and **GPUs** do thousands of them in parallel, so training on a GPU can be tens of times faster than on a CPU. Key facts: the model weights, the activations saved for backprop, the gradients and the optimiser state all sit in **GPU memory (VRAM)**, and running out causes the familiar **out-of-memory error**. Reduce memory with a smaller batch, **mixed precision** (bfloat16 or float16), **gradient accumulation**, **gradient checkpointing** (recompute activations instead of storing them) and, for large models, sharding across several GPUs. Keep the **data loader** fast (parallel workers, pinned memory) so the GPU is never waiting. `nvidia-smi` shows memory use and utilisation; a GPU stuck below full utilisation usually means a data bottleneck.
 
-Good practice scales with project size: fix **random seeds**, log the **learning rate and loss curves** (TensorBoard or Weights and Biases, module 63), **checkpoint** regularly, **overfit a small batch first**, change one thing at a time, and keep a **validation set** that is never used for training. Start with a small model and dataset to iterate fast. Be honest about cost: training large models is expensive, so prefer fine-tuning and pretrained weights (module 57), and check the licence of any weights and datasets.
+Good practice scales with project size: fix **random seeds**, log the **learning rate and loss curves** (TensorBoard or Weights and Biases, [MLOps and LLMOps](#mlops-llmops)), **checkpoint** regularly, **overfit a small batch first**, change one thing at a time, and keep a **validation set** that is never used for training. Start with a small model and dataset to iterate fast. Be honest about cost: training large models is expensive, so prefer fine-tuning and pretrained weights ([Large Language Models](#large-language-models)), and check the licence of any weights and datasets.
 
 - **VRAM:** GPU memory that holds weights, activations, gradients and optimiser state.
 - **Mixed precision:** lower-precision math for speed and memory.
@@ -588,7 +588,7 @@ Goal: survive a crash.
 - **Backdoors and poisoned data** — a model trained on tampered data or weights can contain a trigger; check provenance and hashes of datasets and pretrained weights.
 - **Privacy** — networks can memorise training examples; do not train on personal data without a legal basis and consider limits on what the model can reveal.
 - **Licences** — pretrained weights and datasets carry licences; check them before commercial use.
-- **Supply chain** — pin and scan packages such as torch and torchvision (module 34).
+- **Supply chain** — pin and scan packages such as torch and torchvision ([Software Supply Chain Security](#supply-chain)).
 
 ## Interview questions
 **Q:** What is backpropagation?
@@ -740,7 +740,7 @@ Goal: survive a crash.
 | Safety | Load only trusted weights, prefer safetensors |
 
 ## Go deeper
-- Module 54 (Machine Learning) before this one and Module 56 (NLP Essentials) after.
+- [Machine Learning](#machine-learning) before this one and [NLP Essentials](#nlp-essentials) after.
 - PyTorch tutorials, Learn the Basics: https://pytorch.org/tutorials/beginner/basics/intro.html
 - Andrej Karpathy, Neural Networks: Zero to Hero (backpropagation to GPT): https://karpathy.ai/zero-to-hero.html
 - Dive into Deep Learning (free, interactive): https://d2l.ai

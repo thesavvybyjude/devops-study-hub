@@ -22,7 +22,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** Module 56 of the Study Hub: AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search).
+**Caption:** NLP Essentials of the Study Hub: AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search).
 **On-screen terms:** text processing and normalisation, tokenization: from words to subwords, counting representations: bag of words and tf-idf, embeddings and similarity, text classification, named entity recognition and sequence labelling
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

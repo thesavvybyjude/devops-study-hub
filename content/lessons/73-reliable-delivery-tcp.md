@@ -806,4 +806,4 @@ Goal: see the AIMD sawtooth on a real flow.
 - RFC 1071 (computing the Internet checksum): https://www.rfc-editor.org/rfc/rfc1071
 - RFC 768 (User Datagram Protocol): https://www.rfc-editor.org/rfc/rfc768
 - freeCodeCamp, Computer Networking Fundamentals Course (error detection, flow control, MAC protocols and TCP): https://www.youtube.com/watch?v=fQbBPa0ADvs
-- Modules 04, 07 and 72 in this hub.
+- [Networking Essentials](#networking), [Network Troubleshooting](#network-troubleshooting) and [Routing and WAN](#routing-and-wan) in this hub.

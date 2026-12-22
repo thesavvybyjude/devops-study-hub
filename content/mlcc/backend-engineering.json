@@ -291,7 +291,7 @@
    "Migrate safely"
   ],
   "terms": [
-   "blue/green deployment",
+   "blue-green deployment",
    "canary release",
    "feature flag",
    "expand and contract"
@@ -468,6 +468,69 @@
      "t": "Disks are slow",
      "ok": false,
      "why": "Disk speed is unrelated to timestamp ordering. Disagreeing clocks cause the lost write."
+    }
+   ]
+  }
+ },
+ "concurrent-money-movement-row-locks-deadlocks-an": {
+  "summary": "Row locks stop transfers overwriting each other, and locking wallets in one fixed order prevents deadlock.",
+  "objectives": [
+   "Explain how two transfers can deadlock",
+   "Apply lock ordering to a transfer"
+  ],
+  "terms": [
+   "double-entry ledger",
+   "SQL database"
+  ],
+  "cyu": {
+   "q": "Alice pays Bob while Bob pays Alice. How do you avoid a deadlock?",
+   "options": [
+    {
+     "t": "Lock both wallets in sorted order every time",
+     "ok": true,
+     "why": "If every transfer takes locks in the same order, a waiting cycle cannot form."
+    },
+    {
+     "t": "Lock the sender's wallet first",
+     "ok": false,
+     "why": "The two transfers have opposite senders, so each can hold what the other needs."
+    },
+    {
+     "t": "Remove the locks",
+     "ok": false,
+     "why": "Without locks one balance update can overwrite the other and money goes missing."
+    }
+   ]
+  }
+ },
+ "durable-workflows-steps-that-survive-a-crash": {
+  "summary": "A durable workflow saves the result of each step, so after a crash it replays and skips finished work.",
+  "objectives": [
+   "Explain replay after a crash",
+   "Say why outside steps must be idempotent"
+  ],
+  "terms": [
+   "durable session",
+   "idempotency",
+   "workflow"
+  ],
+  "cyu": {
+   "q": "Why must an email step in a durable workflow be idempotent?",
+   "options": [
+    {
+     "t": "It may run again if a crash hits before its result is saved",
+     "ok": true,
+     "why": "The step finished but was not recorded, so the engine retries it."
+    },
+    {
+     "t": "Email servers reject workflows",
+     "ok": false,
+     "why": "Mail servers do not know or care that a workflow sent the message."
+    },
+    {
+     "t": "Replay runs every finished step again",
+     "ok": false,
+     "why": "Replay reuses saved results; only unsaved steps run again."
     }
    ]
   }

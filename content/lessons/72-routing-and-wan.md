@@ -14,7 +14,7 @@ Switches move frames inside a network. **Routers** move packets between networks
 
 You will build the lookup yourself, then learn the two big families of routing algorithms by running them: **distance vector** (RIP, Bellman-Ford) and **link state** (OSPF, Dijkstra), and see why the first can count to infinity and the second does not. Then you will meet **BGP**, the protocol that joins thousands of independent networks, see how packets are switched in different ways (datagram, virtual circuit, MPLS labels), calculate delay, handle MTU and fragmentation, and look at the WAN technologies that connect sites.
 
-It builds on addressing from module 71. Configuration is shown as vendor-neutral ideas and Linux commands; commercial routers use different syntax but the same concepts.
+It builds on addressing from [Subnetting, DHCP and NAT](#ip-addressing-dhcp-nat). Configuration is shown as vendor-neutral ideas and Linux commands; commercial routers use different syntax but the same concepts.
 
 After this lesson you will be able to: explain how a router chooses a route with longest-prefix match, administrative distance and metric; configure static and default routes; compare distance-vector and link-state routing and say why each behaves as it does; describe what BGP and an autonomous system are; compute transmission and propagation delay; explain fragmentation and MPLS label switching; and choose a WAN technology for a given need.
 
@@ -746,4 +746,4 @@ Goal: turn requirements into a decision.
 - RFC 3031 (MPLS architecture): https://www.rfc-editor.org/rfc/rfc3031
 - RFC 6480 (RPKI architecture): https://www.rfc-editor.org/rfc/rfc6480
 - freeCodeCamp, Computer Networking Course: Network Engineering (routing and WAN sessions): https://www.youtube.com/watch?v=qiQR5rTSshw
-- Modules 04, 07, 71 and 73 in this hub.
+- [Networking Essentials](#networking), [Network Troubleshooting](#network-troubleshooting), [Subnetting, DHCP and NAT](#ip-addressing-dhcp-nat) and [TCP and Reliable Delivery](#reliable-delivery-tcp) in this hub.

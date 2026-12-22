@@ -1183,7 +1183,7 @@ Goal: take one app through the whole pipeline with AI as a guarded assistant, li
 | Unbounded consumption | Runaway cost or load (OWASP LLM10) |
 
 ## Go deeper
-- Module 63 (MLOps and LLMOps) is the deep version of the MLOps part of this lesson; module 49 maps the full AI Engineering Path, and modules 41, 42 and 65 cover securing AI systems.
+- [MLOps and LLMOps](#mlops-llmops) is the deep version of the MLOps part of this lesson; [AI Engineering Roadmap](#ai-engineering-path) maps the full AI Engineering Path, and [LLM & AI Application Security](#llm-security), [AI-Native DevSecOps](#ai-native-devsecops) and [AI Security](#ai-security) cover securing AI systems.
 - Devops vs DevSecOps vs MLOps vs LLMOps vs AIOps, explained simply (video) — the running ride-booking example and the workflow of each Ops.
 - Application of DevOps in the improvement of machine learning processes (workshop paper) — the case for CI/CD in ML and the delivery versus deployment distinction.
 - Full Stack AI DevOps Course (EmbarkX video) — the container, Kubernetes and GitHub Actions foundations this lesson builds on; its advertised AI section is not in the recording.

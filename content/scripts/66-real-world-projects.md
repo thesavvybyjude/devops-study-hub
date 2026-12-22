@@ -21,7 +21,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** Module 66 of the Study Hub: AI Stage 18: Real-World Projects (Scope, Build, Evaluate, Ship and Show Your Work).
+**Caption:** Real-World AI Projects of the Study Hub: AI Stage 18: Real-World Projects (Scope, Build, Evaluate, Ship and Show Your Work).
 **On-screen terms:** choosing and scoping a project worth finishing, project anatomy: repository, spec, evaluation and ci, blueprint family a: knowledge assistants (document q&a and search), blueprint family b: automation and agents (triage, workflows and tools), blueprint family c: prediction services and private deployments, planning: milestones, the critical path and cost
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

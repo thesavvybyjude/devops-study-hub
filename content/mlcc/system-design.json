@@ -762,5 +762,133 @@
     }
    ]
   }
+ },
+ "real-time-delivery-polling-long-polling-sse-and-": {
+  "summary": "Polling, long polling, SSE and WebSockets are four ways to get server news to a client.",
+  "objectives": [
+   "Compare the four options",
+   "Pick one for a given screen"
+  ],
+  "terms": [
+   "server-sent events",
+   "HTTP status code",
+   "stateless"
+  ],
+  "cyu": {
+   "q": "A page shows live scores and never sends anything back. What is the simplest good fit?",
+   "options": [
+    {
+     "t": "Server-sent events",
+     "ok": true,
+     "why": "SSE streams one way over HTTP and reconnects by itself."
+    },
+    {
+     "t": "A WebSocket",
+     "ok": false,
+     "why": "It works, but you would run a two-way channel for one-way news."
+    },
+    {
+     "t": "A page reload every hour",
+     "ok": false,
+     "why": "Scores would be up to an hour out of date."
+    }
+   ]
+  }
+ },
+ "read-replicas-replication-lag-and-denormalisatio": {
+  "summary": "Replicas scale reads but trail the primary, so a user may not see their own fresh write.",
+  "objectives": [
+   "Explain replication lag",
+   "Use read-your-writes routing"
+  ],
+  "terms": [
+   "replication",
+   "eventual consistency",
+   "SQL database"
+  ],
+  "cyu": {
+   "q": "A user saves a profile and sees the old one. What fixes it?",
+   "options": [
+    {
+     "t": "Read from the primary just after that user writes",
+     "ok": true,
+     "why": "The primary already has the change, so the user sees it."
+    },
+    {
+     "t": "Add more replicas",
+     "ok": false,
+     "why": "More copies still trail the primary, so the stale read remains."
+    },
+    {
+     "t": "Send writes to a replica",
+     "ok": false,
+     "why": "Read replicas do not accept writes."
+    }
+   ]
+  }
+ },
+ "choosing-rest-graphql-or-grpc-by-who-is-calling": {
+  "summary": "Pick the API style from the caller: REST for public use, GraphQL for varied screens, gRPC between services.",
+  "objectives": [
+   "Match a style to a caller",
+   "Name a risk of GraphQL"
+  ],
+  "terms": [
+   "REST API",
+   "gRPC",
+   "Protocol Buffers"
+  ],
+  "cyu": {
+   "q": "Two internal services exchange many small typed calls. Which style fits best?",
+   "options": [
+    {
+     "t": "gRPC",
+     "ok": true,
+     "why": "It sends compact typed messages and generates clients for both sides."
+    },
+    {
+     "t": "GraphQL",
+     "ok": false,
+     "why": "It shines when clients need different shapes, which is not the case here."
+    },
+    {
+     "t": "HTML pages",
+     "ok": false,
+     "why": "Pages are for people to read, not for services to parse."
+    }
+   ]
+  }
+ },
+ "paging-a-feed-offset-against-keyset-cursor-pagin": {
+  "summary": "Offset paging repeats rows when a feed changes. Keyset paging asks for items after the last one seen.",
+  "objectives": [
+   "Explain why offset pages shift",
+   "Design a cursor for a feed"
+  ],
+  "terms": [
+   "API contract",
+   "SQL database",
+   "B-tree"
+  ],
+  "cyu": {
+   "q": "New posts arrive while someone scrolls. Which paging avoids repeated posts?",
+   "options": [
+    {
+     "t": "Keyset paging",
+     "ok": true,
+     "why": "It continues from the last item seen, so new rows at the top do not shift it."
+    },
+    {
+     "t": "Offset paging",
+     "ok": false,
+     "why": "New rows push old ones down, so the next page repeats some."
+    },
+    {
+     "t": "Loading everything at once",
+     "ok": false,
+     "why": "It avoids pages, but a large feed becomes slow and heavy."
+    }
+   ]
+  }
  }
 }

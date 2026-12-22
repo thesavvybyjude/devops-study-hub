@@ -31,7 +31,7 @@ character: Emeka
 
 **Payoff line:** NUMBERS BEFORE BOXES / every design starts with a count
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** My promo link got five times the traffic limit because each server counted alone. The fix was seven boring steps, a shared Redis counter and a cache. Module 47 of the Study Hub walks through it with code you can run.
+**Caption:** My promo link got five times the traffic limit because each server counted alone. The fix was seven boring steps, a shared Redis counter and a cache. System Design of the Study Hub walks through it with code you can run.
 **On-screen terms:** QPS, read to write ratio, cache-aside, hit ratio, Redis, Lua script, token bucket, 429, load balancer, stateless, idempotency key, trade-offs
 **Motion notes:**
 - Beat 1 is the hook: the strike-through on the word dictionary lands inside the first second with a hard cut sound.

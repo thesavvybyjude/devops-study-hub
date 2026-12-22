@@ -13,7 +13,7 @@ Knowing DevOps and getting hired are two different skills. Hiring managers see d
 
 You will write a short CV that shows projects and results, tidy your public profiles, learn a framework for technical, behavioural and situational questions, practise a mock interview and set up a weekly job-search routine you can keep for months. Nothing here is a trick. It is about showing real work well. All advice is general; adapt it to your country, your level and the company.
 
-**Where this fits:** this module is about getting the job: CV, profile, applications and mock interviews. Module 44 is the technical question drill, and modules 43 and 46 supply the evidence.
+**Where this fits:** this module is about getting the job: CV, profile, applications and mock interviews. [Interview Prep](#interview) is the technical question drill, and [Projects & Capstones](#projects) and [Ten Pet Projects](#pet-projects) supply the evidence.
 
 **You will be able to:**
 - Know what employers look for in early-career engineers.
@@ -722,6 +722,6 @@ Goal: practise honest tailoring.
 - GitHub documentation on profile READMEs: https://docs.github.com/en/account-and-profile
 - The Pragmatic Programmer, and The Phoenix Project for DevOps culture.
 - Roadmap.sh DevOps roadmap for skills mapping: https://roadmap.sh/devops
-- Module 26 (On-Call Shift and Final Practical) and Module 46 (Ten Pet Projects) in this course.
+- [On-Call Shift and Final Practical](#oncall-final) and [Ten Pet Projects](#pet-projects) in this course.
 - Your own 48-hour, 7-day and 30-day plan: first fix the headline and about section, then the featured projects, then a tailored CV for each application.
 - Source note: the profile and CV sections were studied from a recorded LinkedIn and CV review webinar you shared; the explanations and code are original.

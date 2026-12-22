@@ -661,4 +661,4 @@ Goal: show that a deleted file still costs space.
 - Open Container Initiative runtime and image specifications: https://opencontainers.org/ — what a bundle and an image are.
 - runc project: https://github.com/opencontainers/runc — its README shows a minimal bundle.
 - Docker documentation, storage drivers: https://docs.docker.com/engine/storage/drivers/ — overlay2 in detail.
-- Module 8 (Docker & Compose) and Module 9 (Container Security) in this course.
+- [Docker & Compose](#docker) and [Container Security](#container-security) in this course.

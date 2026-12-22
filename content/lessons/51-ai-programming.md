@@ -11,7 +11,7 @@ clear: true
 ## Overview
 Most of an AI engineer's day is ordinary software work: reading data, cleaning it, calling services, writing tests and keeping a project tidy. Models are one part of a larger program. Engineers who skip these basics produce notebooks that run once, on one laptop, and break when anyone else touches them.
 
-This module covers the six skills that cover most daily work: **Python**, **SQL**, **data structures and algorithms**, **object-oriented programming**, **Git and GitHub** and the **Linux command line**. It also adds **testing**, because a model pipeline without tests fails silently. Git and Linux are taught in depth in modules 6 and 3, so here you get the AI-specific view: what to commit and what not to, and which commands matter on a GPU machine.
+This module covers the six skills that cover most daily work: **Python**, **SQL**, **data structures and algorithms**, **object-oriented programming**, **Git and GitHub** and the **Linux command line**. It also adds **testing**, because a model pipeline without tests fails silently. Git and Linux are taught in depth in Git & GitHub and Linux, so here you get the AI-specific view: what to commit and what not to, and which commands matter on a GPU machine.
 
 The rule of this module is "build small projects, not just tutorials". Each lab ends with something you can put in a repository and show.
 
@@ -66,7 +66,7 @@ Three habits make Python code reliable. First, use **virtual environments** so e
 ### Types, tests and project layout
 A project that is easy to change has three things: a clear folder layout, type hints and tests. A common layout is `src/yourpackage/` for code, `tests/` for tests, `data/` (ignored by Git) for files, a `README.md` that says how to run it and a `pyproject.toml` for dependencies. Keep notebooks in a `notebooks/` folder and move reusable code out of them into the package.
 
-**Tests** check that a function still does what you think after you change it. With **pytest**, a test is a function whose name starts with `test_` and that uses plain `assert`. In AI projects, test the boring parts hard: text cleaning, feature code, data validation and the shape of model outputs. Exact accuracy is hard to test, but you can test that a trained model beats a trivial baseline on a small fixed sample, and that a function never returns `nan`. Run tests automatically on every push in CI (module 11).
+**Tests** check that a function still does what you think after you change it. With **pytest**, a test is a function whose name starts with `test_` and that uses plain `assert`. In AI projects, test the boring parts hard: text cleaning, feature code, data validation and the shape of model outputs. Exact accuracy is hard to test, but you can test that a trained model beats a trivial baseline on a small fixed sample, and that a function never returns `nan`. Run tests automatically on every push in CI ([CI/CD & GitHub Actions](#cicd)).
 
 - **Unit test:** checks one small function.
 - **Fixture:** shared setup for tests, such as a small sample dataframe.
@@ -121,7 +121,7 @@ The right data structure turns a slow program into a fast one. A **list** is ord
 <!-- deep: Lists, dicts, sets and Big-O costs. -->
 
 ### Algorithms you will meet
-You do not need to memorise hundreds of algorithms, but you will meet a handful again and again. **Sorting and searching** underlie ranking and lookup. **Recursion and dynamic programming** solve problems made of smaller copies of themselves (edit distance between strings is a classic, used in fuzzy matching). **Greedy** methods take the best local choice; **divide and conquer** splits a problem in two. **Graph algorithms** (breadth-first search, depth-first search, shortest paths, topological sort) describe dependency ordering, such as the order of pipeline steps. **Hashing** underlies deduplication and checksums. **Approximate nearest neighbour search** is the algorithm behind vector databases (module 63).
+You do not need to memorise hundreds of algorithms, but you will meet a handful again and again. **Sorting and searching** underlie ranking and lookup. **Recursion and dynamic programming** solve problems made of smaller copies of themselves (edit distance between strings is a classic, used in fuzzy matching). **Greedy** methods take the best local choice; **divide and conquer** splits a problem in two. **Graph algorithms** (breadth-first search, depth-first search, shortest paths, topological sort) describe dependency ordering, such as the order of pipeline steps. **Hashing** underlies deduplication and checksums. **Approximate nearest neighbour search** is the algorithm behind vector databases ([AI Frameworks and Vector Databases](#ai-frameworks-vector-databases)).
 
 A good habit when a program is slow: measure first. Use `time.perf_counter()` or the `cProfile` module to find the real bottleneck, then fix that. Rewriting code that is not the bottleneck wastes effort and adds bugs.
 
@@ -159,7 +159,7 @@ Clean design matters more than clever design. Give each function one job, name t
 <!-- deep: OOP basics and clean design principles. -->
 
 ### Git and GitHub for AI projects
-Git records every change so you can compare, undo and collaborate (module 6 covers it in depth). The workflow: create a **branch**, make small **commits** with clear messages, push, open a **pull request**, get a review and merge. For AI projects, three extra rules apply. First, **never commit secrets** such as API keys: add `.env` to `.gitignore` and scan before pushing. Second, **do not commit large data or model files** into normal Git; keep them in object storage, or track them with a tool such as DVC or Git LFS, and commit only a small pointer. Third, **commit the environment**: `requirements.txt` or a lock file, and a `Dockerfile` if you have one, so the project runs the same way later.
+Git records every change so you can compare, undo and collaborate ([Git & GitHub](#git) covers it in depth). The workflow: create a **branch**, make small **commits** with clear messages, push, open a **pull request**, get a review and merge. For AI projects, three extra rules apply. First, **never commit secrets** such as API keys: add `.env` to `.gitignore` and scan before pushing. Second, **do not commit large data or model files** into normal Git; keep them in object storage, or track them with a tool such as DVC or Git LFS, and commit only a small pointer. Third, **commit the environment**: `requirements.txt` or a lock file, and a `Dockerfile` if you have one, so the project runs the same way later.
 
 A good **README** answers five questions: what is it, how do I install it, how do I run it, how do I test it and what does the output look like. Add a short **model card** or notes file describing the data, the metrics and the known limits. These small habits are what make a repository look professional.
 
@@ -180,7 +180,7 @@ A good **README** answers five questions: what is it, how do I install it, how d
 ### Linux and the command line
 Models usually train and run on Linux servers, often with a GPU, so you will work over **SSH** in a terminal. Know how to move around (`cd`, `ls`, `pwd`), read files (`cat`, `less`, `head`, `tail`, `grep`), manage processes (`ps`, `top`, `kill`), check disk and memory (`df -h`, `free -h`) and edit files (`nano`, `vim`). Pipes (`|`) connect commands: `grep ERROR train.log | wc -l` counts errors. **File permissions** (`chmod`, `chown`) control who can read and run files, and a private key must be readable only by you.
 
-For long training jobs, use **tmux** or `nohup` so a dropped connection does not kill the run. On a GPU machine, `nvidia-smi` shows GPU memory, utilisation and running processes, and it is the first command to run when a job is slow or crashes with an out-of-memory error. Learn to write small **shell scripts** to chain the steps of a run, and read module 3 and module 5 for more.
+For long training jobs, use **tmux** or `nohup` so a dropped connection does not kill the run. On a GPU machine, `nvidia-smi` shows GPU memory, utilisation and running processes, and it is the first command to run when a job is slow or crashes with an out-of-memory error. Learn to write small **shell scripts** to chain the steps of a run, and read [Linux](#linux) and [Shell Scripting](#scripting) for more.
 
 - **SSH keys:** log in without passwords; keep the private key secret.
 - **`tmux`:** a terminal session that survives disconnects.
@@ -423,9 +423,9 @@ Goal: leave a professional trail.
 - **No tests** — silent breakage after changes → test cleaning, features and shapes, and run tests in CI.
 
 ## Security notes
-- **Never hard-code or commit secrets** — keep keys in environment variables or a secret manager, add `.env` to `.gitignore`, scan with a tool such as Gitleaks, and rotate anything that leaks (module 33).
+- **Never hard-code or commit secrets** — keep keys in environment variables or a secret manager, add `.env` to `.gitignore`, scan with a tool such as Gitleaks, and rotate anything that leaks ([Secrets Management](#secrets-mgmt)).
 - **Use parameterised queries** — building SQL from user input is a classic injection hole.
-- **Pin and scan dependencies** — the Python package ecosystem is a supply-chain target; pin versions and use an audit tool (module 34).
+- **Pin and scan dependencies** — the Python package ecosystem is a supply-chain target; pin versions and use an audit tool ([Software Supply Chain Security](#supply-chain)).
 - **Protect SSH keys** — permissions `600` on private keys, a passphrase and key-only login on servers.
 - **Do not run untrusted code or load untrusted files** — `pickle` can run code when loaded; prefer safe formats for data and model weights from unknown sources.
 - **Least privilege on servers** — a training job does not need root.
@@ -576,7 +576,7 @@ Goal: leave a professional trail.
 | Follow a log | `tail -f train.log` | Combine with `grep` |
 
 ## Go deeper
-- Module 3 (Linux), Module 5 (Shell Scripting), Module 6 (Git & GitHub) and Module 11 (CI/CD) in this course.
+- [Linux](#linux), [Shell Scripting](#scripting), [Git & GitHub](#git) and [CI/CD & GitHub Actions](#cicd) in this course.
 - The Python tutorial: https://docs.python.org/3/tutorial/
 - pytest documentation: https://docs.pytest.org/
 - SQLite documentation: https://www.sqlite.org/docs.html

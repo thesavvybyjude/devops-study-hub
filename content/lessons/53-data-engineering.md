@@ -84,9 +84,9 @@ Then **validate** with explicit rules that fail loudly: a column is never null, 
 <!-- deep: Missing values, duplicates, types, outliers and validation rules. -->
 
 ### Preprocessing for models
-Models need numbers in a consistent form. **Numeric features** are often **scaled**: standardisation (subtract the mean, divide by the standard deviation) or min-max scaling, which matters for distance-based and gradient-based models and not for tree models. **Categorical features** need encoding: **one-hot** for few categories, **ordinal** when there is a real order, **target or frequency encoding** for many categories (with care, see leakage). **Dates** become parts (day of week, month, hour) and elapsed times. **Text** is tokenised and turned into counts or embeddings (module 56). **Images** are resized and normalised.
+Models need numbers in a consistent form. **Numeric features** are often **scaled**: standardisation (subtract the mean, divide by the standard deviation) or min-max scaling, which matters for distance-based and gradient-based models and not for tree models. **Categorical features** need encoding: **one-hot** for few categories, **ordinal** when there is a real order, **target or frequency encoding** for many categories (with care, see leakage). **Dates** become parts (day of week, month, hour) and elapsed times. **Text** is tokenised and turned into counts or embeddings ([NLP Essentials](#nlp-essentials)). **Images** are resized and normalised.
 
-The golden rule: **fit preprocessing on the training split only**, then apply it unchanged to validation, test and production data. Fitting the scaler on everything lets information from the test set leak into training. Keep the fitted preprocessing together with the model (a scikit-learn `Pipeline`, module 52) so serving uses exactly the same steps.
+The golden rule: **fit preprocessing on the training split only**, then apply it unchanged to validation, test and production data. Fitting the scaler on everything lets information from the test set leak into training. Keep the fitted preprocessing together with the model (a scikit-learn `Pipeline`, [Python for AI](#python-for-ai)) so serving uses exactly the same steps.
 
 - **Standardisation:** mean 0, standard deviation 1.
 - **One-hot encoding:** one 0/1 column per category.
@@ -105,7 +105,7 @@ The golden rule: **fit preprocessing on the training split only**, then apply it
 ### ETL and ELT pipelines
 **ETL** (extract, transform, load) cleans and reshapes data before loading it into the destination. **ELT** loads raw data into a powerful warehouse first and transforms it there with SQL; it is the modern default for warehouses such as BigQuery, Snowflake and Redshift because the warehouse scales cheaply and you keep the raw data. Choose by where the heavy work is best done.
 
-A good pipeline is **a graph of small, idempotent steps** with dependencies. An **orchestrator** such as Airflow, Dagster or Prefect schedules the steps, retries failures, records history and alerts on problems. Tools such as **dbt** manage SQL transformations as tested, versioned models. Design for failure: every step can be rerun for a given date without side effects, outputs are written atomically (write to a temp name, then rename) and each run is **logged with row counts**, so a sudden drop is visible. Treat pipeline code like application code: version control, code review, tests and CI (module 11).
+A good pipeline is **a graph of small, idempotent steps** with dependencies. An **orchestrator** such as Airflow, Dagster or Prefect schedules the steps, retries failures, records history and alerts on problems. Tools such as **dbt** manage SQL transformations as tested, versioned models. Design for failure: every step can be rerun for a given date without side effects, outputs are written atomically (write to a temp name, then rename) and each run is **logged with row counts**, so a sudden drop is visible. Treat pipeline code like application code: version control, code review, tests and CI ([CI/CD & GitHub Actions](#cicd)).
 
 - **DAG:** a directed acyclic graph of tasks and dependencies.
 - **Backfill:** rerun a pipeline for past dates.
@@ -468,7 +468,7 @@ Goal: automate it.
 ## Security notes
 - **Treat personal data as a liability** — minimise it, pseudonymise or anonymise it, encrypt at rest and in transit and limit access by role (see the Nigeria Data Protection Act 2023 and similar laws).
 - **Never put real production data in notebooks, repos or chats** — use samples or synthetic data for development.
-- **Keep credentials out of pipelines' code** — use a secret manager, not committed config (module 33).
+- **Keep credentials out of pipelines' code** — use a secret manager, not committed config ([Secrets Management](#secrets-mgmt)).
 - **Validate untrusted input** — files and API data can be malformed or hostile; check types and sizes, and never build SQL from raw values.
 - **Beware data poisoning** — attackers who can write to your sources can bias a model; track provenance, review unusual changes and restrict who can write.
 - **Audit access and keep lineage** — know who read and changed what, and which data trained which model.
@@ -614,8 +614,8 @@ Goal: automate it.
 | Privacy | Minimise, pseudonymise, encrypt, audit | Retention policy |
 
 ## Go deeper
-- Module 52 (Python for AI) before this one and Module 54 (Machine Learning) after.
-- Module 33 (Secrets) and Module 41 (LLM security) for related controls.
+- [Python for AI](#python-for-ai) before this one and [Machine Learning](#machine-learning) after.
+- [Secrets Management](#secrets-mgmt) and [LLM & AI Application Security](#llm-security) for related controls.
 - pandas documentation: https://pandas.pydata.org/docs/
 - Apache Parquet: https://parquet.apache.org/docs/
 - dbt documentation: https://docs.getdbt.com/

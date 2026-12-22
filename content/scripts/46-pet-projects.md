@@ -28,7 +28,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** Module 46 of the Study Hub: Ten Pet Projects on Real Machines.
+**Caption:** Ten Pet Projects of the Study Hub: Ten Pet Projects on Real Machines.
 **On-screen terms:** how to run a pet project, where to run them, keep the proof, the honest note, project 1: site and tls, project 2: pipeline
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

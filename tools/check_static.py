@@ -77,8 +77,19 @@ if missing: bad.append(f'sitemap: {len(missing)} pages missing, e.g. {missing[0]
 rb = (ROOT / 'robots.txt').read_text()
 if 'Sitemap: ' + BASE + 'sitemap.xml' not in rb or 'Disallow: /' in re.sub(r'Disallow: /\S', '', rb): bad.append('robots.txt: sitemap line missing or site blocked')
 idx = (ROOT / 'index.html').read_text()
+_dead = [str(x.relative_to(ROOT)) for x in (ROOT / "learn").rglob("*.html") if re.search(r"href=\"#(?!main\")[a-z0-9-]+\"", x.read_text()) and "glossary" not in str(x)]
+if _dead: bad.append(f"{len(_dead)} static pages have in-app links that go nowhere, e.g. {_dead[0]}")
 for need in ['rel="canonical"', 'application/ld+json', 'og:image', 'twitter:card', '<noscript>']:
     if need not in idx: bad.append(f'index.html: missing {need}')
+import json as _j
+# module numbers are not shown on the site, so lesson text must link to a module by name
+for f in sorted((ROOT / 'content/lessons').glob('*.md')):
+    prose = re.sub(r'```.*?```|`[^`\n]*`', '', f.read_text(), flags=re.S)
+    for hit in re.findall(r'\b[Mm]odules? \d+', prose): bad.append(f'{f.name}: refers to "{hit}"; link to the module by name instead')
+_n = lambda f: len(_j.loads((ROOT / 'data' / f).read_text()))
+_pg = sum(1 for m in _j.loads((ROOT / 'data/index.json').read_text()) for _ in _j.loads((ROOT / 'data' / (m['id'] + '.json')).read_text())['pages'])
+for want in [f"{_n('glossary.json')} terms", f"bank of {_n('exam-bank.json')} questions", f"**{_pg} short pages**", f"**{_n('index.json')} modules**"]:
+    if want not in (ROOT / 'README.md').read_text(): bad.append(f'README.md: count is out of date, expected "{want}"')
 print(f'checked {len(pages)} static pages, {len(locs)} sitemap URLs, {len(bad)} problem(s)')
 for b in bad[:25]: print(' -', b)
 sys.exit(1 if bad else 0)

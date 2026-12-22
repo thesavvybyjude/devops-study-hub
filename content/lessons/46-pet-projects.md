@@ -13,7 +13,7 @@ A pet project is a small system you build for yourself, end to end, to learn som
 
 Each project has the same shape: a **goal**, a **plan** in small steps, a **check** that tells you it works, a **stretch** for when you want more, and an **honest note**, because there is more than one good way to do each. Do them in order, or pick the ones that match the jobs you want. Use two or three cheap virtual machines, a spare laptop or a few Multipass or Vagrant machines. Keep everything in Git with a README. Most of the commands below are templates that you adapt; they are not run for you.
 
-**Where this fits:** ten small projects to run on real machines and keep in Git. Module 43 is the larger capstone, module 66 holds the AI project blueprints, and module 45 shows how to present them.
+**Where this fits:** ten small projects to run on real machines and keep in Git. [Projects & Capstones](#projects) is the larger capstone, [Real-World AI Projects](#real-world-projects) holds the AI project blueprints, and [Career](#career) shows how to present them.
 
 **You will be able to:**
 - Run a pet project with a one-sentence goal and small steps.
@@ -113,7 +113,7 @@ Every project here is one reasonable way to learn the skill. In real companies t
 
 ### Project 5: A single-node Kubernetes cluster
 **Goal:** run your Project 4 app on a real Kubernetes cluster that you installed.
-**Plan:** use a lightweight distribution such as k3s, or kubeadm if you did Module 22. Write manifests for a Deployment, Service, Ingress or Gateway, a ConfigMap and a Secret, add resource requests and limits, a liveness and readiness probe and a NetworkPolicy.
+**Plan:** use a lightweight distribution such as k3s, or kubeadm if you did [Kubernetes by Hand](#k8s-by-hand). Write manifests for a Deployment, Service, Ingress or Gateway, a ConfigMap and a Secret, add resource requests and limits, a liveness and readiness probe and a NetworkPolicy.
 **Check:** delete a pod and watch it return, roll out a new version without downtime and roll it back, and show that the NetworkPolicy blocks a pod you did not allow.
 **Stretch:** manage the manifests with Argo CD from a Git repository and add a second node.
 **Honest note:** one node has no real high availability. It teaches the objects and the workflow, not the resilience.
@@ -812,7 +812,7 @@ Goal: present three projects well.
 | 10 Incident review | On-call practice | Log and postmortem |
 
 ## Go deeper
-- Module 19 (A Cluster with Terraform and Ansible), Module 25 (Monitoring Deep Dive) and Module 26 (On-Call Shift and Final Practical) in this course.
+- [A Cluster with Terraform and Ansible](#iac-cluster), [Monitoring Deep Dive](#monitoring-deep) and [On-Call Shift and Final Practical](#oncall-final) in this course.
 - Let's Encrypt documentation: https://letsencrypt.org/docs/
 - restic documentation: https://restic.readthedocs.io/
 - Gitea documentation: https://docs.gitea.com/

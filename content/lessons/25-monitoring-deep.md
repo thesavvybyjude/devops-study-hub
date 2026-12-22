@@ -9,7 +9,7 @@ summary: Find outages before users do and find the cause fast. Read time series 
 clear: true
 ---
 ## Overview
-Module 23 introduced observability: metrics, logs and traces. This module is the hands-on deep dive. You run a small stack on your laptop (Prometheus, Alertmanager, Grafana, Loki and a sample app) and learn the four skills you use during every incident: reading metrics, writing queries, deciding what deserves an alert and searching logs and traces for the cause.
+Observability introduced observability: metrics, logs and traces. This module is the hands-on deep dive. You run a small stack on your laptop (Prometheus, Alertmanager, Grafana, Loki and a sample app) and learn the four skills you use during every incident: reading metrics, writing queries, deciding what deserves an alert and searching logs and traces for the cause.
 
 You learn PromQL, the Prometheus query language, from first principles: what a time series is, what labels do, how `rate()` turns a counter into a speed, how to aggregate across many pods and how to compute a 95th-percentile latency from a histogram. You write alert rules that page people only for problems that matter and route them with Alertmanager. You search logs with LogQL and read a trace to see where one slow request spent its time. Finally you apply the USE method to a Kubernetes cluster so you can say whether a node or a pod is the bottleneck.
 
@@ -731,4 +731,4 @@ Goal: say whether a machine is the bottleneck.
 - OpenTelemetry documentation: https://opentelemetry.io/docs/
 - Brendan Gregg, The USE Method: https://www.brendangregg.com/usemethod.html
 - Google, Site Reliability Engineering book, chapter on monitoring distributed systems.
-- Module 23 (Monitoring, Logging & Observability) and Module 24 (SRE, Incidents & Troubleshooting) in this course.
+- [Observability](#observability) and [SRE & Incidents](#sre) in this course.

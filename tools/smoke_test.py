@@ -45,6 +45,9 @@ async def main():
             if k and k[0]=='page':
                 if k[1].get('motion') and info['mo']==0: probs.append('expected motion missing')
                 if info['ex']==0: probs.append('no exercise')
+            await pg.set_viewport_size({'width':360,'height':780}); await pg.wait_for_timeout(120)
+            if await pg.evaluate("()=>document.documentElement.scrollWidth>innerWidth+1"): probs.append('horizontal overflow on a phone')
+            await pg.set_viewport_size({'width':1280,'height':900})
             if errs: probs.append('errors: '+'; '.join(errs[:2]))
             bad_links=[l for l in info['links'] if l and l.split('/')[0] not in ['home','paths','path','setup','plan','reference','labs','cards','library','search','share','exams','exam','certs','verify','sandbox','placement','glossary','book','print'] and l.split('/')[0] not in [m['id'] for m in I]] + [l for l in info['links'] if l.startswith('glossary/') and l.split('/',1)[1] not in GSLUGS]
             if bad_links: probs.append('bad links '+str(bad_links[:3]))

@@ -11,11 +11,11 @@ clear: true
 ## Overview
 The earlier stages teach pieces: data, models, retrieval, agents, services, operations, infrastructure and security. Employers, clients and your own confidence come from **finished systems that work, are measured and are honestly described**. This module is the bridge. It does not teach new algorithms; it shows how to **choose and scope a project, structure its repository, build against a spec, evaluate it, deploy it, secure it and tell the story**, and it gives six **blueprints** that combine the stage modules into portfolio-grade projects.
 
-Three habits separate strong projects from tutorials. **A real user and a real problem** (even one user). **An evaluation you can rerun** (a golden set and a metric), so improvement is evidence, not opinion. **Honest limits** (what it cannot do, what you did not test). The modules 41, 62, 63 and 65 checklists apply to every blueprint, and the pet projects in the earlier project module cover DevOps-style builds; these blueprints are the AI-engineering counterparts.
+Three habits separate strong projects from tutorials. **A real user and a real problem** (even one user). **An evaluation you can rerun** (a golden set and a metric), so improvement is evidence, not opinion. **Honest limits** (what it cannot do, what you did not test). LLM & AI Application Security, AI Backend and APIs, MLOps and LLMOps and 65 checklists apply to every blueprint, and the pet projects in the earlier project module cover DevOps-style builds; these blueprints are the AI-engineering counterparts.
 
 Sources behind this module: the practices taught across stages 1 to 17, the NIST AI RMF habit of mapping and measuring risk, model-card and data-sheet documentation traditions, and standard project-planning methods (critical path). Text, code and exercises are written for this course. The runnable examples use scikit-learn and the standard library with synthetic data and stub components so the planning, evaluation and documentation logic can be tested; deployment snippets were written from documentation and not run here. Prices and throughput are placeholders; use your own measurements.
 
-**Where this fits:** this is the AI path capstone, covering scoping, evaluation and shipping. Module 46 has the infrastructure-flavoured pet projects and module 43 the DevOps capstone.
+**Where this fits:** this is the AI path capstone, covering scoping, evaluation and shipping. [Ten Pet Projects](#pet-projects) has the infrastructure-flavoured pet projects and [Projects & Capstones](#projects) the DevOps capstone.
 
 **You will be able to:**
 - Choose and scope a project you can finish.
@@ -67,7 +67,7 @@ Write a **one-page spec** before coding: the problem in one sentence, the user, 
 <!-- deep: Scope to something finishable in weeks. -->
 
 ### Project anatomy: repository, spec, evaluation and CI
-Structure projects so a stranger can run and judge them. A good layout has: `README.md` (problem, demo, architecture diagram, how to run, evaluation results, limitations, security notes), `docs/` (spec, decisions, model card or data sheet), `src/` (application code with the API and pipeline separated), `data/` (small sample or generated data plus a script to fetch or create the rest; **never commit private data or secrets**), `evals/` (golden set, graders, report script), `tests/`, `infra/` or a container file and compose file, a `Makefile` or task runner with `make test`, `make eval` and `make run`, a pinned dependency lock file, a `.env.example` with variable names only, a `LICENSE` and a CI workflow that runs tests, evaluation and scans (modules 11, 37, 38, 41, 42 and 63).
+Structure projects so a stranger can run and judge them. A good layout has: `README.md` (problem, demo, architecture diagram, how to run, evaluation results, limitations, security notes), `docs/` (spec, decisions, model card or data sheet), `src/` (application code with the API and pipeline separated), `data/` (small sample or generated data plus a script to fetch or create the rest; **never commit private data or secrets**), `evals/` (golden set, graders, report script), `tests/`, `infra/` or a container file and compose file, a `Makefile` or task runner with `make test`, `make eval` and `make run`, a pinned dependency lock file, a `.env.example` with variable names only, a `LICENSE` and a CI workflow that runs tests, evaluation and scans ([CI/CD & GitHub Actions](#cicd), [DevSecOps Pipeline](#devsecops), [Software Supply Chain Security](#supply-chain), [LLM & AI Application Security](#llm-security) and [MLOps and LLMOps](#mlops-llmops)).
 
 Work in **thin vertical slices**: first an end-to-end path with stubs (input to output, even if the "model" is a lookup), then replace each stub with the real component while the evaluation keeps running. Commit often with meaningful messages, keep the main branch runnable and record decisions in short notes (why this embedding model, why this chunk size). Automate what you do twice. A repository that passes a linter for the basics (a README with the key sections, a test folder, an eval folder, ignored secrets, no keys in code) already beats most portfolios.
 
@@ -86,9 +86,9 @@ Work in **thin vertical slices**: first an end-to-end path with stubs (input to 
 <!-- deep: Repo layout, spec, evaluation and CI. -->
 
 ### Blueprint family A: knowledge assistants (document Q&A and search)
-**Project A1: Handbook or policy assistant.** Users ask questions about a fixed document set (a student handbook, a company policy pack, a clinic's protocols). Stack: ingestion and chunking with metadata (module 59), hybrid search with a reranker, a grounded prompt with citations and refusal (modules 57 and 59), an API with streaming and limits (module 62) and a small web front end. **Acceptance criteria:** at least 50 golden questions including 10 unanswerable ones; hit rate at k=5 above a target you set from a baseline; refusal on unanswerable questions; every answer cites a source passage; a median latency target; an injection test document that does not change behaviour (module 41). **Extensions:** per-user access control so people only retrieve documents they may see, multilingual questions (English and Pidgin or Hausa where your users need them), and feedback buttons that feed the golden set.
+**Project A1: Handbook or policy assistant.** Users ask questions about a fixed document set (a student handbook, a company policy pack, a clinic's protocols). Stack: ingestion and chunking with metadata ([RAG Systems](#rag-systems)), hybrid search with a reranker, a grounded prompt with citations and refusal ([Large Language Models](#large-language-models) and [RAG Systems](#rag-systems)), an API with streaming and limits ([AI Backend and APIs](#ai-backend-apis)) and a small web front end. **Acceptance criteria:** at least 50 golden questions including 10 unanswerable ones; hit rate at k=5 above a target you set from a baseline; refusal on unanswerable questions; every answer cites a source passage; a median latency target; an injection test document that does not change behaviour ([LLM & AI Application Security](#llm-security)). **Extensions:** per-user access control so people only retrieve documents they may see, multilingual questions (English and Pidgin or Hausa where your users need them), and feedback buttons that feed the golden set.
 
-**Project A2: Meeting and sermon notes search.** Transcribe audio (module 58 speech), segment and summarise, build searchable notes with timestamps and speaker labels, and measure word error rate and answer quality on a small hand-corrected set. This also fits church-media or lecture-capture work. Be careful with consent and storage of recordings.
+**Project A2: Meeting and sermon notes search.** Transcribe audio ([Generative AI](#generative-ai) speech), segment and summarise, build searchable notes with timestamps and speaker labels, and measure word error rate and answer quality on a small hand-corrected set. This also fits church-media or lecture-capture work. Be careful with consent and storage of recordings.
 
 For both, the **evaluation is the project**: report retrieval and answer metrics separately, show failure examples, and explain what you changed to improve them. Compare at least two designs (for example, vector-only versus hybrid) on the same golden set and keep the table.
 
@@ -107,11 +107,11 @@ For both, the **evaluation is the project**: report retrieval and answer metrics
 <!-- deep: Handbook assistant, search and document Q&A blueprints. -->
 
 ### Blueprint family B: automation and agents (triage, workflows and tools)
-**Project B1: Support ticket triage.** Classify incoming messages (billing, delivery, technical, complaint), set priority, extract key fields and route to a team. Build a **cheap classical baseline first** (TF-IDF and logistic regression, module 54), then add an LLM only for low-confidence cases (**confidence-based routing**) and report the cost and accuracy trade-off. Add human review for sensitive categories and log corrections as new training data. This pattern fits shops, schools and small businesses.
+**Project B1: Support ticket triage.** Classify incoming messages (billing, delivery, technical, complaint), set priority, extract key fields and route to a team. Build a **cheap classical baseline first** (TF-IDF and logistic regression, [Machine Learning](#machine-learning)), then add an LLM only for low-confidence cases (**confidence-based routing**) and report the cost and accuracy trade-off. Add human review for sensitive categories and log corrections as new training data. This pattern fits shops, schools and small businesses.
 
-**Project B2: Workflow assistant with tools.** An agent (module 60) that performs a small real workflow: read an inbox export, create calendar events or draft replies, update a spreadsheet or issue tracker. Start with read-only tools, add write tools behind **human approval**, enforce an allow-list and budget, log every action and write a trajectory test suite. **Acceptance criteria:** task success rate on 30 scripted scenarios, zero unapproved side effects across your adversarial cases, a step limit that always terminates and an audit log you can replay.
+**Project B2: Workflow assistant with tools.** An agent ([AI Agents](#ai-agents)) that performs a small real workflow: read an inbox export, create calendar events or draft replies, update a spreadsheet or issue tracker. Start with read-only tools, add write tools behind **human approval**, enforce an allow-list and budget, log every action and write a trajectory test suite. **Acceptance criteria:** task success rate on 30 scripted scenarios, zero unapproved side effects across your adversarial cases, a step limit that always terminates and an audit log you can replay.
 
-**Project B3 (stretch): evaluation dashboard.** Build the tracing and evaluation view from module 63 for one of your apps: prompt versions, golden-set scores with confidence intervals, cost per request and failures by tag. Showing that you can measure and compare is itself a strong portfolio piece.
+**Project B3 (stretch): evaluation dashboard.** Build the tracing and evaluation view from [MLOps and LLMOps](#mlops-llmops) for one of your apps: prompt versions, golden-set scores with confidence intervals, cost per request and failures by tag. Showing that you can measure and compare is itself a strong portfolio piece.
 
 - **B1:** classical baseline, LLM fallback on low confidence, human review.
 - **B2:** read-only tools first, approvals for writes, trajectory tests, audit log.
@@ -128,9 +128,9 @@ For both, the **evaluation is the project**: report retrieval and answer metrics
 <!-- deep: Triage, workflows and tool-using agents. -->
 
 ### Blueprint family C: prediction services and private deployments
-**Project C1: Forecasting service.** Predict a value people care about (a commodity price, shop demand, power outages, exchange-rate movement as an educational exercise, not trading advice). Use real public or self-collected data with a versioned dataset, a proper **time-based train and test split** (module 54), baselines that are hard to beat (last value, seasonal naive), a tracked experiment log, a model registry stage with gates, a drift monitor and a small API that returns a forecast with an **uncertainty range**. **Acceptance criteria:** beats the seasonal-naive baseline on a held-out future window, documented failure periods, a retraining trigger and a model card. State clearly that forecasts are uncertain.
+**Project C1: Forecasting service.** Predict a value people care about (a commodity price, shop demand, power outages, exchange-rate movement as an educational exercise, not trading advice). Use real public or self-collected data with a versioned dataset, a proper **time-based train and test split** ([Machine Learning](#machine-learning)), baselines that are hard to beat (last value, seasonal naive), a tracked experiment log, a model registry stage with gates, a drift monitor and a small API that returns a forecast with an **uncertainty range**. **Acceptance criteria:** beats the seasonal-naive baseline on a held-out future window, documented failure periods, a retraining trigger and a model card. State clearly that forecasts are uncertain.
 
-**Project C2: Private assistant on your own hardware.** Serve a small open model quantized to fit your GPU or CPU (module 64) behind your own gateway (module 62) with authentication, per-user limits, logging with redaction and a golden-set evaluation (module 63), then run the security checklist (module 65: threat model, artifact verification, AI-BOM, red-team tests). **Acceptance criteria:** measured tokens per second at several concurrencies, a cost per million tokens estimate against an API alternative, no raw engine exposed and all secrets outside the repository. This suits organisations with privacy constraints and shows end-to-end ownership.
+**Project C2: Private assistant on your own hardware.** Serve a small open model quantized to fit your GPU or CPU ([AI Infrastructure](#ai-infrastructure)) behind your own gateway ([AI Backend and APIs](#ai-backend-apis)) with authentication, per-user limits, logging with redaction and a golden-set evaluation ([MLOps and LLMOps](#mlops-llmops)), then run the security checklist ([AI Security](#ai-security): threat model, artifact verification, AI-BOM, red-team tests). **Acceptance criteria:** measured tokens per second at several concurrencies, a cost per million tokens estimate against an API alternative, no raw engine exposed and all secrets outside the repository. This suits organisations with privacy constraints and shows end-to-end ownership.
 
 - **C1:** forecast with baselines, time-based split, uncertainty, monitoring, model card.
 - **C2:** private quantized model with gateway, limits, evaluation and security review.
@@ -149,7 +149,7 @@ For both, the **evaluation is the project**: report retrieval and answer metrics
 ### Planning: milestones, the critical path and cost
 Turn the spec into **milestones with deliverables** you can demonstrate: week 1 thin slice running with stubs; week 2 real data ingested and baseline measured; week 3 main model or retrieval working with the golden set; week 4 hardening (security, limits, monitoring) and deployment; week 5 feedback and write-up. List tasks with durations and **dependencies**, then find the **critical path**: the longest chain that sets the finish date. Tasks off the path have **slack** and can slip a little; tasks on it cannot. This shows where to spend focus (usually data access and evaluation, not model tweaking) and where parallel work is possible. Time-box research and set a rule for when to cut a feature.
 
-Estimate **running cost** before you launch: requests per month times tokens per request times price, plus embeddings, vector storage, hosting, monitoring and your time. Model the effect of **caching, a cheaper model for easy requests and a request limit**, and set a monthly budget with alerts (module 62). For student and personal projects use free tiers, small open models and local development where possible, and shut down anything idle. Record the estimate and the actual in the write-up; the gap teaches more than the number.
+Estimate **running cost** before you launch: requests per month times tokens per request times price, plus embeddings, vector storage, hosting, monitoring and your time. Model the effect of **caching, a cheaper model for easy requests and a request limit**, and set a monthly budget with alerts ([AI Backend and APIs](#ai-backend-apis)). For student and personal projects use free tiers, small open models and local development where possible, and shut down anything idle. Record the estimate and the actual in the write-up; the gap teaches more than the number.
 
 - **Weekly milestones with demonstrable deliverables.**
 - **Critical path:** the chain that decides the finish date; slack elsewhere.
@@ -551,7 +551,7 @@ Goal: make evidence-based progress.
 
 ### Lab 4: Harden
 Goal: make it safe to share.
-1. Run the module 65 threat model and the module 62 limits checklist on your project.
+1. Run [AI Security](#ai-security) threat model and [AI Backend and APIs](#ai-backend-apis) limits checklist on your project.
 2. Add a budget cap, redact logs and run a secret scan.
 
 **Verify:** no secrets in history, an injection test passes and the daily spend is capped.
@@ -582,9 +582,9 @@ Goal: tell the story honestly.
 
 ## Security notes
 - **Data you may not use** — check consent, licence and privacy law before using records, recordings or scraped content; use synthetic or anonymised data in public demos.
-- **Public demos cost money and invite abuse** — require login, rate limit and set provider spend caps before sharing a link (module 62).
-- **Secrets in history** — rotate any key that was ever committed, and add pre-commit and CI secret scanning (module 41).
-- **Prompt injection and tool safety** — keep the injection tests and approval gates from modules 41 and 60 in your regression suite.
+- **Public demos cost money and invite abuse** — require login, rate limit and set provider spend caps before sharing a link ([AI Backend and APIs](#ai-backend-apis)).
+- **Secrets in history** — rotate any key that was ever committed, and add pre-commit and CI secret scanning ([LLM & AI Application Security](#llm-security)).
+- **Prompt injection and tool safety** — keep the injection tests and approval gates from [LLM & AI Application Security](#llm-security) and [AI Agents](#ai-agents) in your regression suite.
 - **Honest claims** — do not present a prototype as production-ready or a forecast as advice; state limits and uncertainty.
 - **Responsible disclosure** — if you find a flaw in someone else's system while learning, report it privately and do not exploit it.
 
@@ -732,8 +732,8 @@ Goal: tell the story honestly.
 | Case study | Problem, build, measurement, failures and fixes, security, cost, limits, links |
 
 ## Go deeper
-- Every earlier stage: module 50 to 52 (maths and Python), 53 (data), 54 to 57 (ML, deep learning, NLP, LLMs), 58 to 61 (generative AI, RAG, agents, vector stores), 62 (APIs), 63 (MLOps and LLMOps), 64 (infrastructure), 65 (security).
-- Module 46 (the ten DevOps pet projects) for infrastructure-flavoured builds, and module 49 for the stage map.
+- Every earlier AI Engineering module, from [Math Foundations for AI](#ai-math) to [AI Security](#ai-security); the [AI Engineering Roadmap](#ai-engineering-path) lists them in order.
+- [Ten Pet Projects](#pet-projects) for infrastructure-flavoured builds, and [AI Engineering Roadmap](#ai-engineering-path) for the stage map.
 - Model Cards for Model Reporting (Mitchell et al., 2019) and Datasheets for Datasets (Gebru et al.) for documentation structure.
 - NIST AI Risk Management Framework for mapping and measuring project risk: https://www.nist.gov/itl/ai-risk-management-framework
 - Standard project-planning references on critical path and milestone planning.

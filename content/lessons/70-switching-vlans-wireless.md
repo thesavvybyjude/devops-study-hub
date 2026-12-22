@@ -14,7 +14,7 @@ A modern LAN is almost entirely switches and access points. Getting it right mea
 
 This module covers wired switching first (forwarding, VLANs, trunks, spanning tree, link aggregation, layer 2 security) and then wireless (standards, bands, channels, signal strength, security and design). The examples are small programs: a VLAN-aware switch, an 802.1Q tag builder, a spanning-tree election, a link-aggregation hash, a port-security guard, a channel planner and a signal-loss calculator.
 
-It assumes the layer map and the learning-switch idea from module 69. Configuration is shown in vendor-neutral terms plus Linux commands you can try on your own machine; real switch syntax differs by vendor, so read your device's manual for exact commands.
+It assumes the layer map and the learning-switch idea from [Network Devices and Ethernet](#network-devices-media). Configuration is shown in vendor-neutral terms plus Linux commands you can try on your own machine; real switch syntax differs by vendor, so read your device's manual for exact commands.
 
 After this lesson you will be able to: explain how a switch builds and uses its MAC table; design VLANs and a trunk and say where inter-VLAN routing happens; explain why spanning tree is needed and how a root bridge is elected; describe link aggregation and its limits; list the main layer 2 attacks with their defences; and choose Wi-Fi bands, channels and security settings for a small site.
 
@@ -48,7 +48,7 @@ VLANs make logical LANs on shared hardware. A trunk carries them tagged between 
 
 ## Core concepts
 ### Switch forwarding in practice
-You met MAC learning in module 69. In practice three more ideas matter. First, **forwarding mode**: a **store-and-forward** switch receives the whole frame, checks the FCS and only then forwards it, so damaged frames stop at the first switch. A **cut-through** switch starts sending after reading the destination address, which lowers latency but passes damaged frames along. Second, **duplex and speed**: modern ports **auto-negotiate**, and a one-sided manual setting causes a **duplex mismatch**, seen as late collisions, errors and slow transfers. Third, **table limits and ageing**: the MAC table holds a fixed number of entries and forgets idle ones (often after five minutes), so a flood of fake addresses can overflow it.
+You met MAC learning in [Network Devices and Ethernet](#network-devices-media). In practice three more ideas matter. First, **forwarding mode**: a **store-and-forward** switch receives the whole frame, checks the FCS and only then forwards it, so damaged frames stop at the first switch. A **cut-through** switch starts sending after reading the destination address, which lowers latency but passes damaged frames along. Second, **duplex and speed**: modern ports **auto-negotiate**, and a one-sided manual setting causes a **duplex mismatch**, seen as late collisions, errors and slow transfers. Third, **table limits and ageing**: the MAC table holds a fixed number of entries and forgets idle ones (often after five minutes), so a flood of fake addresses can overflow it.
 
 A switch forwards three kinds of destination differently. **Unicast** goes to one port if known. **Broadcast** goes to every port in the VLAN. **Multicast** is flooded by default, unless the switch uses **IGMP snooping** to send it only to ports whose hosts joined the group.
 
@@ -678,4 +678,4 @@ Goal: measure instead of guessing.
 - Wi-Fi Alliance, security and certification overview: https://www.wi-fi.org/discover-wi-fi/security
 - Linux bridge and VLAN documentation in the iproute2 manual pages (man ip-link, man bridge).
 - freeCodeCamp, Computer Networking Course: Network Engineering (CompTIA Network+ exam prep): https://www.youtube.com/watch?v=qiQR5rTSshw
-- Modules 69 (devices and cabling), 71 (addressing) and 72 (routing) in this hub.
+- [Network Devices and Ethernet](#network-devices-media), [Subnetting, DHCP and NAT](#ip-addressing-dhcp-nat) and [Routing and WAN](#routing-and-wan) in this hub.

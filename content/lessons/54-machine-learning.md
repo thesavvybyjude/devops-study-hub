@@ -45,7 +45,7 @@ The loop is the point: frame, baseline, train, validate, test once, ship and wat
 
 ## Core concepts
 ### The families of machine learning
-**Supervised learning** learns a mapping from inputs to known outputs. If the output is a number (a house price) the task is **regression**; if it is a category (spam or not) it is **classification**. **Unsupervised learning** has no labels and looks for structure: **clustering** groups similar items, **dimensionality reduction** compresses many features into a few, **anomaly detection** finds the unusual. **Reinforcement learning** (RL) trains an **agent** that takes actions in an environment and learns from **rewards**; it powers game players, robotics and the fine-tuning of language models with human feedback (module 57). **Self-supervised learning** makes its own labels from raw data (predict the next word) and is how large language models are pretrained. **Semi-supervised** methods mix a few labels with many unlabelled examples.
+**Supervised learning** learns a mapping from inputs to known outputs. If the output is a number (a house price) the task is **regression**; if it is a category (spam or not) it is **classification**. **Unsupervised learning** has no labels and looks for structure: **clustering** groups similar items, **dimensionality reduction** compresses many features into a few, **anomaly detection** finds the unusual. **Reinforcement learning** (RL) trains an **agent** that takes actions in an environment and learns from **rewards**; it powers game players, robotics and the fine-tuning of language models with human feedback ([Large Language Models](#large-language-models)). **Self-supervised learning** makes its own labels from raw data (predict the next word) and is how large language models are pretrained. **Semi-supervised** methods mix a few labels with many unlabelled examples.
 
 Choosing the family starts with the question: do I have labels, and what decision will the output feed? Always ask whether **machine learning is needed at all**. Google's first rule is not to be afraid to launch without it: a simple rule or heuristic is often enough for version one, and it gives you the data and the baseline that ML needs.
 
@@ -104,7 +104,7 @@ Tune trees with `max_depth`, `min_samples_leaf`, the number of trees and the lea
 ### Unsupervised learning: clustering and dimensionality reduction
 **k-means** groups points around k centres by repeatedly assigning each point to its nearest centre and moving the centres to the group means. You choose k, scale the features first and run it with several random starts. Judge a clustering with the **silhouette score**, the elbow in inertia and, above all, whether the groups mean something to a person. Other methods: **hierarchical clustering** (a tree of merges), **DBSCAN** (finds dense regions and flags noise, no k needed) and **Gaussian mixtures** (soft assignment).
 
-**Principal component analysis (PCA)** finds the directions of greatest variance and projects data onto the top few, which compresses features, removes noise and helps with plotting. **t-SNE** and **UMAP** make 2D maps of high-dimensional data for exploration (not for measuring distances). **Anomaly detection** (Isolation Forest, one-class SVM) finds rare, unusual points such as fraud or faults. Embeddings from language models (module 56) are high-dimensional vectors, and these same tools are used to cluster and visualise them.
+**Principal component analysis (PCA)** finds the directions of greatest variance and projects data onto the top few, which compresses features, removes noise and helps with plotting. **t-SNE** and **UMAP** make 2D maps of high-dimensional data for exploration (not for measuring distances). **Anomaly detection** (Isolation Forest, one-class SVM) finds rare, unusual points such as fraud or faults. Embeddings from language models ([NLP Essentials](#nlp-essentials)) are high-dimensional vectors, and these same tools are used to cluster and visualise them.
 
 - **Inertia:** the sum of squared distances to the cluster centres.
 - **Silhouette score:** how well each point fits its own cluster versus the next.
@@ -123,7 +123,7 @@ Tune trees with `max_depth`, `min_samples_leaf`, the number of trees and the lea
 ### Reinforcement learning in brief
 In **reinforcement learning** an agent observes a **state**, takes an **action**, receives a **reward** and moves to a new state. The goal is a **policy**, a rule for choosing actions, that maximises the total reward over time. The central tension is **exploration** (try new actions to learn) versus **exploitation** (use what already works). **Q-learning** stores a value for each state-action pair and updates it from experience; deep RL replaces the table with a neural network. A **multi-armed bandit** is the simplest case, with one state, and it is widely used for choosing between ads or recommendations.
 
-RL needs a safe place to practise (a simulator or a carefully limited live test), a well-designed reward and patience. A badly specified reward gets exploited: an agent rewarded for score may find a loop that gains points without doing the task, which is called **reward hacking**. This matters later: RL from human feedback is used to align language models (module 57), and agents (module 60) face the same exploration and reward-design questions.
+RL needs a safe place to practise (a simulator or a carefully limited live test), a well-designed reward and patience. A badly specified reward gets exploited: an agent rewarded for score may find a loop that gains points without doing the task, which is called **reward hacking**. This matters later: RL from human feedback is used to align language models ([Large Language Models](#large-language-models)), and agents ([AI Agents](#ai-agents)) face the same exploration and reward-design questions.
 
 - **Policy, value function, reward:** what to do, how good a state is, the feedback signal.
 - **Epsilon-greedy:** explore randomly with probability epsilon, otherwise exploit.
@@ -180,7 +180,7 @@ For **imbalanced classes**, try in order: pick a metric that suits it (PR AUC, r
 ### Engineering ML well: Google's rules and the ML Test Score
 Google's *Rules of Machine Learning* has a clear message: most of the gains come from good features and good engineering, not from fancier algorithms. Some of its rules most useful to a beginner: launch the first version with a simple model and a solid pipeline; **design and implement metrics first**; choose ML over a complex heuristic only when it clearly helps; **test the infrastructure independently** of the model; log the features at serving time and reuse them for training to avoid **training-serving skew**; and watch for feedback loops where the model's own decisions shape its future data.
 
-The *ML Test Score* rubric (Breck and colleagues at Google) adds a checklist, treating training like compilation where both code and data are the source. Test the **data** (schema, ranges, privacy controls), the **model** (compare to a baseline, check slices, test for staleness), the **infrastructure** (can you reproduce training, roll back a model, run the serving pipeline end to end?) and **monitoring** (are inputs and predictions drifting, are features available on time?). Even a few of these tests put a project well ahead of the average. Module 63 turns them into pipelines and dashboards.
+The *ML Test Score* rubric (Breck and colleagues at Google) adds a checklist, treating training like compilation where both code and data are the source. Test the **data** (schema, ranges, privacy controls), the **model** (compare to a baseline, check slices, test for staleness), the **infrastructure** (can you reproduce training, roll back a model, run the serving pipeline end to end?) and **monitoring** (are inputs and predictions drifting, are features available on time?). Even a few of these tests put a project well ahead of the average. [MLOps and LLMOps](#mlops-llmops) turns them into pipelines and dashboards.
 
 - **Training-serving skew:** features that differ between training and production.
 - **Data tests:** schema, range and distribution checks.
@@ -691,7 +691,7 @@ Goal: see how units decide the answer.
 - **Privacy leakage** — models can memorise rows; membership inference may reveal whether a person was in the data; minimise personal data and consider differential privacy for sensitive cases.
 - **Unsafe model files** — loading `pickle` or `joblib` from untrusted sources can run code; verify source and hash, and prefer safe formats for sharing.
 - **Fairness and harm** — check scores by group before deploying decisions about people, and keep a human route for appeal.
-- **Model theft and abuse** — an exposed prediction API can be probed to copy the model; use rate limits and authentication (module 62).
+- **Model theft and abuse** — an exposed prediction API can be probed to copy the model; use rate limits and authentication ([AI Backend and APIs](#ai-backend-apis)).
 
 ## Interview questions
 **Q:** Explain the bias-variance trade-off.
@@ -856,7 +856,7 @@ Goal: see how units decide the answer.
 | KNN | Vote of the k nearest stored examples; no training; scale features; slow to predict at scale |
 
 ## Go deeper
-- Module 53 (Data Engineering) before this one and Module 55 (Deep Learning) after.
+- [Data Engineering for AI](#ai-data-engineering) before this one and [Deep Learning](#deep-learning) after.
 - scikit-learn user guide, model selection and evaluation: https://scikit-learn.org/stable/model_selection.html
 - Google, Rules of Machine Learning (Martin Zinkevich): https://developers.google.com/machine-learning/guides/rules-of-ml
 - Breck et al., The ML Test Score: A Rubric for ML Production Readiness and Technical Debt Reduction (Google Research).

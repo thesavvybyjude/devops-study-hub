@@ -15,7 +15,7 @@ DevOps is not one skill. It is a stack: Linux and networking at the bottom, then
 
 The same roadmap appears in many forms online (the "DevOps roadmap 2027" posts, 6-month plans, AI-infused DevOps plans). They all agree on three things: learn fundamentals before tools, automate everything you can, and let a working GitHub project prove each skill. Collecting certificates and tool names does not.
 
-After this lesson you will be able to: place each of the 25 modules in a phase and say why it comes there; choose between the 6-month minimum path and the full path; set up a skills tracker, a project board and a weekly study rhythm; start the one running project (a small status-board app) that you will take through every phase; decide which certificates are worth doing and when; and describe your skills in a CV bullet and a two-minute interview introduction without exaggerating.
+After this lesson you will be able to: place each of the 25 core modules in a phase and say why it comes there; choose between the 6-month minimum path and the full path; set up a skills tracker, a project board and a weekly study rhythm; start the one running project (a small status-board app) that you will take through every phase; decide which certificates are worth doing and when; and describe your skills in a CV bullet and a two-minute interview introduction without exaggerating.
 
 **You will be able to:**
 - Use the phase map to choose a starting point and an order of study, and say why the order is a dependency order.
@@ -35,14 +35,14 @@ After this lesson you will be able to: place each of the 25 modules in a phase a
 ## Diagram
 ```mermaid
 flowchart LR
-    P0["Phase 0 Orient: 01 and 02"] --> P1["Phase 1 Foundations: 03 to 06"]
-    P1 --> P2["Phase 2 Containers: 07 and 08"]
-    P2 --> P3["Phase 3 Pipelines: 09 to 12"]
-    P3 --> P4["Phase 4 Cloud and IaC: 13 to 16"]
-    P4 --> P5["Phase 5 Kubernetes: 17 and 18"]
-    P5 --> P6["Phase 6 Operate: 19 and 20"]
-    P6 --> P7["Phase 7 Security: 21 and 22"]
-    P7 --> P8["Phase 8 Scale and AI: 23 to 25"]
+    P0["Phase 0 Orient"] --> P1["Phase 1 Foundations"]
+    P1 --> P2["Phase 2 Containers"]
+    P2 --> P3["Phase 3 Pipelines"]
+    P3 --> P4["Phase 4 Cloud and IaC"]
+    P4 --> P5["Phase 5 Kubernetes"]
+    P5 --> P6["Phase 6 Operate"]
+    P6 --> P7["Phase 7 Security"]
+    P7 --> P8["Phase 8 Scale and AI"]
     P8 --> JOB["Portfolio then interviews then job"]
     APP["Running project: status-board app"] -.-> P2
     APP -.-> P5
@@ -52,19 +52,19 @@ flowchart LR
 
 ## Core concepts
 ### The big picture: eight phases and the module map
-Think of the hub as a ladder of eight phases. Each module number below is the lesson number on this site, so you can jump straight to it.
+Think of the hub as a ladder of eight phases. The table lists the 25 core modules in order. The hub has 74 modules in all; the rest (networking in depth, more security, AI engineering, system design and backend) branch off this core.
 
 | Phase | Modules | Hours (about) | You can do this afterwards |
 |---|---|---|---|
-| 0 Orient | 01 DevOps Introduction & Culture, 02 this lesson | 10 | explain DevOps, the lifecycle and the four delivery metrics |
-| 1 Foundations | 03 Linux for DevOps, 04 Networking Essentials, 05 Shell Scripting & Automation, 06 Git & GitHub | 38 | run a server from the shell, debug DNS and ports, script a chore, work through pull requests |
-| 2 Containers | 07 Docker & Compose, 08 Container Security | 18 | package an app, run several containers, scan and sign an image |
-| 3 Pipelines | 09 CI/CD & GitHub Actions, 10 Jenkins, 11 GitLab CI & Other Pipelines, 12 Release Strategies & GitOps | 39 | build, test, scan and ship on every push; roll out with blue-green or canary; use Argo CD |
-| 4 Cloud and IaC | 13 AWS for DevOps, 14 Azure, GCP & Serverless, 15 Terraform & Infrastructure as Code, 16 Ansible & Configuration Management | 40 | build cloud networks and servers from code and configure them repeatably |
-| 5 Kubernetes | 17 Kubernetes, 18 Kubernetes Security | 23 | run and harden an app on a cluster |
-| 6 Operate | 19 Monitoring, Logging & Observability, 20 SRE, Incidents & Troubleshooting | 21 | see what production is doing, define SLOs, handle an incident |
-| 7 Security | 21 DevSecOps Pipeline, 22 Security Foundations (Security+) | 26 | put security checks in every pipeline stage; pass Security+ vocabulary |
-| 8 Scale and AI | 23 Enterprise DevOps, ITIL & Metrics, 24 Microservices, APIs & Edge, 25 AI, MLOps & AIOps | 32 | work inside a large organisation, split services safely, use AI with human approval |
+| 0 Orient | DevOps Introduction & Culture, this lesson | 10 | explain DevOps, the lifecycle and the four delivery metrics |
+| 1 Foundations | Linux for DevOps, Networking Essentials, Shell Scripting & Automation, Git & GitHub | 38 | run a server from the shell, debug DNS and ports, script a chore, work through pull requests |
+| 2 Containers | Docker & Compose, Container Security | 18 | package an app, run several containers, scan and sign an image |
+| 3 Pipelines | CI/CD & GitHub Actions, Jenkins, GitLab CI & Other Pipelines, Release Strategies & GitOps | 39 | build, test, scan and ship on every push; roll out with blue-green or canary; use Argo CD |
+| 4 Cloud and IaC | AWS for DevOps, Azure, GCP & Serverless, Terraform & Infrastructure as Code, Ansible & Configuration Management | 40 | build cloud networks and servers from code and configure them repeatably |
+| 5 Kubernetes | Kubernetes, Kubernetes Security | 23 | run and harden an app on a cluster |
+| 6 Operate | Monitoring, Logging & Observability, SRE, Incidents & Troubleshooting | 21 | see what production is doing, define SLOs, handle an incident |
+| 7 Security | DevSecOps Pipeline, Security Foundations (Security+) | 26 | put security checks in every pipeline stage; pass Security+ vocabulary |
+| 8 Scale and AI | Enterprise DevOps, ITIL & Metrics, Microservices, APIs & Edge, AI, MLOps & AIOps | 32 | work inside a large organisation, split services safely, use AI with human approval |
 
 The hours are the study estimates written in each lesson. Add roughly 50 percent for labs that go wrong, because they will. The total is close to 250 hours, which is about 25 weeks at 10 hours a week.
 
@@ -72,7 +72,7 @@ The hours are the study estimates written in each lesson. Add roughly 50 percent
 <!-- deep: The map groups the modules into phases with approximate hours and an outcome statement per phase, so a learner can plan a calendar and check progress against concrete abilities. Hours are estimates for a focused learner, not promises. -->
 
 ### Why this order: each layer is the debugging tool for the next
-A good roadmap order is a dependency order. Linux (03) is the platform containers and Kubernetes run on. Networking (04) explains every "connection refused" in Docker, Kubernetes and cloud VPCs. Shell scripting (05) is how you glue steps together before you have a pipeline. Git (06) holds everything else, including infrastructure code. Docker (07) becomes the unit that pipelines build (09) and Kubernetes runs (17). Terraform (15) needs cloud basics (13). Observability (19) needs something running to watch. Skipping a layer does not save time, it moves the confusion to a later and more expensive place.
+A good roadmap order is a dependency order. Linux is the platform containers and Kubernetes run on. Networking explains every "connection refused" in Docker, Kubernetes and cloud VPCs. Shell scripting is how you glue steps together before you have a pipeline. Git holds everything else, including infrastructure code. Docker becomes the unit that pipelines build and Kubernetes runs. Terraform needs cloud basics. Observability needs something running to watch. Skipping a layer does not save time, it moves the confusion to a later and more expensive place.
 
 Analogy: building a house. Nobody installs the roof truss before the foundation, however much the roof video on YouTube looks like fun.
 
@@ -80,15 +80,15 @@ Analogy: building a house. Nobody installs the roof truss before the foundation,
 <!-- deep: The order is a dependency order. Containers use Linux namespaces and cgroups, so a weak Linux base makes Docker confusing. Kubernetes and cloud networks are networking at larger scale. If you skip a layer you can still follow the steps, but you cannot diagnose failures, which is the real skill. -->
 
 ### Two paths: the 6-month minimum and the full path
-The 6-month plan that most roadmaps agree on is: Linux, networking, Git, Docker, CI/CD, one cloud done properly (compute, storage, identity, network), Terraform and Ansible, Kubernetes with Helm, monitoring, then one full app shipped by a pipeline onto Kubernetes. In this hub that is modules 01, 03 to 06, 08, 11, 15, 17, 18, 20 and 23, plus the secure-by-default parts of 08 and 21 as you go. That is about 140 hours.
+The 6-month plan that most roadmaps agree on is: Linux, networking, Git, Docker, CI/CD, one cloud done properly (compute, storage, identity, network), Terraform and Ansible, Kubernetes with Helm, monitoring, then one full app shipped by a pipeline onto Kubernetes. In this hub that is DevOps Introduction, Linux, Networking Essentials, Shell Scripting, Git, Docker, CI/CD, AWS, Terraform, Ansible, Kubernetes and Observability, plus the basics of Container Security and the DevSecOps Pipeline as you go. That is about 140 hours.
 
-The full path adds the other pipeline tools (10, 11), release strategies and GitOps (12), the second and third clouds (14), Kubernetes hardening (18), SRE practice (20), the Security+ foundations (22), enterprise process (23), architecture (24) and AI (25). Take the minimum path first, get a first role or paid project, then fill the rest. Do not wait to finish everything before you apply. Many people are hired after the minimum path plus one strong project.
+The full path adds the other pipeline tools, release strategies and GitOps, the second and third clouds, Kubernetes hardening, SRE practice, the Security+ foundations, enterprise process, architecture and AI. Take the minimum path first, get a first role or paid project, then fill the rest. Do not wait to finish everything before you apply. Many people are hired after the minimum path plus one strong project.
 
 <!-- simple: There are two journeys. The six-month minimum gets you job-ready for a common DevOps role. The full path goes deeper into security, design and AI. Pick the short one first and come back for the rest. -->
 <!-- deep: The six-month plan covers Linux, networking, Git, Docker, CI/CD, one cloud done properly, Terraform and Ansible, Kubernetes with Helm, monitoring, then one app shipped through a pipeline. The full path adds DevSecOps, system design and the AI modules. Depth in a few tools beats a thin tour of many. -->
 
 ### Project-based learning: one app, every phase
-Every lesson in this hub ends with a lab that takes one app through that lesson's part of the pipeline. Use the same app all the way. Start small: a status board API that shows whether a few services are up. By the end it will be: version-controlled (06), containerised (07), scanned and signed (08), built and tested by a pipeline (09), released safely (12), deployed to cloud infrastructure created by Terraform (13, 15), running on Kubernetes (17), hardened (18), monitored (19) with SLOs (20), security-gated (21) and optionally given an AI runbook helper (25). Nothing is more convincing in an interview than "here is the repository, here is the pipeline run, here is the dashboard."
+Every lesson in this hub ends with a lab that takes one app through that lesson's part of the pipeline. Use the same app all the way. Start small: a status board API that shows whether a few services are up. By the end it will be: version-controlled, containerised, scanned and signed, built and tested by a pipeline, released safely, deployed to cloud infrastructure created by Terraform, running on Kubernetes, hardened, monitored with SLOs, security-gated and optionally given an AI runbook helper. Nothing is more convincing in an interview than "here is the repository, here is the pipeline run, here is the dashboard."
 
 <!-- simple: Use one app all the way through, like building one house room by room instead of starting ten houses. Each lesson adds a new part: version control, a container, a pipeline, cloud, monitoring. At the end you have a finished thing that you can show. -->
 <!-- deep: A single running project makes every lab cumulative. A small status-board API is enough, because the interesting work is the delivery around it. The project becomes the portfolio evidence and the test bed for every later tool. -->
@@ -101,9 +101,9 @@ A skills tracker is a plain file listing each module with a status (not started,
 
 ### Status of the popular 2027 roadmap items in this hub
 The merged DevOps roadmap lists sixteen areas. This hub covers most of them, and it is honest about the rest.
-- Covered by lessons: Linux (03), networking (04), Git (06), CI/CD with Jenkins, GitHub Actions and GitLab (09, 10, 11), Docker (07, 08), Kubernetes including Helm, Kustomize, Gateway API and autoscaling (17, 18), Terraform with remote state (15), Ansible (16), GitOps with Argo CD or Flux (12), Prometheus, Loki and OpenTelemetry (19), SLOs and incident response (20), DevSecOps (21), service mesh and API gateways (24), FinOps and chaos engineering (basics in 13, 20, 23, 25), and AI agents with MCP and RAG (25).
-- Partial: Python for DevOps (you will use Python in many labs, but there is no dedicated lesson, so learn it from a free course alongside module 05), GCP (14 gives the map, not a deep dive), subnetting (04 covers it, practise more with a calculator), DHCP (only a mention in 04).
-- Gaps with no lesson yet: platform engineering with Backstage and internal developer platforms, GPU infrastructure and large-model serving, and deep multi-cluster operations. Treat these as "after the job starts" topics.
+- Covered by lessons: Linux, networking, Git, CI/CD with Jenkins, GitHub Actions and GitLab, Docker, Kubernetes including Helm, Kustomize, Gateway API and autoscaling, Terraform with remote state, Ansible, GitOps with Argo CD or Flux, Prometheus, Loki and OpenTelemetry, SLOs and incident response, DevSecOps, service mesh and API gateways, FinOps and chaos engineering (basics in the AWS, SRE and Enterprise modules), and AI agents with MCP and RAG.
+- Partial: Python for DevOps (you use Python in many labs; [Programming Basics for AI](#ai-programming) is the closest dedicated module) and GCP ([Azure, GCP & Serverless](#cloud-other) gives the map, not a deep dive). Subnetting, DHCP and NAT now have [their own module](#ip-addressing-dhcp-nat).
+- Lighter coverage: platform engineering has one page in [Enterprise DevOps](#enterprise), and GPU serving is in [AI Infrastructure](#ai-infrastructure). Running Backstage in production and deep multi-cluster operations have no lesson yet, so treat them as topics for after your first job.
 
 <!-- simple: The famous roadmaps list many topics. This hub tells you plainly which ones have lessons and which do not yet, so you do not waste time looking for something that is not here. -->
 <!-- deep: The status list separates areas covered by lessons from areas covered only by pointers. Being explicit about gaps lets a learner supplement from official documentation. Tool lists change quickly, so check current versions before relying on a name. -->
@@ -111,11 +111,11 @@ The merged DevOps roadmap lists sixteen areas. This hub covers most of them, and
 ### Careers: the roles behind the word DevOps
 The same skills lead to several different jobs. Titles vary by company, so read the job description, not the title.
 - **DevOps engineer:** builds and maintains pipelines, infrastructure code and deployment automation. Most modules apply.
-- **Cloud engineer:** focuses on one cloud, networks, identity and cost (13, 14, 15).
-- **SRE (site reliability engineer):** owns reliability using SLOs, error budgets, on-call and incident review (19, 20). Strong Linux and coding skills help.
-- **Platform engineer:** builds the internal tools and paved roads that other developers use (12, 17, 24).
-- **DevSecOps or security engineer:** puts scanning, policy and secrets management into the pipeline and the cluster (08, 18, 21, 22).
-- **AI infrastructure or MLOps engineer:** runs model serving and AI-assisted operations (25) on top of the same base.
+- **Cloud engineer:** focuses on one cloud, networks, identity and cost.
+- **SRE (site reliability engineer):** owns reliability using SLOs, error budgets, on-call and incident review. Strong Linux and coding skills help.
+- **Platform engineer:** builds the internal tools and paved roads that other developers use.
+- **DevSecOps or security engineer:** puts scanning, policy and secrets management into the pipeline and the cluster.
+- **AI infrastructure or MLOps engineer:** runs model serving and AI-assisted operations on top of the same base.
 A realistic first job for a recent graduate is usually junior DevOps, cloud support, build and release, or an internship or contract. A role that shows you the whole lifecycle is worth more than a famous employer that gives you a single ticket queue.
 
 <!-- simple: The word DevOps covers several jobs. A cloud engineer builds the cloud setup. An SRE keeps services reliable. A platform engineer builds tools for other developers. The same skills lead to all of them, so read the job description, not the title. -->
@@ -130,10 +130,10 @@ Requirements reach you through a chain: customer, business analyst, product mana
 ### Certifications: useful, but after the skill
 A certificate is a receipt, not a skill. Use it to get past a filter, to give your study a deadline, or because an employer asks for it. Order them by the skills you have just built.
 - **AWS Cloud Practitioner (foundational):** breadth of cloud vocabulary. The older code CLF-C01 is retired, check the current code on the AWS certification page before booking.
-- **CompTIA Security+ (SY0-701):** security vocabulary used across IT and a common requirement for security-flavoured roles. This is module 30.
-- **KCNA (Kubernetes and Cloud Native Associate):** a multiple-choice entry exam from CNCF (about 60 questions in 90 minutes when the notes were written), good after module 20.
+- **CompTIA Security+ (SY0-701):** security vocabulary used across IT and a common requirement for security-flavoured roles. A newer version, SY0-801, launched in November 2026, and the English SY0-701 exam retires on 11 June 2027, so check which one fits your exam date. See [Security Foundations](#security-foundations).
+- **KCNA (Kubernetes and Cloud Native Associate):** a multiple-choice entry exam from CNCF (about 60 questions in 90 minutes when the notes were written), good after [Kubernetes](#kubernetes).
 - **CKA, CKAD, CKS:** hands-on Kubernetes exams (admin, developer, security). They are practical, cost more, and respected because you must solve real tasks on a terminal.
-- **Terraform Associate (HashiCorp):** matches module 17.
+- **Terraform Associate (HashiCorp):** matches [Terraform](#terraform).
 - **AWS Solutions Architect Associate, Azure AZ-204 or other associate exams:** pick the one your target employers use.
 Prices, versions and exam codes change. Always confirm on the official exam page. Never use "exam dumps"; they invalidate the credential and teach nothing.
 
@@ -153,13 +153,13 @@ Write CV bullets in the shape action, tool, result, number: "Cut build time from
 <!-- deep: Use the shape action, tool, result, number. In interviews, a short introduction covers who you are, one project and what you want next. Outreach works best when it is specific and short, and references something real about the team. -->
 
 ### Measure yourself with the delivery metrics
-The four delivery metrics from module 01 apply to your own project too: deployment frequency, lead time for changes, change failure rate and time to restore service. Track them from the first pipeline. They give you honest, countable evidence of improvement (for example "lead time fell from 40 to 8 minutes"), and they teach you what managers and the DORA research care about. They are the same numbers module 27 uses for whole organisations.
+The four delivery metrics from [DevOps Introduction](#intro) apply to your own project too: deployment frequency, lead time for changes, change failure rate and time to restore service. Track them from the first pipeline. They give you honest, countable evidence of improvement (for example "lead time fell from 40 to 8 minutes"), and they teach you what managers and the DORA research care about. They are the same numbers [Enterprise DevOps](#enterprise) uses for whole organisations.
 
 <!-- simple: You can measure yourself the way teams do. How often do you ship your own project? How long from commit to live? How often does a release break? How fast do you fix it? Seeing the numbers improve is real evidence. -->
 <!-- deep: Track deployment frequency, lead time, change failure rate and time to restore from your first pipeline. Git tags and workflow runs are enough to get rough values. They are proxies, not official figures, and are useful because they are countable and honest. -->
 
 ### AI in the roadmap: where it helps and where it does not
-Most newer roadmaps add an AI track: coding assistants, retrieval over runbooks (RAG), agents with tool calling (MCP), AIOps for incident analysis, and LLMOps. Use AI where reasoning adds value, such as summarising logs or drafting a runbook, and keep deterministic automation for things that must be exact, such as deployments and permissions. Do not let AI skip your fundamentals: if you cannot read the Terraform plan or the YAML the assistant wrote, you cannot judge it. Any agent that can change systems needs least privilege, an audit trail and a human approving each fix. Module 40 covers this in depth.
+Most newer roadmaps add an AI track: coding assistants, retrieval over runbooks (RAG), agents with tool calling (MCP), AIOps for incident analysis, and LLMOps. Use AI where reasoning adds value, such as summarising logs or drafting a runbook, and keep deterministic automation for things that must be exact, such as deployments and permissions. Do not let AI skip your fundamentals: if you cannot read the Terraform plan or the YAML the assistant wrote, you cannot judge it. Any agent that can change systems needs least privilege, an audit trail and a human approving each fix. [AI, MLOps & AIOps](#ai-devops) covers this in depth.
 
 <!-- simple: AI is a helpful assistant for summarising logs or drafting a runbook, but it should not be what decides whether production is safe. Use AI where reasoning adds value and use plain code where you need the same answer every time. -->
 <!-- deep: AI tracks include coding assistants, retrieval over runbooks (RAG), agents with tool calling (MCP), AIOps for incident analysis and LLMOps. Keep deterministic checks (tests, policy, gates) in code, and review AI output as you would a junior colleague's work. -->
@@ -218,7 +218,7 @@ done
 <details><summary>Check the blanks</summary><code>t</code>, <code>MISSING</code></details>
 
 ### Create the study workspace and a weekly log
-One folder and one log file keep the plan in one place. Everything stays under Git (module 06).
+One folder and one log file keep the plan in one place. Everything stays under Git.
 ```bash
 mkdir -p ~/devops-hub/{notes,labs,projects}     # notes, lab work and the main project
 cd ~/devops-hub
@@ -297,7 +297,7 @@ touch README.md Makefile .gitignore
 printf '.env\n*.tfstate\n*.tfstate.*\n.terraform/\n__pycache__/\n' > .gitignore   # never commit secrets or state
 find . -maxdepth 2 -type d | sort            # preview the tree
 ```
-Which folder is for which module: `app` (06), `docker` (07, 08), `.github/workflows` (09), `infra/terraform` (13, 15), `k8s` (17, 18), `monitoring` (19, 20), `docs/adr` (23).
+Which folder is for which module: `app` (Git), `docker` (Docker, Container Security), `.github/workflows` (CI/CD), `infra/terraform` (AWS, Terraform), `k8s` (Kubernetes), `monitoring` (Observability, SRE), `docs/adr` (Enterprise DevOps).
 
 **Predict first.** Which patterns in <code>.gitignore</code> protect secrets and state? <details><summary>Check your prediction</summary><code>.env</code> keeps local secrets out of Git, and <code>*.tfstate</code> plus <code>.terraform/</code> keep Terraform state and plugins out, because state can contain secret values.</details>
 
@@ -409,7 +409,7 @@ gh project ___ --owner "@me"
 <details><summary>Check the blanks</summary><code>refresh</code>, <code>list</code></details>
 
 ### Put a cost guard on your cloud account
-Do this before any cloud lab (module 15). It emails you when spending passes a small limit. Use a normal user with limited rights, never the root user.
+Do this before any cloud lab. It emails you when spending passes a small limit. Use a normal user with limited rights, never the root user.
 ```bash
 cat > budget.json <<'EOF'
 {"BudgetName":"lab-5usd","BudgetLimit":{"Amount":"5","Unit":"USD"},
@@ -444,7 +444,7 @@ EOF
 <details><summary>Check the blanks</summary><code>5</code>, <code>MONTHLY</code></details>
 
 ### Practise cheaply and offline with kind
-Run a real Kubernetes cluster inside Docker, free and local. It is the default lab target from module 20 onward.
+Run a real Kubernetes cluster inside Docker, free and local. It is the default lab target from the Kubernetes module onward.
 ```bash
 kind create cluster --name roadmap-lab          # one control-plane node in a Docker container
 kubectl cluster-info --context kind-roadmap-lab # confirm the API server answers
@@ -708,7 +708,7 @@ Write the first line of "A repeatable weekly rhythm": ___
 ### Lab 1: Make your personal roadmap
 Goal: create a skills tracker covering all 25 modules and pick your path.
 1. Create `~/devops-hub` and run `git init -b main` as in the examples.
-2. Generate the tracker with a loop, then open it and set the status of the modules you already know (for example 01 and 03) to `built` only if you can show evidence:
+2. Generate the tracker with a loop, then open it and set the status of the modules you already know (01 to 25 follow the order of the table above; for example 01 and 03) to `built` only if you can show evidence:
    ```bash
    cd ~/devops-hub
    : > skills.yaml
@@ -724,11 +724,11 @@ Goal: create a skills tracker covering all 25 modules and pick your path.
 
 ### Lab 2: Get the machine and accounts ready
 Goal: confirm your laptop can run the whole course and your accounts are safe.
-1. Run the toolchain check from the examples and install what is missing as you reach each module (Docker for 07, kubectl and kind for 17, Terraform for 15). Install only what you need now: Git, curl, jq and Docker.
+1. Run the toolchain check from the examples and install what is missing as you reach each module (Docker, then Terraform, then kubectl and kind). Install only what you need now: Git, curl, jq and Docker.
 2. Create a GitHub account if you have none and turn on two-factor authentication. Run `gh auth login`.
 3. Create an SSH key if you have none: `ssh-keygen -t ed25519 -C "your-email"`, add the public key to GitHub, then test `ssh -T git@github.com`.
 4. Create a kind cluster, list its nodes, and delete it to prove the laptop can handle it.
-5. Optional, only when you reach module 15: create a separate AWS IAM user for labs (never use the root user for daily work), enable MFA, and add the budget guard.
+5. Optional, only when you reach the AWS module: create a separate AWS IAM user for labs (never use the root user for daily work), enable MFA, and add the budget guard.
 
 **Verify:** `kind create cluster --name roadmap-lab && kubectl get nodes` shows one node with STATUS `Ready`; `ssh -T git@github.com` replies "Hi <username>! You've successfully authenticated"; then clean up with `kind delete cluster --name roadmap-lab`.
 
@@ -771,7 +771,7 @@ Goal: create the tiny status-board app with a test, a Makefile, a README and an 
    ```
 2. Add a test `app/test_main.py` that imports `status` and asserts `status()["status"] == "ok"`.
 3. Add the Makefile and README from the examples. Add `docs/adr/001-local-first.md`.
-4. Add a "Roadmap" checklist to the README that lists what each future module will add: Dockerfile (07), image scan and signing (08), GitHub Actions (09), release strategy (12), Terraform (15), Kubernetes manifests (17), alerts and SLO (19, 20).
+4. Add a "Roadmap" checklist to the README that lists what each future module will add: Dockerfile, image scan and signing, GitHub Actions, release strategy, Terraform, Kubernetes manifests, alerts and SLO.
 5. Run `make test`, start the app with `make run` in a second terminal, commit and push. Run `gitleaks detect --source .` before the push.
 
 **Verify:** `make test` ends with `OK`; `curl -s localhost:8080/health` prints `ok`; `curl -s localhost:8080/status` prints `{"service": "statusboard", "status": "ok"}`; and the repository page on GitHub shows the README with the checklist.
@@ -779,7 +779,7 @@ Goal: create the tiny status-board app with a test, a Makefile, a README and an 
 ## Common mistakes
 - **You have watched 40 hours and cannot build anything alone** — tutorial hell: passive watching feels like progress → after each lesson close the video and rebuild the lab from a blank folder.
 - **You know the names of 30 tools but cannot explain one flow** — tools-first learning → learn the flow (commit to production) first, then slot each tool into it. Tools expose a weak process, they do not fix it.
-- **Kubernetes errors make no sense** — you skipped Linux and networking → go back to modules 03 and 04 and learn processes, permissions, DNS, ports and routing.
+- **Kubernetes errors make no sense** — you skipped Linux and networking → go back to [Linux](#linux) and [Networking Essentials](#networking) and learn processes, permissions, DNS, ports and routing.
 - **Four certificates and an empty GitHub** — collecting receipts instead of skills → build one end-to-end project and take exams only when they match a skill you can already show.
 - **Unexpected cloud bill** — resources left running, or no budget guard → set a budget before labs, tag everything, run `terraform destroy`, and prefer kind and local Docker for practice.
 - **Treating "10 deploys a day" as the goal** — copying a metric without the culture and automation behind it → aim at small, safe, reversible changes and improve your own lead time and failure rate.
@@ -800,7 +800,7 @@ Goal: create the tiny status-board app with a test, a Makefile, a README and an 
 - Treat downloaded scripts, templates and "skills" from videos as untrusted. Read them before running, and run unfamiliar code in a VM or container, not on your main machine.
 - In public portfolios, remove account IDs, internal hostnames and real email addresses from screenshots, state files and diagrams.
 - Put a budget alert and a destroy habit on every cloud account, because a leaked key or a forgotten cluster often shows up first as a bill.
-- Give any AI agent in your lab read-only access first, log its actions, and keep a human approving changes (see module 40).
+- Give any AI agent in your lab read-only access first, log its actions, and keep a human approving changes (see [AI, MLOps & AIOps](#ai-devops)).
 - Verify certificate and course sources: buy exams only from the official vendor, and avoid "dumps", which are both a policy violation and a security risk.
 
 ## Interview questions
@@ -859,8 +859,8 @@ Goal: create the tiny status-board app with a test, a Makefile, a README and an 
 > Kubernetes is built on Linux and networking, so those skills make its errors readable.
 
 ### Which set of modules makes up the core of the 6-month minimum path?
-- [ ] Only 21, 22, 23 and 25
-- [ ] 10, 11, 14 and 24
+- [ ] Only the security and enterprise modules
+- [ ] Jenkins, GitLab, a second cloud and microservices
 - [x] Linux, networking, Git, Docker, CI/CD, one cloud, Terraform and Ansible, Kubernetes, monitoring
 - [ ] Security+ and AI only
 
@@ -946,16 +946,16 @@ Goal: create the tiny status-board app with a test, a Makefile, a README and an 
 ## Cheat sheet
 | Command / term | What it does |
 |---|---|
-| Phase 0 Orient (01, 02) | DevOps culture, lifecycle, this map |
-| Phase 1 Foundations (03-06) | Linux, networking, shell scripting, Git and GitHub |
-| Phase 2 Containers (07, 08) | Docker, Compose, container security |
-| Phase 3 Pipelines (09-12) | GitHub Actions, Jenkins, GitLab CI, releases and GitOps |
-| Phase 4 Cloud and IaC (13-16) | AWS, Azure and GCP, Terraform, Ansible |
-| Phase 5 Kubernetes (17, 18) | Run and secure workloads on a cluster |
-| Phase 6 Operate (19, 20) | Monitoring, logs, traces, SRE and incidents |
-| Phase 7 Security (21, 22) | DevSecOps pipeline, Security+ foundations |
-| Phase 8 Scale and AI (23-25) | Enterprise process and metrics, microservices, AI and MLOps |
-| 6-month path | 01, 03-07, 09, 13, 15-17, 19 with security basics from 08 and 21 |
+| Phase 0 Orient | DevOps culture, lifecycle, this map |
+| Phase 1 Foundations | Linux, networking, shell scripting, Git and GitHub |
+| Phase 2 Containers | Docker, Compose, container security |
+| Phase 3 Pipelines | GitHub Actions, Jenkins, GitLab CI, releases and GitOps |
+| Phase 4 Cloud and IaC | AWS, Azure and GCP, Terraform, Ansible |
+| Phase 5 Kubernetes | Run and secure workloads on a cluster |
+| Phase 6 Operate | Monitoring, logs, traces, SRE and incidents |
+| Phase 7 Security | DevSecOps pipeline, Security+ foundations |
+| Phase 8 Scale and AI | Enterprise process and metrics, microservices, AI and MLOps |
+| 6-month path | Linux to Docker, CI/CD, AWS, Terraform, Ansible, Kubernetes, Observability, plus security basics |
 | Skills tracker | File listing modules, status and evidence |
 | Running project | One app (statusboard) taken through every phase |
 | ADR | Short record of a decision and its trade-offs |
@@ -974,7 +974,7 @@ Goal: create the tiny status-board app with a test, a Makefile, a README and an 
 | `jq` and `base64 -d` | Local replacements for online decoders |
 | `make test` | One-command test run for the project |
 | KCNA / CKA / CKAD / CKS | Kubernetes entry, admin, developer, security exams |
-| Security+ SY0-701 | Vendor-neutral security exam (module 30) |
+| Security+ SY0-701 | Vendor-neutral security exam; SY0-801 is the newer version |
 | STAR / action-tool-result | Shapes for interview stories and CV bullets |
 
 ## Go deeper

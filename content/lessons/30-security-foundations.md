@@ -11,6 +11,8 @@ clear: true
 ## Overview
 Security is not one tool. It is a small set of ideas (protect data, limit who can do what, assume something will fail, notice quickly, recover fast) applied at every layer. CompTIA Security+ SY0-701 is the most widely recognised entry exam for those ideas. This lesson teaches the whole syllabus in order, and for each topic it shows where you will meet it as a DevOps or DevSecOps engineer: a Dockerfile, a Terraform file, a Caddyfile, a CI job, a Kubernetes manifest, a runbook.
 
+**Which version?** CompTIA launched a newer exam, **SY0-801**, on 17 November 2026. The English SY0-701 exam retires on 11 June 2027. Both earn the same Security+ certificate. If you will sit it before then, SY0-701 study still counts; if you are starting now and will sit it later, prepare from the SY0-801 objectives. This module follows SY0-701, and the ideas carry over, but domain weights differ. Check the dates on the CompTIA site before you book.
+
 The exam has five domains. They are not equal in weight, and they map onto the pipeline like this:
 
 | SY0-701 domain | Approx. weight | Where it lives in DevOps |
@@ -273,7 +275,7 @@ If you are starting from nothing, the order matters more than the speed. This is
 | 3 | Linux and Windows | Cisco Linux Essentials, Microsoft Learn | a cheat sheet from real use |
 | 4 | Python basics | Cisco Python Essentials 1 | a small script on GitHub |
 | 5 | Security fundamentals | Cisco Intro to Cybersecurity | a one-page threat summary |
-| 6 | Security+ prep | Professor Messer's videos | a log of practice scores |
+| 6 | Security+ prep (pick SY0-801 if your exam is after 11 June 2027) | Professor Messer's videos | a log of practice scores |
 | 7 | Hands-on practice | TryHackMe beginner paths | written walkthroughs |
 | 8 | Portfolio and job search | GitHub Skills, O*NET OnLine | a README and a list of target roles |
 

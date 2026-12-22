@@ -124,7 +124,7 @@ Choose the chart for the question. A **histogram** shows the distribution of one
 ### Scikit-learn: models with one interface
 **Scikit-learn** gives classic models a single, consistent API. An **estimator** has `fit(X, y)` to learn and `predict(X)` to use. A **transformer** has `fit` and `transform` and prepares data, such as `StandardScaler` or `OneHotEncoder`. A **pipeline** chains transformers and a model into one object, so preprocessing is learned only from training data and applied identically to new data. This single feature prevents the most common beginner mistake, **data leakage**.
 
-The standard workflow is: split with `train_test_split` (use `stratify=y` for classification), build a `Pipeline` or `ColumnTransformer` that handles numeric and categorical columns differently, evaluate with **cross-validation** (`cross_val_score`) on the training set, tune with `GridSearchCV` or `RandomizedSearchCV`, then score once on the test set. Report the right metric for the problem (module 54 covers metrics), and always compare with a **dummy baseline** (`DummyClassifier`) so you know if the model is better than guessing. Save a trained pipeline with `joblib.dump`.
+The standard workflow is: split with `train_test_split` (use `stratify=y` for classification), build a `Pipeline` or `ColumnTransformer` that handles numeric and categorical columns differently, evaluate with **cross-validation** (`cross_val_score`) on the training set, tune with `GridSearchCV` or `RandomizedSearchCV`, then score once on the test set. Report the right metric for the problem ([Machine Learning](#machine-learning) covers metrics), and always compare with a **dummy baseline** (`DummyClassifier`) so you know if the model is better than guessing. Save a trained pipeline with `joblib.dump`.
 
 - **`train_test_split`:** a held-out test set.
 - **`ColumnTransformer`:** different preprocessing per column group.
@@ -162,7 +162,7 @@ Good habits keep notebooks honest. **Restart the kernel and run all** before you
 ### Python APIs with requests
 Data and models often arrive over **HTTP APIs**. The `requests` library (or `httpx`, which also supports async) sends a request and gives you the response. A request has a **method** (GET reads, POST sends data, PUT and DELETE change things), a **URL**, **headers** (such as authorisation and content type), optional **query parameters** and an optional **body**. A response has a **status code** (200 ok, 400 bad request, 401 not authorised, 404 not found, 429 too many requests, 500 server error) and a body, usually JSON that `response.json()` turns into Python data.
 
-Write API code defensively. Always set a **timeout**, because the default is to wait forever. Call `response.raise_for_status()` so errors are not ignored. **Retry** transient errors (429, 502, 503) with **exponential backoff**, and respect rate limits and `Retry-After`. Read keys from environment variables and send them in headers, never in URLs. **Paginate** through large results. Cache responses you will reuse, so you do not pay or wait twice. The same habits apply later when you call language model APIs (module 57).
+Write API code defensively. Always set a **timeout**, because the default is to wait forever. Call `response.raise_for_status()` so errors are not ignored. **Retry** transient errors (429, 502, 503) with **exponential backoff**, and respect rate limits and `Retry-After`. Read keys from environment variables and send them in headers, never in URLs. **Paginate** through large results. Cache responses you will reuse, so you do not pay or wait twice. The same habits apply later when you call language model APIs ([Large Language Models](#large-language-models)).
 
 - **`requests.Session`:** reuse connections and shared headers.
 - **`params=` and `json=`:** let the library encode the query and body for you.
@@ -508,7 +508,7 @@ Goal: handle failure on purpose.
 - **Keep API keys out of code and URLs** — use environment variables and headers; URLs end up in logs.
 - **Validate and limit data from APIs** — treat responses as untrusted input; check types and sizes before use.
 - **Respect licences and terms** — check data and API terms before collecting or redistributing; avoid scraping where it is not allowed.
-- **Pin and audit dependencies** — notebooks install many packages; use a lock file and an audit tool (module 34).
+- **Pin and audit dependencies** — notebooks install many packages; use a lock file and an audit tool ([Software Supply Chain Security](#supply-chain)).
 
 ## Interview questions
 **Q:** Why is NumPy faster than a Python loop?
@@ -656,7 +656,7 @@ Goal: handle failure on purpose.
 | requests | Safe call | `requests.get(url, timeout=5).raise_for_status()` |
 
 ## Go deeper
-- Module 51 (Programming Basics for AI) before this one and Module 53 (Data Engineering) after.
+- [Programming Basics for AI](#ai-programming) before this one and [Data Engineering for AI](#ai-data-engineering) after.
 - NumPy user guide: https://numpy.org/doc/stable/user/index.html
 - pandas user guide: https://pandas.pydata.org/docs/user_guide/index.html
 - Matplotlib tutorials: https://matplotlib.org/stable/tutorials/index.html

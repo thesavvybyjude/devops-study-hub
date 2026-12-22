@@ -13,7 +13,7 @@ clear: true
 
 At each step you learn what the step does, which command shows it, what a healthy answer looks like and what each kind of failure looks like. The goal is a habit: never guess, test the layers from the bottom up and stop at the first one that fails.
 
-Module 4 taught the concepts (IP, subnets, TCP, DNS, TLS). Here you apply them to broken systems. You need a Linux machine, or WSL, with `ip`, `ping`, `dig`, `curl`, `ss`, `tcpdump` and `openssl`. Some commands need `sudo`. Capture packets only on networks you own or are allowed to test.
+[Networking Essentials](#networking) taught the concepts (IP, subnets, TCP, DNS, TLS). Here you apply them to broken systems. You need a Linux machine, or WSL, with `ip`, `ping`, `dig`, `curl`, `ss`, `tcpdump` and `openssl`. Some commands need `sudo`. Capture packets only on networks you own or are allowed to test.
 
 **You will be able to:**
 - Name the steps behind opening a URL and say which tool checks each one.
@@ -721,4 +721,4 @@ Goal: run the method on a fault someone else made.
 - Wireshark User's Guide: https://www.wireshark.org/docs/wsug_html_chunked/
 - WireGuard quick start: https://www.wireguard.com/quickstart/
 - Cloudflare Learning Center on DNS, TLS and HTTP status codes: https://www.cloudflare.com/learning/
-- Module 4 (Networking Essentials) and Module 29 (DevSecOps Pipeline) in this course.
+- [Networking Essentials](#networking) and [DevSecOps Pipeline](#devsecops) in this course.
