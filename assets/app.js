@@ -163,6 +163,10 @@
   function videoBox(ids, title, note) {
     const box = document.createElement('section'); box.className = 'vid'; box.setAttribute('aria-label', 'Video');
     box.innerHTML = `<button type="button" class="vid-p"><span class="vid-t">${esc(title)}</span><span class="vid-b">▶ Play</span></button><p class="vid-n">${esc(note)} <a href="https://www.youtube.com/watch?v=${ids[0]}" target="_blank" rel="noopener">Open on YouTube</a></p>`;
+    if (self !== top) { // inside another page (the Claude copy) the player is blocked, so Play opens YouTube
+      const a = document.createElement('a'); a.className = 'vid-p'; a.href = `https://www.youtube.com/watch?v=${ids[0]}`; a.target = '_blank'; a.rel = 'noopener'; a.append(...box.querySelector('button').childNodes);
+      box.querySelector('button').replaceWith(a); return box;
+    }
     box.querySelector('button').onclick = ev => {
       const f = document.createElement('iframe'); f.title = title; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin';
       f.src = `https://www.youtube-nocookie.com/embed/${ids[0]}?autoplay=1&rel=0&cc_load_policy=1${ids.length > 1 ? '&playlist=' + ids.slice(1).join(',') : ''}`;

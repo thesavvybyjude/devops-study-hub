@@ -35,7 +35,7 @@ def glyph(ch,font):
         W_=wd/Z
     else:W_=.08
     _G[k]=(adv/Z,L,W_);return _G[k]
-def textw(s,size,font='Gochi Hand'):return sum(glyph(c,font)[0]for c in s)*size
+def textw(s,size,font='Hub Hand'):return sum(glyph(c,font)[0]for c in s)*size
 # ---------- timeline ----------
 class Item:
     __slots__=('k','p','t0','t1','w','col','xf','box','off','txt','size','font','x','y','quiet','base')
@@ -59,7 +59,7 @@ class Board:
             elif p[0]=='f':
                 s.I.append(Item('f',p=p[1],t0=e-.05,t1=e+.3,col=p[2],xf=xf,off=off,quiet=True));s.I.append(Item('s',p=p[1],t0=t,t1=e,w=p[3]if len(p)>3 else 7,xf=xf,off=off,quiet=quiet))
             else:
-                w=textw(p[1],p[4]);al=p[6]if len(p)>6 else 'c';x=p[2]-(w/2 if al=='c'else 0);s.I.append(Item('t',txt=p[1],x=x,y=p[3],size=p[4],col=p[5],font='Gochi Hand',t0=t,t1=e,xf=xf,off=off,quiet=quiet))
+                w=textw(p[1],p[4]);al=p[6]if len(p)>6 else 'c';x=p[2]-(w/2 if al=='c'else 0);s.I.append(Item('t',txt=p[1],x=x,y=p[3],size=p[4],col=p[5],font='Hub Hand',t0=t,t1=e,xf=xf,off=off,quiet=quiet))
             t=e
         return t0+dur
     def view(s,t):

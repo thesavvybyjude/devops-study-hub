@@ -15,7 +15,7 @@ def soft(x,sr):
 if __name__=='__main__':
     only=sys.argv[1:]
     for v in videos():
-        if only and v['id'][:2] not in only:continue
+        if only and not v['id'].startswith(tuple(only)):continue
         for l in v['lines']:
             k=key(l)
             if os.path.exists(OUT+k+'.wav'):continue

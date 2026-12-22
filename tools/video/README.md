@@ -11,7 +11,17 @@ Turns the lesson and cover scripts into finished 1080p videos: a pen draws on a 
 | `engine.py` | Layout, timing, camera and fast frames. `python3 engine.py check` tests every scene note |
 | `sound.py`, `make.py` | Mix and render. `make.py` skips finished videos |
 | `base.py`, `board.py` | Paper, ink, watercolour and handwriting |
+| `make_hand_font.py` | Builds the handwriting font: Gochi Hand with a clearer 5 (both fonts are under the SIL Open Font License) |
+| `ytkit.py`, `upload-kit/` | Caption file, thumbnail, title and description for every finished video, and the page that lists them for uploading |
 
-Done so far: modules 1 to 5. For the next module, add its block to `scenes.txt` and its id to `MODS` in `speak.py`.
+Scene notes so far: modules 1 to 10, Computer Fundamentals, and Windows Server and PowerShell. For the next module, add its block to `scenes.txt` and its id to `MODS` in `speak.py`.
 
 The voice is Supertonic 3, speaker 1, speed 0.88, through sherpa-onnx. The model files are not in this repo, and the folder paths at the top of each file match the machine these were made on.
+
+## Putting a video on the hub
+
+1. Upload it to YouTube, unlisted or public.
+2. Add its ID to `content/videos.json`: `{"docker": {"date": "2026-12-22", "cover": "<id>", "cmd-entrypoint": "<id>"}}`. The keys are the module, then the page.
+3. Run `python3 tools/build.py` and `python3 tools/prerender.py`, then push.
+
+The lesson page then shows a Play button, and the module page plays the introduction and every lesson in a row.

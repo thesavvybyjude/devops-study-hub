@@ -10,7 +10,7 @@ VO='/home/claude/vid/vo/'
 S0={};k_=None
 for l_ in open('/home/claude/vid/scenes.txt'):
     l_=l_.rstrip('\n')
-    if l_.startswith('@'):k_=l_[1:];S0[k_]=[] if k_[0]=='c' and k_[1:].isdigit() else {};continue
+    if l_.startswith('@'):k_=l_[1:];S0.setdefault(k_,[] if k_[0]=='c' and k_[1:].isdigit() else {});continue
     if not l_:continue
     if isinstance(S0[k_],list):S0[k_].append(l_)
     else:q=re.split(r' \| ',l_);S0[k_][q[0]]=q[1:]
@@ -96,7 +96,11 @@ class Film:
                 e_=t0+d;s.b.draw(e_+.1,.2,[('s',ell(X,cy,110,110,40),7,GREY)]);s.b.draw(e_+.3,2.7,[('s',ell(X,cy,110,110,60,-math.pi/2,1.5*math.pi),18,YEL)],quiet=True)
                 for q,a in enumerate('321'):s.b.draw(e_+.3+q*.9,.22,[('t',a,X,cy+52,160,INK)],off=e_+.3+(q+1)*.9 if q<2 else 1e9);s.fx('tock',e_+.3+q*.9,.5)
                 top,bot=cy-120,cy+120
-            elif ic_ is None:s.b.draw(ta,du,[('t',lab,X,cy+70,200,co)]);top,bot=cy-110,cy+110
+            elif ic_ is None:
+                k0=len(s.b.I);s.b.draw(ta,du,[('t',lab,X,cy+70,200,co)])
+                if re.fullmatch(r'\d{3}',lab):          # the main hand writes 5 like S, so big codes get another one
+                    for it in s.b.I[k0:]:it.font='Caveat Brush';it.size=230;it.x=X-textw(lab,230,'Caveat Brush')/2
+                top,bot=cy-110,cy+110
             else:
                 s.b.draw(ta,du*.72,place(icons.I[ic_](),X,cy,scale));top,bot=cy-125*scale,cy+125*scale
                 for m,a in enumerate(L_):s.b.draw(ta+du*.72+m*.16,max(.2,du*.3),[('t',a,X,cy+125*scale+56+m*54,LS,INK)])
@@ -127,9 +131,15 @@ def lesson(v):
     t0,d,at=f.say(L[1],1.25);q=f.write(L[1],0,bx[3]+190,120,t0,max(.8,d*.95),CORAL);bq=U(bx,q);f.cam(t0-.4,t0+.5,*f.fit(bq,1.2,130,80))
     full=bq;mid=L[2:-2]
     if len(d_)>4:                      # hand-written middle: one drawing per spoken beat, on a winding path
-        sc=d_[4].split(' ;; ');assert len(sc)==len(mid),(v['id'],len(sc),len(mid),mid);px=0
-        for i,(ln,a)in enumerate(zip(mid,sc)):
-            t0,d,at=f.say(ln,.5);cx=bq[2]+1150+(i%2 if(i//2)%2==0 else 1-i%2)*1850;cy=-300+(i//2)*1080+(i%2)*90
+        sc=[re.match(r'(?:(\d)\*)?(.*)',q).groups()for q in d_[4].split(' ;; ')];assert sum(int(q[0]or 1)for q in sc)==len(mid),(v['id'],mid);px=0;mi=0
+        for i,(m_,a)in enumerate(sc):
+            m_=int(m_ or 1);G=mid[mi:mi+m_];mi+=m_;P0=[f.say(q,.28 if j<m_-1 else .5)for j,q in enumerate(G)];t0=P0[0][0];d=P0[-1][0]+P0[-1][1]-t0
+            def at(word,frac,P0=P0,G=G,t0=t0,d=d):
+                w=re.sub(r'[^a-z0-9 ]','',word.lower()).split()
+                for (u,_,h),q in zip(P0,G):
+                    if any(len(z)>1 and z[:6]in q.lower()for z in w if len(z)>3 or z==w[0]):return max(t0,h(word,0))
+                return t0+d*frac
+            cx=bq[2]+1150+(i%2 if(i//2)%2==0 else 1-i%2)*1850;cy=-300+(i//2)*1080+(i%2)*90
             q,_=f.row(a,cx,cy,t0-.1,d,at,1.45);f.cam(t0-.55,t0+.45,*f.fit(q,1.25));full=U(full,q)
             if i:link(b,t0-.35,px,q,cy)
             px=(cx,q,cy)
@@ -289,8 +299,8 @@ if __name__=='__main__':
             else:
                 d=S0[v['mod']][v['page']['slug']];parse(d[0])
                 if len(d)>4:
-                    sc=d[4].split(' ;; ');[parse(a)for a in sc]
-                    if len(sc)!=len(v['lines'])-4:print(v['id'],len(sc),v['lines'][2:-2])
+                    sc=[re.match(r'(?:(\d)\*)?(.*)',q).groups()for q in d[4].split(' ;; ')];[parse(a)for _,a in sc]
+                    if sum(int(q[0]or 1)for q in sc)!=len(v['lines'])-4:print(v['id'],v['lines'][2:-2])
                 else:
                     n=len(v['page']['motion']['nodes'])
                     if n!=len(d[3].split())or any(q not in icons.I and q+'_'not in icons.I for q in d[3].split()):print(v['id'],n,d[3])
