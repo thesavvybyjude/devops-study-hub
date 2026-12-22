@@ -97,12 +97,16 @@ for nprobe in (1, 2, 4, 8, 16):
         got, c = ivf(q, nprobe); rec.append(len(got &amp; exact(q)) / 10); scanned.append(c / n)
     print(f&quot;nprobe={nprobe:2d}  recall@10={np.mean(rec):.2f}  vectors scanned={100 * np.mean(scanned):4.1f}%&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: An IVF index from scratch: recall against speed? <details><summary>Check your prediction</summary>An IVF index from scratch: recall against speed Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import numpy as np</code>
-2. Read: <code>rng = np.random.default_rng(0)</code>
-3. Read: <code>n, d, nlist = 20_000, 32, 64</code>
-4. Read: <code>centres = rng.normal(size=(50, d)) * 3</code></p>
+<p><strong>Predict first.</strong> The search looks at 2% of the vectors. How many of the true top 10 does it find?</p>
+<details><summary>Check your prediction</summary>93%. Looking at 3.6% finds 99%. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Vectors are sorted into 64 groups.</li>
+<li>A query looks only in the nearest groups, and <code>nprobe</code> says how many.</li>
+<li>The exact answer is computed too, so the loss can be measured.</li>
+<li>Choose the smallest <code>nprobe</code> that is good enough on your own data.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___ as np
 </code></pre>

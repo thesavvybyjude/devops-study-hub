@@ -72,12 +72,16 @@ def test_sr12_lockout_after_five_failures():
     clock[0] += 601                              # window passes
     assert g.allowed(&quot;amina&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Write a security requirement as a test? <details><summary>Check your prediction</summary>A requirement is only real when something fails if it breaks. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import time</code>
-2. Read: <code>&quot;&quot;&quot;Reject attempts after max_failures inside the window (SR-12).&quot;&quot;&quot;</code>
-3. Read: <code>self.max, self.window, self.now = max_failures, window, now</code>
-4. Read: <code>self.failures = {}                       # account -&gt; list of times...</code></p>
+<p><strong>Predict first.</strong> Amina fails five times. Is her sixth attempt allowed, and is Tunde affected?</p>
+<details><summary>Check your prediction</summary>Hers is blocked and his is allowed, because failures are counted per account. After 601 seconds she may try again. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>allowed</code> keeps only failures inside the 600-second window, then checks there are fewer than five.</li>
+<li>The test passes in a fake clock, so it can jump ahead without waiting ten minutes.</li>
+<li>The name <code>test&#95;sr12&#95;...</code> ties the test to requirement SR-12.</li>
+<li>Running the file with Python prints nothing; <code>pytest</code> is what calls the test.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___
 </code></pre>
@@ -97,12 +101,16 @@ done
 # also fail if a listed test file does not exist
 awk -F, 'NR&gt;1{print $3}' threat-model/trace.csv | while read -r f; do [ -f &quot;$f&quot; ] || echo &quot;MISSING file $f&quot;; done
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Trace threat to requirement to test? <details><summary>Check your prediction</summary>A tiny traceability file lets CI prove that every mitigated threat has a requirement and a test. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>cat &gt; threat-model/trace.csv &lt;&lt;&#x27;EOF&#x27;</code>
-2. Read: <code>threat,requirement,test</code>
-3. Read: <code>T-01,SR-10 idempotency key required on transfers,tests/test_idempot...</code>
-4. Read: <code>T-03,SR-14 audit event for every transfer,tests/test_audit.py</code></p>
+<p><strong>Predict first.</strong> The threat table has mitigated threats T-01 to T-06, but the trace lists only T-01, T-03, T-04 and T-05. What does the loop print?</p>
+<details><summary>Check your prediction</summary><code>MISSING trace for T-02</code> and <code>MISSING trace for T-06</code>. T-07 is accepted, so it is not checked. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Each trace row links a threat to a requirement and to a test file.</li>
+<li><code>awk</code> picks the IDs whose seventh column is <code>mitigate</code>.</li>
+<li><code>grep -q &quot;^$id,&quot;</code> looks for that ID at the start of a line.</li>
+<li>The last line checks that each listed test file really exists. Both checks only print, so add an <code>exit 1</code> to use them as a gate.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">threat,___,test
 </code></pre>

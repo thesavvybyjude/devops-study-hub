@@ -84,12 +84,15 @@ echo &quot;&lt;published-hash&gt;  ubuntu-24.04-live-server-amd64.iso&quot; | sh
 printf 'hello' | sha256sum
 printf 'hellp' | sha256sum
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Verify a download with a hash? <details><summary>Check your prediction</summary>Use this before trusting any ISO, binary or release archive. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>sha256sum ubuntu-24.04-live-server-amd64.iso</code>
-2. Read: <code>echo &quot;&lt;published-hash&gt;  ubuntu-24.04-live-server-amd64.iso&quot; | sha25...</code>
-3. Read: <code>printf &#x27;hello&#x27; | sha256sum</code>
-4. Read: <code>printf &#x27;hellp&#x27; | sha256sum</code></p>
+<p><strong>Predict first.</strong> <code>hello</code> and <code>hellp</code> differ by one letter. How similar will the two digests be?</p>
+<details><summary>Check your prediction</summary>Not at all. A tiny change gives a completely different hash, which is why a digest reveals any change to a file. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>sha256sum</code> prints a 64-character fingerprint of the file.</li>
+<li><code>sha256sum -c -</code> reads the published value from the pipe and prints OK or FAILED. It needs two spaces between hash and name.</li>
+<li>Get the published hash from the vendor's HTTPS site, not from the mirror that gave you the file.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">echo &quot;&lt;published-hash&gt;  ubuntu-24.04-live-server-amd64.iso&quot; | ___ -c -
 </code></pre>

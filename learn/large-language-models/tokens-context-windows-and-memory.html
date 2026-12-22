@@ -70,12 +70,16 @@ assert prompt_tokens + max_out &lt;= CONTEXT_LIMIT, &quot;does not fit: summaris
 per_call = estimate_cost(prompt_tokens, max_out, PRICE_IN, PRICE_OUT)
 print(f&quot;{prompt_tokens} input tokens, about ${per_call:.4f} per call, ${per_call * 10_000:,.0f} for 10,000 calls&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Estimate cost and context before you call? <details><summary>Check your prediction</summary>Prices are placeholders; read your provider&#x27;s current price page. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>return input_tokens / 1e6 * price_in_per_m + output_tokens / 1e6 * ...</code>
-2. Read: <code>PRICE_IN, PRICE_OUT = 1.0, 4.0          # dollars per million token...</code>
-3. Read: <code>CONTEXT_LIMIT = 128_000                  # set from the model card</code>
-4. Read: <code>def rough_tokens(text):                  # about 4 characters per t...</code></p>
+<p><strong>Predict first.</strong> One call costs under 3 cents. What do 10,000 calls cost?</p>
+<details><summary>Check your prediction</summary>$287. Small prices add up, so estimate before you start. The prices in the code are examples. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>About four characters make one token in English; measure other languages.</li>
+<li>Input and output have different prices.</li>
+<li>The <code>assert</code> stops the call if the text does not fit.</li>
+<li>The 100,000 characters become 25,500 tokens with the instructions.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">return ___ / 1e6 * price_in_per_m + output_tokens / 1e6 * price_out_per_m
 </code></pre>

@@ -295,13 +295,16 @@ print("reproduced:", again["metrics"] == RUNS[1]["metrics"] and again["data_hash
 print("different data hash with a different seed:", other["data_hash"] != RUNS[1]["data_hash"])
 ```
 
-**Predict first.** What is the goal of this example: Track runs: parameters, metrics, data hash and a reproducibility check? <details><summary>Check your prediction</summary>Track runs: parameters, metrics, data hash and a reproducibility check Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Runs 2 and 4 have the same settings and data. Do they give the same score?
+
+<details><summary>Check your prediction</summary>Yes, 0.6564 both times. That proves the result can be repeated. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import hashlib</code>
-2. Read: <code>from sklearn.datasets import make_classification</code>
-3. Read: <code>from sklearn.linear_model import LogisticRegression</code>
-4. Read: <code>from sklearn.metrics import f1_score</code>
+
+1. Each run saves its settings, seed, data hash, code version and score.
+2. Another seed makes other data, so the hash changes.
+3. Sorting by F1 shows the best run.
+4. Run 5 looks worse (0.4712), but it used different data, so do not compare it.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -348,13 +351,16 @@ print("production alias:", reg.alias[("score", "production")])
 reg.rollback("score"); print("after rollback:", reg.alias[("score", "production")])
 ```
 
-**Predict first.** What is the goal of this example: A model registry with promotion gates and rollback? <details><summary>Check your prediction</summary>A model registry with promotion gates and rollback Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Version 3 may score better but takes 210 ms. Is it promoted?
+
+<details><summary>Check your prediction</summary>No. The limit is 120 ms. Every gate must pass. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>def __init__(self): self.versions, self.alias = {}, {}</code>
-2. Read: <code>v = len(self.versions.setdefault(name, {})) + 1</code>
-3. Read: <code>self.versions&#91;name&#93;&#91;v&#93; = {&quot;metrics&quot;: metrics, &quot;card&quot;: card, &quot;stage&quot;...</code>
-4. Read: <code>m, c, reasons = self.versions&#91;name&#93;&#91;v&#93;&#91;&quot;metrics&quot;&#93;, self.versions&#91;na...</code>
+
+1. The new F1 may be at most 0.005 below the model in production.
+2. Speed and fairness between groups are checked too.
+3. Version 4 fails because its card is missing three parts.
+4. Production is only a label on a version, so going back means moving the label.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -391,13 +397,16 @@ for name, cur in cases.items():
 print("with big samples the KS p-value is tiny for small shifts: gate on PSI or effect size, not p alone")
 ```
 
-**Predict first.** What is the goal of this example: Detect drift with PSI and the KS test, and catch a unit change? <details><summary>Check your prediction</summary>Detect drift with PSI and the KS test, and catch a unit change Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Amounts rise by 5%. The KS p-value is 0.0000059. Is it serious?
+
+<details><summary>Check your prediction</summary>PSI says 0.008: stable. With 5,000 rows even a tiny change looks "significant". Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>from scipy.stats import ks_2samp</code>
-3. Read: <code>edges = np.quantile(reference, np.linspace(0, 1, bins + 1)); edges&#91;...</code>
-4. Read: <code>r = np.histogram(reference, edges)&#91;0&#93; / len(reference)</code>
+
+1. PSI compares the share of rows in ten groups.
+2. Below 0.1 is stable, and above 0.25 needs action.
+3. The larger shift gives 0.411.
+4. Kobo instead of naira gives 8.283: a data bug, not a change in customers.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -437,13 +446,16 @@ for name, (a, b) in {"separate code paths": (train_features, serve_features), "s
 print("log the features the service actually used and compare them with training on a schedule")
 ```
 
-**Predict first.** What is the goal of this example: Training-serving skew: two code paths, then one shared function? <details><summary>Check your prediction</summary>Training-serving skew: two code paths, then one shared function Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** 8% of amounts are missing. Why do 100% of rows differ between training and serving?
+
+<details><summary>Check your prediction</summary>Serving also rounds the number, so every row is slightly different, and the missing ones are very different. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import math</code>
-2. Read: <code>import numpy as np</code>
-3. Read: <code>MEDIAN_AMOUNT = 5200.0</code>
-4. Read: <code>def train_features(row):                                  # the bat...</code>
+
+1. Training fills a gap with the median, and serving fills it with zero.
+2. The worst difference is 8.557 on a log scale, which is huge.
+3. One shared function brings the difference to zero.
+4. Save the values serving really used, and compare them often.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -479,13 +491,16 @@ for label, p_new, n in (("small canary (2% of traffic)", 0.065, 400), ("full tes
     print(f"{label:30s} old err {a / n:.3f}, new err {b / n:.3f}, diff {diff:+.3f}, 95% CI ({ci[0]:+.3f}, {ci[1]:+.3f}), p={p:.3f} -> {verdict}")
 ```
 
-**Predict first.** What is the goal of this example: Canary decision: a two-proportion test and the sample size you need? <details><summary>Check your prediction</summary>Canary decision: a two-proportion test and the sample size you need Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The new model has 7.5% errors against 8.0%, on 400 requests each. Is it better?
+
+<details><summary>Check your prediction</summary>You cannot tell. The interval goes from -4.2 to +3.2 points. Keep testing. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import math</code>
-2. Read: <code>import numpy as np</code>
-3. Read: <code>from scipy.stats import norm</code>
-4. Read: <code>def required_n(p_base, p_new, alpha=0.05, power=0.8):              ...</code>
+
+1. Finding a 1-point change needs about 10,890 requests on each side.
+2. A 4-point change needs only 553.
+3. With 6,000 each, the whole interval is below zero, so it is promoted.
+4. Decide the size before you start, not when you like the result.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -540,13 +555,16 @@ print("  swap-consistent: new wins both orders", round(float(both.mean()), 3), "
       "| position-dependent (count as ties)", round(float(1 - both.mean() - neither.mean()), 3))
 ```
 
-**Predict first.** What is the goal of this example: An LLM evaluation harness: graders, paired bootstrap, a CI gate and judge position bias? <details><summary>Check your prediction</summary>Stub functions stand in for model calls so the evaluation logic is real and repeatable; replace them with calls to your application. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Both answers are equally good. How often does the judge choose the new one when it is shown first?
+
+<details><summary>Check your prediction</summary>78.5% of the time, and 20.5% when shown second. It prefers the first place. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import hashlib, random</code>
-2. Read: <code>import numpy as np</code>
-3. Read: <code>def stub_app(version, case):                                 # stan...</code>
-4. Read: <code>rng = random.Random(hashlib.md5(f&quot;{version}-{case&#91;&#x27;id&#x27;&#93;}&quot;.encode())...</code>
+
+1. The app is a stand-in with known pass rates.
+2. Version 2 passes 80% against 54%, and the interval for the gain stays above zero.
+3. The gate allows a drop of at most 0.02.
+4. Show each pair in both orders and count a changed answer as a tie.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -587,13 +605,16 @@ ROLLOUT["support"]["percent"] = 0                              # rollback is a c
 print("after rollback:", f"{100 * sum(choose('support', u)[0] == 'v2' for u in users) / len(users):.1f}% on v2")
 ```
 
-**Predict first.** What is the goal of this example: A prompt registry with hashes, stable gradual rollout and rollback? <details><summary>Check your prediction</summary>A prompt registry with hashes, stable gradual rollout and rollback Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** 10% of users get the new prompt. Does one user switch between versions?
+
+<details><summary>Check your prediction</summary>No. The hash of their ID is fixed, so they stay in the same group. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import hashlib</code>
-2. Read: <code>&quot;v1&quot;: {&quot;text&quot;: &quot;You are a helpful support assistant. Answer from th...</code>
-3. Read: <code>&quot;v2&quot;: {&quot;text&quot;: &quot;You are a support assistant for a Nigerian online s...</code>
-4. Read: <code>ROLLOUT = {&quot;support&quot;: {&quot;stable&quot;: &quot;v1&quot;, &quot;candidate&quot;: &quot;v2&quot;, &quot;percent&quot;...</code>
+
+1. Each prompt version has a score and a hash of its text.
+2. The bucket is a number from 0 to 99.
+3. The trace saves which version was used, so a bad answer can be explained.
+4. Going back means setting the percentage to 0, with no new release.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -624,13 +645,16 @@ for name, change in {"healthy": {}, "drift": {"max_feature_psi": 0.31}, "recent 
 print("a retrained model still passes through the registry gates before release")
 ```
 
-**Predict first.** What is the goal of this example: A retraining trigger with a cooldown? <details><summary>Check your prediction</summary>A retraining trigger with a cooldown Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The data has drifted, but there are only 800 new labelled rows. Does it retrain?
+
+<details><summary>Check your prediction</summary>No. The reason is noted, but fewer than 5,000 rows is not enough to learn from. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>reasons = &#91;&#93;</code>
-2. Read: <code>return False, &#91;f&quot;cooldown: trained {s&#91;&#x27;days_since_training&#x27;&#93;} days ...</code>
-3. Read: <code>return False, &#91;&quot;upstream data incident open: fix the pipeline befor...</code>
-4. Read: <code>return bool(reasons), reasons or &#91;&quot;no trigger&quot;&#93;</code>
+
+1. A model trained a few days ago is left alone.
+2. If the pipeline is broken, fix it first; training on bad data makes things worse.
+3. Drift, a lower score or 90 days can each be a reason.
+4. The new model must still pass the promotion gates.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -677,13 +701,16 @@ jobs:
         with: { name: eval-report, path: evals/report.json }
 ```
 
-**Predict first.** What is the goal of this example: MLflow, DVC and a CI evaluation gate (not run here)? <details><summary>Check your prediction</summary>Written from the tools&#x27; documentation; commands and APIs change, so check the current docs. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The data file is large. What does Git store?
+
+<details><summary>Check your prediction</summary>Only a small <code>.dvc</code> file with a hash. DVC keeps the data in your storage. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>dvc init &amp;&amp; dvc add data/train.csv &amp;&amp; git add data/train.csv.dvc .g...</code>
-2. Read: <code>dvc remote add -d storage s3://&lt;your-bucket&gt;/dvc          # any obj...</code>
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.
+
+1. <code>dvc add</code> makes the pointer and <code>dvc push</code> uploads the data.
+2. MLflow saves the settings, scores and model of a run.
+3. An alias such as "production" points to one version.
+4. The CI job fails if the score falls by more than 0.02.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -738,13 +765,16 @@ for a, b in pairs:
 print("verdicts that changed when the order was swapped:", flips, "of", len(pairs))
 ```
 
-**Predict first.** What is the goal of this example: Validate a judge: precision, recall, Cohen's kappa and a position-bias swap? <details><summary>Check your prediction</summary>Labels and judge verdicts here are made-up illustrations, so the point is the calculation, not the numbers. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** A judge says "good" to everything. On 18 good and 2 bad answers it agrees 90% of the time. Is it useful?
+
+<details><summary>Check your prediction</summary>No. Its kappa is 0: no better than luck. The other judge also agrees 90% but has a kappa of 0.80. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>tp = sum(l and v for l, v in zip(labels, verdicts))</code>
-2. Read: <code>fp = sum((not l) and v for l, v in zip(labels, verdicts))</code>
-3. Read: <code>fn = sum(l and (not v) for l, v in zip(labels, verdicts))</code>
-4. Read: <code>tn = sum((not l) and (not v) for l, v in zip(labels, verdicts))</code>
+
+1. Precision and recall look at the good answers only.
+2. Kappa takes away the agreement you would expect by chance.
+3. Test with a fair mix of good and bad.
+4. One of three verdicts changed when the order was swapped.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -797,13 +827,16 @@ corrected = (raw_rate + tnr - 1) / (tpr + tnr - 1)   # correct the observed rate
 print(f"judge says {raw_rate:.2f} fail; corrected estimate {corrected:.2f} (true is 0.50)")
 ```
 
-**Predict first.** What is the goal of this example: Error analysis in code: taxonomy, saturation, splits and judge rates? <details><summary>Check your prediction</summary>The labels, notes and counts are invented to show the arithmetic. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The judge reports 53% failures. The truth is 50%. How is it corrected?
+
+<details><summary>Check your prediction</summary>Using the judge's known mistakes: it catches 85% of failures and passes 80% of good answers. The corrected number is 0.50. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import random</code>
-2. Read: <code>random.seed(7)</code>
-3. Read: <code>notes = &#91;&quot;gave wrong refund window&quot;, &quot;asked for order id twice&quot;, &quot;w...</code>
-4. Read: <code>&quot;asked for order id again&quot;, &quot;tone too curt&quot;, &quot;invented a coupon cod...</code>
+
+1. Notes are written freely first and then grouped.
+2. Three groups are equally common: wrong policy, repeated questions and invented facts.
+3. When two batches bring nothing new, you have read enough.
+4. The judge's mistakes are measured on answers people have marked.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

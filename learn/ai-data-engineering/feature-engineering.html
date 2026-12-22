@@ -69,12 +69,16 @@ print(labels.merge(features, on=&quot;user&quot;, how=&quot;left&quot;).fillna(0
 leaky = m.groupby(&quot;user&quot;).agg(total_spend_all=(&quot;spend&quot;, &quot;sum&quot;))       # includes the future: do not use
 print(leaky)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Point-in-time features? <details><summary>Check your prediction</summary>Point-in-time features Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import pandas as pd</code>
-2. Read: <code>&quot;user&quot;: &#91;&quot;a&quot;, &quot;a&quot;, &quot;a&quot;, &quot;b&quot;, &quot;b&quot;&#93;,</code>
-3. Read: <code>&quot;ts&quot;: pd.to_datetime(&#91;&quot;2026-01-01&quot;, &quot;2026-01-05&quot;, &quot;2026-01-20&quot;, &quot;20...</code>
-4. Read: <code>&quot;spend&quot;: &#91;10, 20, 40, 5, 50&#93;,</code></p>
+<p><strong>Predict first.</strong> User <code>b</code> spent 5 before the cutoff and 50 after it. What should the model see?</p>
+<details><summary>Check your prediction</summary>Only 5. Using 55 would give it information from the future. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Each user has a cutoff date.</li>
+<li><code>ts &lt; cutoff</code> keeps earlier events only.</li>
+<li>The features count events and add up spending from those.</li>
+<li>The "leaky" table shows the wrong totals, 70 and 55, for comparison.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___ as pd
 </code></pre>

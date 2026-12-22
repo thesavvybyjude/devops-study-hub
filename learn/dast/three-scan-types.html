@@ -106,12 +106,15 @@ docker run --rm --network host \
 echo &quot;exit code: $?&quot;                            # 0 clean, 1 FAIL, 2 WARN, 3 scan error
 xdg-open zap-out/report.html                    # open the report in your browser
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Run a ZAP baseline scan? <details><summary>Check your prediction</summary>The fast passive scan: spider for about a minute, report what the responses reveal. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>mkdir -p zap-out &amp;&amp; chmod 777 zap-out        # the container user m...</code>
-2. Read: <code>docker run --rm --network host</code>
-3. Read: <code>-v &quot;$PWD/zap-out:/zap/wrk:rw&quot;</code>
-4. Read: <code>ghcr.io/zaproxy/zaproxy:stable</code></p>
+<p><strong>Predict first.</strong> The scan ends with exit code 2. Did it fail to run?</p>
+<details><summary>Check your prediction</summary>No. 2 means it ran and found warnings but no failures. 3 would mean the scan itself had a problem. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The folder must be writable, because ZAP runs as another user in the container.</li>
+<li><code>--network host</code> lets the container reach <code>127.0.0.1:3000</code>.</li>
+<li><code>-r</code>, <code>-J</code> and <code>-w</code> write the same results as HTML, JSON and Markdown.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">mkdir -p zap-out &amp;&amp; ___ 777 zap-out        # the container user must be able to write here
 </code></pre>
@@ -124,12 +127,15 @@ xdg-open zap-out/report.html                    # open the report in your browse
 # -m 5 caps the spider at 5 minutes; -T 30 stops the whole scan after 30 minutes
 # active scans send many odd requests: only on your own throwaway copy
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Run a time-limited full scan? <details><summary>Check your prediction</summary>Spider plus active scan against a disposable copy. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot;</code>
-2. Read: <code>ghcr.io/zaproxy/zaproxy:stable</code>
-3. Read: <code>zap-full-scan.py -t http://127.0.0.1:3000</code>
-4. Read: <code>-m 5 -T 30 -r full.html -J full.json</code></p>
+<p><strong>Predict first.</strong> How is this different from the baseline scan, and where may you run it?</p>
+<details><summary>Check your prediction</summary>It sends attack-like requests and may change or break data. Run it only against a throwaway copy you own. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>zap-full-scan.py</code> crawls first and then attacks what it found.</li>
+<li><code>-m 5</code> limits the crawl and <code>-T 30</code> limits the whole run.</li>
+<li>The JSON report lets a script compare this run with the last.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">docker run --rm --network ___ -v &quot;$PWD/zap-out:/zap/wrk:rw&quot;
 </code></pre>
@@ -142,12 +148,15 @@ xdg-open zap-out/report.html                    # open the report in your browse
 # -f sets the format (openapi, soap or graphql); -S is safe mode, skipping active attack rules
 # drop -S only against a disposable test copy
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Scan an API from its OpenAPI definition? <details><summary>Check your prediction</summary>APIs are scanned from the spec, not by crawling. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot;</code>
-2. Read: <code>ghcr.io/zaproxy/zaproxy:stable</code>
-3. Read: <code>zap-api-scan.py -t http://127.0.0.1:8000/openapi.json</code>
-4. Read: <code>-f openapi -S -r api.html -J api.json</code></p>
+<p><strong>Predict first.</strong> Why give ZAP the OpenAPI file and not just the address?</p>
+<details><summary>Check your prediction</summary>An API has no links to follow. The file lists every path and parameter, so ZAP knows what to test. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>-t</code> points to the definition and <code>-f openapi</code> gives its format.</li>
+<li><code>-S</code> is safe mode, which skips the active attacks.</li>
+<li>If a path is missing from the file, it is not tested.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">docker run --rm --network ___ -v &quot;$PWD/zap-out:/zap/wrk:rw&quot;
 </code></pre>
@@ -211,12 +220,16 @@ def read(oid: int, user: str = Depends(current_user)):
         raise HTTPException(404, &quot;not found&quot;)
     return {&quot;id&quot;: oid, &quot;item&quot;: o[&quot;item&quot;]}
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A small API you own to practise on? <details><summary>Check your prediction</summary>A FastAPI app with login, per-user orders, an ownership check, a CORS allowlist and API headers. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import os, secrets</code>
-2. Read: <code>from fastapi import FastAPI, Depends, HTTPException, Header, Request</code>
-3. Read: <code>from fastapi.middleware.cors import CORSMiddleware</code>
-4. Read: <code>from pydantic import BaseModel</code></p>
+<p><strong>Predict first.</strong> Bob asks for Alice's order. Why does he get 404 and not 403?</p>
+<details><summary>Check your prediction</summary>404 does not reveal that the order exists. A 403 would confirm that he guessed a real number. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>CORS allows one named origin and no wildcard.</li>
+<li>The middleware adds safe headers to every response.</li>
+<li><code>current&#95;user</code> turns the token into a user before any order is read.</li>
+<li><code>o&#91;&quot;owner&quot;&#93; != user</code> is the ownership check, the defence against the most common API flaw.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import os, ___
 </code></pre>

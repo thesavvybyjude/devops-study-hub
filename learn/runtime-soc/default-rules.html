@@ -51,12 +51,16 @@ kubectl -n lab exec -it demo -- sh      # attached terminal; type exit after a s
 kubectl -n falco logs -l app.kubernetes.io/name=falco -c falco --tail=20 | grep -i &quot;terminal shell&quot;
 </code></pre>
 <p>The output line starts with a priority (for example <code>Notice</code>), then "A shell was spawned in a container with an attached terminal", then fields such as user, pod and image. Your exact fields vary by Falco version.</p>
-<p><strong>Predict first.</strong> What is the goal of this example: Trigger the default shell rule safely? <details><summary>Check your prediction</summary>Open a shell in your own test pod. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>kubectl -n lab run demo --image=nginx:1.27 --restart=Never   # a th...</code>
-2. Read: <code>kubectl -n lab wait --for=condition=Ready pod/demo --timeout=90s</code>
-3. Read: <code>kubectl -n lab exec -it demo -- sh      # attached terminal; type e...</code>
-4. Read: <code>kubectl -n falco logs -l app.kubernetes.io/name=falco -c falco --ta...</code></p>
+<p><strong>Predict first.</strong> Would <code>kubectl exec demo -- ls</code> trigger this same rule?</p>
+<details><summary>Check your prediction</summary>No. The rule needs a shell with a terminal attached, which is what <code>-it ... sh</code> creates. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The pod is a throwaway you own.</li>
+<li><code>kubectl wait</code> holds until it is ready, so the exec does not fail.</li>
+<li>The alert is in Falco's own log, not in the pod's.</li>
+<li><code>grep</code> finds the line by the rule's name.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">kubectl -n lab run ___ --image=nginx:1.27 --restart=Never   # a throwaway pod
 </code></pre>
@@ -84,12 +88,16 @@ customRules:
 <pre tabindex="0"><code class="language-bash">helm upgrade falco falcosecurity/falco -n falco -f values-falco.yaml   # restarts Falco with the rule
 kubectl -n falco logs -l app.kubernetes.io/name=falco -c falco | grep -i &quot;loading rules&quot;
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Load custom rules through Helm values? <details><summary>Check your prediction</summary>The chart mounts anything under <code>customRules</code> into the rules directory and Falco loads it after the defaults. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>kind: modern_ebpf</code>
-2. Read: <code>tty: true</code>
-3. Read: <code>soc-lab-rules.yaml: |-</code>
-4. Read: <code>- macro: in_lab_ns</code></p>
+<p><strong>Predict first.</strong> Why put the rule in a Helm values file and not edit it inside the pod?</p>
+<details><summary>Check your prediction</summary>A change inside a pod is lost at the next restart. The values file is in Git and is applied every time. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>customRules</code> maps a file name to its content.</li>
+<li><code>|-</code> keeps the line breaks, and the indentation must be exact.</li>
+<li><code>helm upgrade</code> restarts Falco with the new file.</li>
+<li>The log line about loading rules confirms it was accepted.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">- rule: Canary ___ read in lab
 </code></pre>
@@ -99,12 +107,15 @@ kubectl -n falco logs -l app.kubernetes.io/name=falco -c falco | grep -i &quot;l
 kubectl -n lab exec demo -- cat /tmp/canary.txt                      # this read should alert
 kubectl -n falco logs -l app.kubernetes.io/name=falco -c falco --tail=30 | grep &quot;Canary read&quot;
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Trigger the custom rule safely? <details><summary>Check your prediction</summary>Create the decoy file in your own pod and read it. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>kubectl -n lab exec demo -- sh -c &#x27;echo &quot;decoy&quot; &gt; /tmp/canary.txt&#x27; ...</code>
-2. Read: <code>kubectl -n lab exec demo -- cat /tmp/canary.txt                    ...</code>
-3. Read: <code>kubectl -n falco logs -l app.kubernetes.io/name=falco -c falco --ta...</code>
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> Which of the two exec commands raises "Canary read"?</p>
+<details><summary>Check your prediction</summary>The second. The first opens the file to write; <code>cat</code> opens it to read, and the rule looks for reads. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>echo &quot;decoy&quot;</code> creates a harmless file.</li>
+<li>No real user has a reason to read a decoy, so any alert is worth a look.</li>
+<li><code>--tail=30 | grep</code> finds the alert in recent lines.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">kubectl -n lab ___ demo -- sh -c 'echo &quot;decoy&quot; &gt; /tmp/canary.txt'   # create the decoy
 </code></pre>

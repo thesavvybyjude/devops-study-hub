@@ -102,12 +102,16 @@ printf 'Flask==3.1.2\ngunicorn==23.0.0\n' &gt; requirements.txt   # pin to curre
 printf 'pytest\n' &gt; requirements-dev.txt
 pip install -r requirements.txt -r requirements-dev.txt
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Create the project skeleton? <details><summary>Check your prediction</summary>Start with an empty repository and the folder layout the rest of the lesson uses. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>mkdir -p ~/notes-secure &amp;&amp; cd ~/notes-secure</code>
-2. Read: <code>git init -b main</code>
-3. Read: <code>mkdir -p app tests policy k8s tools docs evidence .github/workflows</code>
-4. Read: <code>printf &#x27;%s\n&#x27; &#x27;.env&#x27; &#x27;<em>.key&#x27; &#x27;cosign.key&#x27; &#x27;</em>.db&#x27; &#x27;<strong>pycache</strong>/&#x27; &#x27;.v...</code></p>
+<p><strong>Predict first.</strong> Why is <code>.gitignore</code> written before any code?</p>
+<details><summary>Check your prediction</summary>A file is ignored only if Git has not started tracking it. Adding the rule after a secret is committed is too late. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>mkdir -p</code> makes all the folders, one for each part of the project.</li>
+<li>The ignore list covers env files, keys, databases and the evidence folder.</li>
+<li>The virtual environment keeps packages local.</li>
+<li>Two requirement files keep test tools out of the final image.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">git init -b ___
 </code></pre>
@@ -182,12 +186,16 @@ def test_rejects_bad_input():
     r = client().post(&quot;/notes&quot;, json={&quot;text&quot;: 5}, headers={&quot;X-API-Key&quot;: &quot;test-key-not-real&quot;})
     assert r.status_code == 400
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A small Flask notes API? <details><summary>Check your prediction</summary>This is the app. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import hmac, os, sqlite3</code>
-2. Read: <code>from flask import Flask, jsonify, request, abort</code>
-3. Read: <code>app = Flask(<strong>name</strong>)</code>
-4. Read: <code>DB = os.environ.get(&quot;NOTES_DB&quot;, &quot;/tmp/notes.db&quot;)      # writable pa...</code></p>
+<p><strong>Predict first.</strong> You start the app without <code>NOTES&#95;API&#95;KEY</code>. What happens?</p>
+<details><summary>Check your prediction</summary>It stops with <code>RuntimeError: NOTES&#95;API&#95;KEY must be set</code>. No key, no start: that is failing closed. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The database path is in <code>/tmp</code>, because the container's disk will be read-only.</li>
+<li><code>need&#95;key</code> compares keys in constant time and returns 401.</li>
+<li><code>after&#95;request</code> adds safe headers to every response.</li>
+<li>The tests check health, a missing key and bad input.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___, os, sqlite3
 </code></pre>

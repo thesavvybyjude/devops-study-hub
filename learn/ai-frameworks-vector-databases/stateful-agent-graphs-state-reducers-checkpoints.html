@@ -109,12 +109,16 @@ state3, status3 = run(&quot;t2&quot;, state=early, start=&quot;draft&quot;)
 print(&quot;replay from the first checkpoint with a changed topic:&quot;, state3[&quot;draft&quot;], &quot;|&quot;, status3)
 print(&quot;lesson: state + checkpoints + an interrupt give you memory, human approval and replay without any framework magic&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A tiny state graph with a reducer, checkpoints, an approval pause and a replay? <details><summary>Check your prediction</summary>No framework: plain functions, a merge rule, a snapshot after every node and a pause before the publish step. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import json, copy</code>
-2. Read: <code>out = dict(state)</code>
-3. Read: <code>out&#91;k&#93; = state.get(k, &#91;&#93;) + v if isinstance(v, list) else v      # ...</code>
-4. Read: <code>return out</code></p>
+<p><strong>Predict first.</strong> The run stops before <code>publish</code>. What is needed to continue tomorrow?</p>
+<details><summary>Check your prediction</summary>The saved state. It is loaded, a person approves, and the run goes on from there. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Each step returns only what it changed, and <code>merge</code> adds lists together.</li>
+<li>A copy is saved after every step.</li>
+<li>The draft was too short, so it was fixed and reviewed again.</li>
+<li>A replay starts from an old copy with a new topic, so you can test a change.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___, copy
 </code></pre>

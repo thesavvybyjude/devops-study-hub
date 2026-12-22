@@ -72,12 +72,16 @@ jobs:
         env: { GITHUB_TOKEN: &quot;${{ secrets.GITHUB_TOKEN }}&quot; }
 </code></pre>
 <p>Then make <code>test</code> and <code>secrets</code> required checks under <strong>Settings &gt; Branches &gt; Branch protection</strong> so a red PR shows "Merging is blocked".</p>
-<p><strong>Predict first.</strong> What is the goal of this example: Project 2: A CI workflow that gates the merge? <details><summary>Check your prediction</summary>Runs on every pull request. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>push: { branches: &#91;main&#93; }</code>
-2. Read: <code>contents: read                  # least privilege for the default t...</code>
-3. Read: <code>runs-on: ubuntu-latest</code>
-4. Read: <code>- uses: actions/checkout@v4</code></p>
+<p><strong>Predict first.</strong> The tests fail. Can the pull request still be merged?</p>
+<details><summary>Check your prediction</summary>Yes, unless branch protection makes this check required. The workflow reports; the rule blocks. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>It runs on pull requests and on main.</li>
+<li>Lint and tests share a line with <code>&amp;&amp;</code>, so the first failure stops it.</li>
+<li><code>npm audit</code> fails on high or critical problems.</li>
+<li>The secret scan is its own job with the full history.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">contents: read                  # ___ privilege for the default token
 </code></pre>
@@ -108,17 +112,21 @@ jobs:
         with: { registry: ghcr.io, username: &quot;${{ github.actor }}&quot;, password: &quot;${{ secrets.GITHUB_TOKEN }}&quot; }
       - run: docker push ghcr.io/${{ github.repository }}/api:${{ github.sha }}   # tag with the commit, never only latest
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Project 3: Build, scan and push an image with a real gate? <details><summary>Check your prediction</summary><code>exit-code: "1"</code> is what turns the scanner from a report into a control. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>name: image</code>
-2. Read: <code>on: { push: { branches: &#91;main&#93; } }</code>
-3. Read: <code>permissions: { contents: read, packages: write }   # packages:write...</code>
-4. Read: <code>runs-on: ubuntu-latest</code></p>
+<p><strong>Predict first.</strong> Trivy finds a critical problem with a fix. Is the image in the registry?</p>
+<details><summary>Check your prediction</summary>No. It was only loaded locally. The scan fails, so the push step never runs. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>load: true</code> keeps the built image on the runner.</li>
+<li>The tag is the commit's SHA, so every image can be traced.</li>
+<li><code>exit-code: &quot;1&quot;</code> makes the scan a gate.</li>
+<li>Login and push come last on purpose.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">load: true                              # ___ the image local so we can scan it first
 </code></pre>
 <details><summary>Check the blanks</summary><code>keep</code></details>
-<h2>Try it</h2><p>In a test repo, add a workflow step that runs <code>gitleaks detect --source . --exit-code 1</code>, then commit the AWS example key <code>AKIAIOSFODNN7EXAMPLE</code>. The job should fail and show the finding.</p>
+<h2>Try it</h2><p>In a test repo, add a workflow step that runs <code>gitleaks detect --source . --exit-code 1</code>, then commit a random fake key (AKIA and 16 random capital letters; scanners skip the AWS example key). The job should fail and show the finding.</p>
 <h2>Exercise</h2><p>Make the Trivy step fail the build when it finds vulnerabilities.</p><pre tabindex="0"><code>exit-code: &quot;___&quot;</code></pre><p class="hint">Hint: Zero means success in CI, so you need the next number up.</p>
 <section class="cyu"><h2>Check your understanding</h2><p>Why must a security scan fail the pipeline?</p><ul><li>A report nobody must act on controls nothing<details><summary>Why?</summary><p>Correct. A gate enforces the rule.</p></details></li><li>Failing is fun<details><summary>Why?</summary><p>Not this one. Failure has a purpose.</p></details></li><li>It speeds delivery<details><summary>Why?</summary><p>Not this one. It may slow it, which is the point.</p></details></li></ul></section>
 <section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#blocking-gate">blocking gate</a></li></ul></section>

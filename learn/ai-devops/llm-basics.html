@@ -50,12 +50,16 @@ ollama run llama3.2:3b &quot;In two lines, what does CrashLoopBackOff mean?&quot
 ollama list                      # models on disk
 curl -s localhost:11434/api/tags | jq '.models[].name'   # same info via the local API
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Run a local LLM with Ollama? <details><summary>Check your prediction</summary>Use this to experiment for free on a 16 GB laptop, with no data leaving your machine. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>curl -fsSL https://ollama.com/install.sh | sh</code>
-2. Read: <code>ollama pull llama3.2:3b          # small chat model, about 2 GB dow...</code>
-3. Read: <code>ollama pull nomic-embed-text     # embedding model for RAG</code>
-4. Read: <code>ollama run llama3.2:3b &quot;In two lines, what does CrashLoopBackOff me...</code></p>
+<p><strong>Predict first.</strong> Does your question leave your machine when you use <code>ollama run</code>?</p>
+<details><summary>Check your prediction</summary>No. The model file is downloaded once and then runs locally. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The install script can be saved and read before you run it.</li>
+<li>Two models are pulled: one to chat and one to turn text into vectors.</li>
+<li><code>ollama list</code> shows what is on disk.</li>
+<li>The <code>curl</code> call shows that Ollama also has an API on port 11434.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">ollama ___ llama3.2:3b          # small chat model, about 2 GB download
 </code></pre>
@@ -63,15 +67,19 @@ curl -s localhost:11434/api/tags | jq '.models[].name'   # same info via the loc
 <h3>Python environment for the AI labs</h3><p>Keep AI libraries in a virtual environment, never system-wide.</p>
 <pre tabindex="0"><code class="language-bash">sudo apt update &amp;&amp; sudo apt install -y python3-venv jq
 python3 -m venv ~/.venvs/aiops &amp;&amp; source ~/.venvs/aiops/bin/activate
-pip install ollama chromadb &quot;mcp[cli]&quot; mlflow scikit-learn scipy pandas joblib requests
+pip install ollama chromadb &quot;mcp[cli]&lt;2&quot; mlflow scikit-learn scipy pandas joblib requests
 pip freeze &gt; requirements.txt     # pin what you installed so the lab is reproducible
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Python environment for the AI labs? <details><summary>Check your prediction</summary>Keep AI libraries in a virtual environment, never system-wide. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>sudo apt update &amp;&amp; sudo apt install -y python3-venv jq</code>
-2. Read: <code>python3 -m venv ~/.venvs/aiops &amp;&amp; source ~/.venvs/aiops/bin/activate</code>
-3. Read: <code>pip install ollama chromadb &quot;mcp&#91;cli&#93;&quot; mlflow scikit-learn scipy pa...</code>
-4. Read: <code>pip freeze &gt; requirements.txt     # pin what you installed so the l...</code></p>
+<p><strong>Predict first.</strong> Why freeze the versions after installing?</p>
+<details><summary>Check your prediction</summary>So the lab can be rebuilt later. These libraries change quickly, and a newer version may not work with the examples. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>A virtual environment keeps the packages away from the system Python.</li>
+<li><code>source .../activate</code> must be run again in each new terminal.</li>
+<li>The <code>mcp</code> package is held below version 2, because version 2 renamed the class these examples use.</li>
+<li><code>pip freeze</code> writes every exact version to a file.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">sudo apt ___ &amp;&amp; sudo apt install -y python3-venv jq
 </code></pre>

@@ -70,12 +70,16 @@
   priority: NOTICE
   tags: [lab, container, shell, mitre_execution, T1059.004]
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Write a custom rule file? <details><summary>Check your prediction</summary>A rule that fires when anything reads a decoy &quot;canary&quot; file, or starts a shell without a terminal, in the <code>lab</code> namespace only. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>- list: lab_shells                # reusable list of shell program ...</code>
-2. Read: <code>items: &#91;sh, bash, ash, dash&#93;</code>
-3. Read: <code>- macro: in_lab_ns                # reusable condition: only our te...</code>
-4. Read: <code>condition: k8s.ns.name = &quot;lab&quot;</code></p>
+<p><strong>Predict first.</strong> A process in the <code>default</code> namespace reads a file named <code>/tmp/canary.txt</code>. Does the first rule fire?</p>
+<details><summary>Check your prediction</summary>No. The condition includes <code>in&#95;lab&#95;ns</code>, which is true only for the <code>lab</code> namespace. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The list and the macro are reusable parts, so rules stay short.</li>
+<li>The condition joins the event type, the file name, a container and the namespace.</li>
+<li><code>%k8s.pod.name</code> and similar fields are filled in when the alert is written.</li>
+<li>The priority and tags help with sorting and searching later.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">- list: lab_shells                # ___ list of shell program names
 </code></pre>

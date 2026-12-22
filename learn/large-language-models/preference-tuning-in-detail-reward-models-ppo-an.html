@@ -98,12 +98,16 @@ for beta in (0.0, 0.1, 1.0):
     print(f&quot;beta={beta:&lt;4} policy:&quot;, {s: round(float(v), 3) for s, v in zip(styles, train(beta))})
 print(&quot;beta 0: the policy exploits the flawed reward; larger beta keeps it near the reference model&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Reward model from preference pairs, the PPO clip and a KL leash? <details><summary>Check your prediction</summary>Three small numpy experiments with made-up data: a Bradley-Terry reward model learned from pairs, the clipped PPO objective for one sampled answer, and a flawed reward that a policy exploits unless a KL penalty holds it back. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import numpy as np</code>
-2. Read: <code>rng = np.random.default_rng(3)</code>
-3. Read: <code>true_w = np.array(&#91;2.0, 1.0, 0.2&#93;)</code>
-4. Read: <code>a, b = rng.integers(0, 2, 3).astype(float), rng.integers(0, 2, 3).a...</code></p>
+<p><strong>Predict first.</strong> The reward likes long answers by mistake. With no penalty for changing (beta 0), what does the policy do?</p>
+<details><summary>Check your prediction</summary>It writes "very long padding" 98.9% of the time. With beta 1 that falls to 8.5%. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The reward model learns from pairs and gets close to the true weights: 2.07, 1.06 and 0.17.</li>
+<li>The ratio compares the new chance with the old, and the gain stops at 1.2.</li>
+<li>That clip keeps each update small.</li>
+<li>Beta sets how hard the policy is pulled back to the original model.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___ as np
 </code></pre>

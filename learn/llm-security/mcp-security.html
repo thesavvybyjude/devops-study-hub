@@ -51,7 +51,7 @@
 <p class="flow"><b>The animation shows:</b> Agent → Pinned hash → MCP server → Path jail → docs folder. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A minimal MCP server with a path jail</h3><p>A read-only file tool that cannot leave one folder. The jail check resolves symlinks and <code>..</code> before comparing, which is the part people forget.</p>
-<pre tabindex="0"><code class="language-python"># mcp_docs_server.py   (pip install mcp)
+<pre tabindex="0"><code class="language-python"># mcp_docs_server.py   (pip install &quot;mcp&lt;2&quot;; version 2 renamed FastMCP)
 from pathlib import Path
 from mcp.server.fastmcp import FastMCP
 
@@ -69,12 +69,16 @@ def read_doc(name: str) -&gt; str:
 if __name__ == &quot;__main__&quot;:
     mcp.run()                                               # stdio transport, no network listener
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A minimal MCP server with a path jail? <details><summary>Check your prediction</summary>A read-only file tool that cannot leave one folder. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>from pathlib import Path</code>
-2. Read: <code>from mcp.server.fastmcp import FastMCP</code>
-3. Read: <code>ROOT = Path.home().joinpath(&quot;toydesk&quot;, &quot;docs&quot;).resolve()   # the on...</code>
-4. Read: <code>mcp = FastMCP(&quot;toydesk-docs&quot;)</code></p>
+<p><strong>Predict first.</strong> The model asks to read <code>../../.ssh/id&#95;rsa</code>. What happens?</p>
+<details><summary>Check your prediction</summary>It gets "path not allowed". <code>resolve()</code> works out the real location, which is outside the allowed folder. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>ROOT</code> is the only folder this tool can use.</li>
+<li>Resolving first also defeats symbolic links that point elsewhere.</li>
+<li>The file must end in <code>.txt</code>, and at most 20,000 characters come back.</li>
+<li>The server talks over standard input, so no network port is open. This class needs <code>mcp</code> below version 2.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">from ___ import Path
 </code></pre>
@@ -95,12 +99,16 @@ if __name__ == &quot;__main__&quot;:
         sys.exit(&quot;TOOL LIST CHANGED: re-review this server before use&quot;)
     print(&quot;tool list matches the reviewed version&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Detect changed MCP tool descriptions? <details><summary>Check your prediction</summary>Tool descriptions are instructions the model reads. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import hashlib, json, sys</code>
-2. Read: <code>blob = json.dumps(sorted(tools, key=lambda t: t&#91;&quot;name&quot;&#93;), sort_keys...</code>
-3. Read: <code>return hashlib.sha256(blob).hexdigest()</code>
-4. Read: <code>tools = json.load(open(sys.argv&#91;1&#93;))          # export of the serve...</code></p>
+<p><strong>Predict first.</strong> The server adds one sentence to a tool's description. Does the check notice?</p>
+<details><summary>Check your prediction</summary>Yes. Any change gives a new hash. Descriptions matter because the model reads them as guidance. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The tools are sorted by name, so order alone does not raise an alarm.</li>
+<li><code>sort&#95;keys=True</code> makes the JSON the same every time.</li>
+<li><code>mcp.pin</code> holds the hash from the day a person reviewed the server.</li>
+<li>A mismatch stops the program with a message.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___, json, sys
 </code></pre>

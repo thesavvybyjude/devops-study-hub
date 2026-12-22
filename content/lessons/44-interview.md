@@ -205,13 +205,16 @@ dmesg -T | grep -i -E 'out of memory|killed process' | tail -n 5   # OOM killer 
 ps -eo pid,ppid,cmd,%cpu,%mem --sort=-%cpu | head -n 8   # top CPU consumers
 ```
 
-**Predict first.** What is the goal of this example: First five minutes on a sick Linux server? <details><summary>Check your prediction</summary>Run this read-only triage when the scenario says &quot;the server is slow or down&quot;. Not run here: needs a live system I do not have here.</details>
+**Predict first.** <code>df -h</code> shows 60% used, but programs say "No space left on device". Which command explains it?
+
+<details><summary>Check your prediction</summary><code>df -i</code>. The disk may be out of inodes, which happens with millions of tiny files. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>set -u                                  # fail on unset variables</code>
-2. Read: <code>uptime                                  # load average: three numbe...</code>
-3. Read: <code>free -h                                 # real usage = used minus c...</code>
-4. Read: <code>df -h                                   # disk space per filesystem...</code>
+
+1. The script only reads, so it is safe on a live server.
+2. Three load numbers show the trend: rising if the first is highest.
+3. <code>ss -ltnp</code> lists what is listening, and <code>systemctl --failed</code> lists broken services.
+4. The <code>dmesg</code> line looks for programs killed for using too much memory.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -233,13 +236,16 @@ kubectl exec -n demo deploy/api -- wget -qO- localhost:8080/health   # test from
 kubectl get networkpolicy -n demo                        # a policy may be blocking ingress traffic to the pod
 ```
 
-**Predict first.** What is the goal of this example: Trace a 503 through Kubernetes? <details><summary>Check your prediction</summary>Use this when a pod is Running but users see errors. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The pod is Running but <code>0/1</code> ready. What do the EndpointSlices show?
+
+<details><summary>Check your prediction</summary>No ready address, so the Service has nowhere to send traffic, and the visitor gets a 503. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>kubectl get pods,svc,ingress -n demo                     # is every...</code>
-2. Read: <code>kubectl get endpointslices -n demo -l kubernetes.io/service-name=ap...</code>
-3. Read: <code>kubectl describe svc api -n demo                         # check se...</code>
-4. Read: <code>kubectl get pod -n demo -l app=api --show-labels         # do the l...</code>
+
+1. Start wide: do the pod, Service and Ingress exist?
+2. Then compare the Service's selector and port with the pod's.
+3. Logs and a test from inside the pod show whether the app itself works.
+4. Policies come last, because they block silently.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -258,13 +264,16 @@ kubectl top pod -n demo                                         # needs metrics-
 docker inspect --format '{{.State.OOMKilled}} {{.State.ExitCode}}' myapp   # same check for a plain Docker container
 ```
 
-**Predict first.** What is the goal of this example: Debug CrashLoopBackOff and exit code 137? <details><summary>Check your prediction</summary>Exit code 137 means the process received SIGKILL, commonly from the out-of-memory killer. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The reason is <code>OOMKilled</code> with code 137. Is it a bug in the code?
+
+<details><summary>Check your prediction</summary>Maybe, but first compare the limit with real use. The container used more memory than allowed: the limit is too low or the app leaks. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>kubectl describe pod api-7d9f -n demo | grep -A6 &#x27;Last State&#x27;   # r...</code>
-2. Read: <code>kubectl logs api-7d9f -n demo --previous                        # l...</code>
-3. Read: <code>kubectl get pod api-7d9f -n demo -o jsonpath=&#x27;{.spec.containers&#91;0&#93;....</code>
-4. Read: <code>kubectl top pod -n demo                                         # n...</code>
+
+1. <code>Last State</code> shows how the previous container ended.
+2. <code>--previous</code> reads the crashed container's log, not the new one's.
+3. 137 is 128 plus 9, meaning the process was killed.
+4. <code>kubectl top</code> shows current use, if metrics-server is installed.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -284,13 +293,16 @@ sudo journalctl --vacuum-size=200M      # cap the journal size
 # sudo truncate -s 0 /proc/<pid>/fd/<fd>
 ```
 
-**Predict first.** What is the goal of this example: Find what is eating the disk (including deleted-but-open files)? <details><summary>Check your prediction</summary>When `du` and `df` disagree, a process is usually holding a deleted file open. Not run here: needs a live system I do not have here.</details>
+**Predict first.** You deleted a 20 GB log, but the disk is still full. Why?
+
+<details><summary>Check your prediction</summary>A program still has the file open. The space is freed only when it closes the file or restarts. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>sudo du -xh --max-depth=1 / 2&gt;/dev/null | sort -h | tail -n 8   # b...</code>
-2. Read: <code>sudo lsof +L1 | head                    # files with link count 0: ...</code>
-3. Read: <code>docker system df                        # space used by images, con...</code>
-4. Read: <code>sudo journalctl --vacuum-size=200M      # cap the journal size</code>
+
+1. <code>du -x</code> stays on one filesystem and shows the biggest folders.
+2. <code>lsof +L1</code> lists files that are deleted but open.
+3. Docker and the journal are two other common causes.
+4. Truncating through <code>/proc/&lt;pid&gt;/fd/&lt;fd&gt;</code> empties the file without a restart.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -308,13 +320,15 @@ git switch rescue                       # inspect it
 git revert <bad-sha>                    # for a shared branch, add an undo commit instead of rewriting history
 ```
 
-**Predict first.** What is the goal of this example: Recover from a Git mistake out loud? <details><summary>Check your prediction</summary>Interviewers ask &quot;you ran `git reset --hard`, can you get the work back?&quot; Show you know the reflog. Not run here: needs a live system I do not have here.</details>
+**Predict first.** You ran <code>git reset --hard</code> and lost two commits. Are they gone?
+
+<details><summary>Check your prediction</summary>No. The reflog remembers where HEAD was, and a branch on that entry brings them back. Work you never committed is gone. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>git reflog                              # list where HEAD has been,...</code>
-2. Read: <code>git branch rescue HEAD@{2}              # create a branch at the lo...</code>
-3. Read: <code>git switch rescue                       # inspect it</code>
-4. Read: <code>git revert &lt;bad-sha&gt;                    # for a shared branch, add ...</code>
+
+1. <code>git reflog</code> lists recent positions.
+2. <code>git branch rescue HEAD@{2}</code> marks the lost commit; choose the number from your own list.
+3. <code>git revert</code> adds an opposite commit, which is safe on a shared branch.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -354,13 +368,16 @@ jobs:
           exit-code: "1"                  # fail the pipeline on findings
 ```
 
-**Predict first.** What is the goal of this example: A two-minute pipeline you can defend (GitHub Actions)? <details><summary>Check your prediction</summary>Keep one small workflow in your portfolio that matches your spoken story. Not run here: needs a live system I do not have here.</details>
+**Predict first.** An interviewer asks what happens after the scan passes. What is the honest answer?
+
+<details><summary>Check your prediction</summary>Nothing yet. This pipeline tests, builds and scans. Pushing and deploying would be the next steps. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>branches: &#91;main&#93;</code>
-2. Read: <code>contents: read                          # least privilege for the d...</code>
-3. Read: <code>runs-on: ubuntu-latest</code>
-4. Read: <code>- uses: actions/checkout@v4</code>
+
+1. The token can only read.
+2. <code>npm ci</code> installs exactly what the lockfile says.
+3. The image is tagged with the commit.
+4. <code>exit-code: &quot;1&quot;</code> makes serious findings fail the job.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -378,13 +395,16 @@ end=$(echo | openssl s_client -servername example.com -connect example.com:443 2
 echo $(( ( $(date -d "$end" +%s) - $(date +%s) ) / 86400 )) days left
 ```
 
-**Predict first.** What is the goal of this example: Check certificate expiry (a classic "overnight outage" prevention)? <details><summary>Check your prediction</summary>Use this to show you monitor expiry instead of trusting renewal blindly. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The script prints <code>-3 days left</code>. What does that mean?
+
+<details><summary>Check your prediction</summary>The certificate expired three days ago. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>end=$(echo | openssl s_client -servername example.com -connect exam...</code>
-2. Read: <code>echo $(( ( $(date -d &quot;$end&quot; +%s) - $(date +%s) ) / 86400 )) days left</code>
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.
+
+1. <code>echo |</code> closes the connection so the command ends.
+2. <code>x509 -enddate</code> prints the last valid date, and <code>cut</code> keeps the part after <code>=</code>.
+3. <code>date +%s</code> turns both dates into seconds, and 86400 seconds make a day.
+4. Run it daily and warn at 30 days.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -412,13 +432,16 @@ print(f"egress about {egress_gb_month:.0f} GB/month")
 print("replicas for peak at 150 req/s each:", max(2, round(peak_rps / 150 + 0.5)))
 ```
 
-**Predict first.** What is the goal of this example: Back-of-envelope sizing in Python? <details><summary>Check your prediction</summary>Do the arithmetic aloud in a design round. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** One million requests a day at 2 KB each. Guess the average rate, the peak and the number of replicas.
+
+<details><summary>Check your prediction</summary>About 11.6 a second on average, 116 at peak, roughly 57 GB a month, and 2 replicas. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import sys</code>
-2. Read: <code>requests_per_day = int(sys.argv&#91;1&#93;)          # e.g. 1,000,000</code>
-3. Read: <code>kb_per_response = float(sys.argv&#91;2&#93;)         # average payload in KB</code>
-4. Read: <code>avg_rps = requests_per_day / 86_400          # seconds per day</code>
+
+1. A day has 86,400 seconds.
+2. Peak is taken as ten times the average, a rule of thumb to say aloud.
+3. 1,048,576 KB make one GB.
+4. <code>max(2, ...)</code> keeps two copies even when one would do, so one can fail.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -447,13 +470,16 @@ Paste this at the start of any design practice so you never forget a step.
 ## 7 Not building yet (and when I would)
 ```
 
-**Predict first.** What is the goal of this example: Design-round worksheet (copy into your notes)? <details><summary>Check your prediction</summary>Paste this at the start of any design practice so you never forget a step. Not run here: needs a live system I do not have here.</details>
+**Predict first.** You have 45 minutes. Why fill in section 1 before drawing?
+
+<details><summary>Check your prediction</summary>The design depends on the numbers. Without users, target and budget you may design for the wrong problem. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Compare the result with what the lesson says to expect.
-2. Compare the result with what the lesson says to expect.
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.
+
+1. Say assumptions aloud so the interviewer can correct them.
+2. Sizing turns traffic into servers and storage.
+3. Failure and security come after the drawing.
+4. Section 7 shows judgement: what you leave out, and when you would add it.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -477,13 +503,16 @@ flowchart TD
     D --> B[Nightly backup off site]
 ```
 
-**Predict first.** What is the goal of this example: A small architecture to sketch in Mermaid? <details><summary>Check your prediction</summary>Rehearse drawing this in under five minutes; it is the baseline &quot;one app, done right&quot; answer. Not run here: needs a live system I do not have here.</details>
+**Predict first.** What is the single point of failure in this sketch?
+
+<details><summary>Check your prediction</summary>The one server, and Postgres on it. Two API copies help with crashes but not if the machine dies. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>flowchart TD</code>
-2. Read: <code>U&#91;Users&#93; --&gt; C&#91;Caddy TLS 80 and 443&#93;</code>
-3. Read: <code>C --&gt; W&#91;web&#93;</code>
-4. Read: <code>C --&gt; A&#91;api x2&#93;</code>
+
+1. Visitors reach only Caddy.
+2. The API reads from Postgres and Redis.
+3. Deployment goes from GitHub Actions to a registry to the server.
+4. Backups go off site, which is what saves the data.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -504,13 +533,16 @@ Fill in five of these and keep each under two minutes when spoken.
 - **Can bend to:** ownership, process improvement, learning fast, pressure.
 ```
 
-**Predict first.** What is the goal of this example: STAR story template? <details><summary>Check your prediction</summary>Fill in five of these and keep each under two minutes when spoken. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Which part should take most of your time?
+
+<details><summary>Check your prediction</summary>Action, told with "I". The interviewer is hiring you and wants to know what you did yourself. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>- **Situation (1 sentence):** Team project, our deploy was a manual...</code>
-2. Read: <code>- **Task (1 sentence):** I was the DevOps owner and had to make rel...</code>
-3. Read: <code>- **Action (3-4 bullets, &quot;I&quot;):** wrote a Dockerfile; built a GitHub...</code>
-4. Read: <code>- **Result (number):** release time 40 min to 6 min; zero failed re...</code>
+
+1. Situation and task are one sentence each.
+2. The result has numbers: 40 minutes to 6.
+3. The reflection admits a mistake and what you learned.
+4. "Can bend to" lists other questions the same story answers.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -544,13 +576,16 @@ path.write_text(json.dumps(cards, indent=2))
 print("\nDone. Cards left due now:", len([c for c in cards if c["due"] <= time.time()]))
 ```
 
-**Predict first.** What is the goal of this example: Flashcard drill runner with spaced review? <details><summary>Check your prediction</summary>Turn any lesson&#x27;s Interview questions into a local drill. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** A card in box 2 is answered wrongly. When do you see it again?
+
+<details><summary>Check your prediction</summary>Tomorrow. A wrong answer sends it to box 0, and that gap is 1 day. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import json, sys, random, time, pathlib</code>
-2. Read: <code>path = pathlib.Path(sys.argv&#91;1&#93;)</code>
-3. Read: <code>cards = json.loads(path.read_text())        # &#91;{&quot;q&quot;: &quot;...&quot;, &quot;a&quot;: &quot;....</code>
-4. Read: <code>gaps = &#91;1, 3, 7, 21&#93;                        # days between reviews ...</code>
+
+1. <code>due</code> keeps only cards whose time has come.
+2. Shuffling mixes the topics, and 15 cards keep it short.
+3. A right answer moves the card up: 3, 7, then 21 days.
+4. The file is saved at the end, so finish the session to keep progress.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -575,13 +610,16 @@ print(len(cards), "cards")
 PY
 ```
 
-**Predict first.** What is the goal of this example: Extract Q and A pairs from the lessons into cards? <details><summary>Check your prediction</summary>Build the card file from the lesson markdown so your bank grows when the lessons do. Not run here: needs a live system I do not have here.</details>
+**Predict first.** A lesson writes <code>&#42;&#42;Question:&#42;&#42;</code> where the pattern expects <code>&#42;&#42;Q:&#42;&#42;</code>. Are its cards included?
+
+<details><summary>Check your prediction</summary>No. The pattern looks for exactly <code>&#42;&#42;Q:&#42;&#42;</code> and <code>&#42;&#42;A:&#42;&#42;</code>. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>python3 - &lt;&lt;&#x27;PY&#x27;</code>
-2. Read: <code>import re, json, glob</code>
-3. Read: <code>cards = &#91;&#93;</code>
-4. Read: <code>text = open(f, encoding=&quot;utf-8&quot;).read()</code>
+
+1. <code>glob</code> finds the lesson files.
+2. <code>re.S</code> lets an answer run over several lines.
+3. The last part of the pattern stops at the next question or heading.
+4. Each card starts in box 0, due now.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -601,13 +639,15 @@ timer() { s=${1:-90}; for ((i=s;i>0;i--)); do printf "\r%3ds " "$i"; sleep 1; do
 timer 90
 ```
 
-**Predict first.** What is the goal of this example: Schedule a daily 20-minute drill and a mock-interview timer? <details><summary>Check your prediction</summary>A reminder you cannot ignore beats good intentions. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The cron line runs but no message appears. Why might that be?
+
+<details><summary>Check your prediction</summary>Cron jobs have no link to your desktop, so <code>notify-send</code> may not know where to show it. A phone reminder is simpler. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>timer() { s=${1:-90}; for ((i=s;i&gt;0;i--)); do printf &quot;\r%3ds &quot; &quot;$i&quot;...</code>
-2. Compare the result with what the lesson says to expect.
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.
+
+1. <code>0 19 &#42; &#42; 1-5</code> means 19:00 on weekdays.
+2. The function takes a number of seconds, with 90 as the default.
+3. <code>\r</code> rewrites the same line and <code>\a</code> beeps.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -638,13 +678,16 @@ Prometheus and Grafana, a runbook, and a blameless postmortem of a fire drill.
 - Move to Argo CD, add OIDC to the cloud, add tracing.
 ```
 
-**Predict first.** What is the goal of this example: Portfolio README skeleton? <details><summary>Check your prediction</summary>Recruiters read the first screen only. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why list what you decided not to use?
+
+<details><summary>Check your prediction</summary>It shows judgement. "One box is enough at this scale" tells more than a list of tools. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>!&#91;architecture&#93;(docs/architecture.png)</code>
-2. Read: <code>**Run it:** 'docker compose up -d' then open http://localhost:8080</code>
-3. Read: <code>**What it shows:** multi-stage Docker builds, GitHub Actions CI wit...</code>
-4. Read: <code>Prometheus and Grafana, a runbook, and a blameless postmortem of a ...</code>
+
+1. The picture and one command come first.
+2. "What it shows" names skills a recruiter searches for.
+3. The reliability target is a number you can check.
+4. The next steps show you know its limits.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -661,13 +704,15 @@ git log --all --oneline -- .env 2>/dev/null | head      # was an .env file ever 
 # if anything is found: rotate the secret first, then clean history (git filter-repo) if needed
 ```
 
-**Predict first.** What is the goal of this example: Scan your repo history for secrets before an interviewer does? <details><summary>Check your prediction</summary>Run this before making any repo public; it shows you treat leaks seriously. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The second command prints one commit. What do you do?
+
+<details><summary>Check your prediction</summary>An <code>.env</code> file was once committed. Treat every value in it as leaked: change them first, then clean the history. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>docker run --rm -v &quot;$PWD:/repo&quot; zricethezav/gitleaks:latest detect ...</code>
-2. Read: <code>git log --all --oneline -- .env 2&gt;/dev/null | head      # was an .e...</code>
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.
+
+1. The container reads your repository with nothing to install.
+2. <code>git log --all -- .env</code> finds commits on any branch that touched the file.
+3. Cleaning changes every later commit, so it comes last.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash

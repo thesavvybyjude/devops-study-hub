@@ -109,12 +109,16 @@ print(&quot;DELETE twice:&quot;, call(&quot;DELETE&quot;, &quot;/notes/9&quot;)[
 print(&quot;notes now   :&quot;, len(NOTES))
 srv.shutdown()
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A tiny REST server and what retries do to each verb? <details><summary>Check your prediction</summary>A stdlib server on a free local port, called with urllib. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import json, threading, urllib.request, urllib.error</code>
-2. Read: <code>from http.server import BaseHTTPRequestHandler, HTTPServer</code>
-3. Read: <code>NOTES = {}</code>
-4. Read: <code>NEXT = &#91;1&#93;</code></p>
+<p><strong>Predict first.</strong> A client repeats a POST because the network failed. And a PUT?</p>
+<details><summary>Check your prediction</summary>The POST makes a second note. The PUT leaves the same single note, so it is safe to repeat. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The server is made with Python's own library.</li>
+<li>PUT gives 201 the first time and 200 after.</li>
+<li>DELETE gives 204 and then 404, but the end result is the same.</li>
+<li>To make POST safe, add an idempotency key.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___, threading, urllib.request, urllib.error
 </code></pre>

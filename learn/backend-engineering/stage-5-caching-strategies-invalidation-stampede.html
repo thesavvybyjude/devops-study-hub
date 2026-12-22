@@ -81,12 +81,16 @@ rnd = random.Random(7)
 ttls = [3600 + rnd.randint(-360, 360) for _ in range(5)]
 print(&quot;TTL with +/-10% jitter so entries do not all expire together:&quot;, ttls)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A cache stampede, single-flight and TTL jitter? <details><summary>Check your prediction</summary>Forty threads ask for one expired key. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>&quot;&quot;&quot;A cache stampede: 40 threads miss on the same slow key. Single-f...</code>
-2. Read: <code>import threading, time, random</code>
-3. Read: <code>cache, calls, lock, inflight = {}, &#91;0&#93;, threading.Lock(), {}</code>
-4. Read: <code>calls&#91;0&#93; += 1; time.sleep(0.05); return f&quot;value-of-{key}&quot;</code></p>
+<p><strong>Predict first.</strong> 40 threads ask for the same missing key at once. How many calls reach the database?</p>
+<details><summary>Check your prediction</summary>40 without protection and 1 with it. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The first thread becomes the leader and does the work.</li>
+<li>The others wait for its signal and then read the cache.</li>
+<li>The lock is held only to choose the leader, not during the slow call.</li>
+<li>Random expiry times stop many keys from ending together.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___, time, random
 </code></pre>

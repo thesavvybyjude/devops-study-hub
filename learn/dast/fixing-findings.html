@@ -64,12 +64,16 @@ server {
     }
 }
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Add security headers and hide the banner in nginx? <details><summary>Check your prediction</summary>One reverse-proxy change fixes the header findings for every route behind it. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>listen 8080;</code>
-2. Read: <code>server_tokens off;                                           # hide...</code>
-3. Read: <code>proxy_hide_header X-Powered-By;                              # drop...</code>
-4. Read: <code>add_header X-Content-Type-Options &quot;nosniff&quot; always;          # &quot;alw...</code></p>
+<p><strong>Predict first.</strong> The app returns a 500 page. Does it still carry the security headers?</p>
+<details><summary>Check your prediction</summary>Yes, because of <code>always</code>. Without that word, Nginx adds headers only to successful and redirect responses. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>server&#95;tokens off</code> hides the version, and <code>proxy&#95;hide&#95;header</code> removes the app's own banner.</li>
+<li>Each <code>add&#95;header</code> sets one protection.</li>
+<li>The HSTS line stays commented until HTTPS really works.</li>
+<li>An <code>add&#95;header</code> inside a <code>location</code> would replace all of these, so keep them together.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">server_tokens off;                                           # ___ the nginx version
 </code></pre>
@@ -91,12 +95,15 @@ app.get('/login-demo', (req, res) =&gt; {
 });
 app.listen(3001, '127.0.0.1');
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Add helmet, a CORS allowlist and safe cookies in Express? <details><summary>Check your prediction</summary>The same fixes at framework level for a Node app. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>const express = require(&#x27;express&#x27;), helmet = require(&#x27;helmet&#x27;), cor...</code>
-2. Read: <code>const app = express();</code>
-3. Read: <code>app.disable(&#x27;x-powered-by&#x27;);                       // no framework ...</code>
-4. Read: <code>app.use(helmet());                                 // sensible defa...</code></p>
+<p><strong>Predict first.</strong> A request comes from <code>https://evil.example</code>. What does the CORS setting do?</p>
+<details><summary>Check your prediction</summary>It leaves out the permission header, so that site's scripts cannot read the reply. The request still reaches the server, so CORS is not a login check. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>helmet()</code> sets a group of safe headers in one line.</li>
+<li>The origin function allows only names in the list, and requests with no origin.</li>
+<li><code>httpOnly</code> hides the cookie from scripts, <code>secure</code> limits it to HTTPS, and <code>sameSite</code> limits cross-site use.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">const ___ = require('express'), helmet = require('helmet'), cors = require('cors');
 </code></pre>
@@ -109,12 +116,15 @@ curl -sI http://127.0.0.1:8000/orders/1 -H 'Origin: https://not-allowed.example'
 # cookie flags: look for HttpOnly; Secure; SameSite
 curl -sI http://127.0.0.1:3001/login-demo | grep -i set-cookie
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Verify the fixes with curl? <details><summary>Check your prediction</summary>Before you re-run the scanner, prove the headers and CORS behaviour by hand. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>curl -sI http://127.0.0.1:8080 | grep -i -E &#x27;content-security|x-con...</code>
-2. Read: <code>curl -sI http://127.0.0.1:8000/orders/1 -H &#x27;Origin: https://not-all...</code>
-3. Read: <code>curl -sI http://127.0.0.1:3001/login-demo | grep -i set-cookie</code>
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> The second command prints "no CORS header: good". Why is nothing the right answer?</p>
+<details><summary>Check your prediction</summary>The origin was not on the list, so the server should not mention it. If it echoed the origin back, any website could read the replies. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>curl -sI</code> fetches headers only.</li>
+<li><code>grep -i -E</code> keeps the ones you added, plus the banners that should be gone.</li>
+<li>The last command checks the three cookie flags.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">curl -sI http://127.0.0.1:8080 | ___ -i -E 'content-security|x-content-type|x-frame|referrer|server|x-powered'
 </code></pre>
@@ -124,7 +134,7 @@ curl -sI http://127.0.0.1:3001/login-demo | grep -i set-cookie
 <section class="cyu"><h2>Check your understanding</h2><p>What does Content-Security-Policy do?</p><ul><li>Tells the browser which sources of content it may load<details><summary>Why?</summary><p>Correct. It limits what scripts can run.</p></details></li><li>Encrypts the connection<details><summary>Why?</summary><p>Not this one. Encrypting the connection is the job of TLS. A CSP header limits which content the browser may load.</p></details></li><li>Hides the server name<details><summary>Why?</summary><p>Not this one. Other headers or settings do that.</p></details></li></ul></section>
 <section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#security-header">security header</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#dast/fixing-findings">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="triage.html">❮ Triage · 8 min</a><a rel="next" href="dast-in-ci.html">DAST in CI · 10 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="triage.html">❮ Triage · 9 min</a><a rel="next" href="dast-in-ci.html">DAST in CI · 10 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

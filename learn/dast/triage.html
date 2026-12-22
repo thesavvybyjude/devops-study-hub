@@ -30,7 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">DAST &amp; API Security</a></nav>
 <article><h1>Triage and false positives</h1>
 <p class="meta">intermediate · by Jude Thompson · updated 2026-12-15</p>
-<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Triage decides whether an alert is real, how bad it is and who fixes it.</p><p><b>After this page you can:</b></p><ul><li>Ask the four questions</li><li>Record a decision</li></ul></section>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>Triage decides whether an alert is real, how bad it is and who fixes it.</p><p><b>After this page you can:</b></p><ul><li>Ask the four questions</li><li>Record a decision</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Triage is a human step: is it real, how bad, who fixes it.</p></div>
 <div class="lead"><p>Triage is the human step between scan and fix. For each alert ask four questions: is it real (reproduce it with curl and read the evidence), is it reachable by an actual user, how much damage would follow, and what is the cheapest correct fix. Then choose one of four outcomes: fix, accept with a written reason and an expiry date, mark as false positive, or defer with a ticket.</p>
 <p>Typical false positives: a "path traversal" alert where the server returned HTTP 200 with an empty body, a timestamp alert on a number that is not a time, a cookie alert on a cookie that is not a session. Never suppress by severity alone, and never delete a rule silently. Record the rule ID, the URL pattern and the reason in your config file so the next engineer understands. Triage once, store the decision, and the scan stays quiet for the right reasons.</p>
@@ -82,12 +82,15 @@ printf '%s\t%s\t%s\n' \
   10096 IGNORE &quot;Timestamp Disclosure (reviewed: build ids, not times)&quot; &gt; zap-out/zap-rules.conf
 # use it with:  zap-baseline.py -t URL -c zap-rules.conf
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Generate and edit a rules config file? <details><summary>Check your prediction</summary>Decide which rules fail the build, which warn and which are ignored, with a reason in the file. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>docker run --rm -v &quot;$PWD/zap-out:/zap/wrk:rw&quot; ghcr.io/zaproxy/zapro...</code>
-2. Read: <code>zap-baseline.py -t http://127.0.0.1:3000 -g gen.conf</code>
-3. Read: <code>printf &#x27;%s\t%s\t%s\n&#x27;</code>
-4. Read: <code>10038 FAIL &quot;Content Security Policy Header Not Set&quot;</code></p>
+<p><strong>Predict first.</strong> Which of the four rules would stop a pipeline, and which will never be shown?</p>
+<details><summary>Check your prediction</summary>The three marked FAIL stop it. 10096 is IGNORE, so it is hidden, and the reason is written beside it. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>-g gen.conf</code> writes a list of every rule at its default level.</li>
+<li><code>printf &#x27;%s\t%s\t%s\n&#x27;</code> repeats for each group of three values, putting real tabs between them.</li>
+<li>ZAP needs tabs, because spaces would break the file.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">docker run --rm -v &quot;$PWD/zap-out:/zap/wrk:rw&quot; ghcr.io/zaproxy/zaproxy:___
 </code></pre>

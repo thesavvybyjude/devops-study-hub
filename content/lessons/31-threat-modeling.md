@@ -134,13 +134,16 @@ git add threat-model .github/CODEOWNERS
 git commit -m "docs: start threat model"    # the model now has history and reviewers
 ```
 
-**Predict first.** What is the goal of this example: Create the threat-model folder? <details><summary>Check your prediction</summary>Start every model as plain files in the repo, so it is versioned and reviewed like code. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why keep the threat model in the same repository as the code?
+
+<details><summary>Check your prediction</summary>It then changes in the same pull request, has history, and gets the right reviewer. A document elsewhere goes stale. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>mkdir -p threat-model                       # one folder per servic...</code>
-2. Read: <code>touch threat-model/dfd.mmd threat-model/threats.csv threat-model/RE...</code>
-3. Read: <code>mkdir -p .github</code>
-4. Read: <code>echo &quot;/threat-model/ @your-org/security-reviewers&quot; &gt;&gt; .github/CODEO...</code>
+
+1. <code>mkdir -p</code> makes the folder and does not fail if it exists.
+2. <code>touch</code> creates three empty files: the diagram, the threat table and the notes.
+3. <code>&gt;&gt;</code> adds a line to <code>CODEOWNERS</code> without erasing it, and the team named there is asked to review.
+4. The commit starts the history.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -168,13 +171,16 @@ flowchart LR
 ```
 Save that text (without the outer fence) as `threat-model/dfd.mmd`. Label every arrow with what travels and how.
 
-**Predict first.** What is the goal of this example: Draw a DFD in Mermaid? <details><summary>Check your prediction</summary>Mermaid renders on GitHub and in most Markdown viewers, so the diagram lives in the repo. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Which arrow crosses from the public internet into your system, and why look there first?
+
+<details><summary>Check your prediction</summary>The one from the user's app to the API. Data crossing a trust boundary comes from someone you do not control. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>flowchart LR</code>
-2. Read: <code>user&#91;User mobile app&#93;</code>
-3. Read: <code>subgraph Internet_edge &#91;Trust boundary: public internet to edge&#93;</code>
-4. Read: <code>api&#91;API process&#93;</code>
+
+1. Square boxes are processes, stores and outside parties.
+2. Each <code>subgraph</code> is a trust boundary.
+3. Arrow labels say what flows and how it is protected, such as <code>SQL over TLS</code>.
+4. The SMS provider sits outside both boundaries, so its answers are untrusted too.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -190,13 +196,15 @@ npx --yes @mermaid-js/mermaid-cli -i threat-model/dfd.mmd -o threat-model/dfd.pn
 # mmdc downloads a headless browser the first time; this can take a minute
 ```
 
-**Predict first.** What is the goal of this example: Render the diagram to an image? <details><summary>Check your prediction</summary>Use the Mermaid CLI when you need a PNG for a document or a pull request. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why does a command that draws a picture download a browser?
+
+<details><summary>Check your prediction</summary>Mermaid draws with web technology, so the command-line tool opens a hidden browser and takes a picture of the result. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>sudo apt update &amp;&amp; sudo apt install -y nodejs npm   # skip if Node ...</code>
-2. Read: <code>npx --yes @mermaid-js/mermaid-cli -i threat-model/dfd.mmd -o threat...</code>
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.
+
+1. Node.js and npm are needed first.
+2. <code>npx --yes</code> runs the tool without installing it for good.
+3. <code>-i</code> is the diagram source and <code>-o</code> is the image. The file ending picks the format, so <code>.svg</code> works too.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -220,13 +228,15 @@ EOF
 column -s, -t threat-model/threats.csv | head -3    # quick look at the first rows
 ```
 
-**Predict first.** What is the goal of this example: Run STRIDE per element with a table? <details><summary>Check your prediction</summary>A plain CSV is enough to start. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Six threats are "mitigate" and one is "accept". What does the accepted one have that the others do not need?
+
+<details><summary>Check your prediction</summary>A named owner, Tunde, and a review date. Accepting a risk is a decision, so someone must own it. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>cat &gt; threat-model/threats.csv &lt;&lt;&#x27;EOF&#x27;</code>
-2. Read: <code>id,element,stride,threat,likelihood,impact,response,control</code>
-3. Read: <code>T-01,flow user-&gt;api,S,Stolen or replayed token used to call transfe...</code>
-4. Read: <code>T-02,flow user-&gt;api,T,Amount altered by the client before it is pro...</code>
+
+1. The header gives every threat an ID, a STRIDE letter, two scores, a response and a control.
+2. Between them the rows cover all six STRIDE letters: S, T, R, I, D and E.
+3. <code>column -s, -t</code> lines the columns up. <code>head -3</code> shows the header and two rows.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -254,13 +264,16 @@ if bad:
     sys.exit(f"accepted without an owner: {bad}")      # non-zero exit fails CI
 ```
 
-**Predict first.** What is the goal of this example: Rank threats with likelihood times impact? <details><summary>Check your prediction</summary>Sorting by score gives the order of work. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** T-07 scores 9 and is accepted. If its control did not name an owner, what would the script do?
+
+<details><summary>Check your prediction</summary>Print the ranking, then exit with <code>accepted without an owner: &#91;&#x27;T-07&#x27;&#93;</code> and a non-zero code, which fails CI. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import csv, sys</code>
-2. Read: <code>rows = list(csv.DictReader(open(sys.argv&#91;1&#93;)))</code>
-3. Read: <code>r&#91;&quot;score&quot;&#93; = int(r&#91;&quot;likelihood&quot;&#93;) * int(r&#91;&quot;impact&quot;&#93;)   # 1-25</code>
-4. Read: <code>flag = &quot;FIX&quot; if r&#91;&quot;score&quot;&#93; &gt;= 12 and r&#91;&quot;response&quot;&#93; != &quot;accept&quot; else...</code>
+
+1. <code>csv.DictReader</code> turns each row into a dictionary keyed by the header.
+2. The score is likelihood times impact, from 1 to 25, and <code>reverse=True</code> puts the highest first.
+3. <code>FIX</code> marks scores of 12 or more that are not accepted.
+4. <code>sys.exit</code> with a message prints it and returns exit code 1.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -297,13 +310,16 @@ python3 tm.py --dfd | dot -Tpng -o threat-model/dfd-pytm.png   # diagram from co
 python3 tm.py --list                              # list the threat rules pytm knows
 ```
 
-**Predict first.** What is the goal of this example: Model with pytm and generate the diagram? <details><summary>Check your prediction</summary>pytm lets you describe the system in Python and regenerate the diagram on each commit. Not run here: needs a live system I do not have here.</details>
+**Predict first.** What do you gain by writing the model in Python and not drawing it?
+
+<details><summary>Check your prediction</summary>The model can be reviewed line by line, compared between versions and rebuilt by a pipeline, and pytm can suggest threats from it. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>sudo apt install -y graphviz                      # provides the do...</code>
-2. Read: <code>python3 -m venv .venv &amp;&amp; source .venv/bin/activate</code>
-3. Read: <code>pip install pytm                                  # OWASP pytm</code>
-4. Read: <code>cat &gt; tm.py &lt;&lt;&#x27;EOF&#x27;</code>
+
+1. Graphviz supplies <code>dot</code>, which draws the picture.
+2. Boundaries, actors, servers and stores are objects, and <code>Dataflow</code> joins them.
+3. <code>--dfd</code> prints the graph as text, which <code>dot -Tpng</code> turns into an image.
+4. <code>--list</code> shows the threat rules pytm can apply.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -323,13 +339,15 @@ chmod +x ThreatDragon-*.AppImage              # make it executable
 git add threat-model/*.json
 ```
 
-**Predict first.** What is the goal of this example: Use OWASP Threat Dragon? <details><summary>Check your prediction</summary>Threat Dragon is the free desktop or web tool that draws the DFD and suggests STRIDE threats per element. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Which file belongs in Git: the PDF report or the <code>.json</code> model?
+
+<details><summary>Check your prediction</summary>The <code>.json</code>. It is the source, so changes can be reviewed and the PDF exported again. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>chmod +x ThreatDragon-*.AppImage              # make it executable</code>
-2. Read: <code>./ThreatDragon-*.AppImage --no-sandbox &amp;      # only add --no-sandb...</code>
-3. Read: <code>git add threat-model/*.json</code>
-4. Compare the result with what the lesson says to expect.
+
+1. <code>chmod +x</code> makes the downloaded AppImage runnable.
+2. <code>--no-sandbox</code> turns off a protection, so add it only if the app will not start.
+3. Draw the elements first, then select each one and add its threats.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -369,13 +387,16 @@ jobs:
           fi
 ```
 
-**Predict first.** What is the goal of this example: Require the model to change with risky code? <details><summary>Check your prediction</summary>A pull request check that fails when auth, payment or infrastructure paths change without a model update or a reviewed waiver label. Not run here: needs a live system I do not have here.</details>
+**Predict first.** A pull request changes <code>src/payments/pay.py</code> and nothing else. What are the two ways to get it through?
+
+<details><summary>Check your prediction</summary>Update a file in <code>threat-model/</code> in the same pull request, or have a reviewer add the <code>threat-model-reviewed</code> label. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>name: threat-model-gate</code>
-2. Read: <code>contents: read                              # least privilege token</code>
-3. Read: <code>runs-on: ubuntu-latest</code>
-4. Read: <code>- uses: actions/checkout@v4</code>
+
+1. <code>fetch-depth: 0</code> is needed so Git can compare with the base branch.
+2. The three-dot <code>git diff</code> lists files changed on this branch only.
+3. <code>|| true</code> keeps the script alive when <code>grep</code> finds nothing.
+4. The <code>if</code> fails only when risky files changed, the model did not, and the label is missing. Add <code>labeled</code> to the trigger types if the label should rerun the check.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -396,13 +417,16 @@ EOF
 git add .github/pull_request_template.md
 ```
 
-**Predict first.** What is the goal of this example: Add a threat-model checklist to every pull request? <details><summary>Check your prediction</summary>A template makes the four questions a habit instead of a meeting. Not run here: needs a live system I do not have here.</details>
+**Predict first.** A checkbox can be ticked without thinking. What makes this list still worth having?
+
+<details><summary>Check your prediction</summary>It asks the question at the right moment, and the reviewer can see a claim to check. The automated gate backs it up. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>cat &gt; .github/pull_request_template.md &lt;&lt;&#x27;EOF&#x27;</code>
-2. Read: <code>- &#91; &#93; Does this change add or alter a data flow, store, role or ext...</code>
-3. Read: <code>- &#91; &#93; New threats have IDs in threats.csv and a response (mitigate,...</code>
-4. Read: <code>- &#91; &#93; Each mitigation has a requirement ID and a test</code>
+
+1. GitHub fills every new pull request with this file.
+2. The first box asks about data flows, stores, roles and services, the changes that create new threats.
+3. The third box links each fix to a requirement and a test.
+4. The template works once it is on the default branch.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -443,13 +467,16 @@ def test_sr12_lockout_after_five_failures():
     assert g.allowed("amina")
 ```
 
-**Predict first.** What is the goal of this example: Write a security requirement as a test? <details><summary>Check your prediction</summary>A requirement is only real when something fails if it breaks. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Amina fails five times. Is her sixth attempt allowed, and is Tunde affected?
+
+<details><summary>Check your prediction</summary>Hers is blocked and his is allowed, because failures are counted per account. After 601 seconds she may try again. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import time</code>
-2. Read: <code>&quot;&quot;&quot;Reject attempts after max_failures inside the window (SR-12).&quot;&quot;&quot;</code>
-3. Read: <code>self.max, self.window, self.now = max_failures, window, now</code>
-4. Read: <code>self.failures = {}                       # account -&gt; list of times...</code>
+
+1. <code>allowed</code> keeps only failures inside the 600-second window, then checks there are fewer than five.
+2. The test passes in a fake clock, so it can jump ahead without waiting ten minutes.
+3. The name <code>test&#95;sr12&#95;...</code> ties the test to requirement SR-12.
+4. Running the file with Python prints nothing; <code>pytest</code> is what calls the test.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -462,6 +489,7 @@ Free option for small teams. One issue per accepted mitigation, labelled with th
 ```bash
 gh auth login                                          # one-time login for the gh CLI
 gh label create stride-S --color D93F0B --description "Spoofing" 2>/dev/null || true
+gh label create stride-I --color B60205 --description "Information disclosure" 2>/dev/null || true
 gh label create threat-model --color 0E8A16 2>/dev/null || true
 gh issue create \
   --title "T-04: ownership check on transaction history" \
@@ -470,13 +498,16 @@ gh issue create \
 gh issue list --label threat-model                     # the security backlog
 ```
 
-**Predict first.** What is the goal of this example: Track threats as GitHub issues? <details><summary>Check your prediction</summary>Free option for small teams. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why put "Done when test_history_ownership passes in CI" in the issue?
+
+<details><summary>Check your prediction</summary>It gives a clear finish line. Without it, someone can close the issue because the work feels complete. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>gh auth login                                          # one-time l...</code>
-2. Read: <code>gh label create stride-S --color D93F0B --description &quot;Spoofing&quot; 2&gt;...</code>
-3. Read: <code>gh label create threat-model --color 0E8A16 2&gt;/dev/null || true</code>
-4. Read: <code>gh issue create</code>
+
+1. <code>|| true</code> lets the script continue when a label already exists.
+2. Labels must exist before <code>issue create</code> uses them.
+3. The title carries the threat ID, which links the issue to the table.
+4. The final list, filtered by label, is your security backlog.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -502,13 +533,16 @@ curl -sS -u "$JIRA_EMAIL:$JIRA_TOKEN" \
 # Expected: JSON containing the new issue key such as PAY-123
 ```
 
-**Predict first.** What is the goal of this example: Create the same ticket in Jira? <details><summary>Check your prediction</summary>Jira Cloud&#x27;s REST API takes a plain string description on version 2. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why read the token with <code>cat ~/.jira&#95;token</code> and not type it in the command?
+
+<details><summary>Check your prediction</summary>A typed token is saved in your shell history. A file with mode 600 can be read only by you. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>export JIRA_BASE=&quot;https://yourteam.atlassian.net&quot;      # your site</code>
-2. Read: <code>export JIRA_EMAIL=&quot;you@example.com&quot;</code>
-3. Read: <code>export JIRA_TOKEN=&quot;$(cat ~/.jira_token)&quot;               # API token ...</code>
-4. Read: <code>curl -sS -u &quot;$JIRA_EMAIL:$JIRA_TOKEN&quot;</code>
+
+1. <code>-u email:token</code> logs in to the Jira API.
+2. The JSON names the project, the issue type, the summary and the labels.
+3. A reply containing a key such as <code>PAY-123</code> means it worked.
+4. <code>-sS</code> hides the progress bar but still shows errors.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -532,13 +566,16 @@ EOF
 ollama run llama3.1:8b < prompt.txt > ai-draft.txt     # review every line before using it
 ```
 
-**Predict first.** What is the goal of this example: Ask a local model for a first-pass threat list? <details><summary>Check your prediction</summary>A local model keeps the design private and costs nothing. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The model returns a threat about a "payment gateway". Your diagram has none. What do you do?
+
+<details><summary>Check your prediction</summary>Reject it. The prompt told the model to use only the listed elements, so this one is invented. Models do this confidently, which is why every line is reviewed. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>curl -fsSL https://ollama.com/install.sh | sh          # install Ol...</code>
-2. Read: <code>ollama pull llama3.1:8b                                # about 5 GB...</code>
-3. Read: <code>cat &gt; prompt.txt &lt;&lt;&#x27;EOF&#x27;</code>
-4. Read: <code>You are helping with a defensive threat model. Use ONLY the element...</code>
+
+1. The model runs on your own machine, so the design does not leave it.
+2. The prompt lists every element and flow, which limits what the model can talk about.
+3. Asking for JSON lines makes the answer easy to check with a script.
+4. The output is named <code>ai-draft.txt</code> as a reminder that nothing in it is confirmed.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -576,13 +613,16 @@ for why, item in bad:
 json.dump(good, open("ai-checked.json", "w"), indent=2)
 ```
 
-**Predict first.** What is the goal of this example: Validate AI output with a script? <details><summary>Check your prediction</summary>Never paste model output straight into the model. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** A line has the element <code>redis</code>, which is not in the diagram. Which list does it land in, and what status do the good lines get?
+
+<details><summary>Check your prediction</summary>It lands in <code>bad</code>, with the reason "unknown element, likely invented". Good lines are marked <code>ai-draft</code>, because passing a format check does not make a threat true. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import json, sys</code>
-2. Read: <code>ELEMENTS = {&quot;user&quot;, &quot;api&quot;, &quot;db&quot;, &quot;sms&quot;, &quot;user-&gt;api&quot;, &quot;api-&gt;db&quot;, &quot;ap...</code>
-3. Read: <code>STRIDE = set(&quot;STRIDE&quot;)</code>
-4. Read: <code>good, bad = &#91;&#93;, &#91;&#93;</code>
+
+1. <code>ELEMENTS</code> is copied from your real diagram, so the script knows what exists.
+2. Lines that do not start with <code>{</code> are skipped as chatter.
+3. Three checks run in order: valid JSON, known element, valid STRIDE letter.
+4. Good drafts are saved to a new file for a person to confirm.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -603,13 +643,16 @@ Rules:
 Diagram (text): <paste elements, flows and trust boundaries>
 ```
 
-**Predict first.** What is the goal of this example: Write a safe prompt for threat-model assistance? <details><summary>Check your prediction</summary>A reusable template that forces structure, grounding and honesty. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why is the model told not to say anything is "mitigated"?
+
+<details><summary>Check your prediction</summary>It cannot see your running system. Only you can confirm that a control exists and works, so that judgement stays with you. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>Role: defensive security reviewer. Task: STRIDE review of the diagr...</code>
-2. Read: <code>1. Use only the elements and flows I list. If something is missing,...</code>
-3. Read: <code>2. For each threat give: element, STRIDE letter, one-sentence threa...</code>
-4. Read: <code>3. Do not give attack steps, payloads or exploit code.</code>
+
+1. The role and task say what kind of help is wanted.
+2. Rule 1 stops invention, and asking for evidence in rule 2 makes each control something you can check.
+3. Rule 3 keeps the output defensive.
+4. The five closing questions often show what the diagram left out.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -640,13 +683,16 @@ def run_tool(name, args, tools, audit):
     return tools[name](**args)
 ```
 
-**Predict first.** What is the goal of this example: Gate an agent's tools by risk? <details><summary>Check your prediction</summary>For any LLM agent, decide in code what it may do alone and what needs a person. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The agent calls a tool named <code>delete&#95;user</code>, which is in neither set. What happens?
+
+<details><summary>Check your prediction</summary>It is refused with "tool not allowed" and logged as <code>blocked</code>. Unknown tools are denied by default. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>READ_ONLY = {&quot;search_docs&quot;, &quot;read_ticket&quot;}          # safe to run a...</code>
-2. Read: <code>NEEDS_APPROVAL = {&quot;send_email&quot;, &quot;create_refund&quot;}    # side effects:...</code>
-3. Read: <code>ok = input(f&quot;Approve {name} {args}? &#91;y/N&#93; &quot;).strip().lower() == &quot;y&quot;</code>
-4. Read: <code>audit.append((&quot;denied&quot;, name, args))</code>
+
+1. Read-only tools run at once.
+2. Tools with side effects wait for a person, and anything other than <code>y</code> means no.
+3. Every path adds to <code>audit</code>, so refusals are recorded as well as actions.
+4. <code>tools&#91;name&#93;(&#42;&#42;args)</code> runs only after one of the two checks has passed.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -678,13 +724,16 @@ mcp_servers:
 evals: threat-model/evals/            # regression prompts that must keep failing safely
 ```
 
-**Predict first.** What is the goal of this example: Threat-model checklist for an LLM or MCP feature? <details><summary>Check your prediction</summary>Keep it in the repo and answer it for every new tool or data source the model can reach. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why does the file ask for the "worst case if the model is fooled" and not for its likelihood?
+
+<details><summary>Check your prediction</summary>Assume the model can be fooled by text it reads. The useful question is how much damage follows, because that is what your controls can limit. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>feature: support-assistant</code>
-2. Read: <code>untrusted_inputs: &#91;user_message, retrieved_documents, tool_output&#93; ...</code>
-3. Read: <code>- name: read_ticket</code>
-4. Read: <code>worst_case_if_model_is_fooled: reads another customer&#x27;s ticket</code>
+
+1. <code>untrusted&#95;inputs</code> lists everything the model reads, including tool output.
+2. Each tool has its worst case beside the controls that limit it. Refunds need a person, a limit and an idempotency key.
+3. <code>treat&#95;as&#95;untrusted</code> means model output is checked before it reaches a shell, SQL or a page.
+4. <code>evals</code> points to tests that keep these protections working.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -710,13 +759,16 @@ done
 awk -F, 'NR>1{print $3}' threat-model/trace.csv | while read -r f; do [ -f "$f" ] || echo "MISSING file $f"; done
 ```
 
-**Predict first.** What is the goal of this example: Trace threat to requirement to test? <details><summary>Check your prediction</summary>A tiny traceability file lets CI prove that every mitigated threat has a requirement and a test. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The threat table has mitigated threats T-01 to T-06, but the trace lists only T-01, T-03, T-04 and T-05. What does the loop print?
+
+<details><summary>Check your prediction</summary><code>MISSING trace for T-02</code> and <code>MISSING trace for T-06</code>. T-07 is accepted, so it is not checked. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>cat &gt; threat-model/trace.csv &lt;&lt;&#x27;EOF&#x27;</code>
-2. Read: <code>threat,requirement,test</code>
-3. Read: <code>T-01,SR-10 idempotency key required on transfers,tests/test_idempot...</code>
-4. Read: <code>T-03,SR-14 audit event for every transfer,tests/test_audit.py</code>
+
+1. Each trace row links a threat to a requirement and to a test file.
+2. <code>awk</code> picks the IDs whose seventh column is <code>mitigate</code>.
+3. <code>grep -q &quot;^$id,&quot;</code> looks for that ID at the start of a line.
+4. The last line checks that each listed test file really exists. Both checks only print, so add an <code>exit 1</code> to use them as a gate.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash

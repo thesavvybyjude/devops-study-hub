@@ -59,12 +59,16 @@ falcosidekick:
 kubectl -n falco get pods                      # falcosidekick pods appear next to falco
 kubectl -n falco logs deploy/falco-falcosidekick | tail   # shows outputs it enabled
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Enable Falcosidekick and send alerts to Loki? <details><summary>Check your prediction</summary>Add Falcosidekick to the same release and point its Loki output at the in-cluster service. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>enabled: true</code>
-2. Read: <code>hostport: http://loki.soc.svc.cluster.local:3100</code>
-3. Read: <code>minimumpriority: notice          # keep Notice and above in Loki</code>
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> A rule fires with priority <code>informational</code>. Does it reach Loki?</p>
+<details><summary>Check your prediction</summary>No. <code>minimumpriority: notice</code> drops anything lower. It is still in Falco's own log. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Falcosidekick receives Falco's alerts and passes them on.</li>
+<li><code>hostport</code> is Loki's address inside the cluster.</li>
+<li>A chat address is a secret, so it is not written in this file.</li>
+<li>The sidekick's log lists which outputs are on.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">minimumpriority: notice          # ___ Notice and above in Loki
 </code></pre>

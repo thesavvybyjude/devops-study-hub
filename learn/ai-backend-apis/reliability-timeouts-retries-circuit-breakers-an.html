@@ -86,12 +86,16 @@ except Permanent as e: print(&quot;permanent error raised at once:&quot;, e)
 try: call_with_retries(lambda a: (_ for _ in ()).throw(Transient(503, retry_after=15)), deadline_s=10)
 except TimeoutError as e: print(&quot;stopped:&quot;, e)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Retries with exponential backoff, full jitter, Retry-After and a deadline? <details><summary>Check your prediction</summary>Retries with exponential backoff, full jitter, Retry-After and a deadline Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import random</code>
-2. Read: <code>def <strong>init</strong>(self, status, retry_after=None): super().<strong>init</strong>(stat...</code>
-3. Read: <code>class Permanent(Exception): pass</code>
-4. Read: <code>rng, elapsed = rng or random.Random(0), 0.0                    # el...</code></p>
+<p><strong>Predict first.</strong> The service says "retry after 15 seconds" and your limit is 10. What does the code do?</p>
+<details><summary>Check your prediction</summary>It stops at once. Waiting would break the deadline. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Temporary errors are retried, and a bad request is not.</li>
+<li>The wait is random up to a growing maximum, so clients do not all return together.</li>
+<li><code>Retry-After</code> is respected when it is longer.</li>
+<li>The deadline counts all attempts together.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___
 </code></pre>

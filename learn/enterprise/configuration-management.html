@@ -55,12 +55,15 @@ docker push ghcr.io/OWNER/app:release-1.4.0
 # rollback: redeploy the previous release tag
 docker compose pull &amp;&amp; APP_TAG=release-1.3.0 docker compose up -d
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Snapshot and release artifact promotion? <details><summary>Check your prediction</summary>Every build goes to a snapshot repository; only approved builds are promoted to release. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>SHA=$(git rev-parse --short HEAD)</code>
-2. Read: <code>docker build -t ghcr.io/OWNER/app:snapshot-$SHA .   # every CI build</code>
-3. Read: <code>docker push ghcr.io/OWNER/app:snapshot-$SHA</code>
-4. Read: <code>docker pull ghcr.io/OWNER/app:snapshot-$SHA</code></p>
+<p><strong>Predict first.</strong> Why is the approved image retagged and not rebuilt from the same commit?</p>
+<details><summary>Check your prediction</summary>A rebuild can pull newer base layers or packages, so you would ship something nobody tested. Retagging points a new name at the same bytes. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Every CI build is tagged <code>snapshot-&lt;commit&gt;</code>, so an image can be traced to its source.</li>
+<li><code>docker tag</code> adds the release name without changing the content, so the digest stays the same.</li>
+<li>Rollback deploys the previous release tag, which works only if old tags are kept. This assumes <code>compose.yaml</code> reads <code>APP&#95;TAG</code>.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">docker ___ -t ghcr.io/OWNER/app:snapshot-$SHA .   # every CI build
 </code></pre>
@@ -80,12 +83,15 @@ for host in &quot;$@&quot;; do
 done
 exit $bad     # non-zero turns the pipeline red
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Post-deploy version check (the Knight Capital lesson)? <details><summary>Check your prediction</summary>After every deployment, verify that every instance runs the expected version, and fail the pipeline if any does not. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>expected=$1; shift</code>
-2. Read: <code>for host in &quot;$@&quot;; do</code>
-3. Read: <code>got=$(curl -fsS &quot;http://$host/<strong>version</strong>&quot; | jq -r .commit)   # app...</code>
-4. Read: <code>if &#91; &quot;$got&quot; != &quot;$expected&quot; &#93;; then</code></p>
+<p><strong>Predict first.</strong> Seven of eight hosts report the new commit. What does the script print and return?</p>
+<details><summary>Check your prediction</summary>One MISMATCH line for the old host, and exit code 1, so the pipeline turns red. One forgotten server is exactly the failure this catches. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>shift</code> removes the expected SHA, leaving only the hosts in <code>$@</code>.</li>
+<li><code>curl -fsS</code> fails on an HTTP error, so a broken host gives an empty version and counts as a mismatch.</li>
+<li><code>bad=1</code> is remembered while the loop goes on, so you see every wrong host in one run.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">exit $bad     # non-zero ___ the pipeline red
 </code></pre>
@@ -110,12 +116,16 @@ ansible-playbook -i inventory.ini drift.yml --check --diff
 # remediate when approved
 ansible-playbook -i inventory.ini drift.yml
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Drift detection against a recorded desired state? <details><summary>Check your prediction</summary>A mini CMDB check with Ansible: the playbook declares the desired state, and check mode reports drift without changing anything. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>- hosts: web</code>
-2. Read: <code>become: true</code>
-3. Read: <code>- name: nginx installed at the recorded state</code>
-4. Read: <code>name: nginx</code></p>
+<p><strong>Predict first.</strong> Someone turned root login back on by hand. What does the <code>--check --diff</code> run change on the server?</p>
+<details><summary>Check your prediction</summary>Nothing. It reports <code>changed=1</code> and shows the line that would change. Only the run without <code>--check</code> fixes it. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The playbook is the recorded desired state: Nginx installed and <code>PermitRootLogin no</code>.</li>
+<li>The regular expression <code>^#?PermitRootLogin</code> matches the line whether or not it is commented out.</li>
+<li><code>--check</code> previews and <code>--diff</code> shows the exact difference, so it is safe to run on a schedule.</li>
+<li>A real change to <code>sshd&#95;config</code> also needs an SSH reload, which this short playbook leaves out.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">- name: nginx ___ at the recorded state
 </code></pre>

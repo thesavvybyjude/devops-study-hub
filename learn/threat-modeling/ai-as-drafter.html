@@ -56,12 +56,16 @@ Do not invent components. Do not include attack steps or payloads.
 EOF
 ollama run llama3.1:8b &lt; prompt.txt &gt; ai-draft.txt     # review every line before using it
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Ask a local model for a first-pass threat list? <details><summary>Check your prediction</summary>A local model keeps the design private and costs nothing. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>curl -fsSL https://ollama.com/install.sh | sh          # install Ol...</code>
-2. Read: <code>ollama pull llama3.1:8b                                # about 5 GB...</code>
-3. Read: <code>cat &gt; prompt.txt &lt;&lt;&#x27;EOF&#x27;</code>
-4. Read: <code>You are helping with a defensive threat model. Use ONLY the element...</code></p>
+<p><strong>Predict first.</strong> The model returns a threat about a "payment gateway". Your diagram has none. What do you do?</p>
+<details><summary>Check your prediction</summary>Reject it. The prompt told the model to use only the listed elements, so this one is invented. Models do this confidently, which is why every line is reviewed. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The model runs on your own machine, so the design does not leave it.</li>
+<li>The prompt lists every element and flow, which limits what the model can talk about.</li>
+<li>Asking for JSON lines makes the answer easy to check with a script.</li>
+<li>The output is named <code>ai-draft.txt</code> as a reminder that nothing in it is confirmed.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">curl -fsSL https://ollama.com/___.sh | sh          # install Ollama (review the script first if you prefer)
 </code></pre>
@@ -93,12 +97,16 @@ for why, item in bad:
     print(&quot;REJECT:&quot;, why, item)
 json.dump(good, open(&quot;ai-checked.json&quot;, &quot;w&quot;), indent=2)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Validate AI output with a script? <details><summary>Check your prediction</summary>Never paste model output straight into the model. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import json, sys</code>
-2. Read: <code>ELEMENTS = {&quot;user&quot;, &quot;api&quot;, &quot;db&quot;, &quot;sms&quot;, &quot;user-&gt;api&quot;, &quot;api-&gt;db&quot;, &quot;ap...</code>
-3. Read: <code>STRIDE = set(&quot;STRIDE&quot;)</code>
-4. Read: <code>good, bad = &#91;&#93;, &#91;&#93;</code></p>
+<p><strong>Predict first.</strong> A line has the element <code>redis</code>, which is not in the diagram. Which list does it land in, and what status do the good lines get?</p>
+<details><summary>Check your prediction</summary>It lands in <code>bad</code>, with the reason "unknown element, likely invented". Good lines are marked <code>ai-draft</code>, because passing a format check does not make a threat true. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>ELEMENTS</code> is copied from your real diagram, so the script knows what exists.</li>
+<li>Lines that do not start with <code>{</code> are skipped as chatter.</li>
+<li>Three checks run in order: valid JSON, known element, valid STRIDE letter.</li>
+<li>Good drafts are saved to a new file for a person to confirm.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___, sys
 </code></pre>
@@ -113,12 +121,16 @@ Rules:
 5. End with five questions about the design you could not answer from the text.
 Diagram (text): &lt;paste elements, flows and trust boundaries&gt;
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Write a safe prompt for threat-model assistance? <details><summary>Check your prediction</summary>A reusable template that forces structure, grounding and honesty. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>Role: defensive security reviewer. Task: STRIDE review of the diagr...</code>
-2. Read: <code>1. Use only the elements and flows I list. If something is missing,...</code>
-3. Read: <code>2. For each threat give: element, STRIDE letter, one-sentence threa...</code>
-4. Read: <code>3. Do not give attack steps, payloads or exploit code.</code></p>
+<p><strong>Predict first.</strong> Why is the model told not to say anything is "mitigated"?</p>
+<details><summary>Check your prediction</summary>It cannot see your running system. Only you can confirm that a control exists and works, so that judgement stays with you. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The role and task say what kind of help is wanted.</li>
+<li>Rule 1 stops invention, and asking for evidence in rule 2 makes each control something you can check.</li>
+<li>Rule 3 keeps the output defensive.</li>
+<li>The five closing questions often show what the diagram left out.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">Role: defensive ___ reviewer. Task: STRIDE review of the diagram below.
 </code></pre>
@@ -128,7 +140,7 @@ Diagram (text): &lt;paste elements, flows and trust boundaries&gt;
 <section class="cyu"><h2>Check your understanding</h2><p>What is the right role for an LLM in threat modeling?</p><ul><li>A fast drafter whose output a person checks<details><summary>Why?</summary><p>Correct. It offers breadth but not knowledge of your system.</p></details></li><li>The final authority<details><summary>Why?</summary><p>Not this one. It can be wrong or generic.</p></details></li><li>Not allowed<details><summary>Why?</summary><p>Not this one. It can be useful when reviewed.</p></details></li></ul></section>
 <section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#threat-modeling">threat modeling</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#threat-modeling/ai-as-drafter">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="model-as-code.html">❮ Model as code · 10 min</a><a rel="next" href="securing-ai-apps.html">Securing AI apps · 9 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="model-as-code.html">❮ Model as code · 10 min</a><a rel="next" href="securing-ai-apps.html">Securing AI apps · 10 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

@@ -89,12 +89,16 @@ print(prompt[-330:])
 print(check_answer(&quot;Tuition is due within 14 days [H-12]. Refunds take 14 days [H-31].&quot;, used_ids))
 print(check_answer(&quot;Tuition is due in 7 days [H-99]. Refunds are fast.&quot;, used_ids))
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A grounded prompt, injection-aware, with citation checks? <details><summary>Check your prediction</summary>A grounded prompt, injection-aware, with citation checks Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import re</code>
-2. Read: <code>def esc(t): return re.sub(r&quot;&lt;/?\s<em>(chunk|context|question)\b&#91;^&gt;&#93;</em>&gt;&quot;...</code>
-3. Read: <code>parts, used = &#91;&#93;, 0</code>
-4. Read: <code>block = f&#x27;&lt;chunk id=&quot;{c&#91;&quot;id&quot;&#93;}&quot; source=&quot;{c&#91;&quot;source&quot;&#93;}&quot;&gt;{esc(c&#91;&quot;text...</code></p>
+<p><strong>Predict first.</strong> The answer cites <code>&#91;H-99&#93;</code>, which was never sent. What does the check say?</p>
+<details><summary>Check your prediction</summary><code>unknown id H-99</code>. It also reports the sentence with no source. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>esc</code> removes tags from the text, so a chunk cannot close its own block.</li>
+<li>Chunks are added until the budget is full.</li>
+<li>The instructions say to cite and to answer NOT FOUND if unsure.</li>
+<li>The check proves a source was named, not that the source says it.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">def esc(t): return re.sub(r&quot;&lt;/?\s*(___|context|question)\b[^&gt;]*&gt;&quot;, &quot;&quot;, t, flags=re.I)   # a chunk cannot close its own wrapper
 </code></pre>

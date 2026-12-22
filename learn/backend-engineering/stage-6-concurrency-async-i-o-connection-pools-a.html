@@ -85,12 +85,16 @@ async def main():
     print(f&quot;unbounded gather opened {naive[0]} 'connections' at once; a Postgres default of 100 would refuse most of them&quot;)
 asyncio.run(main())
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Ten thousand requests through a pool of twenty? <details><summary>Check your prediction</summary>A semaphore limits concurrent work and a bounded queue rejects overflow, so peak connections stay at twenty. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>&quot;&quot;&quot;10,000 requests, 20 database connections: a semaphore pool and a...</code>
-2. Read: <code>import asyncio, time</code>
-3. Read: <code>POOL, REQUESTS = 20, 10000</code>
-4. Read: <code>sem, live, peak, done, rejected = asyncio.Semaphore(POOL), &#91;0&#93;, &#91;0&#93;...</code></p>
+<p><strong>Predict first.</strong> 10,000 requests share 20 connections. How many are open at the busiest moment?</p>
+<details><summary>Check your prediction</summary>20. The rest wait. The queue was full hundreds of times, which is the signal to slow down. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The semaphore lets 20 in at once.</li>
+<li>The queue holds at most 200, so memory cannot grow for ever.</li>
+<li>Without limits, all 10,000 start together.</li>
+<li>The most you can do is 20 connections divided by the time of one query.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___, time
 </code></pre>

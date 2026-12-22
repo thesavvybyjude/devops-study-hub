@@ -65,12 +65,16 @@ unsafe = [k for k, v in gold.items() if v == &quot;likely_real&quot; and out.get
 print(f&quot;accuracy {hits}/{len(gold)}; dangerous misses: {len(unsafe)}&quot;)
 sys.exit(1 if unsafe or hits / len(gold) &lt; 0.7 else 0)   # a dangerous miss always fails
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Evaluate the triage step against a golden set? <details><summary>Check your prediction</summary>A golden set is findings you labelled yourself. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import json, sys</code>
-2. Read: <code>gold = {r&#91;&quot;id&quot;&#93;: r&#91;&quot;label&quot;&#93; for r in json.load(open(&quot;golden.json&quot;))...</code>
-3. Read: <code>out = {r&#91;&quot;id&quot;&#93;: r&#91;&quot;verdict&quot;&#93; for r in json.load(open(&quot;triage.json&quot;))}</code>
-4. Read: <code>hits = sum(1 for k, v in gold.items() if out.get(k) == v)</code></p>
+<p><strong>Predict first.</strong> The score is 19 of 20, and the one miss was a real problem called noise. Does the test pass?</p>
+<details><summary>Check your prediction</summary>No. One dangerous miss fails it, whatever the score. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>gold</code> holds the answers people agreed on.</li>
+<li><code>hits</code> counts matching answers.</li>
+<li><code>unsafe</code> lists real findings the model dismissed.</li>
+<li>The exit code is 1 for any unsafe miss or a score below 70 percent.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___, sys
 </code></pre>
@@ -94,12 +98,16 @@ jobs:
       - run: python3 triage.py trivy.json        # advisory only
         if: always()
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Run the triage in CI with least privilege? <details><summary>Check your prediction</summary>Hosted runners cannot reach your local model, so use a self-hosted runner on your own machine, or run triage locally and attach the result. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>name: triage</code>
-2. Read: <code>on: pull_request</code>
-3. Read: <code>contents: read            # least privilege: read code, nothing else</code>
-4. Read: <code>pull-requests: write      # only to post the advisory comment</code></p>
+<p><strong>Predict first.</strong> The gate fails. Does the triage still run?</p>
+<details><summary>Check your prediction</summary>Yes, because of <code>if: always()</code>. The explanation is most useful when the build is blocked. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The token can read code and write comments, nothing more.</li>
+<li>The image is saved to a file, so the scanner does not get the Docker socket.</li>
+<li><code>gate.py</code> decides, and <code>triage.py</code> only explains.</li>
+<li>Never use your own runner on a public repository, because strangers' code would run on it.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">contents: read            # ___ privilege: read code, nothing else
 </code></pre>

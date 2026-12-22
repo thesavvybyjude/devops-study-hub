@@ -274,13 +274,16 @@ p = dummy.predict(X)
 print("accuracy", round(accuracy_score(y, p), 3), "recall", recall_score(y, p), "precision", precision_score(y, p, zero_division=0))
 ```
 
-**Predict first.** What is the goal of this example: Frame the problem: baseline first? <details><summary>Check your prediction</summary>A dummy model sets the bar. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** 7.2% of cases are positive. What accuracy does a model get by always saying no?
+
+<details><summary>Check your prediction</summary>92.8%, with a recall of 0. It finds none of the cases you care about. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>from sklearn.dummy import DummyClassifier</code>
-3. Read: <code>from sklearn.metrics import accuracy_score, precision_score, recall...</code>
-4. Read: <code>rng = np.random.default_rng(0)</code>
+
+1. The data has a rare positive class.
+2. <code>DummyClassifier</code> always gives the most common answer.
+3. Recall asks how many real cases were found.
+4. Any real model must beat this on recall and precision, not only on accuracy.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -306,13 +309,16 @@ for name, m in [("linear", LinearRegression()), ("ridge", Ridge(alpha=10)), ("la
     print(f"{name:7s} test MAE {mean_absolute_error(yte, m.predict(Xte)):.2f}   non-zero coefficients: {(abs(m.coef_) > 1e-6).sum()}")
 ```
 
-**Predict first.** What is the goal of this example: Regression and regularisation? <details><summary>Check your prediction</summary>Regression and regularisation Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Only 3 of 30 features matter. Which model sets most of the others to zero?
+
+<details><summary>Check your prediction</summary>Lasso. It keeps 10 and has the lowest error, 0.85. Ridge shrinks them but keeps all 30. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>from sklearn.linear_model import Lasso, LinearRegression, Ridge</code>
-3. Read: <code>from sklearn.model_selection import train_test_split</code>
-4. Read: <code>from sklearn.metrics import mean_absolute_error</code>
+
+1. The true weights are 3, -2 and 1.5, and the rest are zero.
+2. <code>alpha</code> sets how strong the penalty is.
+3. Ridge did worse here (1.11) because <code>alpha=10</code> is too strong for so few rows.
+4. Choose <code>alpha</code> by cross-validation.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -344,13 +350,16 @@ for name, m in models.items():
     print(f"{name:10s} PR AUC {s.mean():.3f} +/- {s.std():.3f}")
 ```
 
-**Predict first.** What is the goal of this example: Trees, forests and boosting on tabular data? <details><summary>Check your prediction</summary>Trees, forests and boosting on tabular data Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Which is worst: one deep tree, or a forest of 200?
+
+<details><summary>Check your prediction</summary>The single tree, at 0.574 against 0.890. It learns the noise, and averaging many trees removes much of it. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>from sklearn.datasets import make_classification</code>
-3. Read: <code>from sklearn.ensemble import HistGradientBoostingClassifier, Random...</code>
-4. Read: <code>from sklearn.linear_model import LogisticRegression</code>
+
+1. Every model is tested on the same five splits.
+2. PR AUC suits data where one class is rare.
+3. Forest and boosting are equal here: the gap is smaller than the spread.
+4. Try the simple logistic model first; here it gets 0.730.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -377,13 +386,15 @@ pca = PCA().fit(X)
 print("variance kept by 2 components:", pca.explained_variance_ratio_[:2].sum().round(3))
 ```
 
-**Predict first.** What is the goal of this example: Clustering and PCA? <details><summary>Check your prediction</summary>Clustering and PCA Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The data was made with 4 groups. Which k has the best silhouette score?
+
+<details><summary>Check your prediction</summary>4, with 0.61. Real data rarely gives such a clear answer. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>from sklearn.cluster import KMeans</code>
-3. Read: <code>from sklearn.datasets import make_blobs</code>
-4. Read: <code>from sklearn.decomposition import PCA</code>
+
+1. Scaling stops one feature dominating the distance.
+2. The score compares how close points are to their own group and to the next one.
+3. PCA keeps 74% of the variation in two dimensions, which is good enough for a picture.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -409,13 +420,16 @@ for t in range(5000):
 print("pulls per arm:", counts.astype(int), "estimates:", values.round(2), "average reward:", round(total / 5000, 3))
 ```
 
-**Predict first.** What is the goal of this example: A tiny reinforcement learning bandit? <details><summary>Check your prediction</summary>Epsilon-greedy: explore a little, exploit the best arm. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The best arm pays 50%. After 5000 tries, what is the average reward?
+
+<details><summary>Check your prediction</summary>0.481. It is a little under 0.5, because one try in ten is random. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>rng = np.random.default_rng(0)</code>
-3. Read: <code>true_rates = np.array(&#91;0.2, 0.5, 0.35&#93;)          # unknown to the a...</code>
-4. Read: <code>counts = np.zeros(3); values = np.zeros(3); total = 0.0</code>
+
+1. The agent does not know the real rates.
+2. Most of the time it picks the arm that looks best, and sometimes it explores.
+3. Each estimate is a running average.
+4. The best arm was chosen 4561 times.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -452,13 +466,16 @@ print(confusion_matrix(yte, pred))
 print(classification_report(yte, pred, digits=3))
 ```
 
-**Predict first.** What is the goal of this example: Evaluation: a confusion matrix, the threshold trade-off and a tuned model? <details><summary>Check your prediction</summary>Evaluation: a confusion matrix, the threshold trade-off and a tuned model Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Would you expect the chosen threshold to be near 0.5?
+
+<details><summary>Check your prediction</summary>It is 0.046. The threshold comes from the goal, precision of at least 0.8, and not from habit. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>from scipy.stats import loguniform, randint</code>
-3. Read: <code>from sklearn.datasets import make_classification</code>
-4. Read: <code>from sklearn.ensemble import HistGradientBoostingClassifier</code>
+
+1. The search tries 12 settings on the training data only.
+2. The curve gives precision for every threshold, and the first that reaches 0.8 is used.
+3. The table shows 49 of 64 real cases found, with 12 false alarms.
+4. Choosing a threshold on the test set flatters the result, so use a separate validation set in real work.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -508,13 +525,16 @@ mae = lambda p: float(np.abs(test - p).mean())
 print(f"naive MAE {mae(naive):.2f}, seasonal naive MAE {mae(seasonal):.2f}")
 ```
 
-**Predict first.** What is the goal of this example: Collinearity, an association rule and a time-series baseline? <details><summary>Check your prediction</summary>Measure VIF by hand, compute support, confidence and lift for one rule, and beat a naive forecast with a seasonal naive one. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** <code>x2</code> is almost a copy of <code>x1</code>. What VIF do they get, and what does <code>x3</code> get?
+
+<details><summary>Check your prediction</summary>18.6 each, and 1.0 for <code>x3</code>. Above about 5 to 10 is a sign that two features say the same thing. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>rng = np.random.default_rng(1)</code>
-3. Read: <code>x1 = rng.normal(size=n)</code>
-4. Read: <code>x2 = 0.95 * x1 + rng.normal(scale=0.2, size=n)       # nearly a cop...</code>
+
+1. VIF asks how well the other features can predict this one.
+2. Bread leads to milk with a lift of 1.28, a little more than chance.
+3. The time series is split by date and never shuffled.
+4. Repeating last week's values gives an error of 2.19 against 8.05, so a model must beat 2.19.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -558,13 +578,16 @@ print("train is perfect and the gap stays near %.2f as n grows: more rows barely
 print("note: voting beat linear but not the best single member here; an ensemble is not guaranteed to win")
 ```
 
-**Predict first.** What is the goal of this example: Kernels, a voting ensemble and a learning curve on curved data? <details><summary>Check your prediction</summary>Needs scikit-learn; numbers vary a little between versions. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The two groups are curved like moons. Which model fits best?
+
+<details><summary>Check your prediction</summary>The RBF kernel, with 0.917. A straight line gets 0.861. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>from sklearn.datasets import make_moons</code>
-3. Read: <code>from sklearn.model_selection import train_test_split, learning_curve</code>
-4. Read: <code>from sklearn.pipeline import make_pipeline</code>
+
+1. Polynomial features let a straight-line model bend a little.
+2. Voting scores 0.878, less than its best member, so combining does not always help.
+3. The deep tree is perfect in training and lower in validation, and more rows do not close the gap.
+4. That gap means overfitting: limit the depth.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -604,13 +627,16 @@ print("scaled, by k:", {k: round(accuracy(k, scaled), 2) for k in (1, 5, 15, 51)
 assert accuracy(1, scaled) <= max(accuracy(k, scaled) for k in (5, 15, 51))  # k=1 chases noise
 ```
 
-**Predict first.** What is the goal of this example: KNN from scratch: raw features against scaled features? <details><summary>Check your prediction</summary>The same classifier and data, scored with and without scaling, and across several values of k. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Income is in the hundreds of thousands and age in the tens. Which decides the distance?
+
+<details><summary>Check your prediction</summary>Income, and it is nearly useless. Accuracy is 0.51, about a coin toss. After scaling it is 0.81. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;k-nearest neighbours from scratch, and why feature scaling chang...</code>
-2. Read: <code>import math, random</code>
-3. Read: <code>from collections import Counter</code>
-4. Read: <code>random.seed(2)</code>
+
+1. Age separates the groups and income hardly does.
+2. Distance adds up differences, so the larger numbers win.
+3. Dividing by the standard deviation puts both on the same scale.
+4. k=1 follows single noisy points, so a larger k does slightly better.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

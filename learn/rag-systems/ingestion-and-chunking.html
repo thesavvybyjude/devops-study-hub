@@ -84,12 +84,16 @@ print(&quot;fixed chunks:&quot;, len(fixed_chunks(doc * 3)))
 for c in heading_chunks(doc):
     print(&quot;-&quot;, c[&quot;text&quot;][:90])
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Chunking: fixed with overlap, and structure-aware with a context prefix? <details><summary>Check your prediction</summary>Chunking: fixed with overlap, and structure-aware with a context prefix Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import re</code>
-2. Read: <code>words = text.split()</code>
-3. Read: <code>step = size - overlap</code>
-4. Read: <code>return &#91;&quot; &quot;.join(words&#91;i:i + size&#93;) for i in range(0, max(1, len(wo...</code></p>
+<p><strong>Predict first.</strong> Why does each chunk start with its heading?</p>
+<details><summary>Check your prediction</summary>The Refunds text says "It is paid to the original account". Alone, nobody knows what "it" is. The heading keeps the subject. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Fixed chunks take 60 words and move on by 45, so neighbours share 15.</li>
+<li>Heading chunks split where the author changed topic.</li>
+<li>Long sections are still cut at a maximum length.</li>
+<li>The three headings give three chunks that make sense alone.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">step = ___ - overlap
 </code></pre>

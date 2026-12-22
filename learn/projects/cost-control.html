@@ -77,12 +77,16 @@ aws resourcegroupstaggingapi get-resources --tag-filters Key=project,Values=stat
   --query 'ResourceTagMappingList[].ResourceARN'
 aws ec2 describe-volumes --filters Name=status,Values=available --query 'Volumes[].VolumeId'   # orphaned disks that still bill
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Cost control and teardown on AWS? <details><summary>Check your prediction</summary>Run before you create resources, and again after you destroy them. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>aws budgets describe-budgets --account-id &quot;$(aws sts get-caller-ide...</code>
-2. Read: <code>terraform destroy -auto-approve                     # tear down wha...</code>
-3. Read: <code>aws resourcegroupstaggingapi get-resources --tag-filters Key=projec...</code>
-4. Read: <code>aws ec2 describe-volumes --filters Name=status,Values=available --q...</code></p>
+<p><strong>Predict first.</strong> <code>terraform destroy</code> succeeded. Why look for leftovers?</p>
+<details><summary>Check your prediction</summary>Things made by hand or by other services are not in Terraform's state, and they keep costing money. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The first command shows whether a budget alarm exists.</li>
+<li>The tag search lists what still carries the project's tag. It can show recently deleted items for a while.</li>
+<li><code>available</code> volumes are disks attached to nothing.</li>
+<li><code>-auto-approve</code> skips the question, so check which account you are in first.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">terraform ___ -auto-approve                     # tear down what Terraform created
 </code></pre>

@@ -30,7 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Data Engineering for AI</a></nav>
 <article><h1>Preprocessing for models</h1>
 <p class="meta">intermediate · by Jude Thompson · updated 2026-12-15</p>
-<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Models need numbers in a consistent scale and shape.</p><p><b>After this page you can:</b></p><ul><li>Encode categories</li><li>Scale values</li></ul></section>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>Models need numbers in a consistent scale and shape.</p><p><b>After this page you can:</b></p><ul><li>Encode categories</li><li>Scale values</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Models need numbers in a consistent form.</p></div>
 <div class="lead"><p>Models need numbers in a consistent form. <strong>Numeric features</strong> are often <strong>scaled</strong>: standardisation (subtract the mean, divide by the standard deviation) or min-max scaling, which matters for distance-based and gradient-based models and not for tree models. <strong>Categorical features</strong> need encoding: <strong>one-hot</strong> for few categories, <strong>ordinal</strong> when there is a real order, <strong>target or frequency encoding</strong> for many categories (with care, see leakage). <strong>Dates</strong> become parts (day of week, month, hour) and elapsed times. <strong>Text</strong> is tokenised and turned into counts or embeddings (<a href="../nlp-essentials/">NLP Essentials</a>). <strong>Images</strong> are resized and normalised.</p>
 <p>The golden rule: <strong>fit preprocessing on the training split only</strong>, then apply it unchanged to validation, test and production data. Fitting the scaler on everything lets information from the test set leak into training. Keep the fitted preprocessing together with the model (a scikit-learn <code>Pipeline</code>, <a href="../python-for-ai/">Python for AI</a>) so serving uses exactly the same steps.</p>
@@ -67,12 +67,15 @@ wrong = StandardScaler().fit(df)                # peeks at the test rows
 print(&quot;train-only mean:&quot;, round(float(right.mean_[0]), 2), &quot; all-data mean:&quot;, round(float(wrong.mean_[0]), 2))
 print(&quot;test scaled with train stats:&quot;, right.transform(test).mean().round(2))
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Preprocessing without leakage? <details><summary>Check your prediction</summary>Preprocessing without leakage Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import numpy as np</code>
-2. Read: <code>import pandas as pd</code>
-3. Read: <code>from sklearn.model_selection import train_test_split</code>
-4. Read: <code>from sklearn.preprocessing import StandardScaler</code></p>
+<p><strong>Predict first.</strong> The scaler is fitted on all the data. Why is that wrong if the numbers look similar?</p>
+<details><summary>Check your prediction</summary>It has seen the test rows. The mean moves from 4.19 to 4.94 because of them, so the test is no longer fair. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Ten rows are far from the others on purpose.</li>
+<li>The split comes first.</li>
+<li><code>fit</code> uses the training rows only, and <code>transform</code> applies the same numbers to the test rows.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___ as np
 </code></pre>

@@ -80,12 +80,16 @@ for t in sorted(TASKS, key=finish):
     print(f&quot;{t:28s} {TASKS[t][0]:4d} {earliest[t]:16d} {slack:6d} {'  &lt;- critical' if slack == 0 else ''}&quot;)
 print(&quot;critical tasks cannot slip without moving the finish date; slack tasks (docs, API work) can run in parallel or wait&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Plan the critical path and find the slack? <details><summary>Check your prediction</summary>Plan the critical path and find the slack Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>TASKS = {  # name: (days, &#91;dependencies&#93;)</code>
-2. Read: <code>&quot;spec&quot;: (1, &#91;&#93;), &quot;get data and consent&quot;: (4, &#91;&quot;spec&quot;&#93;), &quot;skeleton w...</code>
-3. Read: <code>&quot;ingestion&quot;: (3, &#91;&quot;get data and consent&quot;, &quot;skeleton with stubs&quot;&#93;), ...</code>
-4. Read: <code>&quot;evaluation script&quot;: (2, &#91;&quot;golden set&quot;, &quot;skeleton with stubs&quot;&#93;), &quot;t...</code></p>
+<p><strong>Predict first.</strong> "Skeleton with stubs" takes one day longer. Does the project finish later?</p>
+<details><summary>Check your prediction</summary>No. It has 2 days to spare. "Get data and consent" has none, so a delay there moves the end. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Each task can start when the ones it needs are done.</li>
+<li>The earliest finish adds up along the longest chain: 23 days.</li>
+<li>Slack is the latest possible finish minus the earliest.</li>
+<li>Watch the tasks with zero slack.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">days, ___ = TASKS[t]
 </code></pre>

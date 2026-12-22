@@ -66,12 +66,16 @@ full = layers * mats_per_layer * full_params(d, d)
 lora = layers * mats_per_layer * lora_params(d, d, r)
 print(f&quot;attention weights in those matrices: {full / 1e6:.0f}M   LoRA trainable: {lora / 1e6:.1f}M   ({100 * lora / full:.2f}%)&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Count LoRA parameters? <details><summary>Check your prediction</summary>Count LoRA parameters Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>return d_in * d_out</code>
-2. Read: <code>return r * (d_in + d_out)              # A is d_in x r, B is r x d_out</code>
-3. Read: <code>d = 4096                                   # a typical hidden size ...</code>
-4. Read: <code>layers, mats_per_layer, r = 32, 4, 16      # adapt q, k, v, o proje...</code></p>
+<p><strong>Predict first.</strong> LoRA trains what share of the weights in these layers?</p>
+<details><summary>Check your prediction</summary>0.78%: 16.8 million instead of 2,147 million. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Instead of one big table of d × d, it trains two thin ones.</li>
+<li>The thin ones have r × (d + d) numbers.</li>
+<li>32 layers with 4 tables each gives the total.</li>
+<li>Doubling r doubles the trainable part.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">return ___ * d_out
 </code></pre>

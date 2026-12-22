@@ -96,7 +96,7 @@ Short-term containment (hours) buys time; long-term containment (days) is the te
 <!-- deep: Isolate instead of deleting; disable keys, restrict network and snapshot disks. -->
 
 ### Containment in Kubernetes
-Pods are meant to be disposable, which is exactly why you must be careful: deleting a suspect pod destroys its filesystem and memory. The safer pattern is: **remove it from traffic without killing it**. Change the pod's labels so the Service and ReplicaSet no longer select it (the ReplicaSet starts a clean replacement); apply a **NetworkPolicy** that denies all traffic for the quarantine label; **cordon** the node so nothing new lands on it; save `kubectl logs --previous` and events; then investigate or snapshot. If the credential came from a ServiceAccount, remove or rotate it and check its RBAC with `kubectl auth can-i`.
+Pods are meant to be disposable, which is exactly why you must be careful: deleting a suspect pod destroys its filesystem and memory. The safer pattern is: **remove it from traffic without killing it**. Change the pod's labels so the Service and ReplicaSet no longer select it (the ReplicaSet starts a clean replacement); apply a **NetworkPolicy** that denies all traffic for the quarantine label; **cordon** the node so nothing new lands on it; save `kubectl logs` (add `--previous` if a container restarted) and events; then investigate or snapshot. If the credential came from a ServiceAccount, remove or rotate it and check its RBAC with `kubectl auth can-i`.
 
 Remember a NetworkPolicy only works if your cluster network plugin enforces it. Check this before the incident, not during it.
 
@@ -169,13 +169,16 @@ Create the same ticket every time, so nobody forgets a field while stressed.
 - Next update due (UTC):
 ```
 
-**Predict first.** What is the goal of this example: Incident ticket template? <details><summary>Check your prediction</summary>Create the same ticket every time, so nobody forgets a field while stressed. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why does the ticket ask about personal data before you know the answer?
+
+<details><summary>Check your prediction</summary>If the answer is yes, a legal clock starts, often 72 hours. Writing <code>unknown</code> reminds someone to find out quickly. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>- Severity: SEV2           &lt;!-- see the severity scale in the runbo...</code>
-2. Read: <code>- Status: investigating    &lt;!-- investigating, contained, recoverin...</code>
-3. Read: <code>- Detected (UTC): 2026-12-05T14:02Z</code>
-4. Read: <code>- Commander: Amina     Scribe: Tunde     Comms: Chidi</code>
+
+1. Severity and status come first, so a newcomer understands at once.
+2. Commander, scribe and comms are three people, so the person fixing is not also writing updates.
+3. Times are in UTC to match the logs.
+4. The evidence line points to where the files and hashes are.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -195,13 +198,16 @@ sha256sum -c ../hashes.sha256                           # later: prints OK for e
 printf '%s collected debug-logs.zip from GitHub UI by Amina\n' "$(date -u +%FT%TZ)" >> ../custody.txt
 ```
 
-**Predict first.** What is the goal of this example: Create an evidence folder with hashes? <details><summary>Check your prediction</summary>Copy, never alter the original, and hash everything the moment you collect it. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Next week someone asks whether the log was changed. Which command answers?
+
+<details><summary>Check your prediction</summary><code>sha256sum -c ../hashes.sha256</code>. <code>OK</code> means the file is the same as on the day it was collected. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>INC=INC-2026-001</code>
-2. Read: <code>mkdir -p ~/ir/$INC/evidence &amp;&amp; cd ~/ir/$INC/evidence    # one folde...</code>
-3. Read: <code>cp ~/Downloads/debug-logs.zip .                         # work on a...</code>
-4. Read: <code>sha256sum * &gt; ../hashes.sha256                          # record th...</code>
+
+1. One folder per incident keeps evidence apart.
+2. <code>cp</code> works on a copy, and <code>sha256sum &#42;</code> records its fingerprint.
+3. <code>chmod a-w</code> prevents accidental edits.
+4. <code>custody.txt</code> records who collected what, from where and when.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -219,13 +225,15 @@ echo "exit code: $?"                                   # 1 means leaks were foun
 jq -r '.[] | [.RuleID, .File, .Commit[0:8], .Date] | @tsv' /tmp/leaks.json
 ```
 
-**Predict first.** What is the goal of this example: Scan git history for a leaked secret? <details><summary>Check your prediction</summary>Find out whether and where a secret was committed, without printing the secret itself. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The report shows a commit from March. The file was deleted in April. Is the secret safe now?
+
+<details><summary>Check your prediction</summary>No. It is still in the history for anyone with a clone. Revoke it. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>gitleaks detect --source . --redact --report-format json --report-p...</code>
-2. Read: <code>echo &quot;exit code: $?&quot;                                   # 1 means le...</code>
-3. Read: <code>jq -r &#x27;.&#91;&#93; | &#91;.RuleID, .File, .Commit&#91;0:8&#93;, .Date&#93; | @tsv&#x27; /tmp/lea...</code>
-4. Compare the result with what the lesson says to expect.
+
+1. <code>detect</code> reads every commit, and exit code 1 means something was found.
+2. <code>--redact</code> hides the value, so the report can be shared.
+3. <code>jq</code> pulls out the rule, file, commit and date for the timeline.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -243,13 +251,16 @@ gh api -X DELETE repos/OWNER/REPO/actions/runs/RUN_ID/logs        # also delete 
 # Remember: deleting is not enough. The token must still be revoked and rotated.
 ```
 
-**Predict first.** What is the goal of this example: Find and remove a leaked CI artifact? <details><summary>Check your prediction</summary>Containment for the debug-log leak: list artifacts, save the evidence, then delete. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why download the artifact before deleting it?
+
+<details><summary>Check your prediction</summary>It is evidence. You need it to know exactly what was exposed, and it cannot be recovered afterwards. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>gh api repos/OWNER/REPO/actions/artifacts --jq &#x27;.artifacts&#91;&#93; | &#91;.id...</code>
-2. Read: <code>gh run download RUN_ID -n debug-logs -D ./evidence   # keep a copy ...</code>
-3. Read: <code>gh api -X DELETE repos/OWNER/REPO/actions/artifacts/ARTIFACT_ID   #...</code>
-4. Read: <code>gh api -X DELETE repos/OWNER/REPO/actions/runs/RUN_ID/logs        #...</code>
+
+1. The first call lists artifacts with their IDs and dates.
+2. <code>gh run download</code> saves a copy to the evidence folder.
+3. The two <code>DELETE</code> calls remove the artifact and the logs.
+4. Someone may already have a copy, so the token must still be revoked.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -266,13 +277,16 @@ gh api "repos/OWNER/REPO/actions/runs?per_page=50" \
 column -t -s$'\t' timeline-ci.tsv | head   # quick look; merge with other sources into timeline.md
 ```
 
-**Predict first.** What is the goal of this example: Build a timeline from workflow runs? <details><summary>Check your prediction</summary>Collect UTC facts from the CI system into a sortable file. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why does plain <code>sort</code> put these lines in time order?
+
+<details><summary>Check your prediction</summary>Each line starts with a UTC time written year first, so alphabetical order is also time order. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>gh api &quot;repos/OWNER/REPO/actions/runs?per_page=50&quot;</code>
-2. Read: <code>column -t -s$&#x27;\t&#x27; timeline-ci.tsv | head   # quick look; merge with...</code>
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.
+
+1. <code>gh api</code> asks for the last 50 runs.
+2. <code>--jq</code> keeps six fields and joins them with tabs.
+3. <code>.head&#95;sha&#91;0:8&#93;</code> shortens the commit so the table stays readable.
+4. Add lines from other sources in the same format, then sort again.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -291,13 +305,15 @@ aws cloudtrail lookup-events \
 # Look for: unfamiliar source IPs, regions you never use, IAM or CloudTrail changes
 ```
 
-**Predict first.** What is the goal of this example: Check where a leaked AWS key was used? <details><summary>Check your prediction</summary>Read-only lookup in the cloud audit log (CloudTrail keeps 90 days of management events). Not run here: needs a live system I do not have here.</details>
+**Predict first.** The table is empty. Does that prove the key was not used?
+
+<details><summary>Check your prediction</summary>No. This lookup covers management events for the last 90 days in one region. Reads of objects in S3 are not included by default. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>KEY=AKIAEXAMPLEEXAMPLE1                    # the key ID (not the se...</code>
-2. Read: <code>aws cloudtrail lookup-events</code>
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.
+
+1. The search uses the key's ID, which is not secret.
+2. <code>--query</code> keeps the time, the action and the user name.
+3. Look for places and actions you do not recognise, above all changes to users or to logging.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -329,13 +345,16 @@ aws iam put-role-policy --role-name ci-deploy-role --policy-name RevokeOlderSess
   --policy-document file:///tmp/revoke.json
 ```
 
-**Predict first.** What is the goal of this example: Disable keys and revoke role sessions? <details><summary>Check your prediction</summary>Stop the leaked credential first; keep it (inactive) for the investigation, delete it later. Not run here: needs a live system I do not have here.</details>
+**Predict first.** You disable the key. An attacker already has a temporary role session. Is it stopped?
+
+<details><summary>Check your prediction</summary>Not by that. The deny policy does it: it blocks every session issued before now. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>USER=ci-deployer</code>
-2. Read: <code>aws iam update-access-key --user-name $USER --access-key-id $KEY --...</code>
-3. Read: <code>aws iam create-access-key --user-name $USER        # new key; store...</code>
-4. Read: <code>aws iam list-access-keys --user-name $USER         # confirm one In...</code>
+
+1. <code>--status Inactive</code> stops the old key at once and can be undone.
+2. The list should show one inactive key and one active.
+3. <code>aws:TokenIssueTime</code> with <code>DateLessThan</code> matches older sessions, so new ones still work.
+4. The heredoc is not quoted, so <code>$NOW</code> is replaced by the time.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -355,13 +374,16 @@ aws ec2 create-snapshot --volume-id $VOL --description "INC-2026-001 evidence"  
 aws ec2 create-tags --resources $IID --tags Key=status,Value=quarantined Key=incident,Value=INC-2026-001
 ```
 
-**Predict first.** What is the goal of this example: Quarantine a cloud instance and snapshot it? <details><summary>Check your prediction</summary>Isolate a suspect EC2 instance without powering it off, and keep a copy of its disk. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why change the security group and not shut the server down?
+
+<details><summary>Check your prediction</summary>Shutting down loses what is in memory. An empty security group cuts new network traffic and keeps the machine running for study. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>IID=i-0123456789abcdef0</code>
-2. Read: <code>aws ec2 modify-instance-attribute --instance-id $IID --groups sg-0q...</code>
-3. Read: <code>VOL=$(aws ec2 describe-instances --instance-ids $IID</code>
-4. Read: <code>aws ec2 create-snapshot --volume-id $VOL --description &quot;INC-2026-00...</code>
+
+1. The quarantine group has no rules. Create it before you need it.
+2. <code>describe-instances</code> finds the first disk, and <code>create-snapshot</code> copies it. Repeat for any other disks.
+3. Connections already open may continue for a while, so check.
+4. Tags stop a colleague from "fixing" the machine.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -379,13 +401,16 @@ kubectl get pods -l app=web -o wide                # note the two pod names
 kubectl get endpoints web                          # two pod IPs are behind the Service
 ```
 
-**Predict first.** What is the goal of this example: Local Kubernetes drill cluster? <details><summary>Check your prediction</summary>Practise containment safely on your own laptop with kind (Docker required). Not run here: needs a live system I do not have here.</details>
+**Predict first.** How many addresses should <code>kubectl get endpoints web</code> show?
+
+<details><summary>Check your prediction</summary>Two, one for each pod, once both are ready. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>kind create cluster --name ir-drill                # a one-node clu...</code>
-2. Read: <code>kubectl create deployment web --image=nginx:1.27 --replicas=2</code>
-3. Read: <code>kubectl expose deployment web --port=80            # a Service that...</code>
-4. Read: <code>kubectl get pods -l app=web -o wide                # note the two p...</code>
+
+1. <code>kind create cluster</code> gives you a cluster that is safe to break.
+2. The Deployment runs two pods with the label <code>app=web</code>.
+3. <code>expose</code> creates a Service that finds pods by that label.
+4. Write down the pod names, because the next example removes one from service.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -400,17 +425,20 @@ POD=$(kubectl get pods -l app=web -o name | head -1)
 kubectl label $POD app- quarantine=INC-2026-001 --overwrite   # app- removes the label the Service selects
 kubectl get endpoints web                                     # the suspect pod IP is gone from the Service
 kubectl get pods -L app,quarantine                            # a replacement pod appears; the suspect stays running
-kubectl logs $POD --all-containers --previous > evidence/pod.log 2>&1   # save logs before anything else
+mkdir -p evidence && kubectl logs $POD --all-containers > evidence/pod.log   # add --previous only if a container restarted
 kubectl get events --sort-by=.lastTimestamp > evidence/events.txt
 ```
 
-**Predict first.** What is the goal of this example: Isolate a suspect pod? <details><summary>Check your prediction</summary>Take one pod out of traffic without deleting it, and let the ReplicaSet start a clean one. Not run here: needs a live system I do not have here.</details>
+**Predict first.** After the label is removed, how many <code>web</code> pods are running?
+
+<details><summary>Check your prediction</summary>Three. The Deployment sees only one matching pod and starts another, while the suspect keeps running outside the Service. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>POD=$(kubectl get pods -l app=web -o name | head -1)</code>
-2. Read: <code>kubectl label $POD app- quarantine=INC-2026-001 --overwrite   # app...</code>
-3. Read: <code>kubectl get endpoints web                                     # the...</code>
-4. Read: <code>kubectl get pods -L app,quarantine                            # a r...</code>
+
+1. <code>app-</code> with a minus removes the label.
+2. The endpoints list loses the suspect's address, so users no longer reach it.
+3. <code>-L app,quarantine</code> shows both labels as columns.
+4. Logs and events are saved to files before anything else is done to the pod.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -432,13 +460,16 @@ spec:
   policyTypes: [Ingress, Egress]   # listing both types with no rules means: deny everything
 ```
 
-**Predict first.** What is the goal of this example: NetworkPolicy to quarantine by label? <details><summary>Check your prediction</summary>Cut all traffic in and out of any pod carrying the quarantine label (needs a CNI that enforces policies). Not run here: needs a live system I do not have here.</details>
+**Predict first.** This policy is applied, and no pod has the label. What is blocked?
+
+<details><summary>Check your prediction</summary>Nothing. It waits. Adding the label to a pod isolates it straight away. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>apiVersion: networking.k8s.io/v1</code>
-2. Read: <code>kind: NetworkPolicy</code>
-3. Read: <code>name: quarantine-deny-all</code>
-4. Read: <code>quarantine: INC-2026-001     # applies only to pods you labelled</code>
+
+1. <code>matchLabels</code> ties the policy to one incident number.
+2. Listing both types with no rules means nothing in and nothing out.
+3. DNS is blocked too, since it is outgoing traffic.
+4. It needs a network plugin that enforces policies.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -456,13 +487,15 @@ kubectl get rolebindings,clusterrolebindings -A -o wide | grep cicd-deployer  # 
 kubectl delete clusterrolebinding cicd-deployer-admin   # remove cluster-wide power; re-add a namespaced Role later
 ```
 
-**Predict first.** What is the goal of this example: Check what a ServiceAccount can do? <details><summary>Check your prediction</summary>Measure the blast radius of a leaked Kubernetes credential, then cut it down. Not run here: needs a live system I do not have here.</details>
+**Predict first.** <code>can-i get secrets</code> answers yes for the deployer. What does that mean after a leak?
+
+<details><summary>Check your prediction</summary>Every secret it could read may have been read. Plan to rotate them all, not just the leaked token. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>SA=system:serviceaccount:default:cicd-deployer</code>
-2. Read: <code>kubectl auth can-i get secrets --as=$SA -n default  # the question ...</code>
-3. Read: <code>kubectl get rolebindings,clusterrolebindings -A -o wide | grep cicd...</code>
-4. Read: <code>kubectl delete clusterrolebinding cicd-deployer-admin   # remove cl...</code>
+
+1. <code>--list --as</code> shows everything this account can do.
+2. The bindings list shows where the power comes from.
+3. Deleting the cluster-wide binding removes it at once. The deployer stops working until you give it a smaller role.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -488,13 +521,16 @@ Write it within a few days while memory is fresh; share it widely.
 | 1 | Fail CI on upload-artifact of *.log | Amina | 2026-12-12 | prevent |
 ```
 
-**Predict first.** What is the goal of this example: Postmortem template? <details><summary>Check your prediction</summary>Write it within a few days while memory is fresh; share it widely. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Where in this template would "Chidi pushed the wrong file" go?
+
+<details><summary>Check your prediction</summary>Nowhere in that form. Write what allowed it, for example "nothing stopped log files being uploaded". The template asks for causes in the system. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>**Status:** draft   **Authors:** Amina, Tunde   **Review date:** 20...</code>
-2. Compare the result with what the lesson says to expect.
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.
+
+1. The summary is three sentences, for people who read nothing else.
+2. Every timeline line names its source.
+3. "Where we got lucky" finds problems that did no harm this time.
+4. The action has an owner, a date and a type, and it changes the system.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -529,13 +565,16 @@ Link each real technical check to the control IDs it supports, in a file you kee
   frequency: weekly
 ```
 
-**Predict first.** What is the goal of this example: Control map as code? <details><summary>Check your prediction</summary>Link each real technical check to the control IDs it supports, in a file you keep in Git. Not run here: needs a live system I do not have here.</details>
+**Predict first.** An auditor asks how you know production changes are reviewed. What do you show?
+
+<details><summary>Check your prediction</summary>The <code>CHG-01</code> entry: the command that checks it, the evidence file it makes and how often it runs. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>- id: CHG-01</code>
-2. Read: <code>title: Production changes are reviewed before merge</code>
-3. Read: <code>soc2: &#91;CC8.1&#93;</code>
-4. Read: <code>iso27001: &#91;A.8.32&#93;</code>
+
+1. Each control has your own ID and maps to SOC 2 and ISO 27001 numbers.
+2. One control can answer several standards.
+3. <code>check</code> is a command and not a promise.
+4. Confirm the mapped numbers against your own audit scope.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -581,13 +620,16 @@ jobs:
           retention-days: 90          # also copy to write-once storage for long audit periods
 ```
 
-**Predict first.** What is the goal of this example: Collect compliance evidence in a pipeline? <details><summary>Check your prediction</summary>A scheduled workflow that saves dated proof, with a hash manifest, as a by-product. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why hash the files at the end?
+
+<details><summary>Check your prediction</summary>The list of hashes lets anyone check later that the evidence was not changed after it was collected. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>name: compliance-evidence</code>
-2. Read: <code>schedule: &#91;{cron: &quot;0 5 * * 1&quot;}&#93;     # every Monday 05:00 UTC</code>
-3. Read: <code>workflow_dispatch: {}</code>
-4. Read: <code>contents: read                      # least privilege for the defau...</code>
+
+1. The job runs every Monday, so there is evidence for the whole period and not only for audit week.
+2. A separate read-only token is used, because the default one cannot read branch protection.
+3. The collection time is written to a file.
+4. Artifacts are kept for 90 days, so copy them somewhere permanent for longer audits.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -629,13 +671,16 @@ checkov -d infra/ --framework terraform \
 echo "exit: $?"                                  # non-zero fails the pipeline step
 ```
 
-**Predict first.** What is the goal of this example: Policy checks with Conftest and Checkov? <details><summary>Check your prediction</summary>Fail CI when a Kubernetes Deployment breaks a rule your control map promises. Not run here: needs a live system I do not have here.</details>
+**Predict first.** A Deployment has no <code>owner</code> label and is not privileged. How many messages appear?
+
+<details><summary>Check your prediction</summary>One, <code>Deployment &lt;name&gt; has no owner label</code>, and the exit code is 1. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>mkdir -p policy &amp;&amp; cat &gt; policy/k8s.rego &lt;&lt;&#x27;EOF&#x27;</code>
-2. Read: <code>package main</code>
-3. Read: <code>import rego.v1</code>
-4. Read: <code>input.kind == &quot;Deployment&quot;</code>
+
+1. Each <code>deny</code> rule fires only when all its lines are true.
+2. <code>not input.metadata.labels.owner</code> is true when the label is missing.
+3. <code>some c in</code> checks every container.
+4. Checkov then checks three settings on Terraform buckets: logging, versioning and encryption.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -667,13 +712,15 @@ spec:
 # Review results with: kubectl get policyreport -A
 ```
 
-**Predict first.** What is the goal of this example: Kyverno policy in audit mode? <details><summary>Check your prediction</summary>Watch what would be blocked in the cluster before you turn enforcement on. Not run here: needs a live system I do not have here.</details>
+**Predict first.** A Deployment has the label <code>owner: &quot;&quot;</code>. Does it pass?
+
+<details><summary>Check your prediction</summary>No. <code>?&#42;</code> needs at least one character, so an empty value is a violation. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>apiVersion: kyverno.io/v1</code>
-2. Read: <code>kind: ClusterPolicy</code>
-3. Read: <code>name: require-owner-label</code>
-4. Read: <code>- name: check-owner</code>
+
+1. <code>match</code> picks Deployments only.
+2. <code>Audit</code> records the problem and lets the Deployment through.
+3. <code>policyreport</code> lists what would be blocked, so you can fix those before changing to <code>Enforce</code>.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -693,13 +740,16 @@ aws cloudtrail validate-logs --trail-arn arn:aws:cloudtrail:us-east-1:1111222233
 # Keep the bucket in a separate account, with versioning and S3 Object Lock, and no delete permission for engineers
 ```
 
-**Predict first.** What is the goal of this example: Tamper-evident audit trail with CloudTrail? <details><summary>Check your prediction</summary>Create a multi-region trail with log file validation, then prove the logs were not edited. Not run here: needs a live system I do not have here.</details>
+**Predict first.** An attacker with bucket access edits an old log file. How would you find out?
+
+<details><summary>Check your prediction</summary><code>validate-logs</code> compares the files with signed digests and reports the one that does not match. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>aws cloudtrail create-trail --name org-trail --s3-bucket-name my-au...</code>
-2. Read: <code>aws cloudtrail start-logging --name org-trail</code>
-3. Read: <code>aws cloudtrail validate-logs --trail-arn arn:aws:cloudtrail:us-east...</code>
-4. Compare the result with what the lesson says to expect.
+
+1. <code>--is-multi-region-trail</code> covers every region, including ones you never use.
+2. <code>--enable-log-file-validation</code> makes AWS write signed digests.
+3. The trail records nothing until <code>start-logging</code>.
+4. Validation shows tampering but does not prevent it, so keep the bucket in another account with Object Lock.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -724,13 +774,16 @@ print("Notify regulator by:", deadline.isoformat())
 print("Time left:", "OVERDUE" if left.total_seconds() < 0 else str(left))
 ```
 
-**Predict first.** What is the goal of this example: 72-hour breach clock? <details><summary>Check your prediction</summary>A tiny script so the deadline is calculated, not guessed. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** You became aware on 5 December 2026 at 14:02 UTC. What is the deadline?
+
+<details><summary>Check your prediction</summary>8 December at 14:02 UTC, exactly 72 hours later. Weekends count. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;Print the regulator-notification deadline (72h after becoming aw...</code>
-2. Read: <code>import sys</code>
-3. Read: <code>from datetime import datetime, timedelta, timezone</code>
-4. Read: <code>aware = datetime.strptime(sys.argv&#91;1&#93;, &quot;%Y-%m-%dT%H:%MZ&quot;).replace(t...</code>
+
+1. <code>strptime</code> reads the time and <code>replace(tzinfo=...)</code> marks it as UTC.
+2. <code>timedelta(hours=72)</code> adds three days.
+3. If the time left is negative it prints <code>OVERDUE</code>.
+4. The clock starts when you become aware, not when the breach happened. Ask a lawyer how the rules apply to you.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -758,13 +811,16 @@ print(text)   # review the output yourself; regex redaction is a safety net, not
 # Use: python3 redact.py < debug.log > safe.log   then paste safe.log, and approve any action by hand
 ```
 
-**Predict first.** What is the goal of this example: Redact before asking an AI? <details><summary>Check your prediction</summary>Strip obvious secrets from a log before it goes into any model, then let a human decide. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The log says <code>password=hunter2</code>. Does this script hide it?
+
+<details><summary>Check your prediction</summary>No. The patterns cover AWS key IDs, bearer tokens, GitHub tokens and IP addresses. Add a pattern for passwords and read the result yourself. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import re, sys</code>
-2. Read: <code>(re.compile(r&quot;AKIA&#91;0-9A-Z&#93;{16}&quot;), &quot;&#91;AWS_KEY_ID&#93;&quot;),</code>
-3. Read: <code>(re.compile(r&quot;(?i)(authorization:\s*bearer\s+)\S+&quot;), r&quot;\1&#91;TOKEN&#93;&quot;),</code>
-4. Read: <code>(re.compile(r&quot;gh&#91;pousr&#93;_&#91;A-Za-z0-9&#93;{30,}&quot;), &quot;&#91;GITHUB_TOKEN&#93;&quot;),</code>
+
+1. Each pair is a pattern and its replacement.
+2. <code>\1</code> keeps the header name and replaces only the token.
+3. The loop applies every pattern to the whole text.
+4. It reads from standard input, so it fits in a pipe. With no input it prints an empty line.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -786,7 +842,7 @@ Goal: practise the lifecycle on paper and produce a runbook, with no tools and n
 ### Lab 2: Evidence and a timeline from a planted fake secret
 Goal: find a leaked secret in git history and record it as evidence, using a throwaway repo.
 1. Make a test repo: `mkdir /tmp/leaklab && cd /tmp/leaklab && git init -q`.
-2. Commit a file holding a **fake** token in the usual format, such as `echo 'API_TOKEN=ghp_FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE1234' > deploy.env`, then `git add . && git commit -qm "add deploy config"`.
+2. Commit a file holding a **fake** token in the usual format, made at random so the scanner treats it as real: `printf 'API_TOKEN=ghp_%s\n' "$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 36)" > deploy.env`, then `git add . && git commit -qm "add deploy config"`.
 3. Remove the file in a second commit: `git rm -q deploy.env && git commit -qm "remove token"`.
 4. Run `gitleaks detect --source . --redact --report-format json --report-path /tmp/leaks.json; echo $?` (install Gitleaks first if needed).
 5. Make an evidence folder, copy `/tmp/leaks.json` into it, hash it, and write a two-line timeline: the commit time that added the token and the commit time that removed it (`git log --format='%aI %h %s'`).
@@ -819,7 +875,7 @@ Goal: take one small app from commit to audit-ready, adding detection, a policy 
 ## Common mistakes
 - **Team starts investigating while the token is still valid** — curiosity before containment → revoke or rotate first, then investigate with the old credential kept inactive for evidence.
 - **Suspect server rebooted or deleted "to clean it"** — memory and temp files are lost, and the attacker's persistence may survive → isolate with a quarantine group or NetworkPolicy, snapshot, and rebuild from trusted code later.
-- **Pod deleted to stop it** — filesystem and process evidence disappears with it → relabel the pod out of the Service, save logs with `--previous`, then investigate.
+- **Pod deleted to stop it** — filesystem and process evidence disappears with it → relabel the pod out of the Service, save its logs, then investigate.
 - **Secret removed from the repo and the matter closed** — it still lives in git history, forks and caches → treat any pushed secret as compromised; revoke and rotate, history rewriting is optional cleanup.
 - **Deleting the artifact counts as the fix** — someone may already have downloaded it → deletion only limits future exposure; rotate the credential and check audit logs for use.
 - **No timeline, or local-time timestamps** — facts get mixed up and logs from different systems cannot be compared → one scribe, UTC only, each line with its evidence source.

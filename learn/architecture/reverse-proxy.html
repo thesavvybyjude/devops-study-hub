@@ -79,12 +79,15 @@ status.example.com {
     reverse_proxy uptime-kuma:3001
 }
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Caddy as the edge with automatic HTTPS? <details><summary>Check your prediction</summary>Caddy obtains and renews certificates itself. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>app.example.com {</code>
-2. Read: <code>encode gzip                         # compress responses</code>
-3. Read: <code>handle /api/* {</code>
-4. Read: <code>reverse_proxy api:5000          # service name on the shared network</code></p>
+<p><strong>Predict first.</strong> A browser asks for <code>app.example.com/api/users</code>. Which container answers, and what path does it receive?</p>
+<details><summary>Check your prediction</summary><code>api:5000</code>, and it receives the full path <code>/api/users</code>. <code>handle</code> does not strip the prefix; <code>handle&#95;path</code> would. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The first line is the domain. Caddy gets and renews a certificate for it if DNS points here and ports 80 and 443 are open.</li>
+<li><code>handle /api/&#42;</code> is tried first, and the plain <code>handle</code> catches everything else.</li>
+<li>The second site block sends another domain to a different container on the same server.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">encode ___                         # compress responses
 </code></pre>
@@ -100,12 +103,15 @@ status.example.com {
     networks: [appnet]
 # add under top-level volumes: caddy_data: and caddy_config:
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Add Caddy to Compose? <details><summary>Check your prediction</summary>Only Caddy publishes host ports; the backends have no <code>ports:</code> at all. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>image: caddy:2</code>
-2. Read: <code>ports: &#91;&quot;80:80&quot;, &quot;443:443&quot;&#93;</code>
-3. Read: <code>- ./Caddyfile:/etc/caddy/Caddyfile:ro</code>
-4. Read: <code>- caddy_data:/data               # stores certificates, keep it per...</code></p>
+<p><strong>Predict first.</strong> What goes wrong if <code>caddy&#95;data</code> is not a volume?</p>
+<details><summary>Check your prediction</summary>Each time the container is recreated Caddy asks for new certificates, and you can hit the certificate authority's rate limit. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Only Caddy publishes ports, so the other services stay private.</li>
+<li>The <code>Caddyfile</code> is mounted read-only with <code>:ro</code>.</li>
+<li>Joining <code>appnet</code> lets Caddy reach <code>web</code> and <code>api</code> by name.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">- caddy_data:/data               # stores ___, keep it persistent
 </code></pre>
@@ -131,12 +137,16 @@ http {
   }
 }
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Nginx reverse proxy? <details><summary>Check your prediction</summary>Use when you already run Nginx. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>events {}</code>
-2. Read: <code>client_max_body_size 10m;</code>
-3. Read: <code>listen 80;</code>
-4. Read: <code>location / {</code></p>
+<p><strong>Predict first.</strong> Without the <code>X-Real-IP</code> header, whose address would the app see in its logs?</p>
+<details><summary>Check your prediction</summary>The proxy's own address for every request, because Nginx is what connects to the app. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>client&#95;max&#95;body&#95;size 10m</code> rejects larger uploads with a 413.</li>
+<li><code>location /api/</code> is longer than <code>/</code>, so it wins for API paths.</li>
+<li><code>X-Forwarded-Proto</code> tells the app whether the visitor used HTTPS, which it needs to build correct links.</li>
+<li><code>proxy&#95;read&#95;timeout 60s</code> is how long Nginx waits before it returns a 504.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">proxy_pass http://web:5173;                    # ___ container
 </code></pre>
@@ -146,12 +156,15 @@ http {
 curl -i --resolve app.example.com:80:127.0.0.1 http://app.example.com/   # fake DNS locally
 curl -sI -H &quot;Host: app.example.com&quot; http://127.0.0.1/ | head -n 1        # send a Host header
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Check routing with curl? <details><summary>Check your prediction</summary>Test the edge without touching DNS by overriding name resolution. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>curl -i https://app.example.com/api/health                     # ex...</code>
-2. Read: <code>curl -i --resolve app.example.com:80:127.0.0.1 http://app.example.c...</code>
-3. Read: <code>curl -sI -H &quot;Host: app.example.com&quot; http://127.0.0.1/ | head -n 1  ...</code>
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> DNS is not set up yet. Which two commands still let you test the routing rule for <code>app.example.com</code>?</p>
+<details><summary>Check your prediction</summary>The ones with <code>--resolve</code> and with <code>-H &quot;Host: ...&quot;</code>. Both send the right host name to 127.0.0.1. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The first command tests the real path: DNS, TLS and proxy.</li>
+<li><code>--resolve name:port:address</code> tells curl which address to use without editing <code>/etc/hosts</code>.</li>
+<li><code>-I</code> asks for headers only, and <code>head -n 1</code> keeps the status line.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">curl -i https://app.example.com/api/health                     # ___ HTTP/2 200
 </code></pre>
@@ -161,7 +174,7 @@ curl -sI -H &quot;Host: app.example.com&quot; http://127.0.0.1/ | head -n 1     
 <section class="cyu"><h2>Check your understanding</h2><p>What does a reverse proxy hide?</p><ul><li>The backend servers<details><summary>Why?</summary><p>Correct. A reverse proxy sits in front of servers so clients see only one address.</p></details></li><li>The clients<details><summary>Why?</summary><p>Not this one. Hiding clients is what a forward proxy does.</p></details></li><li>The DNS<details><summary>Why?</summary><p>Not this one. Proxies do not hide DNS. They sit between clients and servers.</p></details></li></ul></section>
 <section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#reverse-proxy">reverse proxy</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#architecture/reverse-proxy">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="service-discovery.html">❮ Service discovery · 9 min</a><a rel="next" href="service-and-ingress.html">Service and Ingress · 9 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="service-discovery.html">❮ Service discovery · 9 min</a><a rel="next" href="service-and-ingress.html">Service and Ingress · 10 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

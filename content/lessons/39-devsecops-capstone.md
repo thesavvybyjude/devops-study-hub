@@ -166,13 +166,16 @@ printf 'pytest\n' > requirements-dev.txt
 pip install -r requirements.txt -r requirements-dev.txt
 ```
 
-**Predict first.** What is the goal of this example: Create the project skeleton? <details><summary>Check your prediction</summary>Start with an empty repository and the folder layout the rest of the lesson uses. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why is <code>.gitignore</code> written before any code?
+
+<details><summary>Check your prediction</summary>A file is ignored only if Git has not started tracking it. Adding the rule after a secret is committed is too late. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>mkdir -p ~/notes-secure &amp;&amp; cd ~/notes-secure</code>
-2. Read: <code>git init -b main</code>
-3. Read: <code>mkdir -p app tests policy k8s tools docs evidence .github/workflows</code>
-4. Read: <code>printf &#x27;%s\n&#x27; &#x27;.env&#x27; &#x27;*.key&#x27; &#x27;cosign.key&#x27; &#x27;*.db&#x27; &#x27;__pycache__/&#x27; &#x27;.v...</code>
+
+1. <code>mkdir -p</code> makes all the folders, one for each part of the project.
+2. The ignore list covers env files, keys, databases and the evidence folder.
+3. The virtual environment keeps packages local.
+4. Two requirement files keep test tools out of the final image.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -254,13 +257,16 @@ def test_rejects_bad_input():
     assert r.status_code == 400
 ```
 
-**Predict first.** What is the goal of this example: A small Flask notes API? <details><summary>Check your prediction</summary>This is the app. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** You start the app without <code>NOTES&#95;API&#95;KEY</code>. What happens?
+
+<details><summary>Check your prediction</summary>It stops with <code>RuntimeError: NOTES&#95;API&#95;KEY must be set</code>. No key, no start: that is failing closed. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import hmac, os, sqlite3</code>
-2. Read: <code>from flask import Flask, jsonify, request, abort</code>
-3. Read: <code>app = Flask(__name__)</code>
-4. Read: <code>DB = os.environ.get(&quot;NOTES_DB&quot;, &quot;/tmp/notes.db&quot;)      # writable pa...</code>
+
+1. The database path is in <code>/tmp</code>, because the container's disk will be read-only.
+2. <code>need&#95;key</code> compares keys in constant time and returns 401.
+3. <code>after&#95;request</code> adds safe headers to every response.
+4. The tests check health, a missing key and bad input.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -289,13 +295,16 @@ Data flow: client -> API container -> SQLite file. Pipeline -> registry -> clust
 | T9 | Elevation | Untrusted AI patch merged | AI is advisory, human approves | review rule |
 ```
 
-**Predict first.** What is the goal of this example: Write a STRIDE threat model file? <details><summary>Check your prediction</summary>Keep the threat model as a table in the repo so it changes with the code. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Which column turns this from a list of worries into something you can test?
+
+<details><summary>Check your prediction</summary>"Checked by". Each threat names the tool or test that would catch it. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>&lt;!-- docs/THREAT_MODEL.md --&gt;</code>
-2. Read: <code>Assets: note text, API key, the signed image, the CI identity.</code>
-3. Read: <code>Data flow: client -&gt; API container -&gt; SQLite file. Pipeline -&gt; regi...</code>
-4. Compare the result with what the lesson says to expect.
+
+1. Assets come first: what is worth protecting.
+2. The data flow is one line, enough for a small app.
+3. The nine rows cover all six STRIDE types at least once.
+4. T9 treats an AI's patch as untrusted, so a person must approve it.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -322,13 +331,16 @@ git add leak.txt && git commit -m "test" ; echo "exit: $?"   # expect the hook t
 git rm -f --cached leak.txt; rm leak.txt                       # clean up
 ```
 
-**Predict first.** What is the goal of this example: Block secrets with a Gitleaks pre-commit hook? <details><summary>Check your prediction</summary>The hook stops a leaked token before it becomes a commit. Not run here: needs a live system I do not have here.</details>
+**Predict first.** What should <code>exit:</code> print after the commit attempt?
+
+<details><summary>Check your prediction</summary>A number other than 0, because the hook stopped the commit. If it prints 0, the hook is not installed. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>- repo: https://github.com/gitleaks/gitleaks</code>
-2. Read: <code>rev: v8.24.0            # check the docs for the latest release tag</code>
-3. Read: <code>- id: gitleaks</code>
-4. Compare the result with what the lesson says to expect.
+
+1. The YAML pins the gitleaks version.
+2. <code>pre-commit install</code> connects it to Git.
+3. The test token has the shape of a GitHub token but is made up.
+4. The last line removes the file from the staging area and from disk.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -348,13 +360,16 @@ pip-audit -r requirements.txt
 echo "pip-audit exit: $?"
 ```
 
-**Predict first.** What is the goal of this example: Run Semgrep and pip-audit locally? <details><summary>Check your prediction</summary>Run both before you push; each exits non-zero on findings, so you can chain them in scripts. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Semgrep finds nothing and pip-audit finds one package. Is your code vulnerable?
+
+<details><summary>Check your prediction</summary>Your own code looks clean, but the app still ships a vulnerable library. The two tools look at different things. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>pipx install semgrep pip-audit      # isolated installs, no clash w...</code>
-2. Read: <code>semgrep scan --config p/ci --config p/python --error app/</code>
-3. Read: <code>echo &quot;semgrep exit: $?&quot;</code>
-4. Read: <code>pip-audit -r requirements.txt</code>
+
+1. <code>pipx</code> installs each tool separately from the project.
+2. Two rule packs are used together, and <code>--error</code> makes findings fail.
+3. <code>pip-audit -r</code> checks the pinned versions.
+4. The two <code>echo</code> lines show the exit codes a pipeline would see.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -384,13 +399,16 @@ EXPOSE 8000
 CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "app.main:app"]
 ```
 
-**Predict first.** What is the goal of this example: A hardened multi-stage Dockerfile? <details><summary>Check your prediction</summary>Small, pinned, non-root. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why a numeric <code>USER 10001</code> and not <code>USER appuser</code>?
+
+<details><summary>Check your prediction</summary>Kubernetes can check <code>runAsNonRoot</code> from a number. With a name it cannot tell, and it refuses to start the pod. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>FROM python:3.12-slim AS build</code>
-2. Read: <code>WORKDIR /src</code>
-3. Read: <code>COPY requirements.txt .</code>
-4. Read: <code>RUN pip install --no-cache-dir --prefix=/install -r requirements.txt</code>
+
+1. The first stage installs packages into <code>/install</code>.
+2. The second stage copies only that folder and the app.
+3. <code>USER</code> comes after the copies, so everything after it runs without root.
+4. <code>gunicorn</code> replaces Flask's development server.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -413,13 +431,16 @@ grype sbom:evidence/sbom.cdx.json --only-fixed -o table
 trivy image --severity HIGH,CRITICAL --exit-code 1 notes-api:ci
 ```
 
-**Predict first.** What is the goal of this example: Build, make an SBOM and gate on vulnerabilities? <details><summary>Check your prediction</summary>Build once, describe it, then fail on high findings. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Grype exits with 1, but <code>--only-fixed</code> shows an empty table. What does that mean?
+
+<details><summary>Check your prediction</summary>There are serious findings with no fix yet. You can change the base image, wait, or record an exception with a date. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>docker build -t notes-api:ci .</code>
-2. Read: <code>syft notes-api:ci -o cyclonedx-json=evidence/sbom.cdx.json</code>
-3. Read: <code>grype sbom:evidence/sbom.cdx.json --fail-on high -o table</code>
-4. Read: <code>echo &quot;grype exit: $?&quot;</code>
+
+1. The image is built first, then listed, then scanned.
+2. Scanning the SBOM checks exactly the list you will keep as evidence.
+3. <code>--fail-on high</code> counts high and critical.
+4. Trivy gives a second opinion, and small differences between tools are normal.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -441,13 +462,16 @@ cosign sign --yes --key cosign.key --tlog-upload=false "$DIGEST"      # check th
 cosign verify --key cosign.pub --insecure-ignore-tlog=true "$DIGEST"  # prints JSON and exits 0
 ```
 
-**Predict first.** What is the goal of this example: Sign and verify with a local key pair? <details><summary>Check your prediction</summary>Learn the flow offline. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why start a registry just to sign an image?
+
+<details><summary>Check your prediction</summary>Cosign stores the signature in a registry beside the image, and the digest it signs exists only after a push. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>docker run -d --name reg -p 5000:5000 registry:2</code>
-2. Read: <code>docker tag notes-api:ci localhost:5000/notes-api:ci</code>
-3. Read: <code>docker push localhost:5000/notes-api:ci</code>
-4. Read: <code>DIGEST=$(docker inspect --format &#x27;{{index .RepoDigests 0}}&#x27; localho...</code>
+
+1. The image is tagged for the local registry and pushed.
+2. <code>RepoDigests</code> gives the digest.
+3. The private key signs and the public key verifies.
+4. <code>verify</code> prints JSON and exits 0. Flags change between versions, so check the help.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -469,13 +493,16 @@ echo "zap exit: $?"                                   # 0 clean, 1 failures, 2 w
 docker rm -f notes
 ```
 
-**Predict first.** What is the goal of this example: Run a ZAP baseline against your own container? <details><summary>Check your prediction</summary>Start your own app on localhost, scan it passively, then stop it. Not run here: needs a live system I do not have here.</details>
+**Predict first.** ZAP finds two warnings. What does <code>zap exit:</code> print, given <code>-I</code>?
+
+<details><summary>Check your prediction</summary>0. <code>-I</code> ignores warnings for the exit code; the report still lists them. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>export NOTES_API_KEY=&quot;$(openssl rand -hex 16)&quot;       # random, loca...</code>
-2. Read: <code>docker run -d --name notes -p 8000:8000 -e NOTES_API_KEY notes-api:ci</code>
-3. Read: <code>sleep 3 &amp;&amp; curl -s localhost:8000/health              # {&quot;status&quot;:&quot;...</code>
-4. Read: <code>mkdir -p evidence &amp;&amp; chmod 777 evidence               # the ZAP con...</code>
+
+1. The API key is random and lives only in your shell.
+2. The health check proves the app is up before the scan.
+3. The evidence folder must be writable by ZAP's user.
+4. The last line removes the container.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -539,13 +566,16 @@ deny contains msg if {
 }
 ```
 
-**Predict first.** What is the goal of this example: Write Rego policies for the Dockerfile and manifest? <details><summary>Check your prediction</summary>Two small policy files, one per input type. Not run here: needs a live system I do not have here.</details>
+**Predict first.** A Dockerfile says <code>FROM python</code> with no tag. Does rule 2 catch it?
+
+<details><summary>Check your prediction</summary>No. It looks for text ending in <code>:latest</code>, and here there is no tag, although Docker uses latest. It is worth adding a rule. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>package main</code>
-2. Read: <code>import rego.v1</code>
-3. Read: <code>not has_user</code>
-4. Read: <code>msg := &quot;Dockerfile has no USER instruction; add a non-root USER&quot;</code>
+
+1. Conftest turns the Dockerfile into a list of instructions.
+2. <code>has&#95;user</code> is true if any instruction is <code>USER</code>, and <code>not has&#95;user</code> triggers the message.
+3. In the Kubernetes file, <code>containers&#91;&#95;&#93;</code> checks every container.
+4. Each message names the container and says what to do.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -595,13 +625,16 @@ spec:
           emptyDir: {}
 ```
 
-**Predict first.** What is the goal of this example: A Kubernetes manifest that passes the policies? <details><summary>Check your prediction</summary>Hardened pod settings from the Secure GitOps material: non-root, no escalation, dropped capabilities, read-only root and resource limits. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The root filesystem is read-only. Where can the app write its database?
+
+<details><summary>Check your prediction</summary>To <code>/tmp</code>, where an <code>emptyDir</code> is mounted. It is deleted with the pod, so this is fine for a demo and not for real data. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>apiVersion: apps/v1</code>
-2. Read: <code>kind: Deployment</code>
-3. Read: <code>name: notes-api</code>
-4. Read: <code>replicas: 1</code>
+
+1. The key comes from a Secret that is not in Git.
+2. The <code>securityContext</code> settings match what the policies ask for.
+3. Requests tell the scheduler what to reserve; limits cap what the app can use.
+4. No service account token is mounted, because the app does not need one.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -622,13 +655,16 @@ echo "exit: $?"          # expect 1 and the message about USER
 rm Dockerfile.bad
 ```
 
-**Predict first.** What is the goal of this example: Test the policies with Conftest? <details><summary>Check your prediction</summary>Run Conftest from a container so there is nothing to install. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why make a bad copy of the Dockerfile?
+
+<details><summary>Check your prediction</summary>To prove the policy can fail. A policy that passes everything looks the same as a good one until you test it. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>docker run --rm -v &quot;$PWD:/project&quot; openpolicyagent/conftest test --...</code>
-2. Read: <code>docker run --rm -v &quot;$PWD:/project&quot; openpolicyagent/conftest test --...</code>
-3. Read: <code>grep -v &#x27;^USER&#x27; Dockerfile &gt; Dockerfile.bad</code>
-4. Read: <code>docker run --rm -v &quot;$PWD:/project&quot; openpolicyagent/conftest test --...</code>
+
+1. Conftest runs from a container, so there is nothing to install.
+2. <code>--parser dockerfile</code> is needed because a Dockerfile is not YAML.
+3. <code>grep -v &#x27;^USER&#x27;</code> removes the line starting with USER.
+4. The last scan should exit 1 with the USER message.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -678,13 +714,16 @@ if __name__ == "__main__":
     main(sys.argv[1], sys.argv[2])
 ```
 
-**Predict first.** What is the goal of this example: An AI review helper that stays advisory? <details><summary>Check your prediction</summary>This script gathers scanner output, hides anything secret-shaped, and writes a prompt. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The AI says all findings are harmless. Does the pipeline pass?
+
+<details><summary>Check your prediction</summary>The AI has no effect on it. Its text is saved as advice; the scanners' exit codes decide. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import json, re, sys, pathlib, urllib.request</code>
-2. Read: <code>SECRET_SHAPES = re.compile(r&quot;(ghp_&#91;A-Za-z0-9&#93;{20,}|AKIA&#91;0-9A-Z&#93;{16}...</code>
-3. Read: <code>return SECRET_SHAPES.sub(&quot;&#91;REDACTED&#93;&quot;, text)</code>
-4. Read: <code>data = json.load(open(path))</code>
+
+1. <code>scrub</code> hides anything shaped like a key before it leaves your machine.
+2. Only the first 40 findings are used, which limits the prompt's size.
+3. The prompt asks for grouping, ranking and the smallest fix.
+4. The answer is saved under the heading "ADVISORY ONLY".
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -774,13 +813,16 @@ jobs:
       - run: cosign sign --yes "ghcr.io/${{ github.repository }}@${{ steps.build.outputs.digest }}"
 ```
 
-**Predict first.** What is the goal of this example: The full GitHub Actions pipeline? <details><summary>Check your prediction</summary>One workflow, several jobs, each a gate. Not run here: needs a live system I do not have here.</details>
+**Predict first.** A pull request passes all checks. Is an image signed and published?
+
+<details><summary>Check your prediction</summary>Not yet. Publishing and signing belong to pushes on main, after the merge. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>name: secure-pipeline</code>
-2. Read: <code>branches: &#91;main&#93;</code>
-3. Read: <code>contents: read                         # default to least privilege</code>
-4. Read: <code>runs-on: ubuntu-latest</code>
+
+1. Each kind of check is its own job, so they run at the same time and fail separately.
+2. The secret scan needs the full history.
+3. The default permission is read only, and only the publishing job gets more.
+4. Cosign signs the digest that the build step reported.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -802,13 +844,16 @@ kubectl exec deploy/notes-api -- id                           # expect uid=10001
 kubectl exec deploy/notes-api -- sh -c 'touch /app/x' ; echo "exit: $?"   # read-only root fs, expect an error
 ```
 
-**Predict first.** What is the goal of this example: Deploy to a local kind cluster and verify hardening? <details><summary>Check your prediction</summary>Use kind for a free local cluster. Not run here: needs a live system I do not have here.</details>
+**Predict first.** What should <code>touch /app/x</code> print?
+
+<details><summary>Check your prediction</summary>An error, <code>Read-only file system</code>, and an exit code that is not 0. Here a failure is the proof. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>kind create cluster --name capstone</code>
-2. Read: <code>kind load docker-image notes-api:ci --name capstone          # no r...</code>
-3. Read: <code>kubectl create secret generic notes-key --from-literal=api-key=&quot;$(o...</code>
-4. Read: <code>kubectl apply -f k8s/deployment.yaml</code>
+
+1. <code>kind load</code> copies the image into the cluster, so no registry is needed.
+2. The Secret is created with a random key.
+3. <code>rollout status</code> waits up to 90 seconds.
+4. <code>id</code> should show uid 10001, the user from the Dockerfile.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -831,13 +876,16 @@ gh api -X PUT repos/OWNER/notes-secure/branches/main/protection --input protecti
 rm protection.json
 ```
 
-**Predict first.** What is the goal of this example: Require the checks with branch protection? <details><summary>Check your prediction</summary>A pipeline that can be bypassed is a suggestion. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The <code>image</code> job is renamed to <code>build-image</code>. What happens to new pull requests?
+
+<details><summary>Check your prediction</summary>They wait forever for a check called <code>image</code>. The names here must match the job names. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>cat &gt; protection.json &lt;&lt;&#x27;EOF&#x27;</code>
-2. Read: <code>&quot;required_status_checks&quot;: {&quot;strict&quot;: true, &quot;contexts&quot;: &#91;&quot;secrets&quot;, ...</code>
-3. Read: <code>&quot;enforce_admins&quot;: true,</code>
-4. Read: <code>&quot;required_pull_request_reviews&quot;: {&quot;required_approving_review_count&quot;...</code>
+
+1. <code>strict</code> needs the branch to be up to date before merging.
+2. <code>enforce&#95;admins</code> applies the rules to you too.
+3. One approval is required, so a solo project needs a second person or a lower number.
+4. <code>gh api -X PUT</code> replaces the whole setting, so include everything you want to keep.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -857,13 +905,16 @@ sha256sum evidence/* > evidence/SHA256SUMS       # fingerprints so the files can
 ls -l evidence
 ```
 
-**Predict first.** What is the goal of this example: Collect evidence into one folder? <details><summary>Check your prediction</summary>Gather what the gates produced so the write-up can point at real files. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why keep a log of a passing check?
+
+<details><summary>Check your prediction</summary>Because "it passed" is a claim, and the file is the proof. Someone else can read it months later. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>mkdir -p evidence</code>
-2. Read: <code>cosign verify --key cosign.pub --insecure-ignore-tlog=true &quot;$DIGEST...</code>
-3. Read: <code>docker run --rm -v &quot;$PWD:/project&quot; openpolicyagent/conftest test --...</code>
-4. Read: <code>docker run --rm -v &quot;$PWD:/project&quot; openpolicyagent/conftest test --...</code>
+
+1. Each command sends its result to a named file.
+2. <code>DIGEST</code> must still be set from the signing step.
+3. The hashes let you show that files were not edited later.
+4. The hash file is being written while it is read, so its own line in the list will not verify.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -893,13 +944,16 @@ One example of a good suggestion and one you rejected.
 Honest list: passive DAST only, one app, one cluster. Next: admission policy, SLSA provenance.
 ```
 
-**Predict first.** What is the goal of this example: Portfolio write-up template? <details><summary>Check your prediction</summary>Two pages, evidence first. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why show a gate failing?
+
+<details><summary>Check your prediction</summary>A green pipeline could be checking nothing. A red run, its cause and the fix prove the gate works. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Compare the result with what the lesson says to expect.
-2. Compare the result with what the lesson says to expect.
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.
+
+1. Start with one sentence on what you built and why.
+2. Link threats to the gates that catch them.
+3. Show the digest and the verification output as evidence.
+4. End with honest limits, which earn more trust than claiming it is finished.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

@@ -321,13 +321,16 @@ for bad in ({**good, "tenant_id": "other"}, {**good, "model": "gpt-secret"}, {**
     except ValidationError as e: print(problem(e)["field"], "->", e.detail)
 ```
 
-**Predict first.** What is the goal of this example: Validate a chat request: allowlists, ceilings and problem-style errors? <details><summary>Check your prediction</summary>Validate a chat request: allowlists, ceilings and problem-style errors Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** A client sends <code>&quot;tenant&#95;id&quot;: &quot;other&quot;</code>. Is it ignored?
+
+<details><summary>Check your prediction</summary>No, it is rejected as an unknown field. Ignoring it could hide an attack. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>from dataclasses import dataclass</code>
-2. Read: <code>ALLOWED_MODELS = {&quot;small-model&quot;, &quot;large-model&quot;}       # your own al...</code>
-3. Read: <code>MAX_MESSAGES, MAX_CHARS, MAX_OUTPUT_TOKENS = 20, 8000, 1024</code>
-4. Read: <code>ROLES = {&quot;system&quot;, &quot;user&quot;, &quot;assistant&quot;}</code>
+
+1. Allowed fields and models are listed.
+2. The model names are your own, so you can change provider without telling clients.
+3. Limits on messages, length and output protect your bill.
+4. Each error names the field, so the client can fix it.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -388,13 +391,16 @@ print(handle(300, 200, 150))                                         # refilled
 print(handle(900, 200, 10))
 ```
 
-**Predict first.** What is the goal of this example: A token bucket that spends estimated tokens, with concurrency limits and reconciliation? <details><summary>Check your prediction</summary>A token bucket that spends estimated tokens, with concurrency limits and reconciliation Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** A request is estimated at 400 tokens and uses 290. What happens to the other 110?
+
+<details><summary>Check your prediction</summary>They go back into the bucket. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>class Clock:                                        # a fake clock ...</code>
-2. Read: <code>def __init__(self): self.t = 0.0</code>
-3. Read: <code>def __call__(self): return self.t</code>
-4. Read: <code>def sleep(self, s): self.t += s</code>
+
+1. The bucket fills at a steady rate up to a maximum.
+2. When it is too low, the answer is 429 with the seconds to wait: 2.9.
+3. A request larger than the whole bucket can never fit, so it gets 413.
+4. The clock is fake, so the result is always the same.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -438,13 +444,16 @@ try: call_with_retries(lambda a: (_ for _ in ()).throw(Transient(503, retry_afte
 except TimeoutError as e: print("stopped:", e)
 ```
 
-**Predict first.** What is the goal of this example: Retries with exponential backoff, full jitter, Retry-After and a deadline? <details><summary>Check your prediction</summary>Retries with exponential backoff, full jitter, Retry-After and a deadline Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The service says "retry after 15 seconds" and your limit is 10. What does the code do?
+
+<details><summary>Check your prediction</summary>It stops at once. Waiting would break the deadline. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import random</code>
-2. Read: <code>def __init__(self, status, retry_after=None): super().__init__(stat...</code>
-3. Read: <code>class Permanent(Exception): pass</code>
-4. Read: <code>rng, elapsed = rng or random.Random(0), 0.0                    # el...</code>
+
+1. Temporary errors are retried, and a bad request is not.
+2. The wait is random up to a growing maximum, so clients do not all return together.
+3. <code>Retry-After</code> is respected when it is longer.
+4. The deadline counts all attempts together.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -499,13 +508,16 @@ for e in parse("".join(stream_run("run-1", last_event_id=last_id))):       # the
 print("final text:", text)
 ```
 
-**Predict first.** What is the goal of this example: Server-sent events: framing, errors after the start, heartbeats and resuming? <details><summary>Check your prediction</summary>Server-sent events: framing, errors after the start, heartbeats and resuming Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The stream breaks after four words. How does the client get the rest?
+
+<details><summary>Check your prediction</summary>It connects again and sends the last ID it saw, 4. The server continues with word 5. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import json</code>
-2. Read: <code>RUNS = {&quot;run-1&quot;: &#91;&quot;Tuition &quot;, &quot;is &quot;, &quot;due &quot;, &quot;within &quot;, &quot;14 &quot;, &quot;day...</code>
-3. Read: <code>out += &quot;&quot;.join(f&quot;data: {line}\n&quot; for line in str(data).split(&quot;\n&quot;))</code>
-4. Read: <code>return out + &quot;\n&quot;</code>
+
+1. Each event has lines for the ID, type and data, and ends with an empty line.
+2. The status 200 was already sent, so the error comes as an event.
+3. Lines starting with <code>:</code> are comments that keep the connection alive.
+4. Joining both parts gives the full sentence.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -549,13 +561,16 @@ for threshold in (0.8, 0.9):
     print("  other tenant asking the same question ->", sc.get("B", "when is tuition due this term"))
 ```
 
-**Predict first.** What is the goal of this example: A cache key that cannot leak across tenants, and a semantic cache with a risky threshold? <details><summary>Check your prediction</summary>A cache key that cannot leak across tenants, and a semantic cache with a risky threshold Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** "when is tuition due" is saved. Someone asks "when is tuition refunded". What does the 0.8 cache answer?
+
+<details><summary>Check your prediction</summary>The wrong thing: "due within 14 days". At 0.9 it says nothing, which is safer. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import hashlib, json, math, re, time</code>
-2. Read: <code>from collections import Counter</code>
-3. Read: <code>canon = json.dumps({&quot;t&quot;: tenant, &quot;m&quot;: model, &quot;v&quot;: prompt_version, &quot;...</code>
-4. Read: <code>return hashlib.sha256(canon.encode()).hexdigest()&#91;:16&#93;</code>
+
+1. The exact cache key includes the tenant, model, prompt version and settings.
+2. Another tenant gets another key, so answers cannot leak.
+3. The semantic cache compares meaning, so nearly the same can be the opposite.
+4. Test the limit on pairs that look alike and differ.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -608,13 +623,16 @@ print("jobs processed:", len(PROCESSED), "(one job despite two submissions)")
 Q.put(None)
 ```
 
-**Predict first.** What is the goal of this example: Idempotent job submission with a worker and status polling? <details><summary>Check your prediction</summary>Idempotent job submission with a worker and status polling Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The user clicks twice with the same key. How many jobs run?
+
+<details><summary>Check your prediction</summary>One. The second click gets the same job number and a 200 instead of a 202. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import queue, threading, time, uuid</code>
-2. Read: <code>JOBS, KEYS, Q = {}, {}, queue.Queue()</code>
-3. Read: <code>LOCK = threading.Lock()</code>
-4. Read: <code>PROCESSED = &#91;&#93;</code>
+
+1. The key belongs to a tenant and is checked under a lock.
+2. The job goes in a queue, and a worker does it in the background.
+3. The client asks for the status until it is done.
+4. Another tenant gets 404, so it cannot tell the job exists.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -652,13 +670,16 @@ all_large = sum((tin / 1e6 * PRICES["large-model"][0] + tout / 1e6 * PRICES["lar
 print(f"cascade cost ${sum(spend.values()):.2f} versus ${all_large:.2f} if every call used the large model")
 ```
 
-**Predict first.** What is the goal of this example: A cost ledger with budgets and a model cascade? <details><summary>Check your prediction</summary>Prices are placeholders; read your provider&#x27;s price page. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Half of tenant A's requests are easy. What does sending them to the small model save overall?
+
+<details><summary>Check your prediction</summary>The bill is $1.35 and not $2.32, about 42% less. The prices are examples. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>from collections import defaultdict</code>
-2. Read: <code>PRICES = {&quot;small-model&quot;: (0.20, 0.80), &quot;large-model&quot;: (3.00, 15.00)...</code>
-3. Read: <code>BUDGET = {&quot;tenant-a&quot;: 5.00, &quot;tenant-b&quot;: 0.50}</code>
-4. Read: <code>ledger, spend = &#91;&#93;, defaultdict(float)</code>
+
+1. Every call is written to a ledger with its tokens and cost.
+2. Long or sensitive prompts go to the large model.
+3. At 80% of the budget there is a warning, and at 100% new requests stop.
+4. Check the quality of the small model's answers before you trust the saving.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -711,13 +732,16 @@ async def chat_stream(body: ChatIn, request: Request, tenant: str = Depends(curr
 async def healthz(): return {"status": "ok"}
 ```
 
-**Predict first.** What is the goal of this example: A FastAPI streaming endpoint (not run here)? <details><summary>Check your prediction</summary>Written from the FastAPI and Pydantic documentation; install with `pip install fastapi uvicorn pydantic`. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Why does the tenant come from the token and not from the request body?
+
+<details><summary>Check your prediction</summary>Anyone can write anything in the body. The token is checked, so it can be trusted. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import json, os, uuid</code>
-2. Read: <code>from fastapi import FastAPI, Header, HTTPException, Depends, Request</code>
-3. Read: <code>from fastapi.responses import StreamingResponse</code>
-4. Read: <code>from pydantic import BaseModel, Field, ConfigDict</code>
+
+1. Unknown fields are refused, and every number has limits.
+2. <code>current&#95;tenant</code> runs before the endpoint.
+3. Events are sent as they arrive.
+4. The headers stop caching and stop Nginx from holding back the stream.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -784,13 +808,16 @@ print("notes now   :", len(NOTES))
 srv.shutdown()
 ```
 
-**Predict first.** What is the goal of this example: A tiny REST server and what retries do to each verb? <details><summary>Check your prediction</summary>A stdlib server on a free local port, called with urllib. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** A client repeats a POST because the network failed. And a PUT?
+
+<details><summary>Check your prediction</summary>The POST makes a second note. The PUT leaves the same single note, so it is safe to repeat. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import json, threading, urllib.request, urllib.error</code>
-2. Read: <code>from http.server import BaseHTTPRequestHandler, HTTPServer</code>
-3. Read: <code>NOTES = {}</code>
-4. Read: <code>NEXT = &#91;1&#93;</code>
+
+1. The server is made with Python's own library.
+2. PUT gives 201 the first time and 200 after.
+3. DELETE gives 204 and then 404, but the end result is the same.
+4. To make POST safe, add an idempotency key.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

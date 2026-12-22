@@ -72,12 +72,15 @@ jq -r '.site[].alerts[] | [.riskdesc, .pluginid, .name, (.instances|length)] | @
 # totals per risk level
 jq -r '.site[].alerts[].riskdesc' zap-out/report.json | sed 's/ (.*//' | sort | uniq -c
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Summarise findings from the JSON report? <details><summary>Check your prediction</summary>Count alerts by risk and list rule IDs so you can triage quickly. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>jq -r &#x27;.site&#91;&#93;.alerts&#91;&#93; | &#91;.riskdesc, .pluginid, .name, (.instances...</code>
-2. Read: <code>jq -r &#x27;.site&#91;&#93;.alerts&#91;&#93;.riskdesc&#x27; zap-out/report.json | sed &#x27;s/ (.*...</code>
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> What does the second command print for a report with 3 medium and 5 low alerts?</p>
+<details><summary>Check your prediction</summary>Two lines, <code>5 Low</code> and <code>3 Medium</code>. <code>sed</code> removes the confidence in brackets, and <code>uniq -c</code> counts. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The first <code>jq</code> prints one row per alert: risk, rule, name and number of places.</li>
+<li><code>@tsv</code> puts tabs between the values, ready for a spreadsheet.</li>
+<li><code>sort</code> groups equal lines, which <code>uniq</code> needs.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">jq -r '.site[].alerts[].riskdesc' zap-out/report.json | sed 's/ (.*//' | sort | ___ -c
 </code></pre>

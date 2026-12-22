@@ -78,12 +78,16 @@ printf 'PORT=5000\nDB_URL=postgres://user:CHANGE_ME@db:5432/status\n' &gt; .env.
 git add . &amp;&amp; git commit -m &quot;chore: scaffold repo&quot;
 git tag project-00-scaffold            # first save point
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Scaffold the repository? <details><summary>Check your prediction</summary>One monorepo keeps the whole story together. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>mkdir -p statusboard/{app/{server,web},ops/{compose,k8s,terraform,a...</code>
-2. Read: <code>cd statusboard</code>
-3. Read: <code>git init -b main                       # modern default branch name</code>
-4. Read: <code>printf &#x27;node_modules/\n.env\n<em>.tfstate</em>\n.terraform/\n*.pem\n&#x27; &gt; .g...</code></p>
+<p><strong>Predict first.</strong> Why commit <code>.env.example</code> and not <code>.env</code>?</p>
+<details><summary>Check your prediction</summary>The example shows which settings are needed, with false values. The real file holds passwords and stays out of Git. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The braces create the whole folder tree in one command.</li>
+<li><code>.gitignore</code> is written before the first commit.</li>
+<li>The first commit holds only the structure.</li>
+<li>The tag marks a point you can return to.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">git init -b ___                       # modern default branch name
 </code></pre>
@@ -123,12 +127,16 @@ secrets:
 volumes:
   dbdata:
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Project 1: Compose stack with healthchecks? <details><summary>Check your prediction</summary>Start order matters: the API must wait until the database is healthy, not just started. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>image: postgres:16-alpine</code>
-2. Read: <code>POSTGRES_PASSWORD_FILE: /run/secrets/db_pw   # secret from a file, ...</code>
-3. Read: <code>POSTGRES_DB: status</code>
-4. Read: <code>secrets: &#91;db_pw&#93;</code></p>
+<p><strong>Predict first.</strong> Can you connect to Postgres from your laptop on port 5432?</p>
+<details><summary>Check your prediction</summary>No. Only <code>web</code> publishes a port. The database is reachable only from the other containers. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The password comes from a file, not from plain text.</li>
+<li>The API waits for the database's health check.</li>
+<li><code>DB&#95;HOST: db</code> uses the service name as the address.</li>
+<li>The named volume keeps the data when containers are replaced.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">POSTGRES_PASSWORD_FILE: /run/secrets/db_pw   # secret ___ a file, not plain env
 </code></pre>
@@ -152,12 +160,16 @@ USER node
 EXPOSE 5000
 CMD [&quot;node&quot;, &quot;server.js&quot;]
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Multi-stage, non-root Dockerfile? <details><summary>Check your prediction</summary>Build tools stay in the first stage; only the artifact and a non-root user ship. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>FROM node:22-alpine AS build</code>
-2. Read: <code>WORKDIR /app</code>
-3. Read: <code>COPY package*.json ./</code>
-4. Read: <code>RUN npm ci                         # exact versions from the lockfile</code></p>
+<p><strong>Predict first.</strong> You change one line of code and rebuild. Does <code>npm ci</code> run again?</p>
+<details><summary>Check your prediction</summary>No. The package files are copied first and have not changed, so Docker reuses that layer. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The first stage installs and builds.</li>
+<li>The second stage copies the result, owned by the user <code>node</code>.</li>
+<li><code>npm prune</code> removes development packages.</li>
+<li><code>USER node</code> makes the app run without root.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">FROM node:22-alpine AS ___
 </code></pre>

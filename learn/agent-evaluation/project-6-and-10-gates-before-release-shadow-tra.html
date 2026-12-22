@@ -91,12 +91,16 @@ jobs:
           name: eval-results
           path: evals/results/
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Regression gate: block when tool-call accuracy drops by more than two points? <details><summary>Check your prediction</summary>Regression gate: block when tool-call accuracy drops by more than two points Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import sys</code>
-2. Read: <code>def tool_call_accuracy(results):                                   ...</code>
-3. Read: <code>return sum(e == c for e, c in results) / len(results)</code>
-4. Read: <code>b, c = tool_call_accuracy(baseline), tool_call_accuracy(candidate)</code></p>
+<p><strong>Predict first.</strong> 5 of 100 tasks now use the wrong tool. Does the gate pass?</p>
+<details><summary>Check your prediction</summary>No. The drop is 5 points and the limit is 2. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Accuracy is the share of tasks with the right tool.</li>
+<li>The list shows which tasks got worse, so you can read them.</li>
+<li>In CI, exit code 1 blocks the merge.</li>
+<li>The results are saved even when it fails.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">def tool_call_accuracy(___):                                   # results: list of (expected_tool, called_tool)
 </code></pre>

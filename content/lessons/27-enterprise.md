@@ -157,13 +157,16 @@ jq -r '.[] | .createdAt[0:10]' runs.json \
   | sort | uniq -c
 ```
 
-**Predict first.** What is the goal of this example: Count deployments per week with the GitHub CLI? <details><summary>Check your prediction</summary>Use this for deployment frequency when your deploy workflow is named `deploy.yml`. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The output has a line <code>6 2026-W50</code>. What does it mean?
+
+<details><summary>Check your prediction</summary>Six successful deploy runs on main in ISO week 50, so deployment frequency was six that week. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>gh run list --workflow deploy.yml --branch main --status success</code>
-2. Read: <code>jq -r &#x27;.&#91;&#93; | .createdAt&#91;0:10&#93;&#x27; runs.json</code>
-3. Read: <code>| xargs -I{} date -d {} +%G-W%V</code>
-4. Read: <code>| sort | uniq -c</code>
+
+1. <code>gh run list</code> filters to successful runs of one workflow on one branch and saves them as JSON.
+2. <code>.createdAt&#91;0:10&#93;</code> keeps only the date part of the timestamp.
+3. <code>date -d {} +%G-W%V</code> turns each date into its ISO year and week.
+4. <code>sort | uniq -c</code> counts equal lines. <code>sort</code> is needed because <code>uniq</code> compares only neighbours.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -189,13 +192,16 @@ for tag in $(git tag --sort=creatordate); do
 done
 ```
 
-**Predict first.** What is the goal of this example: Compute change lead time from Git? <details><summary>Check your prediction</summary>Lead time for changes = time from commit to production. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The first tag has no tag before it. What range does the script use for it?
+
+<details><summary>Check your prediction</summary>Just the tag, so every commit up to it is counted. <code>${prev:+$prev..}</code> expands to nothing while <code>prev</code> is empty. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>set -euo pipefail</code>
-2. Read: <code>for tag in $(git tag --sort=creatordate); do</code>
-3. Read: <code>tag_ts=$(git log -1 --format=%ct &quot;$tag&quot;)           # tag commit tim...</code>
-4. Read: <code>range=${prev:+$prev..}$tag                         # commits new in...</code>
+
+1. <code>git tag --sort=creatordate</code> walks releases from oldest to newest.
+2. <code>git rev-list &quot;$range&quot;</code> lists the commits that are new in that release.
+3. <code>%ct</code> gives the commit time in seconds, and dividing the difference by 3600 gives hours.
+4. <code>prev=$tag</code> moves the window forward. This measures commit to tag, so add the deploy delay if tagging is not deploying.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -219,13 +225,15 @@ gh issue list --label incident --state closed --limit 100 --json createdAt,close
   --jq '.[] | ((.closedAt|fromdate) - (.createdAt|fromdate)) / 3600'
 ```
 
-**Predict first.** What is the goal of this example: Change failure rate and recovery time from labelled issues? <details><summary>Check your prediction</summary>Label every failed release or hotfix issue `change-failure` and every outage `incident`. Not run here: needs a live system I do not have here.</details>
+**Predict first.** <code>failures=3 deploys=60</code>. What does the script print for CFR, and what breaks if there were no deployments?
+
+<details><summary>Check your prediction</summary><code>CFR = 5%</code>. With zero deployments the Python line divides by zero and fails, which is why the comment says it needs deploys above 0. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>fail=$(gh issue list --label change-failure --state all --limit 500...</code>
-2. Read: <code>deploys=$(gh run list --workflow deploy.yml --status success --limi...</code>
-3. Read: <code>echo &quot;failures=$fail deploys=$deploys&quot;</code>
-4. Read: <code>python3 -c &quot;print(f&#x27;CFR = {$fail/$deploys:.0%}&#x27;)&quot;   # needs deploys...</code>
+
+1. The first query counts issues labelled <code>change-failure</code> since the start date.
+2. The second counts successful deploys over the same period; mixing periods would make the ratio meaningless.
+3. The last query subtracts opening time from closing time for each incident and divides by 3600 to get hours.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -266,13 +274,15 @@ jobs:
 ```
 Note: required reviewers on environments for private repositories need a paid plan (Team or Enterprise); on the free plan they work for public repositories.
 
-**Predict first.** What is the goal of this example: Production approval gate (delivery approval)? <details><summary>Check your prediction</summary>GitHub Environments with required reviewers act as the &quot;delivery approval&quot; step. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Unit tests fail. Does <code>deploy-staging</code> run, and does anyone get asked to approve production?
+
+<details><summary>Check your prediction</summary>Neither. <code>needs: build-test</code> stops staging, and <code>deploy-prod</code> needs staging, so the approval step is never reached. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>name: release</code>
-2. Read: <code>branches: &#91;main&#93;</code>
-3. Read: <code>contents: read</code>
-4. Read: <code>runs-on: ubuntu-latest</code>
+
+1. The workflow starts on a push to main with a read-only token.
+2. <code>needs</code> chains the three jobs, so each waits for the one before to succeed.
+3. <code>environment: production</code> is what pauses the job. The required reviewers are set in the repository settings, not in this file.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -302,13 +312,15 @@ jobs:
           fi
 ```
 
-**Predict first.** What is the goal of this example: Require a ticket ID in every pull request? <details><summary>Check your prediction</summary>Traceability: every change must point to a ticket (here an issue number such as `#42` or a Jira key such as `OPS-123`). Not run here: needs a live system I do not have here.</details>
+**Predict first.** A pull request is titled "Fix login bug". Does the check pass? What about "OPS-123 fix login bug"?
+
+<details><summary>Check your prediction</summary>The first fails and prints the hint. The second passes, because <code>&#91;A-Z&#93;+-&#91;0-9&#93;+</code> matches OPS-123. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>name: ticket-check</code>
-2. Read: <code>types: &#91;opened, edited, synchronize&#93;</code>
-3. Read: <code>runs-on: ubuntu-latest</code>
-4. Read: <code>- name: PR title must contain a ticket</code>
+
+1. <code>types</code> includes <code>edited</code>, so fixing the title runs the check again.
+2. The title is passed through <code>env</code>, so a title containing shell code is treated as text and not executed.
+3. <code>grep -Eq</code> is silent and only sets the exit code; <code>!</code> flips it, so no match leads to <code>exit 1</code>.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -327,13 +339,15 @@ A named reviewer must approve changes to sensitive files. This is the "separatio
 /db/migrations/         @my-org/dba
 ```
 
-**Predict first.** What is the goal of this example: CODEOWNERS for high-risk paths? <details><summary>Check your prediction</summary>A named reviewer must approve changes to sensitive files. Not run here: needs a live system I do not have here.</details>
+**Predict first.** A change touches <code>/.github/workflows/deploy.yml</code>. Which owners are asked: developers, platform, security, or all three?
+
+<details><summary>Check your prediction</summary>Platform and security. The last matching pattern wins, so the later line replaces the <code>&#42;</code> line instead of adding to it. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>*                       @my-org/developers</code>
-2. Read: <code>/infra/                 @my-org/platform-team</code>
-3. Read: <code>/.github/workflows/     @my-org/platform-team @my-org/security</code>
-4. Read: <code>/src/auth/              @my-org/security</code>
+
+1. <code>&#42;</code> gives every file a default owner.
+2. The more specific paths come after it so they can override it.
+3. The file only requests reviews. A branch rule must require code owner review for it to block a merge.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -359,13 +373,16 @@ JSON
 # note: on private repos this needs GitHub Team or Enterprise
 ```
 
-**Predict first.** What is the goal of this example: Protect main with the GitHub API? <details><summary>Check your prediction</summary>Branch protection forces reviews and passing checks. Not run here: needs a live system I do not have here.</details>
+**Predict first.** You are an admin and in a hurry. Can you push past a failing <code>build-test</code> check?
+
+<details><summary>Check your prediction</summary>No. <code>enforce&#95;admins: true</code> applies the same rules to admins. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>gh api -X PUT repos/OWNER/REPO/branches/main/protection --input - &lt;...</code>
-2. Read: <code>&quot;required_status_checks&quot;: {&quot;strict&quot;: true, &quot;contexts&quot;: &#91;&quot;build-test...</code>
-3. Read: <code>&quot;enforce_admins&quot;: true,</code>
-4. Read: <code>&quot;required_pull_request_reviews&quot;: {</code>
+
+1. <code>strict: true</code> means the branch must be up to date with main before merging.
+2. <code>contexts</code> must match the check names exactly, or the pull request waits for a check that never reports.
+3. <code>dismiss&#95;stale&#95;reviews</code> cancels an approval when new commits arrive, so nobody approves one thing and merges another.
+4. <code>--input -</code> reads the JSON from the heredoc.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -402,13 +419,15 @@ body:
         4. Close this issue (closing is mandatory)
 ```
 
-**Predict first.** What is the goal of this example: Standard change as an issue template? <details><summary>Check your prediction</summary>A standard change is pre-approved, so the template makes the trigger, window and steps explicit. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why does this change need no approval meeting?
+
+<details><summary>Check your prediction</summary>It is a standard change: low risk, done the same way each time and approved in advance. The form records that the agreed steps were followed. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>name: Standard change - TLS certificate renewal</code>
-2. Read: <code>description: Pre-approved, low risk. Use only when the certificate ...</code>
-3. Read: <code>labels: &#91;standard-change&#93;</code>
-4. Read: <code>- type: input</code>
+
+1. <code>labels</code> tags every issue, so standard changes can be counted later.
+2. <code>required: true</code> stops the form being submitted without a host, a window and the steps.
+3. The procedure is pre-filled, including <code>nginx -t</code> before the reload, so the check is not forgotten.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -446,13 +465,15 @@ body:
     attributes: {label: Proposed window (date and time with timezone)}
 ```
 
-**Predict first.** What is the goal of this example: Normal change request (RFC) template? <details><summary>Check your prediction</summary>For risky changes the RFC captures what an approver needs. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Which fields must be filled before the form can be submitted, and why those?
+
+<details><summary>Check your prediction</summary>"What and why" and "Back-out plan". Without the first nobody can judge the change; without the second nobody can undo it. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>name: RFC - normal change</code>
-2. Read: <code>description: Needs approval from the change authority before produc...</code>
-3. Read: <code>labels: &#91;rfc&#93;</code>
-4. Read: <code>- type: textarea</code>
+
+1. The <code>rfc</code> label separates normal changes from standard ones.
+2. Affected services and risk help the approver decide how much review is needed.
+3. The window field asks for a timezone, which avoids a common mistake between teams.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -475,13 +496,16 @@ git tag -a v1.3.1 -m "Hotfix for #57" && git push --tags
 git switch develop && git merge main            # carry the fix back so it is not lost
 ```
 
-**Predict first.** What is the goal of this example: Incident to hotfix flow? <details><summary>Check your prediction</summary>Incidents that need a code fix branch from the production tag, not from develop, then merge back everywhere. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why branch from the tag <code>v1.3.0</code> and not from the latest main?
+
+<details><summary>Check your prediction</summary>Main may hold unreleased work. Starting from the tag means the hotfix ships only the fix on top of what production runs. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>git fetch --tags</code>
-2. Read: <code>git switch -c hotfix/1.3.1 v1.3.0              # branch from the pr...</code>
-3. Read: <code>git commit -am &quot;Fix null pointer in checkout (#57)&quot;</code>
-4. Read: <code>git push -u origin hotfix/1.3.1</code>
+
+1. <code>git switch -c hotfix/1.3.1 v1.3.0</code> creates the branch at the released commit.
+2. <code>(#57)</code> links the commit to the incident, and <code>Fixes #57</code> closes the issue when the pull request merges.
+3. The new tag marks what was released, so the next hotfix has a starting point.
+4. Merging main back into develop stops the bug returning in the next release.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -505,13 +529,15 @@ docker push ghcr.io/OWNER/app:release-1.4.0
 docker compose pull && APP_TAG=release-1.3.0 docker compose up -d
 ```
 
-**Predict first.** What is the goal of this example: Snapshot and release artifact promotion? <details><summary>Check your prediction</summary>Every build goes to a snapshot repository; only approved builds are promoted to release. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why is the approved image retagged and not rebuilt from the same commit?
+
+<details><summary>Check your prediction</summary>A rebuild can pull newer base layers or packages, so you would ship something nobody tested. Retagging points a new name at the same bytes. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>SHA=$(git rev-parse --short HEAD)</code>
-2. Read: <code>docker build -t ghcr.io/OWNER/app:snapshot-$SHA .   # every CI build</code>
-3. Read: <code>docker push ghcr.io/OWNER/app:snapshot-$SHA</code>
-4. Read: <code>docker pull ghcr.io/OWNER/app:snapshot-$SHA</code>
+
+1. Every CI build is tagged <code>snapshot-&lt;commit&gt;</code>, so an image can be traced to its source.
+2. <code>docker tag</code> adds the release name without changing the content, so the digest stays the same.
+3. Rollback deploys the previous release tag, which works only if old tags are kept. This assumes <code>compose.yaml</code> reads <code>APP&#95;TAG</code>.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -537,13 +563,15 @@ done
 exit $bad     # non-zero turns the pipeline red
 ```
 
-**Predict first.** What is the goal of this example: Post-deploy version check (the Knight Capital lesson)? <details><summary>Check your prediction</summary>After every deployment, verify that every instance runs the expected version, and fail the pipeline if any does not. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Seven of eight hosts report the new commit. What does the script print and return?
+
+<details><summary>Check your prediction</summary>One MISMATCH line for the old host, and exit code 1, so the pipeline turns red. One forgotten server is exactly the failure this catches. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>expected=$1; shift</code>
-2. Read: <code>for host in &quot;$@&quot;; do</code>
-3. Read: <code>got=$(curl -fsS &quot;http://$host/__version__&quot; | jq -r .commit)   # app...</code>
-4. Read: <code>if &#91; &quot;$got&quot; != &quot;$expected&quot; &#93;; then</code>
+
+1. <code>shift</code> removes the expected SHA, leaving only the hosts in <code>$@</code>.
+2. <code>curl -fsS</code> fails on an HTTP error, so a broken host gives an empty version and counts as a mismatch.
+3. <code>bad=1</code> is remembered while the loop goes on, so you see every wrong host in one run.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -575,13 +603,16 @@ ansible-playbook -i inventory.ini drift.yml --check --diff
 ansible-playbook -i inventory.ini drift.yml
 ```
 
-**Predict first.** What is the goal of this example: Drift detection against a recorded desired state? <details><summary>Check your prediction</summary>A mini CMDB check with Ansible: the playbook declares the desired state, and check mode reports drift without changing anything. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Someone turned root login back on by hand. What does the <code>--check --diff</code> run change on the server?
+
+<details><summary>Check your prediction</summary>Nothing. It reports <code>changed=1</code> and shows the line that would change. Only the run without <code>--check</code> fixes it. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>- hosts: web</code>
-2. Read: <code>become: true</code>
-3. Read: <code>- name: nginx installed at the recorded state</code>
-4. Read: <code>name: nginx</code>
+
+1. The playbook is the recorded desired state: Nginx installed and <code>PermitRootLogin no</code>.
+2. The regular expression <code>^#?PermitRootLogin</code> matches the line whether or not it is commented out.
+3. <code>--check</code> previews and <code>--diff</code> shows the exact difference, so it is safe to run on a schedule.
+4. A real change to <code>sshd&#95;config</code> also needs an SSH reload, which this short playbook leaves out.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -607,13 +638,16 @@ sudo nginx -t && sudo systemctl reload nginx              # validate, then reloa
 for i in $(seq 1 50); do curl -s -o /dev/null -w "%{http_code}\n" localhost; done | sort | uniq -c
 ```
 
-**Predict first.** What is the goal of this example: Canary with Nginx weights? <details><summary>Check your prediction</summary>Send about 10 percent of traffic to the new version first and watch errors. Not run here: needs a live system I do not have here.</details>
+**Predict first.** You send 50 requests and the canary returns 500 for everything. Roughly what counts do you see?
+
+<details><summary>Check your prediction</summary>About 45 lines of 200 and 5 of 500, because weights 9 and 1 split traffic 90 to 10. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>upstream app {</code>
-2. Read: <code>server app_v1:8080 weight=9;   # stable version, 90% of requests</code>
-3. Read: <code>server app_v2:8080 weight=1;   # canary, 10% of requests</code>
-4. Read: <code>listen 80;</code>
+
+1. <code>upstream app</code> lists both versions with their weights.
+2. <code>nginx -t</code> checks the file before the reload, so a typo does not take the site down.
+3. The loop prints only status codes, and <code>sort | uniq -c</code> counts them.
+4. To roll back, remove the v2 line or mark it <code>down</code>, then reload.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -641,13 +675,15 @@ for name, s in sorted(scores.items(), key=lambda kv: kv[1])[:2]:
     print("Improve next:", name, s)
 ```
 
-**Predict first.** What is the goal of this example: Maturity self-assessment script? <details><summary>Check your prediction</summary>Score each practice 0 to 5, print the total and the two weakest practices to put in the next sprint. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The scores add up to 19 of 35. Which two areas does the script tell you to improve next?
+
+<details><summary>Check your prediction</summary>Central logs and alerts (1), then infrastructure as code (2). Security scans also scores 2, but Python's sort keeps the original order for ties. It prints <code>Score: 19/35 (54%)</code>. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>scores = {</code>
-2. Read: <code>&quot;source control for app and infra&quot;: 4,</code>
-3. Read: <code>&quot;branching and review&quot;: 3,</code>
-4. Read: <code>&quot;CI with unit tests&quot;: 4,</code>
+
+1. <code>scores</code> holds one mark out of 5 for each practice.
+2. <code>maximum</code> is 5 times the number of practices.
+3. <code>sorted(..., key=lambda kv: kv&#91;1&#93;)&#91;:2&#93;</code> orders by score and keeps the two lowest.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -667,13 +703,15 @@ print(f"lead time {total}h, working {work}h, efficiency {work/total:.0%}")
 print("biggest wait after:", max(steps, key=lambda s: s[2])[0])
 ```
 
-**Predict first.** What is the goal of this example: Value stream map arithmetic? <details><summary>Check your prediction</summary>Record working time and waiting time per step, then compute efficiency and find the biggest queue. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The work itself takes 29 hours. Guess the total lead time, and which wait is the longest.
+
+<details><summary>Check your prediction</summary>253 hours, so only 11% of the time is work. The longest wait, 120 hours, comes after approval. Coding faster would barely help. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>steps = &#91;(&quot;code&quot;, 16, 8), (&quot;review&quot;, 2, 24), (&quot;test&quot;, 8, 72),</code>
-2. Read: <code>(&quot;approval&quot;, 1, 120), (&quot;deploy&quot;, 2, 0)&#93;</code>
-3. Read: <code>work = sum(w for _, w, _ in steps)</code>
-4. Read: <code>total = sum(w + q for _, w, q in steps)</code>
+
+1. Each tuple is a step, its working hours and the wait after it.
+2. <code>work</code> adds the working hours; <code>total</code> adds work and waiting.
+3. <code>max(steps, key=lambda s: s&#91;2&#93;)</code> finds the step with the longest wait.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -691,13 +729,15 @@ sum(rate(http_requests_total{code!~"5.."}[30d])) / sum(rate(http_requests_total[
 (sum(rate(http_requests_total{code=~"5.."}[1h])) / sum(rate(http_requests_total[1h]))) / 0.001
 ```
 
-**Predict first.** What is the goal of this example: Availability and error budget with PromQL? <details><summary>Check your prediction</summary>SLO-style monitoring for a service exposing `http_requests_total` with a `code` label (assumed metric names; match your own). Not run here: needs a live system I do not have here.</details>
+**Predict first.** The second query returns 10. Is that good or bad?
+
+<details><summary>Check your prediction</summary>Bad. You are failing ten times faster than a 99.9% target allows, so a 30-day error budget would be gone in about three days. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>sum(rate(http_requests_total{code!~&quot;5..&quot;}&#91;30d&#93;)) / sum(rate(http_re...</code>
-2. Read: <code>(sum(rate(http_requests_total{code=~&quot;5..&quot;}&#91;1h&#93;)) / sum(rate(http_re...</code>
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.
+
+1. <code>code!~&quot;5..&quot;</code> keeps responses that are not server errors, and dividing by all responses gives availability.
+2. The second query uses a 1-hour window, so it shows what is happening now.
+3. Dividing by 0.001 compares the error ratio with the allowed 0.1%. A result of 1 means exactly on budget.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -728,13 +768,16 @@ jobs:
 #       with: {app: shop, environment: production}
 ```
 
-**Predict first.** What is the goal of this example: Reusable deployment workflow? <details><summary>Check your prediction</summary>One standard deploy pipeline for all repos: only the parameters change. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Fifty apps use this workflow at <code>@v1</code>. You fix a bug in it. How do the apps get the fix?
+
+<details><summary>Check your prediction</summary>Move the <code>v1</code> tag to the fixed commit, and every app uses it on its next run. That is convenient, and also why changes to a shared workflow need review. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>app: {required: true, type: string}</code>
-2. Read: <code>environment: {required: true, type: string}</code>
-3. Read: <code>runs-on: ubuntu-latest</code>
-4. Read: <code>environment: ${{ inputs.environment }}</code>
+
+1. <code>on: workflow&#95;call</code> makes the file callable from other repositories.
+2. <code>inputs</code> are typed and required, so a caller that forgets one fails at once.
+3. The job uses the <code>environment</code> input, so approval rules still apply.
+4. The caller needs only <code>uses:</code> and <code>with:</code>, a few lines instead of a full pipeline.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -753,13 +796,15 @@ Deploy                  C     I         I     A/R   I
 Post-deploy checks      R     I         I     A     I
 ```
 
-**Predict first.** What is the goal of this example: RACI table for a change? <details><summary>Check your prediction</summary>Exactly one Accountable per activity. Not run here: needs a live system I do not have here.</details>
+**Predict first.** How many people should be Accountable (A) for one activity, and who is it for "Approve for prod"?
+
+<details><summary>Check your prediction</summary>Exactly one. For production approval it is the product owner (PO). Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>Activity               Dev   Reviewer  PO    Ops   Security</code>
-2. Read: <code>Write the change        A/R   I         I     I     I</code>
-3. Read: <code>Review code             C     A/R       I     I     C</code>
-4. Read: <code>Approve for prod        I     C         A/R   C     C</code>
+
+1. R does the work, A answers for the result, C is asked first, and I is told afterwards.
+2. The person who writes the change is only I for reviewing it, so nobody approves their own work.
+3. In post-deploy checks the developer and Ops do the work, but Ops alone is accountable.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

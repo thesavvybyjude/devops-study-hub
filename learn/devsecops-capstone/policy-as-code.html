@@ -97,12 +97,16 @@ deny contains msg if {
     msg := sprintf(&quot;container %s uses the latest tag&quot;, [c.name])
 }
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Write Rego policies for the Dockerfile and manifest? <details><summary>Check your prediction</summary>Two small policy files, one per input type. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>package main</code>
-2. Read: <code>import rego.v1</code>
-3. Read: <code>not has_user</code>
-4. Read: <code>msg := &quot;Dockerfile has no USER instruction; add a non-root USER&quot;</code></p>
+<p><strong>Predict first.</strong> A Dockerfile says <code>FROM python</code> with no tag. Does rule 2 catch it?</p>
+<details><summary>Check your prediction</summary>No. It looks for text ending in <code>:latest</code>, and here there is no tag, although Docker uses latest. It is worth adding a rule. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Conftest turns the Dockerfile into a list of instructions.</li>
+<li><code>has&#95;user</code> is true if any instruction is <code>USER</code>, and <code>not has&#95;user</code> triggers the message.</li>
+<li>In the Kubernetes file, <code>containers&#91;&#95;&#93;</code> checks every container.</li>
+<li>Each message names the container and says what to do.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">package ___
 </code></pre>
@@ -146,12 +150,16 @@ spec:
         - name: tmp
           emptyDir: {}
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A Kubernetes manifest that passes the policies? <details><summary>Check your prediction</summary>Hardened pod settings from the Secure GitOps material: non-root, no escalation, dropped capabilities, read-only root and resource limits. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>apiVersion: apps/v1</code>
-2. Read: <code>kind: Deployment</code>
-3. Read: <code>name: notes-api</code>
-4. Read: <code>replicas: 1</code></p>
+<p><strong>Predict first.</strong> The root filesystem is read-only. Where can the app write its database?</p>
+<details><summary>Check your prediction</summary>To <code>/tmp</code>, where an <code>emptyDir</code> is mounted. It is deleted with the pod, so this is fine for a demo and not for real data. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The key comes from a Secret that is not in Git.</li>
+<li>The <code>securityContext</code> settings match what the policies ask for.</li>
+<li>Requests tell the scheduler what to reserve; limits cap what the app can use.</li>
+<li>No service account token is mounted, because the app does not need one.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">automountServiceAccountToken: false     # the app ___ calls the Kubernetes API
 </code></pre>
@@ -166,12 +174,16 @@ docker run --rm -v &quot;$PWD:/project&quot; openpolicyagent/conftest test --par
 echo &quot;exit: $?&quot;          # expect 1 and the message about USER
 rm Dockerfile.bad
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Test the policies with Conftest? <details><summary>Check your prediction</summary>Run Conftest from a container so there is nothing to install. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>docker run --rm -v &quot;$PWD:/project&quot; openpolicyagent/conftest test --...</code>
-2. Read: <code>docker run --rm -v &quot;$PWD:/project&quot; openpolicyagent/conftest test --...</code>
-3. Read: <code>grep -v &#x27;^USER&#x27; Dockerfile &gt; Dockerfile.bad</code>
-4. Read: <code>docker run --rm -v &quot;$PWD:/project&quot; openpolicyagent/conftest test --...</code></p>
+<p><strong>Predict first.</strong> Why make a bad copy of the Dockerfile?</p>
+<details><summary>Check your prediction</summary>To prove the policy can fail. A policy that passes everything looks the same as a good one until you test it. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Conftest runs from a container, so there is nothing to install.</li>
+<li><code>--parser dockerfile</code> is needed because a Dockerfile is not YAML.</li>
+<li><code>grep -v &#x27;^USER&#x27;</code> removes the line starting with USER.</li>
+<li>The last scan should exit 1 with the USER message.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">docker run --rm -v &quot;$PWD:/project&quot; openpolicyagent/conf___ test --parser dockerfile --policy policy Dockerfile
 </code></pre>
@@ -187,12 +199,16 @@ kubectl get pod -l app=notes-api -o jsonpath='{.items[0].spec.containers[0].secu
 kubectl exec deploy/notes-api -- id                           # expect uid=10001
 kubectl exec deploy/notes-api -- sh -c 'touch /app/x' ; echo &quot;exit: $?&quot;   # read-only root fs, expect an error
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Deploy to a local kind cluster and verify hardening? <details><summary>Check your prediction</summary>Use kind for a free local cluster. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>kind create cluster --name capstone</code>
-2. Read: <code>kind load docker-image notes-api:ci --name capstone          # no r...</code>
-3. Read: <code>kubectl create secret generic notes-key --from-literal=api-key=&quot;$(o...</code>
-4. Read: <code>kubectl apply -f k8s/deployment.yaml</code></p>
+<p><strong>Predict first.</strong> What should <code>touch /app/x</code> print?</p>
+<details><summary>Check your prediction</summary>An error, <code>Read-only file system</code>, and an exit code that is not 0. Here a failure is the proof. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>kind load</code> copies the image into the cluster, so no registry is needed.</li>
+<li>The Secret is created with a random key.</li>
+<li><code>rollout status</code> waits up to 90 seconds.</li>
+<li><code>id</code> should show uid 10001, the user from the Dockerfile.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">kind ___ cluster --name capstone
 </code></pre>
@@ -202,7 +218,7 @@ kubectl exec deploy/notes-api -- sh -c 'touch /app/x' ; echo &quot;exit: $?&quot
 <section class="cyu"><h2>Check your understanding</h2><p>Why write policy as code?</p><ul><li>Rules are checked consistently and reviewed like code<details><summary>Why?</summary><p>Correct. Humans forget, machines do not.</p></details></li><li>Policies are easier to ignore<details><summary>Why?</summary><p>Not this one. Automation reduces ignoring.</p></details></li><li>It removes policy<details><summary>Why?</summary><p>Not this one. It encodes it.</p></details></li></ul></section>
 <section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#policy-as-code">policy as code</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#devsecops-capstone/policy-as-code">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="dast-on-your-app.html">❮ DAST on your app · 8 min</a><a rel="next" href="ai-review.html">AI review · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="dast-on-your-app.html">❮ DAST on your app · 8 min</a><a rel="next" href="ai-review.html">AI review · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

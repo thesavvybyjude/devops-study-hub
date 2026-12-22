@@ -84,12 +84,16 @@ assert sorted(t for _, t in ix.store.values()) == sorted(doc[:2])
 print(&quot;new embedding model:&quot;, ix.ingest(&quot;handbook&quot;, doc[:2], model=&quot;embed-v2&quot;), &quot;-&gt; every chunk re-embedded, old ones removed&quot;)
 assert ix.embed_calls == 6 and len(ix.store) == 2
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Deterministic chunk ids and an incremental index sync? <details><summary>Check your prediction</summary>Adds, edits, deletes and a model change, each handled by comparing wanted ids with stored ids. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>&quot;&quot;&quot;Deterministic chunk ids make ingestion idempotent: re-running ad...</code>
-2. Read: <code>an edit replaces only the changed chunk, and removed text is delete...</code>
-3. Read: <code>import hashlib</code>
-4. Read: <code>return hashlib.sha256(f&quot;{model}|{doc_id}|{text}&quot;.encode()).hexdiges...</code></p>
+<p><strong>Predict first.</strong> You run the import again with nothing changed. How many chunks are embedded?</p>
+<details><summary>Check your prediction</summary>None. After one edit, one is added and one is removed. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The ID is a hash of the model, the document and the text.</li>
+<li>Same text, same ID, so there is nothing to do.</li>
+<li>Old IDs that are no longer wanted are deleted, or old text would still be found.</li>
+<li>A new embedding model changes every ID, so everything is done again.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">&quot;&quot;&quot;Deterministic ___ ids make ingestion idempotent: re-running adds nothing,
 </code></pre>

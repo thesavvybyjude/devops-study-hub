@@ -62,12 +62,16 @@ gitleaks git -v --redact .       # all repos, all history
 aws iam delete-access-key --user-name ci-bot --access-key-id AKIAXXXXXXXXXXXXXXXX
 # git filter-repo --replace-text expressions.txt   (everyone must re-clone afterwards)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Run a rotation playbook after a leak? <details><summary>Check your prediction</summary>Use this order when a key is exposed. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>aws iam update-access-key --user-name ci-bot</code>
-2. Read: <code>aws iam create-access-key --user-name ci-bot</code>
-3. Read: <code>vault kv put secret/ci/aws access_key=... secret_key=...</code>
-4. Read: <code>aws cloudtrail lookup-events</code></p>
+<p><strong>Predict first.</strong> Why deactivate the key first and not delete it?</p>
+<details><summary>Check your prediction</summary>Deactivating stops its use at once and can be undone if something important breaks. It also keeps the key listed while you investigate. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Step 1 stops the damage before anything else.</li>
+<li>Step 2 makes a replacement and stores it in the secret manager.</li>
+<li>Step 3 asks CloudTrail what the old key did. This lookup covers management events, not every data read.</li>
+<li>Step 4 finds other copies, and only then is the old key deleted. Rewriting history is tidying, not the fix.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">gitleaks git -v --redact .       # all ___, all history
 </code></pre>

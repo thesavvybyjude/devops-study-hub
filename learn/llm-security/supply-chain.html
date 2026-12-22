@@ -72,12 +72,16 @@ modelscan -p ~/.cache/huggingface/hub                # looks for unsafe serialis
 sha256sum ~/.cache/huggingface/hub/models--*/snapshots/*/*.safetensors &gt; model.sha256   # record checksums
 pip-audit                                            # known CVEs in your Python dependencies
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Pin and scan model artifacts? <details><summary>Check your prediction</summary>Treat a model like any other dependency: exact revision, safe format, scan, checksum. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>from huggingface_hub import snapshot_download</code>
-2. Read: <code>repo_id=&quot;sentence-transformers/all-MiniLM-L6-v2&quot;,   # a trusted, we...</code>
-3. Read: <code>revision=&quot;main&quot;,                                    # replace with ...</code>
-4. Read: <code>allow_patterns=&#91;&quot;<em>.safetensors&quot;, &quot;</em>.json&quot;, &quot;*.txt&quot;&#93;,# refuse pickle...</code></p>
+<p><strong>Predict first.</strong> <code>revision=&quot;main&quot;</code> is in the code. What is the risk until you replace it?</p>
+<details><summary>Check your prediction</summary>"main" can change. Tomorrow's download may be a different file from the one you reviewed. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>allow&#95;patterns</code> skips pickle-based weights, which can run code when loaded.</li>
+<li><code>modelscan</code> looks inside model files for unsafe content.</li>
+<li><code>sha256sum</code> saves a fingerprint to compare later.</li>
+<li><code>trust&#95;remote&#95;code=False</code> stops the model's repository running its own Python.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">from ___ import snapshot_download
 </code></pre>

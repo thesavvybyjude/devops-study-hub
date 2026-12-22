@@ -30,7 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Spec-Driven Development with AI Agents</a></nav>
 <article><h1>Architecture decision records</h1>
 <p class="meta">intermediate · by Jude Thompson · updated 2026-12-15</p>
-<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>An ADR records one decision with its context and consequences.</p><p><b>After this page you can:</b></p><ul><li>Write an ADR</li><li>Link it to the design</li></ul></section>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>An ADR records one decision with its context and consequences.</p><p><b>After this page you can:</b></p><ul><li>Write an ADR</li><li>Link it to the design</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>An ADR records one decision and why.</p></div>
 <div class="lead"><p>A design doc records the shape of the system once. An <strong>ADR</strong> (architecture decision record) records one decision, so that six months later someone can find out why. Think of a ship's log: not the whole map, just the turns and the reasons for them.</p>
 <p>The classic format by Michael Nygard has a title, a status (proposed, accepted, superseded), the context, the decision and the consequences. The MADR template adds decision drivers and the options considered with pros and cons. Pick one and keep it to half a page, stored as numbered files such as <code>docs/adr/0001-short-code-generation.md</code>.</p>
@@ -95,12 +95,16 @@ Chosen: fail open, because link creation is low risk and an outage should not st
 - Bad: abuse is possible during the outage, so we alert on limiter errors.
 - Login and payment endpoints use fail closed instead (see ADR-0004).
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: An ADR in MADR style? <details><summary>Check your prediction</summary>One decision, its options and its consequences. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>Status: accepted</code>
-2. Read: <code>Date: 2026-12-12</code>
-3. Read: <code>The limiter depends on Redis. If Redis is unreachable we must eithe...</code>
-4. Read: <code>Relates to requirement R3.2.</code></p>
+<p><strong>Predict first.</strong> Redis is down. Can people still create links? Can they log in?</p>
+<details><summary>Check your prediction</summary>They can create links, since that fails open. Login fails closed, because letting attackers guess passwords is worse than a short outage. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The context states the problem and links to R3.2.</li>
+<li>Both options are written fairly before one is chosen.</li>
+<li>The reason is in the decision: low risk, and the product stays usable.</li>
+<li>The bad consequence has an answer: alert on limiter errors.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">The limiter ___ on Redis. If Redis is unreachable we must either block link creation or allow it.
 </code></pre>

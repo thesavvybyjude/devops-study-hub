@@ -56,12 +56,16 @@ def parse(model_text: str) -&gt; Proposal | None:
     try: return Proposal.model_validate(json.loads(model_text))
     except (ValueError, ValidationError): return None   # fail closed: no action, ask a human
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Output guardrail: validate before you trust? <details><summary>Check your prediction</summary>Reject anything that is not the exact shape you expect, and never pass model text to a shell. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import json</code>
-2. Read: <code>from pydantic import BaseModel, Field, ValidationError   # installe...</code>
-3. Read: <code>action: str = Field(pattern=&quot;^(rollback|restart|none)$&quot;)</code>
-4. Read: <code>deployment: str = Field(pattern=r&quot;^&#91;a-z0-9-&#93;{1,63}$&quot;)</code></p>
+<p><strong>Predict first.</strong> The model returns <code>{&quot;action&quot;: &quot;delete&quot;, ...}</code>. What does <code>parse</code> return?</p>
+<details><summary>Check your prediction</summary><code>None</code>. Delete is not one of the three allowed words, so nothing happens and a person is asked. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The class lists the exact fields and their limits.</li>
+<li>The pattern for <code>deployment</code> blocks spaces and symbols that could change a command.</li>
+<li><code>sources</code> needs at least one item, so an answer without a source is refused.</li>
+<li>Any error gives <code>None</code>, never a guess.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___
 </code></pre>

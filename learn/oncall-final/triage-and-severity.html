@@ -48,12 +48,16 @@ kubectl rollout history deployment/web -n prod | tail -5
 kubectl top nodes 2&gt;/dev/null
 curl -s -o /dev/null -w 'site status %{http_code} in %{time_total}s\n' https://example.com/
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A first five minutes checklist? <details><summary>Check your prediction</summary>Run the same read-only commands every time you are paged, and write the results in the incident log. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>kubectl get nodes</code>
-2. Read: <code>kubectl get pods -A --field-selector=status.phase!=Running,status.p...</code>
-3. Read: <code>kubectl get events -A --sort-by=.lastTimestamp | tail -20</code>
-4. Read: <code>kubectl rollout history deployment/web -n prod | tail -5</code></p>
+<p><strong>Predict first.</strong> Which command answers "did we change something?", and why run it so early?</p>
+<details><summary>Check your prediction</summary><code>kubectl rollout history deployment/web -n prod</code>. Many incidents follow a recent change, and a rollback is often the fastest mitigation. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>date -u</code> gives the time for your log in UTC, so it matches server logs.</li>
+<li>The <code>--field-selector</code> hides Running and Succeeded pods, leaving only the unhealthy ones.</li>
+<li>Sorting events by <code>.lastTimestamp</code> puts the newest at the bottom, where <code>tail</code> shows them.</li>
+<li><code>curl -w</code> checks the site from outside and prints only the status code and the time taken.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">kubectl get ___
 </code></pre>

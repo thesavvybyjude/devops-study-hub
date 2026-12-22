@@ -76,12 +76,16 @@ rails:
       - self check output
 # also add prompts.yml defining the self_check_input and self_check_output policies; see the NeMo docs for the current schema
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Add guardrail scanners around the model? <details><summary>Check your prediction</summary>LLM Guard gives ready-made input and output scanners. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>from llm_guard.input_scanners import PromptInjection, Secrets</code>
-2. Read: <code>from llm_guard.output_scanners import Sensitive</code>
-3. Read: <code>in_scanners = &#91;PromptInjection(threshold=0.9), Secrets()&#93;</code>
-4. Read: <code>out_scanner = Sensitive(redact=True)                 # redacts pers...</code></p>
+<p><strong>Predict first.</strong> The injection scanner gives a risk below its threshold for a clever attack. What still protects you?</p>
+<details><summary>Check your prediction</summary>The tool rules and human approval from the earlier examples. A scanner is a filter that sometimes misses. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Each input scanner returns the cleaned text, a pass or fail, and a score.</li>
+<li>The loop stops at the first failure.</li>
+<li>The output scanner hides personal data in answers.</li>
+<li>NeMo Guardrails does the same job with a configuration file and a second model call, which adds time.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">from llm_guard.input_scanners ___ PromptInjection, Secrets
 </code></pre>
@@ -104,12 +108,16 @@ sum(increase(llm_tool_denied_total[10m])) &gt; 20
 # token spend running at three times the daily average
 sum(rate(llm_tokens_total[15m])) &gt; 3 * sum(rate(llm_tokens_total[1d]))
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Metrics and alerts for AI-specific events? <details><summary>Check your prediction</summary>Export counters for the events that matter, then alert on spikes. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>from prometheus_client import Counter, Histogram, start_http_server</code>
-2. Read: <code>TOOL_DENIED = Counter(&quot;llm_tool_denied_total&quot;, &quot;Tool calls refused&quot;...</code>
-3. Read: <code>APPROVALS   = Counter(&quot;llm_approvals_total&quot;, &quot;Human decisions&quot;, &#91;&quot;d...</code>
-4. Read: <code>BLOCKED_OUT = Counter(&quot;llm_output_blocked_total&quot;, &quot;Outputs blocked ...</code></p>
+<p><strong>Predict first.</strong> Denied tool calls jump from 1 to 30 in ten minutes. Which alert fires, and what might it mean?</p>
+<details><summary>Check your prediction</summary>The first, because 30 is more than 20. Someone may be probing, or a prompt change broke the app. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Counters only go up, so alerts use <code>increase</code> or <code>rate</code>.</li>
+<li>Labels split the count by tool or by decision.</li>
+<li><code>start&#95;http&#95;server(9108)</code> opens the page Prometheus reads.</li>
+<li>The second alert compares the last 15 minutes with the daily average.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">from ___ import Counter, Histogram, start_http_server
 </code></pre>

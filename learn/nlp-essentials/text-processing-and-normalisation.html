@@ -69,12 +69,16 @@ print(len(raw.encode(&quot;utf-8&quot;)), &quot;bytes vs&quot;, len(raw), &quot;
 a, b = &quot;é&quot;, &quot;é&quot;                                                    # two ways to write the same letter
 print(a == b, unicodedata.normalize(&quot;NFC&quot;, a) == unicodedata.normalize(&quot;NFC&quot;, b))
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Normalise text safely? <details><summary>Check your prediction</summary>Normalise text safely Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import re</code>
-2. Read: <code>import unicodedata</code>
-3. Read: <code>text = unicodedata.normalize(&quot;NFC&quot;, text)          # one canonical ...</code>
-4. Read: <code>text = re.sub(r&quot;&lt;&#91;^&gt;&#93;+&gt;&quot;, &quot; &quot;, text)               # drop HTML tags</code></p>
+<p><strong>Predict first.</strong> Two versions of "é" look the same on screen. Does Python say they are equal?</p>
+<details><summary>Check your prediction</summary>No: <code>False</code> before normalising and <code>True</code> after. One is a single character and the other is a letter plus an accent. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>NFC</code> gives every character one standard form.</li>
+<li>Tags are removed, and links and long numbers become placeholders.</li>
+<li>The Yoruba text keeps its marks, because removing them changes the meaning.</li>
+<li>72 characters take 79 bytes, since marked letters need more than one.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___
 </code></pre>

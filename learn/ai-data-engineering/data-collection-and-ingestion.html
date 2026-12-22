@@ -78,12 +78,16 @@ print(load_new(), load_new())          # 3 then 0
 db.execute(&quot;INSERT INTO source VALUES (4, '2026-01-04', 40)&quot;)
 print(load_new(), db.execute(&quot;SELECT COUNT(*) FROM raw_orders&quot;).fetchone())
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Idempotent incremental ingestion with a watermark? <details><summary>Check your prediction</summary>Running it twice loads each record once. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import sqlite3</code>
-2. Read: <code>db = sqlite3.connect(&quot;:memory:&quot;)</code>
-3. Read: <code>db.executescript(&quot;&quot;&quot;</code>
-4. Read: <code>CREATE TABLE source (id INTEGER PRIMARY KEY, updated_at TEXT, amoun...</code></p>
+<p><strong>Predict first.</strong> <code>load&#95;new()</code> runs twice in a row. What does it print?</p>
+<details><summary>Check your prediction</summary><code>3 0</code>. The second run finds nothing newer than the watermark. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The watermark stores the latest date already loaded.</li>
+<li>Only rows after it are read.</li>
+<li><code>INSERT OR REPLACE</code> means a repeat does not create doubles.</li>
+<li>After one new row, the next run loads 1 and the table has 4. A late row with an old date would be missed.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___
 </code></pre>

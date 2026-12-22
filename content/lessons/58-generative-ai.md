@@ -221,13 +221,16 @@ for t in (0, 100, 300, 600, 999):
 print("at the end the data is close to standard noise: mean about 0 and std about 1")
 ```
 
-**Predict first.** What is the goal of this example: Forward diffusion: noise a signal and watch the signal-to-noise ratio fall? <details><summary>Check your prediction</summary>Forward diffusion: noise a signal and watch the signal-to-noise ratio fall Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The data has a mean of 3. What are the mean and spread after 999 steps of noise?
+
+<details><summary>Check your prediction</summary>About 0 and 1: pure noise. Nothing of the original is visible. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>betas = np.linspace(1e-4, 0.02, T)                  # a linear nois...</code>
-3. Read: <code>alphas = 1.0 - betas</code>
-4. Read: <code>abar = np.cumprod(alphas)                            # abar_t = pro...</code>
+
+1. <code>abar</code> is how much of the signal is left after t steps.
+2. Any step can be reached at once: a share of the data plus a share of noise.
+3. The signal weight falls from 1.0 to 0.006.
+4. Training teaches a model to undo this.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -259,13 +262,16 @@ for t in range(T - 1, -1, -1):
 print(f"generated: mean={x.mean():.3f} std={x.std():.3f}   target: mean={MU} std={SIGMA}")
 ```
 
-**Predict first.** What is the goal of this example: Reverse diffusion with an exact denoiser, on data we can solve? <details><summary>Check your prediction</summary>For Gaussian data the ideal noise predictor has a closed form, so we can run real DDPM sampling without training a network. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** It starts from pure noise. What do the generated numbers look like?
+
+<details><summary>Check your prediction</summary>Mean 3.000 and spread 0.501, almost exactly the target of 3.0 and 0.5. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>betas = np.linspace(1e-4, 0.02, T)</code>
-3. Read: <code>alphas = 1.0 - betas</code>
-4. Read: <code>abar = np.cumprod(alphas)</code>
+
+1. The loop runs backward from step 999 to 0.
+2. Each step removes a little of the predicted noise and adds a smaller amount of new noise.
+3. No noise is added at the last step.
+4. Here the perfect prediction is known; real systems train a network to make it.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -291,13 +297,16 @@ for w in (0, 1, 3, 7.5, 15):
 print("w=1 is the plain conditional model; large w pushes far past it, which can oversaturate images")
 ```
 
-**Predict first.** What is the goal of this example: Classifier-free guidance as a vector mix? <details><summary>Check your prediction</summary>Classifier-free guidance as a vector mix Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Guidance goes from 1 to 7.5. How much harder is the push toward the prompt?
+
+<details><summary>Check your prediction</summary>7.5 times: from 0.50 to 3.75. It follows the prompt more but can look unnatural. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>rng = np.random.default_rng(2)</code>
-3. Read: <code>eps_uncond = rng.normal(0, 1, size=6)                 # noise predi...</code>
-4. Read: <code>direction = np.array(&#91;1, 0, 0, 0, 0, 0.0&#93;)            # what the pr...</code>
+
+1. The model predicts twice, with and without the prompt.
+2. The difference is what the prompt adds.
+3. <code>w</code> multiplies that difference.
+4. 0 ignores the prompt and 1 is the plain model.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -322,13 +331,16 @@ for name, (w, h) in {"thumbnail": (320, 240), "phone photo": (4000, 3000), "scan
 print("crop to the region you need and send a smaller image when detail allows")
 ```
 
-**Predict first.** What is the goal of this example: Image tokens and cost for a vision-language model? <details><summary>Check your prediction</summary>Every provider differs; this shows the shape of the calculation with an assumed 28-pixel patch and a placeholder price. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** A phone photo has 156 times more pixels than the thumbnail. Does it cost 156 times more?
+
+<details><summary>Check your prediction</summary>No, about 22 times: 2,352 tokens against 108. Large pictures are made smaller first. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import math</code>
-2. Read: <code>scale = min(1.0, max_side / max(width, height))        # providers ...</code>
-3. Read: <code>w, h = int(width * scale), int(height * scale)</code>
-4. Read: <code>return math.ceil(w / patch) * math.ceil(h / patch)</code>
+
+1. The longest side is limited to 1,568 pixels.
+2. The picture is cut into squares of 28 pixels, and each is one token.
+3. The price is a placeholder, and the rules differ between providers.
+4. Cropping to the part you need saves money.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -361,13 +373,15 @@ print("real vs shifted:", round(fid(real, shifted), 3))
 print("real vs real   :", round(fid(real, rng.normal(0, 1, size=(5000, d))), 3), "(noise floor for this sample size)")
 ```
 
-**Predict first.** What is the goal of this example: Compute FID from feature vectors? <details><summary>Check your prediction</summary>FID is the Fréchet distance between two Gaussians fitted to feature vectors. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Sharp but wrong pictures, or blurry pictures of the right thing: which gets the worse FID here?
+
+<details><summary>Check your prediction</summary>The wrong ones: 16.0 against 4.0 for the blurry ones. Lower is better. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>from scipy import linalg</code>
-3. Read: <code>mu1, mu2 = f1.mean(0), f2.mean(0)</code>
-4. Read: <code>s1, s2 = np.cov(f1, rowvar=False), np.cov(f2, rowvar=False)</code>
+
+1. FID compares the average and the spread of two sets of features.
+2. The shifted set has the wrong average, and the blurry set has too little spread.
+3. Two samples of the same data still give 0.03, so ignore differences that small.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -395,13 +409,16 @@ print("dropped words:", round(wer(ref, "welcome to family worship center this su
 print("hallucinated :", round(wer(ref, ref + " thanks for watching and please subscribe"), 3))
 ```
 
-**Predict first.** What is the goal of this example: Word error rate for speech recognition? <details><summary>Check your prediction</summary>Word error rate for speech recognition Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The transcript is perfect, then adds six made-up words. What is the error rate?
+
+<details><summary>Check your prediction</summary>0.667: 6 extra words over 9 real ones. It can go above 1. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>r, h = reference.lower().split(), hypothesis.lower().split()</code>
-2. Read: <code>d = &#91;&#91;0&#93; * (len(h) + 1) for _ in range(len(r) + 1)&#93;</code>
-3. Read: <code>cost = 0 if r&#91;i - 1&#93; == h&#91;j - 1&#93; else 1</code>
-4. Read: <code>d&#91;i&#93;&#91;j&#93; = min(d&#91;i - 1&#93;&#91;j&#93; + 1, d&#91;i&#93;&#91;j - 1&#93; + 1, d&#91;i - 1&#93;&#91;j - 1&#93; + c...</code>
+
+1. The table finds the fewest changes: added, removed or swapped words.
+2. One wrong spelling costs 1 of 9, which is 0.111.
+3. Two missing words cost 0.222.
+4. Speech models can invent words in silence, so read the ends of recordings.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -435,13 +452,16 @@ asr = pipeline("automatic-speech-recognition", model=os.environ.get("ASR_MODEL",
 print(asr("sermon.wav", return_timestamps=True)["text"])
 ```
 
-**Predict first.** What is the goal of this example: Diffusers, a vision model and Whisper (not run here)? <details><summary>Check your prediction</summary>Written from the Hugging Face documentation; they need a GPU and model downloads. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** You run it twice with seed 1234. Do you get the same picture?
+
+<details><summary>Check your prediction</summary>Yes on the same setup. Another model version, GPU or scheduler can change it, so write them all down. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import os, torch</code>
-2. Read: <code>from diffusers import AutoPipelineForText2Image</code>
-3. Read: <code>MODEL_ID = os.environ.get(&quot;T2I_MODEL&quot;, &quot;&lt;text-to-image-model-id&gt;&quot;) ...</code>
-4. Read: <code>pipe = AutoPipelineForText2Image.from_pretrained(MODEL_ID, torch_dt...</code>
+
+1. Half precision (<code>float16</code>) saves GPU memory.
+2. The negative prompt lists what to avoid.
+3. Steps set the quality and the time, and guidance sets how closely it follows the prompt.
+4. The last part turns a recording into text with times.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

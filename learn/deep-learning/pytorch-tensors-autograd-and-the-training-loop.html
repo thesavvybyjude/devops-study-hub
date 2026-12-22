@@ -85,12 +85,16 @@ for epoch in range(5):
 
 torch.save({&quot;model&quot;: model.state_dict(), &quot;opt&quot;: opt.state_dict(), &quot;epoch&quot;: epoch}, &quot;checkpoint.pt&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: The PyTorch training loop (not run here)? <details><summary>Check your prediction</summary>Written from the PyTorch tutorials. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import torch</code>
-2. Read: <code>from torch import nn</code>
-3. Read: <code>from torch.utils.data import DataLoader, TensorDataset</code>
-4. Read: <code>device = &quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;</code></p>
+<p><strong>Predict first.</strong> What goes wrong if you forget <code>opt.zero&#95;grad()</code>?</p>
+<details><summary>Check your prediction</summary>Gradients pile up from one batch to the next, so each step uses the wrong direction. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Data arrives in shuffled batches of 64.</li>
+<li>Each step does the same: clear, predict, measure, go backward, clip, update.</li>
+<li><code>eval()</code> and <code>no&#95;grad()</code> switch off dropout and gradients while checking.</li>
+<li>The checkpoint also saves the optimiser, so training can continue.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___
 </code></pre>

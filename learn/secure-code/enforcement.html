@@ -74,12 +74,16 @@ jobs:
         with:
           args: -Dsonar.qualitygate.wait=true      # fail this job if the gate fails
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Gate the pipeline: SonarQube and Semgrep in GitHub Actions? <details><summary>Check your prediction</summary>Two required checks on every pull request. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>name: code-security</code>
-2. Read: <code>branches: &#91;main&#93;</code>
-3. Read: <code>contents: read</code>
-4. Read: <code>runs-on: ubuntu-latest</code></p>
+<p><strong>Predict first.</strong> The SonarQube gate fails but the scan itself worked. Does the job go red?</p>
+<details><summary>Check your prediction</summary>Yes, because of <code>sonar.qualitygate.wait=true</code>. Without it the job uploads results and passes. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The two scanners run as separate jobs, so one failing does not hide the other.</li>
+<li><code>self-hosted</code> is used because GitHub's machines cannot reach a server on your network.</li>
+<li><code>fetch-depth: 0</code> helps SonarQube tell new code from old.</li>
+<li>The token is a secret; the address is an ordinary variable.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">container: semgrep/semgrep            # official ___
 </code></pre>
@@ -94,12 +98,15 @@ curl -s -u &quot;$SONAR_TOKEN:&quot; \
   &quot;http://localhost:9000/api/qualitygates/project_status?projectKey=vuln-api&quot; \
   | python3 -c &quot;import sys,json;s=json.load(sys.stdin)['projectStatus']['status'];print(s);sys.exit(s!='OK')&quot;
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Read the quality gate result from the API? <details><summary>Check your prediction</summary>Use this to see why a gate failed, or to script your own check. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>curl -s -u &quot;$SONAR_TOKEN:&quot;</code>
-2. Read: <code>&quot;http://localhost:9000/api/qualitygates/project_status?projectKey=v...</code>
-3. Read: <code>| python3 -m json.tool</code>
-4. Read: <code>curl -s -u &quot;$SONAR_TOKEN:&quot;</code></p>
+<p><strong>Predict first.</strong> The gate status is <code>ERROR</code>. What does the last command print and return?</p>
+<details><summary>Check your prediction</summary>It prints <code>ERROR</code> and exits with code 1, because <code>s!=&#x27;OK&#x27;</code> is true. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>-u &quot;$SONAR&#95;TOKEN:&quot;</code> sends the token as the user name with an empty password.</li>
+<li>The first call prints the whole answer, including which conditions failed.</li>
+<li>The second picks out one field and turns it into an exit code a script can use.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">echo &quot;{}&quot; | python3 -m json.___
 </code></pre>
@@ -117,12 +124,16 @@ repos:
     hooks:
       - id: gitleaks
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Block bad code before the commit? <details><summary>Check your prediction</summary>A local pre-commit hook gives the fastest feedback and costs nothing. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>- repo: https://github.com/semgrep/pre-commit</code>
-2. Read: <code>rev: v1.100.0                  # pin a real release tag; check the ...</code>
-3. Read: <code>- id: semgrep</code>
-4. Read: <code>args: &#91;&quot;--config&quot;, &quot;p/ci&quot;, &quot;--error&quot;, &quot;--skip-unknown-certs&quot;&#93;</code></p>
+<p><strong>Predict first.</strong> A teammate commits with <code>--no-verify</code>. Do these hooks still protect the repository?</p>
+<details><summary>Check your prediction</summary>No, that flag skips them. Hooks give fast feedback; the same scans in CI are the real gate. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>rev</code> pins each tool to a release.</li>
+<li><code>args</code> passes options to Semgrep, and <code>--error</code> is what blocks the commit.</li>
+<li>Gitleaks runs second and looks for secrets.</li>
+<li>Each developer must run <code>pre-commit install</code> once per clone.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">rev: v1.100.0                  # pin a real ___ tag; check the repo for the latest
 </code></pre>

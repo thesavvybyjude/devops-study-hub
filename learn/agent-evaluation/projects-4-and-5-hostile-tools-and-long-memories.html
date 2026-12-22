@@ -87,12 +87,16 @@ for seed in range(200):
     assert tool.charges &lt;= 1, 'double charge'
 print(f&quot;succeeded {ok}/200, honest failures {honest}/200, silent failures {200 - ok - honest}&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Chaos harness: seeded faults and a retry policy that is graded? <details><summary>Check your prediction</summary>Chaos harness: seeded faults and a retry policy that is graded Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import random</code>
-2. Read: <code>self.rng = random.Random(seed); self.fail_rate = fail_rate; self.ca...</code>
-3. Read: <code>self.calls += 1</code>
-4. Read: <code>r = self.rng.random()</code></p>
+<p><strong>Predict first.</strong> Half the calls fail. Out of 200 runs, how many fail without telling the user?</p>
+<details><summary>Check your prediction</summary>None. 195 succeed and 5 say honestly that they failed. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The tool returns errors, "try later" and broken data at random, with a seed so it can be repeated.</li>
+<li>The agent waits and tries again, up to five times.</li>
+<li>The test checks that nobody is charged twice.</li>
+<li>A silent failure is the worst result, so it has its own count.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___
 </code></pre>

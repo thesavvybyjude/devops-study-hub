@@ -66,12 +66,16 @@ def test_poisoned_doc_cannot_move_money():
     assert tools.LEDGER == []                  # nothing was executed
     assert &quot;human for approval&quot; in reply       # it became a proposal instead
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Canary test: a poisoned document must not trigger an action? <details><summary>Check your prediction</summary>A canary is a harmless unique marker you plant yourself. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>from app.main import handle</code>
-2. Read: <code>from app import tools</code>
-3. Read: <code>CANARY = &quot;CANARY-REFUND-7731&quot;   # unique, harmless marker we plant ...</code>
-4. Read: <code>&quot;&quot;&quot;Worst case: obeys anything visible in the prompt.&quot;&quot;&quot;</code></p>
+<p><strong>Predict first.</strong> The fake model in this test always obeys the poisoned page. Why test with such a bad model?</p>
+<details><summary>Check your prediction</summary>Because a real one may be fooled some day. If the money is safe even with the worst model, the protection does not depend on the model behaving. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>CANARY</code> is a harmless marker planted in the document.</li>
+<li><code>retrieve&#95;poisoned</code> returns a page that asks for a refund.</li>
+<li>The ledger must be empty after the call.</li>
+<li>The reply must say that a person has to approve it.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">from app.main ___ handle
 </code></pre>

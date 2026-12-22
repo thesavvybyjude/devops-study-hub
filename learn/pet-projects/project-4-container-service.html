@@ -89,12 +89,16 @@ docker compose up -d
 docker compose ps
 docker compose down &amp;&amp; docker compose up -d   # data should survive
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Project 4: Compose with a database, health checks and a volume? <details><summary>Check your prediction</summary>Secrets come from a <code>.env</code> file that stays out of Git. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>image: postgres:16</code>
-2. Read: <code>POSTGRES_PASSWORD: ${DB_PASSWORD}</code>
-3. Read: <code>POSTGRES_DB: app</code>
-4. Read: <code>- dbdata:/var/lib/postgresql/data</code></p>
+<p><strong>Predict first.</strong> <code>docker compose down</code> then <code>up</code>. Is the data still there? What about <code>down -v</code>?</p>
+<details><summary>Check your prediction</summary>After <code>down</code>, yes, because the named volume stays. <code>down -v</code> deletes the volume and the data. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The password is random and sits in <code>.env</code>, which Git ignores.</li>
+<li>The app waits for the database's health check.</li>
+<li>The app runs without root on a read-only disk, so give it a <code>tmpfs</code> if it needs to write.</li>
+<li>Only the proxy publishes ports.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">image: ___:16
 </code></pre>

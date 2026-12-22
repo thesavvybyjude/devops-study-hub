@@ -92,12 +92,16 @@
           ssh deploy@&quot;${{ secrets.HOST }}&quot; \
             &quot;cd /opt/statusboard &amp;&amp; TAG=${{ github.sha }} docker compose pull &amp;&amp; TAG=${{ github.sha }} docker compose up -d&quot;
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Project 4: Deploy over SSH with a restricted key? <details><summary>Check your prediction</summary>A first CD step before GitOps. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>needs: build</code>
-2. Read: <code>runs-on: ubuntu-latest</code>
-3. Read: <code>environment: production                       # lets you require a ...</code>
-4. Read: <code>- name: Prepare key</code></p>
+<p><strong>Predict first.</strong> <code>ssh-keyscan</code> runs at deploy time. Does it really pin the server's key?</p>
+<details><summary>Check your prediction</summary>Not fully. It trusts whichever server answers at that moment. For real pinning, save the key once in a secret and write that. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>needs: build</code> waits for the image job.</li>
+<li><code>environment: production</code> can pause for approval.</li>
+<li>The key file is set to mode 600, or SSH refuses it.</li>
+<li><code>TAG</code> tells Compose which image to run, so a rollback is the same command with an older SHA.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">environment: production                       # ___ you require a manual approval
 </code></pre>
@@ -116,12 +120,16 @@
   post { failure { echo 'Notify the team here (email or chat webhook)' } }
 }
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Project 4b: A Jenkinsfile with the same stages? <details><summary>Check your prediction</summary>Do this once to see the same ideas in a second tool (lesson 10). Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>agent any</code>
-2. Read: <code>options { buildDiscarder(logRotator(numToKeepStr: &#x27;5&#x27;)) }   // keep...</code>
-3. Read: <code>stage(&#x27;Checkout&#x27;) { steps { checkout scm } }</code>
-4. Read: <code>stage(&#x27;Test&#x27;)     { steps { dir(&#x27;app/server&#x27;) { sh &#x27;npm ci &amp;&amp; npm t...</code></p>
+<p><strong>Predict first.</strong> The secret scan fails. Does the image get built?</p>
+<details><summary>Check your prediction</summary>No. Stages run in order and a failure stops the rest. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>buildDiscarder</code> keeps five builds, which saves disk space.</li>
+<li><code>dir(&#x27;app/server&#x27;)</code> runs the step in that folder.</li>
+<li><code>sh</code> fails the stage when the command's exit code is not 0.</li>
+<li><code>post { failure }</code> runs only when something went wrong.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">___ any
 </code></pre>
@@ -156,12 +164,16 @@ terraform plan -out=tfplan           # read the plan; this is the review step
 terraform apply tfplan
 terraform destroy                    # teardown, always
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Project 5: Terraform with the Docker provider (free) or a VPS? <details><summary>Check your prediction</summary>Practise the workflow locally before paying for a cloud (lesson 15). Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>docker = { source = &quot;kreuzwerker/docker&quot;, version = &quot;~&gt; 3.0&quot; }</code>
-2. Read: <code>provider &quot;docker&quot; {}</code>
-3. Read: <code>type    = string</code>
-4. Read: <code>default = &quot;dev&quot;</code></p>
+<p><strong>Predict first.</strong> What will this Terraform cost to run?</p>
+<details><summary>Check your prediction</summary>Nothing. It manages Docker on your own machine, so you can practise plan, apply and destroy for free. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The version <code>~&gt; 3.0</code> allows updates within version 3.</li>
+<li>The variable chooses the image tag.</li>
+<li><code>plan -out</code> saves the plan, and <code>apply tfplan</code> does exactly that.</li>
+<li>The output is a value you can show as proof.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">type    = ___
 </code></pre>
@@ -190,12 +202,16 @@ kubectl create ns statusboard
 kubectl apply -f ops/k8s/
 kubectl -n statusboard get pods,svc
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Project 6: Kubernetes with config split out and a default-deny policy? <details><summary>Check your prediction</summary>Run on minikube or kind (lessons 17 and 18). Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>apiVersion: networking.k8s.io/v1</code>
-2. Read: <code>kind: NetworkPolicy</code>
-3. Read: <code>metadata: { name: default-deny, namespace: statusboard }</code>
-4. Read: <code>podSelector: {}                        # every pod in the namespace</code></p>
+<p><strong>Predict first.</strong> After both policies are applied, can the API reach the database?</p>
+<details><summary>Check your prediction</summary>Not yet. The second policy lets the database receive, but the first blocks the API from sending. It also needs an egress rule, plus DNS. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The empty selector covers every pod in the namespace.</li>
+<li>Listing both types with no rules denies both directions.</li>
+<li>The database accepts traffic only from pods labelled <code>api</code> on 5432.</li>
+<li><code>--cni=calico</code> matters, because without it policies are ignored.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">policyTypes: [Ingress, ___]         # nothing in or out until allowed
 </code></pre>
@@ -214,12 +230,16 @@ spec:
   syncPolicy:
     automated: { prune: true, selfHeal: true }    # remove deleted objects, undo manual drift
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Project 6b: Argo CD application (GitOps pull model)? <details><summary>Check your prediction</summary>Git holds the desired state and a controller in the cluster pulls it. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>apiVersion: argoproj.io/v1alpha1</code>
-2. Read: <code>kind: Application</code>
-3. Read: <code>metadata: { name: statusboard, namespace: argocd }</code>
-4. Read: <code>project: default</code></p>
+<p><strong>Predict first.</strong> You delete a Deployment by hand. What does Argo CD do?</p>
+<details><summary>Check your prediction</summary>It creates it again, because <code>selfHeal</code> is on and Git still says it should exist. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>repoURL</code> and <code>path</code> say where the desired state is.</li>
+<li><code>destination</code> says which cluster and namespace.</li>
+<li><code>prune: true</code> removes objects that were deleted from Git.</li>
+<li>To change something, change Git.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">repoURL: https://github.com/&lt;you&gt;/statusboard-___.git   # a separate manifests repo is cleaner
 </code></pre>

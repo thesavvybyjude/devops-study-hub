@@ -76,12 +76,16 @@ m2 = train(facts + [&quot;dana_smith's son is alice_smith&quot;])
 print(&quot;both directions:&quot;, complete(m2, &quot;dana_smith's son is&quot;))
 print(&quot;lesson: a fact learned by one-way prediction is not automatically usable the other way round; test both directions.&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: The reversal curse in a toy model? <details><summary>Check your prediction</summary>A dictionary that memorises prefix to completion stands in for one-directional learning. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>memory = {}</code>
-2. Read: <code>words = s.split()</code>
-3. Read: <code>memory&#91;&quot; &quot;.join(words&#91;:cut&#93;)&#93; = &quot; &quot;.join(words&#91;cut:&#93;)</code>
-4. Read: <code>return memory</code></p>
+<p><strong>Predict first.</strong> It learned "alice_smith's mother is dana_smith". Can it answer "dana_smith's son is"?</p>
+<details><summary>Check your prediction</summary>No: "(no idea)". It learned one direction only. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The toy stores each beginning with what follows it.</li>
+<li>Asking for a beginning it never saw finds nothing.</li>
+<li>Adding the reverse sentence fixes it.</li>
+<li>Real models show a milder form of this, so test facts both ways.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">memory[&quot; &quot;.join(___[:cut])] = &quot; &quot;.join(words[cut:])
 </code></pre>

@@ -114,12 +114,16 @@ def test_R3_1_eleventh_request_in_a_minute_is_429(client):
     assert codes[10] == 429
     assert &quot;Retry-After&quot; in make(client).headers
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Name tests after requirements? <details><summary>Check your prediction</summary>The requirement ID in the test name is the traceability link. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import pytest</code>
-2. Read: <code>from app import create_app</code>
-3. Read: <code>@pytest.fixture</code>
-4. Read: <code>return create_app(limit=10).test_client()</code></p>
+<p><strong>Predict first.</strong> <code>test&#95;R3&#95;1</code> fails. Which line of the spec is broken?</p>
+<details><summary>Check your prediction</summary>R3.1, the limit of 10 links a minute. The test's name carries the number. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The fixture builds a new app for each test, so tests do not affect each other.</li>
+<li><code>make</code> is a helper that posts a link.</li>
+<li>The rate test makes 11 requests: ten must give 201 and the eleventh 429.</li>
+<li>It could fail if a new minute starts halfway, which is a reason to pass in a fake clock.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___
 </code></pre>
@@ -195,12 +199,17 @@ def create_app(limit=10, store=None):
 
     return app
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A small Flask app that meets the spec? <details><summary>Check your prediction</summary>Just enough code to pass the tests. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import time</code>
-2. Read: <code>from flask import Flask, jsonify, redirect, request</code>
-3. Read: <code>ALPHABET = &quot;0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRS...</code>
-4. Read: <code>n, rem = divmod(n, 62)</code></p>
+<p><strong>Predict first.</strong> Why does the app call <code>store.hit()</code> and not count requests itself?</p>
+<details><summary>Check your prediction</summary>So the store can be replaced. Tests use memory, production uses Redis, and the app does not change. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>encode</code> writes a number in base 62, which keeps codes short.</li>
+<li>The count's key is the client and the minute.</li>
+<li><code>create&#95;app</code> is a function, so each test gets a fresh app.</li>
+<li>Comments such as <code># R2.1</code> link code to the spec.</li>
+<li>Running the file prints nothing; the tests use it.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___
 </code></pre>
@@ -227,12 +236,16 @@ for r in unknown:
     print(f&quot;UNKNOWN REQUIREMENT IN TESTS: {r}&quot;)
 sys.exit(1 if missing or unknown else 0)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Check that every requirement has a test? <details><summary>Check your prediction</summary>A short script turns &quot;did we cover everything?&quot; into an exit code. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import pathlib</code>
-2. Read: <code>import re</code>
-3. Read: <code>import sys</code>
-4. Read: <code>spec = pathlib.Path(&quot;specs/requirements.md&quot;).read_text()</code></p>
+<p><strong>Predict first.</strong> You add R4.1 to the spec and no test. What does the script do?</p>
+<details><summary>Check your prediction</summary>It prints <code>NOT COVERED: R4.1</code> and exits 1. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>One pattern finds requirement numbers in the spec.</li>
+<li>Another finds them in test names and turns <code>&#95;</code> into a dot.</li>
+<li>Set subtraction gives the missing and the unknown ones.</li>
+<li>It proves a test exists, not that the test is good.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___
 </code></pre>

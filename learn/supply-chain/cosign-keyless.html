@@ -60,12 +60,16 @@ cosign generate-key-pair                    # makes cosign.key (secret) and cosi
 cosign sign --yes --key cosign.key --tlog-upload=false &quot;$DIGEST&quot;
 cosign verify --key cosign.pub --insecure-ignore-tlog=true &quot;$DIGEST&quot;
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Sign and verify an image with a key pair (local practice)? <details><summary>Check your prediction</summary>Use this to learn Cosign offline with a local registry. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>docker run -d -p 5000:5000 --name registry registry:2    # local re...</code>
-2. Read: <code>docker tag myapp:test localhost:5000/myapp:1 &amp;&amp; docker push localho...</code>
-3. Read: <code>DIGEST=$(docker inspect --format=&#x27;{{index .RepoDigests 0}}&#x27; localho...</code>
-4. Read: <code>cosign generate-key-pair                    # makes cosign.key (sec...</code></p>
+<p><strong>Predict first.</strong> Why sign the digest and not the tag <code>myapp:1</code>?</p>
+<details><summary>Check your prediction</summary>A tag can be moved to another image. The digest identifies exact content, so the signature cannot end up on something else. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>A local registry on port 5000 stands in for a real one.</li>
+<li><code>RepoDigests</code> gives the digest after the push.</li>
+<li><code>cosign.key</code> is the secret half and <code>cosign.pub</code> checks signatures.</li>
+<li>The <code>tlog</code> flags skip the public log, which suits practice only. Flags change between cosign versions, so check <code>cosign sign --help</code>.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">docker run -d -p 5000:5000 --name ___ registry:2    # local registry for practice
 </code></pre>
@@ -112,12 +116,16 @@ cosign verify ghcr.io/ORG/REPO@sha256:DIGEST \
   --certificate-identity &quot;https://github.com/ORG/REPO/.github/workflows/release.yml@refs/heads/main&quot; \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Keyless sign and verify in GitHub Actions? <details><summary>Check your prediction</summary>Use this in the real pipeline. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>name: release</code>
-2. Read: <code>branches: &#91;main&#93;</code>
-3. Read: <code>contents: read</code>
-4. Read: <code>packages: write        # push to GHCR</code></p>
+<p><strong>Predict first.</strong> There is no private key in this workflow. What does the verifier check instead?</p>
+<details><summary>Check your prediction</summary>The identity: which workflow file, in which repository and branch, asked for the signature, confirmed by GitHub's token. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The permissions allow pushing the image, requesting a token and storing the attestation.</li>
+<li>The image is built and pushed first, and its digest is passed on.</li>
+<li><code>cosign sign</code> signs that digest with a short-lived certificate.</li>
+<li>On verification, <code>--certificate-identity</code> must match exactly. Without it, anyone's signature would pass.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">packages: write        # ___ to GHCR
 </code></pre>

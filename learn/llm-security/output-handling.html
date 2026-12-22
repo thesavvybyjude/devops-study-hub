@@ -79,12 +79,16 @@ def to_safe_html(raw_model_text: str) -&gt; str:
 # Shell: argument list, never shell=True
 #   subprocess.run([&quot;kubectl&quot;, &quot;get&quot;, &quot;pod&quot;, name], check=True, timeout=10)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Validate model output as a schema, then render safely? <details><summary>Check your prediction</summary>Parse the reply into a typed object, reject anything else, and escape before putting it in HTML. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import html, json</code>
-2. Read: <code>from pydantic import BaseModel, Field, ValidationError, field_valid...</code>
-3. Read: <code>from urllib.parse import urlparse</code>
-4. Read: <code>ALLOWED_HOSTS = {&quot;docs.example.com&quot;}               # links the UI m...</code></p>
+<p><strong>Predict first.</strong> The model returns a link to <code>docs.example.com.evil.io</code>. Is it shown?</p>
+<details><summary>Check your prediction</summary>No. The full host name must be on the list, and this one is not, so the user sees the safe message. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The text must be valid JSON in the expected shape, with at most 2,000 characters.</li>
+<li><code>urlparse(v).hostname</code> takes the real host, which is safer than searching the text.</li>
+<li>Any failure returns one fixed sentence.</li>
+<li><code>html.escape</code> turns <code>&lt;script&gt;</code> into harmless text.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___, json
 </code></pre>

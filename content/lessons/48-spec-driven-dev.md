@@ -195,13 +195,16 @@ One file, one ID per requirement, one measurable outcome per sentence. This is t
 - R3.2 While the rate-limit store is unavailable, the system shall allow link creation.
 ```
 
-**Predict first.** What is the goal of this example: Write requirements in EARS? <details><summary>Check your prediction</summary>One file, one ID per requirement, one measurable outcome per sentence. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Which word tells you that R3.2 describes a state and not an event?
+
+<details><summary>Check your prediction</summary>"While". EARS uses When for events, While for states, If for problems and Where for optional features. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>- R1.1 The system shall return a short code of at most 7 characters...</code>
-2. Read: <code>- R1.2 If the long URL does not start with http:// or https://, the...</code>
-3. Read: <code>- R1.3 Where a custom alias is supplied, the system shall reject it...</code>
-4. Read: <code>- R2.1 When a client requests a known code, the system shall answer...</code>
+
+1. Every requirement has a number, so tests can point to it.
+2. Each has one "shall" and something you can measure, such as 7 characters or status 409.
+3. R1.2 and R3.1 use "If ... then" for things that go wrong.
+4. R3.2 decides what happens in an outage before anyone writes code.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -260,13 +263,16 @@ def test_R3_1_eleventh_request_in_a_minute_is_429(client):
     assert "Retry-After" in make(client).headers
 ```
 
-**Predict first.** What is the goal of this example: Name tests after requirements? <details><summary>Check your prediction</summary>The requirement ID in the test name is the traceability link. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** <code>test&#95;R3&#95;1</code> fails. Which line of the spec is broken?
+
+<details><summary>Check your prediction</summary>R3.1, the limit of 10 links a minute. The test's name carries the number. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import pytest</code>
-2. Read: <code>from app import create_app</code>
-3. Read: <code>@pytest.fixture</code>
-4. Read: <code>return create_app(limit=10).test_client()</code>
+
+1. The fixture builds a new app for each test, so tests do not affect each other.
+2. <code>make</code> is a helper that posts a link.
+3. The rate test makes 11 requests: ten must give 201 and the eleventh 429.
+4. It could fail if a new minute starts halfway, which is a reason to pass in a fake clock.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -348,13 +354,17 @@ def create_app(limit=10, store=None):
     return app
 ```
 
-**Predict first.** What is the goal of this example: A small Flask app that meets the spec? <details><summary>Check your prediction</summary>Just enough code to pass the tests. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Why does the app call <code>store.hit()</code> and not count requests itself?
+
+<details><summary>Check your prediction</summary>So the store can be replaced. Tests use memory, production uses Redis, and the app does not change. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import time</code>
-2. Read: <code>from flask import Flask, jsonify, redirect, request</code>
-3. Read: <code>ALPHABET = &quot;0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRS...</code>
-4. Read: <code>n, rem = divmod(n, 62)</code>
+
+1. <code>encode</code> writes a number in base 62, which keeps codes short.
+2. The count's key is the client and the minute.
+3. <code>create&#95;app</code> is a function, so each test gets a fresh app.
+4. Comments such as <code># R2.1</code> link code to the spec.
+5. Running the file prints nothing; the tests use it.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -387,13 +397,16 @@ for r in unknown:
 sys.exit(1 if missing or unknown else 0)
 ```
 
-**Predict first.** What is the goal of this example: Check that every requirement has a test? <details><summary>Check your prediction</summary>A short script turns &quot;did we cover everything?&quot; into an exit code. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** You add R4.1 to the spec and no test. What does the script do?
+
+<details><summary>Check your prediction</summary>It prints <code>NOT COVERED: R4.1</code> and exits 1. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import pathlib</code>
-2. Read: <code>import re</code>
-3. Read: <code>import sys</code>
-4. Read: <code>spec = pathlib.Path(&quot;specs/requirements.md&quot;).read_text()</code>
+
+1. One pattern finds requirement numbers in the spec.
+2. Another finds them in test names and turns <code>&#95;</code> into a dot.
+3. Set subtraction gives the missing and the unknown ones.
+4. It proves a test exists, not that the test is good.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -429,13 +442,16 @@ Diagram: request, middleware, Redis, app.
 - Redis becomes critical; see ADR-0003 for fail open versus fail closed.
 ```
 
-**Predict first.** What is the goal of this example: A design doc skeleton? <details><summary>Check your prediction</summary>Copy this for any change that is hard to reverse. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why write down non-goals?
+
+<details><summary>Check your prediction</summary>They stop the work growing and show a reviewer what you left out on purpose, such as distributed attacks. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>Anyone can create links. One abusive client could fill the database...</code>
-2. Read: <code>- Limit link creation to 10 per client per minute across all app se...</code>
-3. Read: <code>- Add under 5 ms to a request.</code>
-4. Read: <code>- Defending against a distributed attack; that is handled upstream ...</code>
+
+1. The context is two sentences on why this matters.
+2. Goals have numbers: 10 a minute, under 5 ms.
+3. Alternatives explain why simpler ideas were refused.
+4. The open question points to an ADR where it is decided.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -468,13 +484,16 @@ Chosen: fail open, because link creation is low risk and an outage should not st
 - Login and payment endpoints use fail closed instead (see ADR-0004).
 ```
 
-**Predict first.** What is the goal of this example: An ADR in MADR style? <details><summary>Check your prediction</summary>One decision, its options and its consequences. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Redis is down. Can people still create links? Can they log in?
+
+<details><summary>Check your prediction</summary>They can create links, since that fails open. Login fails closed, because letting attackers guess passwords is worse than a short outage. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>Status: accepted</code>
-2. Read: <code>Date: 2026-12-12</code>
-3. Read: <code>The limiter depends on Redis. If Redis is unreachable we must eithe...</code>
-4. Read: <code>Relates to requirement R3.2.</code>
+
+1. The context states the problem and links to R3.2.
+2. Both options are written fairly before one is chosen.
+3. The reason is in the decision: low risk, and the product stays usable.
+4. The bad consequence has an answer: alert on limiter errors.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -557,13 +576,16 @@ components:
           type: string
 ```
 
-**Predict first.** What is the goal of this example: Write the OpenAPI contract? <details><summary>Check your prediction</summary>The contract lists every endpoint, request and response, including the errors. Not run here: needs a live system I do not have here.</details>
+**Predict first.** A client developer asks what happens when the alias is taken. Where do they look?
+
+<details><summary>Check your prediction</summary>In the responses for <code>POST /api/links</code>: 409, "Alias already taken". They need not read your code. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>openapi: 3.0.3</code>
-2. Read: <code>title: Savvy Links</code>
-3. Read: <code>version: 0.1.0</code>
-4. Read: <code>summary: Create a short link</code>
+
+1. Paths list each address with its methods.
+2. <code>$ref</code> reuses a schema, so the shape is described once.
+3. Every status the spec mentions is listed, with the headers for 429 and 302.
+4. <code>maxLength: 7</code> for the code matches R1.1.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -581,13 +603,15 @@ openapi-spec-validator openapi.yaml
 # Expect: openapi.yaml: OK
 ```
 
-**Predict first.** What is the goal of this example: Lint the contract? <details><summary>Check your prediction</summary>A validator catches malformed contracts before anyone builds against them. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The validator says OK. Does the app follow the contract?
+
+<details><summary>Check your prediction</summary>Unknown. It checked only that the file is valid OpenAPI. The next example tests the app against it. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>python3 -m venv .venv &amp;&amp; . .venv/bin/activate</code>
-2. Read: <code>pip install openapi-spec-validator</code>
-3. Read: <code>openapi-spec-validator openapi.yaml</code>
-4. Compare the result with what the lesson says to expect.
+
+1. The tool goes in a virtual environment.
+2. It checks the structure and the references.
+3. An error names the place in the file that is wrong.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -616,13 +640,16 @@ def test_contract_created_response_matches_openapi():
     jsonschema.validate(body, schema)       # raises ValidationError if the shape drifted
 ```
 
-**Predict first.** What is the goal of this example: Test responses against the contract? <details><summary>Check your prediction</summary>Load the schema from the same file the spec lives in, so the code cannot drift from it without a test failing. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Someone renames <code>short&#95;url</code> to <code>url</code> in the code. What happens?
+
+<details><summary>Check your prediction</summary>The test fails, because the schema requires <code>short&#95;url</code>. The change is caught before a client breaks. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import pathlib</code>
-2. Read: <code>import jsonschema</code>
-3. Read: <code>import yaml</code>
-4. Read: <code>from app import create_app</code>
+
+1. The contract is read from the same file you publish.
+2. The app makes a real response.
+3. <code>jsonschema.validate</code> compares it with the <code>Link</code> schema.
+4. Extra fields are allowed unless the schema forbids them.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -647,13 +674,16 @@ Small, ordered, each with the requirements it covers and a runnable check.
       Done when: `test_R3_2_...` passes with Redis stopped.
 ```
 
-**Predict first.** What is the goal of this example: A tasks file? <details><summary>Check your prediction</summary>Small, ordered, each with the requirements it covers and a runnable check. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why does T1 say the test must fail "for the right reason"?
+
+<details><summary>Check your prediction</summary>A test can fail because of a typo or a missing import. You want it to fail because the feature is missing. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>- &#91; &#93; T1 Write failing test 'test_R3_1_eleventh_request_in_a_minute...</code>
-2. Read: <code>Done when: 'pytest -k R3_1' fails for the right reason.</code>
-3. Read: <code>- &#91; &#93; T2 Add the in-memory limiter so T1 passes (covers R3.1)</code>
-4. Read: <code>Done when: 'pytest -k R3_1' passes and no other test breaks.</code>
+
+1. Each task is small enough for one sitting.
+2. Each names its requirement.
+3. "Done when" is a check anyone can run.
+4. The order goes from a failing test, to the simplest fix, to Redis, to the outage case.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -672,13 +702,15 @@ specify --help
 specify init --help
 ```
 
-**Predict first.** What is the goal of this example: Install and start Spec Kit? <details><summary>Check your prediction</summary>Spec Kit changes fast, so confirm these steps against the current README before you run them. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why run <code>--help</code> before <code>init</code>?
+
+<details><summary>Check your prediction</summary>The tool changes quickly. The help on your machine is right for your version; an article may not be. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>uv tool install specify-cli</code>
-2. Read: <code>specify --help</code>
-3. Read: <code>specify init --help</code>
-4. Compare the result with what the lesson says to expect.
+
+1. <code>uv tool install</code> puts the program in its own environment.
+2. <code>specify --help</code> lists the commands.
+3. <code>specify init --help</code> shows the options before anything is written to your project.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -699,13 +731,16 @@ The constitution lists the rules every agent session must follow. Keep it short 
 6. A task is done only when its "done when" check passes.
 ```
 
-**Predict first.** What is the goal of this example: A constitution for your project? <details><summary>Check your prediction</summary>The constitution lists the rules every agent session must follow. Not run here: needs a live system I do not have here.</details>
+**Predict first.** An agent adds a new library to solve a task. Which rule did it break?
+
+<details><summary>Check your prediction</summary>Rule 4, unless it also wrote an ADR. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>1. Every requirement has an ID, and every requirement has at least ...</code>
-2. Read: <code>2. Write the failing test first, then the smallest code that makes ...</code>
-3. Read: <code>3. No secrets in code, config files or logs. Read them from environ...</code>
-4. Read: <code>4. Do not add a dependency without an ADR.</code>
+
+1. Rule 1 can be checked by the trace script.
+2. Rule 5 puts the contract before the code.
+3. Rule 6 defines finished.
+4. Six short rules are more likely to be followed than fifty.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -728,13 +763,16 @@ Use the same list every time, so reviewing is a routine and not a mood.
 - [ ] I rejected or changed at least one thing, and wrote down why.
 ```
 
-**Predict first.** What is the goal of this example: A review checklist for agent diffs? <details><summary>Check your prediction</summary>Use the same list every time, so reviewing is a routine and not a mood. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why ask whether the tests would fail if the feature were removed?
+
+<details><summary>Check your prediction</summary>An agent can write a test that always passes. Removing the feature is a quick way to find out. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>- &#91; &#93; I ran the tests myself and they pass.</code>
-2. Read: <code>- &#91; &#93; 'python3 tools/trace.py' exits 0 (every requirement has a test).</code>
-3. Read: <code>- &#91; &#93; The tests would fail if the feature were removed (not weak or...</code>
-4. Read: <code>- &#91; &#93; Nothing was built that no requirement asked for.</code>
+
+1. You run the tests yourself and do not trust the summary.
+2. The trace script and the validator do the mechanical checks.
+3. One item looks for extra work nobody asked for.
+4. The last item makes sure you really reviewed it.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -754,13 +792,15 @@ git log --reverse --format='%h %ad %s' --date=short -- app.py
 # The first line of the first list should come before the first line of the second
 ```
 
-**Predict first.** What is the goal of this example: Show that the spec changed before the code? <details><summary>Check your prediction</summary>In git history, the spec commit should come first on a change branch. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The first code commit is older than the first spec commit. What does that say?
+
+<details><summary>Check your prediction</summary>The code came first, so the spec was written to match it. Fine for an old project, but not spec-driven. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>git log --reverse --format=&#x27;%h %ad %s&#x27; --date=short -- specs/ opena...</code>
-2. Read: <code>git log --reverse --format=&#x27;%h %ad %s&#x27; --date=short -- app.py</code>
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.
+
+1. <code>--reverse</code> puts the oldest first.
+2. <code>--</code> separates options from file paths.
+3. The first command follows the spec, contract and ADRs; the second follows the code.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -792,13 +832,15 @@ jobs:
       - run: python3 -m pytest -q tests             # tests and contract checks pass
 ```
 
-**Predict first.** What is the goal of this example: Fail CI when the spec and code drift? <details><summary>Check your prediction</summary>Run the contract lint, the traceability check and the tests on every pull request. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Which of the three checks catches a requirement with no test?
+
+<details><summary>Check your prediction</summary><code>tools/trace.py</code>. The validator checks the contract, and pytest runs only tests that exist. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>name: spec-check</code>
-2. Read: <code>branches: &#91;main&#93;</code>
-3. Read: <code>runs-on: ubuntu-latest</code>
-4. Read: <code>contents: read</code>
+
+1. It runs on pull requests and on main.
+2. The token can only read.
+3. The checks go from quick to slow, and the first failure stops the job.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

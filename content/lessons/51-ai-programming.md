@@ -229,13 +229,16 @@ cfg = Config.from_env()
 print(cfg, clean("  Hello   WORLD "))
 ```
 
-**Predict first.** What is the goal of this example: A typed class, a dataclass and configuration from the environment? <details><summary>Check your prediction</summary>A typed class, a dataclass and configuration from the environment Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** You set <code>BATCH&#95;SIZE=64</code> in the shell and run it. What changes in the output?
+
+<details><summary>Check your prediction</summary><code>batch&#95;size=64</code>. Without it, the default is 32 and the folder is <code>data</code>. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import os</code>
-2. Read: <code>from dataclasses import dataclass</code>
-3. Read: <code>from pathlib import Path</code>
-4. Read: <code>@dataclass</code>
+
+1. <code>@dataclass</code> writes the start-up and printing code for you.
+2. <code>from&#95;env</code> reads the settings, and <code>int</code> turns text into a number.
+3. <code>clean</code> makes text lower case and joins the spaces.
+4. <code>yield</code> gives one line at a time, so a huge file fits in memory.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -257,13 +260,15 @@ def test_clean_handles_empty_string():
     assert clean("") == ""
 ```
 
-**Predict first.** What is the goal of this example: A pytest test file? <details><summary>Check your prediction</summary>Save as `tests/test_clean.py` next to your package. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** How does pytest know which functions to run?
+
+<details><summary>Check your prediction</summary>By name. It runs functions that start with <code>test&#95;</code> in files named <code>test&#95;&#42;.py</code>. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>from mypackage.text import clean</code>
-2. Read: <code>assert clean(&quot;  Hello   WORLD &quot;) == &quot;hello world&quot;</code>
-3. Read: <code>assert clean(&quot;&quot;) == &quot;&quot;</code>
-4. Compare the result with what the lesson says to expect.
+
+1. The import needs your package installed or on the path.
+2. <code>assert</code> compares the result with what you expect.
+3. The second test tries an empty string, an edge people forget.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -294,13 +299,16 @@ print(rows)                                               # [('Ada', 55.0, 1), (
 print(db.execute("SELECT name FROM user WHERE id = ?", (2,)).fetchall())   # parameterised query
 ```
 
-**Predict first.** What is the goal of this example: SQL joins, aggregates and a window function? <details><summary>Check your prediction</summary>SQL joins, aggregates and a window function Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Ngozi has bought nothing. Is she in the result?
+
+<details><summary>Check your prediction</summary>Yes, with a total of 0 and rank 3. <code>LEFT JOIN</code> keeps every user. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import sqlite3</code>
-2. Read: <code>db = sqlite3.connect(&quot;:memory:&quot;)</code>
-3. Read: <code>db.executescript(&quot;&quot;&quot;</code>
-4. Read: <code>CREATE TABLE user (id INTEGER PRIMARY KEY, name TEXT);</code>
+
+1. <code>SUM</code> over nothing gives NULL, and <code>COALESCE</code> turns that into 0.
+2. <code>GROUP BY</code> makes one row for each user.
+3. <code>RANK() OVER</code> numbers them by total.
+4. The <code>?</code> sends the value separately from the SQL.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -329,13 +337,16 @@ print(heapq.nlargest(3, [5, 1, 9, 3, 7]))        # [9, 7, 5] without sorting eve
 q = deque([1, 2, 3]); q.appendleft(0); q.pop(); print(list(q))
 ```
 
-**Predict first.** What is the goal of this example: Data structures and timing? <details><summary>Check your prediction</summary>Searching a list inside a loop is slow; a set is fast. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Checking 10,000 values against 20,000 items: how much faster is a set than a list?
+
+<details><summary>Check your prediction</summary>Around two thousand times here: 0.64 s against 0.0003 s. Your times will differ. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import heapq</code>
-2. Read: <code>import time</code>
-3. Read: <code>from collections import Counter, deque</code>
-4. Read: <code>items = list(range(20000))</code>
+
+1. <code>in</code> on a list looks at items one by one.
+2. A set goes straight to the right place.
+3. <code>Counter</code> counts words, and <code>nlargest</code> finds the top values without sorting everything.
+4. A <code>deque</code> adds and removes quickly at both ends.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -358,13 +369,16 @@ nvidia-smi
 tail -f train.log | grep -i loss
 ```
 
-**Predict first.** What is the goal of this example: Git and Linux commands for an AI project? <details><summary>Check your prediction</summary>Replace the placeholders. Not run here: needs a live system I do not have here.</details>
+**Predict first.** You close your laptop during training on the remote machine. Does it stop?
+
+<details><summary>Check your prediction</summary>Not inside <code>tmux</code>. Connect again and run <code>tmux attach -t train</code>. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>python3 -m venv .venv &amp;&amp; source .venv/bin/activate</code>
-2. Read: <code>pip install numpy pandas scikit-learn pytest</code>
-3. Read: <code>pip freeze &gt; requirements.txt</code>
-4. Read: <code>printf &#x27;.venv/\n.env\ndata/\n*.pt\n__pycache__/\n&#x27; &gt; .gitignore</code>
+
+1. The virtual environment and <code>requirements.txt</code> make the project repeatable.
+2. <code>.gitignore</code> keeps data, secrets and model files out of Git.
+3. A branch keeps new work apart.
+4. <code>nvidia-smi</code> shows the GPU, and <code>tail -f</code> follows the log.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash

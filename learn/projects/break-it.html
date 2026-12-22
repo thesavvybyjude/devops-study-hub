@@ -67,12 +67,16 @@ export default function () {
   sleep(1);
 }
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Project 7: Prometheus alert and a k6 load test? <details><summary>Check your prediction</summary>Know it is down before a user tells you, and know how much load it takes (lesson 19). Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>- name: statusboard</code>
-2. Read: <code>- alert: ApiDown</code>
-3. Read: <code>expr: probe_success{job=&quot;blackbox-api&quot;} == 0</code>
-4. Read: <code>for: 2m                              # avoid paging on a single blip</code></p>
+<p><strong>Predict first.</strong> The site is down for 90 seconds. Do you get paged?</p>
+<details><summary>Check your prediction</summary>No. The alert waits for two full minutes, so short blips do not wake anyone. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>probe&#95;success == 0</code> means the outside check failed.</li>
+<li>The severity label decides who is told.</li>
+<li>The load test rises to 15 users and back down.</li>
+<li>The thresholds make k6 fail if errors reach 1 percent or p95 reaches 500 ms.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">for: 2m                              # avoid ___ on a single blip
 </code></pre>
@@ -91,12 +95,16 @@ docker exec restore-test psql -U postgres -d status -tc 'select count(*) from se
 docker rm -f restore-test
 </code></pre>
 <p>Copy backups off the server too (another machine or object storage). A backup on the same disk dies with the disk.</p>
-<p><strong>Predict first.</strong> What is the goal of this example: Project 8: Backup and a real restore test? <details><summary>Check your prediction</summary>A backup you have never restored is a hope, not a backup. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>set -euo pipefail                                    # stop on erro...</code>
-2. Read: <code>STAMP=$(date +%F-%H%M)</code>
-3. Read: <code>docker compose exec -T db pg_dump -U postgres status | gzip &gt; &quot;/bac...</code>
-4. Read: <code>find /backups -name &#x27;status-*.sql.gz&#x27; -mtime +14 -delete       # ke...</code></p>
+<p><strong>Predict first.</strong> Which line proves the backup is good?</p>
+<details><summary>Check your prediction</summary>The <code>count(&#42;)</code> from the restored copy. A sensible number means the data came back. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>set -euo pipefail</code> makes the script stop if <code>pg&#95;dump</code> fails, even inside a pipe.</li>
+<li>The file name has the date and time, and files older than 14 days are deleted.</li>
+<li>A temporary Postgres container is the test target, so real data is safe.</li>
+<li>The container is removed at the end.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">set -euo pipefail                                    # ___ on error, unset var, pipe failure
 </code></pre>

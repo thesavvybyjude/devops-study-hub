@@ -73,11 +73,13 @@ CMD [&quot;node&quot;, &quot;dist/index.js&quot;]
   -p 3000:3000 myapp:test                   # immutable FS, no extra powers, bounded resources
 </code></pre>
 <p><strong>Predict first.</strong> Which line makes the final image run without root, and what does the multi-stage build keep out of the final image? <details><summary>Check your prediction</summary><code>adduser -S app -G app</code> creates the unprivileged user (a later <code>USER app</code> switches to it). The build stage's compilers and dev files stay behind, because only <code>dist</code> and <code>node_modules</code> are copied into the final stage. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>FROM node:20-alpine AS build</code>
-2. Read: <code>WORKDIR /app</code>
-3. Read: <code>COPY package*.json ./</code>
-4. Read: <code>RUN npm ci                                  # exact versions from t...</code></p>
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The first stage installs and builds with all the tools.</li>
+<li>The second stage starts clean and copies in only the output, so build tools do not ship.</li>
+<li><code>USER app</code> comes after the copies, so the process never runs as root.</li>
+<li>At run time, <code>--read-only</code>, <code>--cap-drop ALL</code> and the limits shrink what an attacker could do.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">FROM node:20-alpine AS ___
 </code></pre>
@@ -105,11 +107,13 @@ roleRef: { kind: Role, name: deployment-manager, apiGroup: rbac.authorization.k8
 kubectl auth can-i get secrets      -n app --as=system:serviceaccount:app:cicd-deployer   # no
 </code></pre>
 <p><strong>Predict first.</strong> The deployer role lists <code>get, list, watch, create, update, patch</code> on deployments. Can the pipeline delete a deployment or read a secret? <details><summary>Check your prediction</summary>No to both. <code>delete</code> is missing from the verbs and secrets are not in the resources, so the pipeline can roll out new versions but cannot remove workloads or read credentials. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>apiVersion: v1</code>
-2. Read: <code>kind: ServiceAccount</code>
-3. Read: <code>metadata: { name: cicd-deployer, namespace: app }</code>
-4. Read: <code>apiVersion: rbac.authorization.k8s.io/v1</code></p>
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The ServiceAccount is the pipeline's identity in one namespace.</li>
+<li>The Role lists allowed verbs on Deployments. Delete and Secrets are missing on purpose.</li>
+<li>The RoleBinding connects the two.</li>
+<li><code>auth can-i --as</code> tests it: yes for patching Deployments, no for reading Secrets.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">verbs: [&quot;get&quot;, &quot;list&quot;, &quot;watch&quot;, &quot;create&quot;, &quot;update&quot;, &quot;patch&quot;]   # no delete, no ___
 </code></pre>
@@ -151,11 +155,13 @@ spec:
     - from: [{ podSelector: { matchLabels: { app: api } } }]   # only the API may connect
 </code></pre>
 <p><strong>Predict first.</strong> <code>automountServiceAccountToken: false</code> is set. What does that stop, and why is it safe for this app? <details><summary>Check your prediction</summary>It stops Kubernetes mounting an API token into the pod, so a compromised container cannot call the cluster API with it. It is safe here because the app does not talk to the Kubernetes API. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>apiVersion: apps/v1</code>
-2. Read: <code>kind: Deployment</code>
-3. Read: <code>metadata: { name: api, namespace: app }</code>
-4. Read: <code>replicas: 1</code></p>
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>automountServiceAccountToken: false</code> keeps cluster credentials out of a pod that does not need them.</li>
+<li>The <code>securityContext</code> block refuses root, extra privileges, a writable disk and all Linux capabilities.</li>
+<li>The password is read from a Secret by reference, so it is not in this file.</li>
+<li>The NetworkPolicy lets only <code>api</code> pods reach the database.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">automountServiceAccountToken: false      # the app ___ not call the K8s API
 </code></pre>
@@ -180,11 +186,13 @@ spec:
 kubectl run ok  --image=nginx:1.27     # accepted
 </code></pre>
 <p><strong>Predict first.</strong> A pod is submitted with <code>image: nginx:latest</code>. What happens under <code>Enforce</code>, and what would <code>Audit</code> have done? <details><summary>Check your prediction</summary>Under <code>Enforce</code> the API server rejects the pod with the policy message. <code>Audit</code> would let it run and only record a violation, which is how you preview what would break before enforcing. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>apiVersion: kyverno.io/v1</code>
-2. Read: <code>kind: ClusterPolicy</code>
-3. Read: <code>metadata: { name: disallow-latest-tag }</code>
-4. Read: <code>validationFailureAction: Enforce            # Audit first to see wh...</code></p>
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>kinds: &#91;&quot;Pod&quot;&#93;</code> applies the rule to pods. Kyverno also creates matching rules for Deployments.</li>
+<li>The pattern <code>!&#42;:latest</code> means any image whose tag is not <code>latest</code>.</li>
+<li><code>Enforce</code> rejects and <code>Audit</code> only reports.</li>
+<li>The two <code>kubectl run</code> commands test it: one refused, one accepted. An image with no tag also means <code>latest</code>, so add a rule for that.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">validationFailureAction: Enforce            # ___ first to see what would break
 </code></pre>

@@ -74,12 +74,16 @@ print(f&quot;egress about {egress_gb_month:.0f} GB/month&quot;)
 # one API replica often handles 100-300 req/s for simple endpoints (measure with k6)
 print(&quot;replicas for peak at 150 req/s each:&quot;, max(2, round(peak_rps / 150 + 0.5)))
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Back-of-envelope sizing in Python? <details><summary>Check your prediction</summary>Do the arithmetic aloud in a design round. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import sys</code>
-2. Read: <code>requests_per_day = int(sys.argv&#91;1&#93;)          # e.g. 1,000,000</code>
-3. Read: <code>kb_per_response = float(sys.argv&#91;2&#93;)         # average payload in KB</code>
-4. Read: <code>avg_rps = requests_per_day / 86_400          # seconds per day</code></p>
+<p><strong>Predict first.</strong> One million requests a day at 2 KB each. Guess the average rate, the peak and the number of replicas.</p>
+<details><summary>Check your prediction</summary>About 11.6 a second on average, 116 at peak, roughly 57 GB a month, and 2 replicas. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>A day has 86,400 seconds.</li>
+<li>Peak is taken as ten times the average, a rule of thumb to say aloud.</li>
+<li>1,048,576 KB make one GB.</li>
+<li><code>max(2, ...)</code> keeps two copies even when one would do, so one can fail.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">kb_per_response = ___(sys.argv[2])         # average payload in KB
 </code></pre>
@@ -101,12 +105,16 @@ print(&quot;replicas for peak at 150 req/s each:&quot;, max(2, round(peak_rps / 
 - SLIs/SLOs:   - alerts:   - runbook:   - rollback:
 ## 7 Not building yet (and when I would)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Design-round worksheet (copy into your notes)? <details><summary>Check your prediction</summary>Paste this at the start of any design practice so you never forget a step. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Compare the result with what the lesson says to expect.
-2. Compare the result with what the lesson says to expect.
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> You have 45 minutes. Why fill in section 1 before drawing?</p>
+<details><summary>Check your prediction</summary>The design depends on the numbers. Without users, target and budget you may design for the wrong problem. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Say assumptions aloud so the interviewer can correct them.</li>
+<li>Sizing turns traffic into servers and storage.</li>
+<li>Failure and security come after the drawing.</li>
+<li>Section 7 shows judgement: what you leave out, and when you would add it.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">Write the first line of &quot;Design-round worksheet (copy into your notes)&quot;: ___
 </code></pre>
@@ -123,12 +131,16 @@ print(&quot;replicas for peak at 150 req/s each:&quot;, max(2, round(peak_rps / 
     M[Prometheus and Grafana] -.scrape.-&gt; A
     D --&gt; B[Nightly backup off site]
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A small architecture to sketch in Mermaid? <details><summary>Check your prediction</summary>Rehearse drawing this in under five minutes; it is the baseline &quot;one app, done right&quot; answer. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>flowchart TD</code>
-2. Read: <code>U&#91;Users&#93; --&gt; C&#91;Caddy TLS 80 and 443&#93;</code>
-3. Read: <code>C --&gt; W&#91;web&#93;</code>
-4. Read: <code>C --&gt; A&#91;api x2&#93;</code></p>
+<p><strong>Predict first.</strong> What is the single point of failure in this sketch?</p>
+<details><summary>Check your prediction</summary>The one server, and Postgres on it. Two API copies help with crashes but not if the machine dies. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Visitors reach only Caddy.</li>
+<li>The API reads from Postgres and Redis.</li>
+<li>Deployment goes from GitHub Actions to a registry to the server.</li>
+<li>Backups go off site, which is what saves the data.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">U[Users] --&gt; C[___ TLS 80 and 443]
 </code></pre>
@@ -138,7 +150,7 @@ print(&quot;replicas for peak at 150 req/s each:&quot;, max(2, round(peak_rps / 
 <section class="cyu"><h2>Check your understanding</h2><p>What should you do first in a design round?</p><ul><li>Clarify requirements and constraints<details><summary>Why?</summary><p>Correct. You cannot design without them.</p></details></li><li>Draw boxes immediately<details><summary>Why?</summary><p>Not this one. You may solve the wrong problem.</p></details></li><li>Name a tool<details><summary>Why?</summary><p>Not this one. Tools follow requirements.</p></details></li></ul></section>
 <section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#situational-question">situational question</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#interview/design-round">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="security-under-pressure.html">❮ Security under pressure · 8 min</a><a rel="next" href="star-stories.html">STAR stories · 9 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="security-under-pressure.html">❮ Security under pressure · 8 min</a><a rel="next" href="star-stories.html">STAR stories · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

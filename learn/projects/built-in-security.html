@@ -66,12 +66,16 @@
       ansible.builtin.service: { name: ssh, state: restarted }
 </code></pre>
 <p>Copy your public key to the <code>deploy</code> user <strong>before</strong> disabling password login, or you lock yourself out.</p>
-<p><strong>Predict first.</strong> What is the goal of this example: Project 5b: Ansible bootstrap that is safe to re-run? <details><summary>Check your prediction</summary>The second run must show zero changes. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>- hosts: prod</code>
-2. Read: <code>become: true</code>
-3. Read: <code>- name: Create deploy user</code>
-4. Read: <code>ansible.builtin.user: { name: deploy, shell: /bin/bash, groups: doc...</code></p>
+<p><strong>Predict first.</strong> You run the playbook twice. What should the second run report?</p>
+<details><summary>Check your prediction</summary><code>changed=0</code>. Each task checks first and acts only when something differs. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The deploy user is created and added to the docker group, which is almost as powerful as root.</li>
+<li><code>validate</code> tests the SSH file before saving it.</li>
+<li><code>notify</code> restarts SSH only if the file changed.</li>
+<li>The firewall task adds allow rules only; turning the firewall on with a default deny needs one more task.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">- name: Create ___ user
 </code></pre>

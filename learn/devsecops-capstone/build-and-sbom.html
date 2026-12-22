@@ -63,12 +63,16 @@ EXPOSE 8000
 # gunicorn is a production server; the Flask dev server is not
 CMD [&quot;gunicorn&quot;, &quot;--bind&quot;, &quot;0.0.0.0:8000&quot;, &quot;--workers&quot;, &quot;2&quot;, &quot;app.main:app&quot;]
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A hardened multi-stage Dockerfile? <details><summary>Check your prediction</summary>Small, pinned, non-root. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>FROM python:3.12-slim AS build</code>
-2. Read: <code>WORKDIR /src</code>
-3. Read: <code>COPY requirements.txt .</code>
-4. Read: <code>RUN pip install --no-cache-dir --prefix=/install -r requirements.txt</code></p>
+<p><strong>Predict first.</strong> Why a numeric <code>USER 10001</code> and not <code>USER appuser</code>?</p>
+<details><summary>Check your prediction</summary>Kubernetes can check <code>runAsNonRoot</code> from a number. With a name it cannot tell, and it refuses to start the pod. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The first stage installs packages into <code>/install</code>.</li>
+<li>The second stage copies only that folder and the app.</li>
+<li><code>USER</code> comes after the copies, so everything after it runs without root.</li>
+<li><code>gunicorn</code> replaces Flask's development server.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">FROM python:3.12-slim AS ___
 </code></pre>
@@ -85,12 +89,16 @@ grype sbom:evidence/sbom.cdx.json --only-fixed -o table
 # Optional second opinion from Trivy, same idea
 trivy image --severity HIGH,CRITICAL --exit-code 1 notes-api:ci
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Build, make an SBOM and gate on vulnerabilities? <details><summary>Check your prediction</summary>Build once, describe it, then fail on high findings. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>docker build -t notes-api:ci .</code>
-2. Read: <code>syft notes-api:ci -o cyclonedx-json=evidence/sbom.cdx.json</code>
-3. Read: <code>grype sbom:evidence/sbom.cdx.json --fail-on high -o table</code>
-4. Read: <code>echo &quot;grype exit: $?&quot;</code></p>
+<p><strong>Predict first.</strong> Grype exits with 1, but <code>--only-fixed</code> shows an empty table. What does that mean?</p>
+<details><summary>Check your prediction</summary>There are serious findings with no fix yet. You can change the base image, wait, or record an exception with a date. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The image is built first, then listed, then scanned.</li>
+<li>Scanning the SBOM checks exactly the list you will keep as evidence.</li>
+<li><code>--fail-on high</code> counts high and critical.</li>
+<li>Trivy gives a second opinion, and small differences between tools are normal.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">docker ___ -t notes-api:ci .
 </code></pre>

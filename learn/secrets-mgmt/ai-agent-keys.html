@@ -62,12 +62,16 @@ def run_tool(cmd_output: str) -&gt; str:
 # Operational rules, not code: one key per agent, spending cap on the provider side,
 # expiry of days not years, and a human approval step before any write or deploy action.
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Give an AI agent a narrow key at runtime? <details><summary>Check your prediction</summary>Load the key from the environment or a secret manager when the process starts, never from the prompt or repo. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import os</code>
-2. Read: <code>import re</code>
-3. Read: <code>API_KEY = os.environ&#91;&quot;LLM_API_KEY&quot;&#93;          # fails loudly if miss...</code>
-4. Read: <code>SECRET_RE = re.compile(r&quot;(sk-&#91;A-Za-z0-9_-&#93;{16,}|ghp_&#91;A-Za-z0-9&#93;{36}...</code></p>
+<p><strong>Predict first.</strong> A command prints a line with <code>ghp&#95;</code> and 36 letters. What does the model see?</p>
+<details><summary>Check your prediction</summary><code>&#91;REDACTED&#93;</code>. <code>run&#95;tool</code> cleans the output before it goes back into the model's context. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The key comes from the environment, and a missing key stops the program.</li>
+<li><code>SECRET&#95;RE</code> matches three known shapes. It cannot catch a plain password, so treat it as one layer.</li>
+<li><code>sub</code> replaces every match in the text.</li>
+<li>The comments hold the stronger controls: one key per agent, a spending cap and a short expiry.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">API_KEY = os.environ[&quot;LLM_API_KEY&quot;]          # ___ loudly if missing, no default value
 </code></pre>

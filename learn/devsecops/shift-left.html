@@ -60,11 +60,13 @@ sudo apt install -y trivy
 gitleaks version &amp;&amp; trivy --version &amp;&amp; checkov --version
 </code></pre>
 <p><strong>Predict first.</strong> Three of these tools are installed with <code>pipx</code> and one with <code>apt</code>. Which tools come from <code>pipx</code>, and why not <code>pip install</code>? <details><summary>Check your prediction</summary><code>pre-commit</code>, <code>checkov</code>, <code>semgrep</code> and <code>pip-audit</code>. <code>pipx</code> gives each Python tool its own isolated environment, so their dependencies cannot clash with each other or with system Python. <code>trivy</code> comes from <code>apt</code> and gitleaks is a downloaded binary. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>sudo apt update &amp;&amp; sudo apt install -y git curl wget unzip python3-...</code>
-2. Read: <code>pipx ensurepath                      # makes pipx tools available o...</code>
-3. Read: <code>pipx install pre-commit              # runs hooks at commit time</code>
-4. Read: <code>pipx install checkov                 # IaC scanner</code></p>
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>apt install</code> brings the base tools, including <code>pipx</code>.</li>
+<li><code>pipx ensurepath</code> adds the tools to your PATH; open a new shell for it to take effect.</li>
+<li>Each <code>pipx install</code> puts one tool in its own environment, so their dependencies cannot clash.</li>
+<li>The last line proves three tools respond, and <code>&amp;&amp;</code> stops at the first that is missing.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">sudo apt ___ &amp;&amp; sudo apt install -y git curl wget unzip python3-venv pipx
 </code></pre>

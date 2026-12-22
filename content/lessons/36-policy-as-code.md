@@ -175,13 +175,16 @@ kyverno version
 kind version && kubectl version --client
 ```
 
-**Predict first.** What is the goal of this example: Install the toolbox on Ubuntu? <details><summary>Check your prediction</summary>Install the scanners and engines once; every later example uses them. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why install Checkov with <code>pipx</code> and not <code>pip</code>?
+
+<details><summary>Check your prediction</summary><code>pipx</code> gives each tool its own environment, so its libraries cannot break another tool or the system Python. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>sudo apt update &amp;&amp; sudo apt install -y curl jq git pipx unzip   # b...</code>
-2. Read: <code>pipx ensurepath                                                 # p...</code>
-3. Read: <code>pipx install checkov                                            # I...</code>
-4. Read: <code>pipx install c7n                                                # C...</code>
+
+1. <code>apt</code> installs the base tools.
+2. <code>ensurepath</code> takes effect in a new shell.
+3. Each <code>version</code> command is the check: an error means that tool is missing.
+4. <code>kind</code> needs Docker to be running.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -234,13 +237,15 @@ resource "aws_s3_bucket_public_access_block" "uploads" {
 }
 ```
 
-**Predict first.** What is the goal of this example: A deliberately risky Terraform file? <details><summary>Check your prediction</summary>Work in a scratch folder. Not run here: needs a live system I do not have here.</details>
+**Predict first.** <code>terraform validate</code> passes on this file. Is it safe to apply?
+
+<details><summary>Check your prediction</summary>No. It is correct Terraform that opens SSH to the internet and switches off all four bucket protections. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>terraform {</code>
-2. Read: <code>required_providers {</code>
-3. Read: <code>aws = { source = &quot;hashicorp/aws&quot;, version = &quot;&gt;= 5.0&quot; }</code>
-4. Read: <code>provider &quot;aws&quot; {</code>
+
+1. The provider uses fake keys and skips checks, so you can plan with no account.
+2. <code>0.0.0.0/0</code> on port 22 means any address may try to log in.
+3. The four <code>false</code> settings allow the bucket to be made public.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -261,13 +266,15 @@ checkov -d . -o sarif --output-file-path results/      # SARIF for GitHub code s
 checkov -d . --soft-fail                               # report but always exit 0 (use for a trial period only)
 ```
 
-**Predict first.** What is the goal of this example: Scan Terraform with Checkov? <details><summary>Check your prediction</summary>Run it on a folder. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The first scan exits with 1. What does the last one, with <code>--soft-fail</code>, exit with?
+
+<details><summary>Check your prediction</summary>0, with the same findings. It is useful while a team clears old problems, and dangerous if it stays forever. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>cd ~/policy-lab</code>
-2. Read: <code>checkov -d . --framework terraform --quiet --compact   # show only ...</code>
-3. Read: <code>echo &quot;exit code: $?&quot;                                   # 1 when any...</code>
-4. Read: <code>checkov -d . --check CKV_AWS_24,CKV2_AWS_6 --compact   # only: SSH ...</code>
+
+1. <code>--quiet --compact</code> shows only failures, in short form.
+2. <code>--check</code> runs just the named checks and <code>--skip-check</code> runs all but one.
+3. <code>-o sarif</code> writes a file GitHub can show on the pull request.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -285,13 +292,15 @@ trivy config --format json --output trivy.json .       # machine readable, for d
 trivy config --format sarif --output trivy.sarif .     # SARIF for GitHub code scanning
 ```
 
-**Predict first.** What is the goal of this example: Scan Terraform with Trivy config? <details><summary>Check your prediction</summary>Trivy reads the same folder with its own rules. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Two of these commands print the same table. What is the difference?
+
+<details><summary>Check your prediction</summary>The second has <code>--exit-code 1</code>, so it fails when something is found. The first always passes. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>cd ~/policy-lab</code>
-2. Read: <code>trivy config --severity HIGH,CRITICAL .                # table of f...</code>
-3. Read: <code>trivy config --severity HIGH,CRITICAL --exit-code 1 .  # same, but ...</code>
-4. Read: <code>trivy config --format json --output trivy.json .       # machine re...</code>
+
+1. <code>--severity HIGH,CRITICAL</code> hides the smaller findings.
+2. JSON suits scripts and SARIF suits code scanning, and both are written to a file.
+3. Running Trivy and Checkov together finds more, with some overlap.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -329,13 +338,16 @@ resource "aws_s3_bucket_public_access_block" "uploads" {
 }
 ```
 
-**Predict first.** What is the goal of this example: The fixed Terraform? <details><summary>Check your prediction</summary>Fix the root cause, not the symptom: narrow the source and turn every public-access block on. Not run here: needs a live system I do not have here.</details>
+**Predict first.** How many addresses can reach port 22 now?
+
+<details><summary>Check your prediction</summary>One. A <code>/32</code> is a single address, 203.0.113.10. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>resource &quot;aws_security_group&quot; &quot;web&quot; {</code>
-2. Read: <code>name        = &quot;web-sg&quot;</code>
-3. Read: <code>description = &quot;web server&quot;</code>
-4. Read: <code>ingress {</code>
+
+1. <code>cidr&#95;blocks</code> changed from the whole internet to the admin host.
+2. With no egress block, Terraform removes the default rule that allows all outgoing traffic, so add one if the server needs to download anything.
+3. All four bucket protections are now <code>true</code>.
+4. The <code>owner</code> tag is there for the policy in a later example.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -355,13 +367,16 @@ checkov -f plan.json --framework terraform_plan --quiet --compact               
 echo "tfplan" >> .gitignore; echo "plan.json" >> .gitignore                     # plans can hold secrets
 ```
 
-**Predict first.** What is the goal of this example: Produce a plan JSON without a cloud account? <details><summary>Check your prediction</summary>Policies on the plan see resolved values. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why scan the plan as well as the <code>.tf</code> files?
+
+<details><summary>Check your prediction</summary>The plan has the final values, after variables and modules are worked out. A file scan may only see <code>var.cidr</code>. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>cd ~/policy-lab</code>
-2. Read: <code>terraform init -input=false                       # downloads the A...</code>
-3. Read: <code>terraform plan -input=false -out=tfplan           # writes the bina...</code>
-4. Read: <code>terraform show -json tfplan &gt; plan.json           # JSON form that ...</code>
+
+1. <code>init</code> downloads the provider and <code>plan -out</code> saves the plan in binary form.
+2. <code>show -json</code> turns it into text that tools can read.
+3. <code>jq</code> lists each resource and what will happen to it.
+4. Both files go in <code>.gitignore</code>, because plans can hold secrets.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -423,13 +438,16 @@ deny contains msg if {
 }
 ```
 
-**Predict first.** What is the goal of this example: A Rego policy for Conftest? <details><summary>Check your prediction</summary>Rules return messages; no messages means pass. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The bastion exception says <code>2027-03-01</code>. What happens on 2 March 2027?
+
+<details><summary>Check your prediction</summary>Two failures: the open SSH rule is denied again, and rule 4 reports that the exception has expired. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>package main</code>
-2. Read: <code>import rego.v1</code>
-3. Read: <code>exceptions := {&quot;aws_security_group.bastion_test&quot;: &quot;2027-03-01&quot;}</code>
-4. Read: <code>excepted(addr) if {</code>
+
+1. <code>exceptions</code> maps a resource to its last date, so an exception cannot last forever.
+2. The first rule fires only when every line in it is true: right type, open address, and a range that covers port 22.
+3. <code>not rc.change.after.tags.owner</code> is true when the tag is missing.
+4. <code>msg</code> is the text the developer reads, so it names the resource.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -475,13 +493,16 @@ test_narrow_ssh_is_allowed if {
 }
 ```
 
-**Predict first.** What is the goal of this example: Run Conftest and unit-test the policy? <details><summary>Check your prediction</summary>`conftest test` judges a file; `conftest verify` runs the policy&#x27;s own tests. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The policy has a typo and never denies anything. Which command would tell you?
+
+<details><summary>Check your prediction</summary><code>conftest verify</code>. The test that expects one denial for the bad group would fail. <code>conftest test</code> would simply pass. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>cd ~/policy-lab</code>
-2. Read: <code>conftest test --policy policy plan.json                # exit 1 if ...</code>
-3. Read: <code>conftest test --policy policy plan.json --output json  # structured...</code>
-4. Read: <code>conftest verify --policy policy                        # runs test_...</code>
+
+1. <code>conftest test</code> runs the policy against your plan.
+2. <code>bad&#95;sg</code> and <code>good&#95;sg</code> are small made-up plans.
+3. <code>with input as</code> feeds one to the policy, and <code>count</code> checks how many messages come back.
+4. Testing both cases proves the rule fires when it should and stays quiet when it should.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -502,13 +523,15 @@ helm install kyverno kyverno/kyverno -n kyverno --create-namespace   # standalon
 kubectl -n kyverno get pods                            # wait until all pods are Running
 ```
 
-**Predict first.** What is the goal of this example: Create a kind cluster and install Kyverno? <details><summary>Check your prediction</summary>kind runs Kubernetes inside Docker, so it costs nothing and runs fine on 16 GB. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The Helm install finishes. Can you apply a policy straight away?
+
+<details><summary>Check your prediction</summary>Wait until the Kyverno pods are Running. Before that, the policy types or the webhook may not be ready. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>kind create cluster --name policy-lab                  # one-node c...</code>
-2. Read: <code>kubectl cluster-info --context kind-policy-lab         # confirm it...</code>
-3. Read: <code>helm repo add kyverno https://kyverno.github.io/kyverno/</code>
-4. Read: <code>helm repo update</code>
+
+1. <code>kind create cluster</code> runs Kubernetes inside a Docker container.
+2. <code>--context</code> makes sure you are talking to the lab cluster and not another one.
+3. <code>helm repo add</code> and <code>update</code> fetch the chart list, and <code>--create-namespace</code> makes a home for Kyverno.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -558,13 +581,15 @@ spec:
                   runAsNonRoot: true
 ```
 
-**Predict first.** What is the goal of this example: A Kyverno policy that blocks insecure Pods? <details><summary>Check your prediction</summary>Three rules: no privileged containers, no `latest` or missing tag, and containers must run as non-root. Not run here: needs a live system I do not have here.</details>
+**Predict first.** A pod has no <code>securityContext</code> at all. Which of the three rules does it break?
+
+<details><summary>Check your prediction</summary>Only <code>run-as-non-root</code>. In the first rule <code>=()</code> means "check this only if it is present"; the third requires the setting. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>apiVersion: kyverno.io/v1</code>
-2. Read: <code>kind: ClusterPolicy</code>
-3. Read: <code>name: pod-baseline</code>
-4. Read: <code>background: true                    # also report on resources that...</code>
+
+1. <code>background: true</code> also checks what is already running.
+2. <code>&#42;:&#42; &amp; !&#42;:latest</code> needs a tag, and the tag must not be <code>latest</code>.
+3. Every rule starts in <code>Audit</code>, so nothing breaks on the first day.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -609,13 +634,16 @@ EOF
 kubectl apply -f good-pod.yaml                         # accepted
 ```
 
-**Predict first.** What is the goal of this example: Prove the policy works: audit, then enforce? <details><summary>Check your prediction</summary>Apply a bad Pod while in Audit (it is admitted but reported), then switch to Enforce (it is rejected). Not run here: needs a live system I do not have here.</details>
+**Predict first.** The same <code>bad-pod.yaml</code> is applied twice. What happens each time?
+
+<details><summary>Check your prediction</summary>The first time it runs and is recorded in a report. After the switch to <code>Enforce</code>, it is rejected and the error names the rules. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>kubectl apply -f pod-baseline.yaml</code>
-2. Read: <code>cat &gt; bad-pod.yaml &lt;&lt;&#x27;EOF&#x27;</code>
-3. Read: <code>apiVersion: v1</code>
-4. Read: <code>kind: Pod</code>
+
+1. The pod breaks all three rules: <code>latest</code>, privileged, and no non-root setting.
+2. <code>policyreport</code> holds the results, and reports can take a few seconds to appear.
+3. <code>sed</code> changes every rule to <code>Enforce</code>.
+4. The good pod uses an image built to run without root, so it passes.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -648,13 +676,15 @@ results:
     result: pass
 ```
 
-**Predict first.** What is the goal of this example: Test Kyverno policies in CI without a cluster? <details><summary>Check your prediction</summary>The Kyverno CLI evaluates policies against files, so the pipeline can prove a policy blocks the bad Pod before it ever reaches a cluster. Not run here: needs a live system I do not have here.</details>
+**Predict first.** In the test file, the result for the pod <code>bad</code> is <code>fail</code>. If the policy rejects it, does the test pass?
+
+<details><summary>Check your prediction</summary>Yes. <code>fail</code> is the expected result, so a rejection is a pass for the test. If someone weakens the policy, the test breaks. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>kyverno apply pod-baseline.yaml --resource bad-pod.yaml --resource ...</code>
-2. Compare the result with what the lesson says to expect.
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.
+
+1. <code>kyverno apply</code> checks files against the policy with no cluster.
+2. The test file names the policies, the resources and the result you expect for each.
+3. Having one bad and one good pod proves the rule works both ways.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -691,13 +721,16 @@ jq length out/s3-missing-public-block/resources.json     # how many offenders
 jq -r '.[].Name' out/s3-missing-public-block/resources.json   # their names
 ```
 
-**Predict first.** What is the goal of this example: Audit S3 buckets with Cloud Custodian? <details><summary>Check your prediction</summary>Filters only, so this is a read-only audit. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Does running this audit change any bucket?
+
+<details><summary>Check your prediction</summary>No. The policies have filters and no actions, <code>--dryrun</code> adds safety, and the profile is read-only. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>- name: s3-missing-public-block</code>
-2. Read: <code>resource: aws.s3</code>
-3. Read: <code>description: Buckets that do not have all four public access blocks...</code>
-4. Read: <code>- type: check-public-block          # with no keys it returns bucke...</code>
+
+1. The first policy finds buckets missing any of the four public access blocks.
+2. <code>state: false</code> finds buckets without default encryption, and <code>&quot;tag:owner&quot;: absent</code> finds untagged ones.
+3. <code>custodian validate</code> checks the file offline first.
+4. Results are saved per policy, and <code>jq length</code> counts the offenders.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -744,13 +777,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 ```
 
-**Predict first.** What is the goal of this example: Detect drift on a schedule? <details><summary>Check your prediction</summary>`-refresh-only` compares real cloud state with the saved state. Not run here: needs a live system I do not have here.</details>
+**Predict first.** <code>terraform plan</code> returns exit code 2. Does the job fail?
+
+<details><summary>Check your prediction</summary>No. With <code>-detailed-exitcode</code>, 2 means differences were found. The job opens an issue and passes. Only 1, a real error, fails it. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>name: drift-check</code>
-2. Read: <code>schedule: &#91;{ cron: &quot;17 5 * * *&quot; }&#93;     # every day at 05:17 UTC</code>
-3. Read: <code>workflow_dispatch: {}</code>
-4. Read: <code>id-token: write                        # for OIDC to the cloud</code>
+
+1. The schedule runs daily, and <code>workflow&#95;dispatch</code> lets you start it by hand.
+2. <code>terraform&#95;wrapper: false</code> matters because the wrapper hides the real exit code.
+3. <code>set +e</code> stops the shell quitting on code 2 before it can be read.
+4. <code>-refresh-only</code> compares the state with the cloud and changes nothing. The role is read-only too.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -781,13 +817,16 @@ done < <(grep -rn 'checkov:skip' --include='*.tf' . || true)
 exit $bad
 ```
 
-**Predict first.** What is the goal of this example: Exceptions with expiry in Trivy and Checkov? <details><summary>Check your prediction</summary>Trivy understands `exp:` dates. Not run here: needs a live system I do not have here.</details>
+**Predict first.** A <code>checkov:skip</code> comment has no date. What does the script do?
+
+<details><summary>Check your prediction</summary>It prints <code>NO EXPIRY</code> and returns 1, so the check fails. An exception without an end becomes permanent. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>echo &quot;AVD-AWS-0107 exp:2027-03-01&quot; &gt;&gt; .trivyignore</code>
-2. Compare the result with what the lesson says to expect.
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.
+
+1. Trivy understands <code>exp:</code> itself and stops ignoring after that date.
+2. Checkov has no expiry, so the date is written in the reason and the script reads it.
+3. <code>grep -oE</code> pulls out the date, and dates in this format compare correctly as text.
+4. <code>bad=1</code> lets the loop finish, so you see every problem at once.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -821,13 +860,16 @@ spec:
           names: ["legacy-batch-*"]                  # only these Pods
 ```
 
-**Predict first.** What is the goal of this example: An exception in Kubernetes that deletes itself? <details><summary>Check your prediction</summary>A Kyverno PolicyException exempts one workload from one rule. Not run here: needs a live system I do not have here.</details>
+**Predict first.** On 1 March 2027 nobody remembers this exception. What happens?
+
+<details><summary>Check your prediction</summary>Kyverno's cleanup controller deletes it, and the rule applies to new pods again. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>apiVersion: kyverno.io/v2</code>
-2. Read: <code>kind: PolicyException</code>
-3. Read: <code>name: legacy-batch-root</code>
-4. Read: <code>namespace: batch</code>
+
+1. The <code>ttl</code> label holds the moment of deletion.
+2. The annotations record the owner, the ticket and the reason.
+3. <code>ruleNames</code> excuses one rule, not the whole policy.
+4. <code>match</code> limits it to pods with one name pattern in one namespace. Kyverno must be set up to allow exceptions.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -865,13 +907,16 @@ jobs:
         run: docker run --rm -v "$PWD":/project openpolicyagent/conftest verify --policy policy
 ```
 
-**Predict first.** What is the goal of this example: A pull-request gate that runs everything? <details><summary>Check your prediction</summary>One workflow runs the scanners and the plan policy. Not run here: needs a live system I do not have here.</details>
+**Predict first.** A pull request changes only <code>README.md</code>. Does this workflow run?
+
+<details><summary>Check your prediction</summary>No, because <code>paths</code> lists only the Terraform, Kubernetes and policy folders. If the check is required, a skipped workflow can leave the pull request waiting. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>name: iac-policy</code>
-2. Read: <code>on: { pull_request: { paths: &#91;&quot;terraform/**&quot;, &quot;k8s/**&quot;, &quot;policy/**&quot;...</code>
-3. Read: <code>permissions: { contents: read }</code>
-4. Read: <code>runs-on: ubuntu-latest</code>
+
+1. Checkov and Trivy scan the files first, since they are quick.
+2. The script checks that no exception has expired.
+3. Terraform makes a plan with fake credentials and Conftest checks the real values in it.
+4. The last step tests the policies themselves.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

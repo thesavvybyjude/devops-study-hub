@@ -55,12 +55,16 @@ gh pr create --base main --title &quot;Hotfix 1.3.1 (#57)&quot; --body &quot;Fix
 git tag -a v1.3.1 -m &quot;Hotfix for #57&quot; &amp;&amp; git push --tags
 git switch develop &amp;&amp; git merge main            # carry the fix back so it is not lost
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Incident to hotfix flow? <details><summary>Check your prediction</summary>Incidents that need a code fix branch from the production tag, not from develop, then merge back everywhere. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>git fetch --tags</code>
-2. Read: <code>git switch -c hotfix/1.3.1 v1.3.0              # branch from the pr...</code>
-3. Read: <code>git commit -am &quot;Fix null pointer in checkout (#57)&quot;</code>
-4. Read: <code>git push -u origin hotfix/1.3.1</code></p>
+<p><strong>Predict first.</strong> Why branch from the tag <code>v1.3.0</code> and not from the latest main?</p>
+<details><summary>Check your prediction</summary>Main may hold unreleased work. Starting from the tag means the hotfix ships only the fix on top of what production runs. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>git switch -c hotfix/1.3.1 v1.3.0</code> creates the branch at the released commit.</li>
+<li><code>(#57)</code> links the commit to the incident, and <code>Fixes #57</code> closes the issue when the pull request merges.</li>
+<li>The new tag marks what was released, so the next hotfix has a starting point.</li>
+<li>Merging main back into develop stops the bug returning in the next release.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">git switch -c hotfix/1.3.1 v1.3.0              # ___ from the production tag
 </code></pre>

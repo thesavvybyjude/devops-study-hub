@@ -72,12 +72,16 @@ steps:
       secrets: |
         secret/data/myapp/db password | DB_PASSWORD ;
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Trust GitHub Actions with Vault using JWT? <details><summary>Check your prediction</summary>This lets a workflow log in to Vault with its OIDC token and fetch secrets, with no stored Vault token. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>vault auth enable jwt</code>
-2. Read: <code>vault write auth/jwt/config</code>
-3. Read: <code>oidc_discovery_url=&quot;https://token.actions.githubusercontent.com&quot;</code>
-4. Read: <code>bound_issuer=&quot;https://token.actions.githubusercontent.com&quot;   # GitH...</code></p>
+<p><strong>Predict first.</strong> A workflow on a feature branch asks for this role. Does Vault accept it?</p>
+<details><summary>Check your prediction</summary>No. <code>bound&#95;claims</code> requires <code>refs/heads/main</code>, and the token says which branch it came from. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>auth enable jwt</code> lets Vault accept signed tokens.</li>
+<li>The config points to GitHub's address, so Vault can check the signature.</li>
+<li>The role ties one repository and branch to one policy for ten minutes.</li>
+<li><code>id-token: write</code> lets the job request the token, and the action turns the secret into <code>DB&#95;PASSWORD</code>.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">vault ___ enable jwt
 </code></pre>
@@ -108,12 +112,16 @@ jobs:
   }
 }
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Use OIDC to reach AWS without keys? <details><summary>Check your prediction</summary>For AWS the same idea needs no Vault at all. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>id-token: write</code>
-2. Read: <code>contents: read</code>
-3. Read: <code>runs-on: ubuntu-latest</code>
-4. Read: <code>- uses: aws-actions/configure-aws-credentials@v4</code></p>
+<p><strong>Predict first.</strong> Someone forks the repository and runs the workflow. Can they take on the AWS role?</p>
+<details><summary>Check your prediction</summary>No. The <code>sub</code> condition names your repository and branch, and a fork's token carries different values. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>id-token: write</code> allows the job to ask for a token.</li>
+<li>The trust policy names GitHub as the identity provider.</li>
+<li><code>aud</code> checks who the token is for, and <code>sub</code> checks where it came from. Leaving out <code>sub</code> is the dangerous mistake.</li>
+<li><code>get-caller-identity</code> prints the role the job became.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">role-to-assume: arn:aws:iam::123456789012:role/gha-deploy   # no access ___ anywhere
 </code></pre>

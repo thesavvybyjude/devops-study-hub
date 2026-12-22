@@ -146,10 +146,11 @@ gitleaks version && trivy --version && checkov --version
 **Predict first.** Three of these tools are installed with `pipx` and one with `apt`. Which tools come from `pipx`, and why not `pip install`? <details><summary>Check your prediction</summary>`pre-commit`, `checkov`, `semgrep` and `pip-audit`. `pipx` gives each Python tool its own isolated environment, so their dependencies cannot clash with each other or with system Python. `trivy` comes from `apt` and gitleaks is a downloaded binary. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>sudo apt update &amp;&amp; sudo apt install -y git curl wget unzip python3-...</code>
-2. Read: <code>pipx ensurepath                      # makes pipx tools available o...</code>
-3. Read: <code>pipx install pre-commit              # runs hooks at commit time</code>
-4. Read: <code>pipx install checkov                 # IaC scanner</code>
+
+1. <code>apt install</code> brings the base tools, including <code>pipx</code>.
+2. <code>pipx ensurepath</code> adds the tools to your PATH; open a new shell for it to take effect.
+3. Each <code>pipx install</code> puts one tool in its own environment, so their dependencies cannot clash.
+4. The last line proves three tools respond, and <code>&amp;&amp;</code> stops at the first that is missing.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -169,7 +170,7 @@ repos:
 ```
 ```bash
 pre-commit install                    # writes .git/hooks/pre-commit
-echo 'AWS_SECRET_ACCESS_KEY=AKIAIOSFODNN7EXAMPLE' > secrets.env   # a fake, documented example key
+printf 'aws_access_key_id = AKIA%s\n' "$(LC_ALL=C tr -dc 'A-Z2-7' </dev/urandom | head -c 16)" > secrets.env   # a random fake key; scanners skip AWS's ...EXAMPLE keys
 git add secrets.env && git commit -m "test"   # blocked: the rule and file are named
 gitleaks detect -v                    # scan the whole history, not just staged changes
 ```
@@ -177,10 +178,11 @@ gitleaks detect -v                    # scan the whole history, not just staged 
 **Predict first.** You run `git commit` with a file holding a fake AWS key after `pre-commit install`. Does the commit succeed, and which command also catches secrets that were committed last month? <details><summary>Check your prediction</summary>The commit is blocked and the hook names the rule and file. `gitleaks detect -v` scans the whole history, so it also finds older commits that a staged-only hook never sees. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>- repo: https://github.com/gitleaks/gitleaks</code>
-2. Read: <code>rev: v8.24.0          # pin a real tag; refresh with: pre-commit au...</code>
-3. Read: <code>- id: gitleaks</code>
-4. Check: the hook list names a pinned gitleaks release.
+
+1. The YAML names the hook's repository and pins <code>rev</code>, so everyone runs the same version.
+2. <code>pre-commit install</code> writes the Git hook. Without it the YAML does nothing.
+3. The test file holds a made-up key, and the commit should stop with the rule and file name.
+4. <code>gitleaks detect</code> checks the whole history, because the hook sees only new commits.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -211,10 +213,11 @@ jobs:
 **Predict first.** A developer runs `git commit --no-verify` to skip the local hook. What stops the secret from reaching `main`, and why does the workflow set `fetch-depth: 0`? <details><summary>Check your prediction</summary>The required CI check, because local hooks can be skipped. `fetch-depth: 0` checks out the full history, so the scan sees old commits and not only the latest one. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>name: secrets-scan</code>
-2. Read: <code>on: &#91;pull_request, push, workflow_dispatch&#93;</code>
-3. Read: <code>contents: read</code>
-4. Read: <code>runs-on: ubuntu-latest</code>
+
+1. The workflow runs on pushes, on pull requests and by hand.
+2. <code>contents: read</code> limits the token to reading code.
+3. <code>fetch-depth: 0</code> downloads the full history; the default single commit would hide old leaks.
+4. The job blocks a merge only after a branch rule makes it required.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -241,10 +244,11 @@ EOT
 **Predict first.** Someone edits a file under `/.github/workflows/` and opens a pull request. Which two rules decide who must approve and what must pass first? <details><summary>Check your prediction</summary>The code-owner rule requires a review from the owners listed in CODEOWNERS for that path, and the status-check rule requires `secrets-scan`, `sast`, `deps-scan` and `build-scan` to pass. Force pushes are blocked as well. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>mkdir -p .github</code>
-2. Read: <code>cat &gt; .github/CODEOWNERS &lt;&lt;&#x27;EOT&#x27;</code>
-3. Read: <code>/.github/workflows/  @your-user</code>
-4. Read: <code>/terraform/          @your-user</code>
+
+1. The comments list the settings: pull requests, code owner review, required checks and no force pushes.
+2. The check names must match the job names in your workflows.
+3. <code>CODEOWNERS</code> maps the pipeline and Terraform folders to a reviewer.
+4. <code>&lt;&lt;&#x27;EOT&#x27;</code> writes the file exactly as shown.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -273,10 +277,10 @@ updates:
 **Predict first.** Why does the config list `github-actions` as an ecosystem next to `npm` and `docker`, and what happens on the schedule? <details><summary>Check your prediction</summary>Workflow actions are dependencies too and can be compromised or go out of date. Dependabot opens pull requests on its schedule (daily for npm, weekly for docker) with updated versions, and the open-PR limit stops it flooding the repo. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>version: 2</code>
-2. Read: <code>- package-ecosystem: npm            # also: pip, docker, gomod, mav...</code>
-3. Read: <code>directory: &quot;/&quot;</code>
-4. Read: <code>schedule: { interval: daily }</code>
+
+1. Each block names an ecosystem, a directory and a schedule.
+2. <code>open-pull-requests-limit: 10</code> stops updates flooding the review queue.
+3. The <code>github-actions</code> block keeps the pipeline's own dependencies patched, which is easy to forget.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -299,10 +303,12 @@ trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 .   # any langua
 **Predict first.** `npm audit --audit-level=high` finds only a medium issue. What exit code do you get, and what does `npm ci --ignore-scripts` add? <details><summary>Check your prediction</summary>Exit code 0, because only high and critical findings make it fail. `npm ci --ignore-scripts` installs exactly the lockfile versions and skips install hooks, which blocks a common route for malicious packages. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>npm audit --audit-level=high          # exits non-zero on high or c...</code>
-2. Read: <code>npm ci --ignore-scripts               # exact lockfile install, no ...</code>
-3. Read: <code>python3 -m venv .venv &amp;&amp; source .venv/bin/activate</code>
-4. Read: <code>pip install pip-audit</code>
+
+1. <code>npm audit --audit-level=high</code> fails only for high or critical findings.
+2. <code>npm ci --ignore-scripts</code> installs exactly what the lockfile says and blocks install scripts, a common malware route.
+3. <code>pip-audit</code> checks Python packages against known vulnerabilities.
+4. <code>--require-hashes</code> refuses any package whose hash is not listed.
+5. <code>trivy fs --exit-code 1</code> covers other languages with one command.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -329,10 +335,11 @@ semgrep scan --config p/owasp-top-ten --sarif -o semgrep.sarif .   # report for 
 **Predict first.** What does the `--error` flag change, and why does the second command write a `.sarif` file? <details><summary>Check your prediction</summary>`--error` makes semgrep exit with 1 when it finds anything, so the CI job fails. SARIF is a standard report format that code-scanning dashboards can read, so findings show up in the pull request. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>semgrep scan --config p/ci --error .          # --error: exit 1 whe...</code>
-2. Read: <code>semgrep scan --config p/owasp-top-ten --sarif -o semgrep.sarif .   ...</code>
-3. Check: with '--error', any finding gives exit code 1 and fails the CI job.
-4. Check: the SARIF file is what a code-scanning dashboard reads.
+
+1. <code>--config p/ci</code> picks a rule set tuned for pipelines.
+2. <code>--error</code> turns findings into exit code 1. Without it the scan reports and passes.
+3. <code>--sarif -o</code> writes a report GitHub can show beside the code.
+4. The job runs inside the official image, so nothing needs installing.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -363,10 +370,11 @@ trivy image --format json -o trivy.json myapp:test   # report to keep as an arti
 **Predict first.** After `trivy image ... --exit-code 1` finds a fixable critical CVE, what does `echo $?` print? What would `exit-code: '0'` turn the step into? <details><summary>Check your prediction</summary>It prints 1, which means the gate would block the pipeline. With `0` the step still reports but never fails, so it is a report and not a gate. `--ignore-unfixed` hides findings that have no patch yet. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>docker build -t myapp:test .</code>
-2. Read: <code>trivy image --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed...</code>
-3. Read: <code>echo $?                                       # 1 means the gate wo...</code>
-4. Read: <code>trivy image --format json -o trivy.json myapp:test   # report to ke...</code>
+
+1. The image is built first, because the scan reads the finished result, base layers included.
+2. <code>--exit-code 1</code> with a severity filter is what makes it a gate.
+3. <code>--ignore-unfixed</code> hides problems that have no patch yet, so the gate asks only for what you can do.
+4. The JSON report is saved separately as evidence.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -385,10 +393,10 @@ trivy sbom --severity HIGH,CRITICAL sbom.cdx.json            # scan the SBOM lat
 **Predict first.** Why produce `sbom.cdx.json` first and scan it afterwards, instead of scanning the image once? <details><summary>Check your prediction</summary>The SBOM is a saved inventory of every component in the image. You can rescan it later against a newer vulnerability database without rebuilding or pulling the image, and hand it to customers or auditors. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>trivy image --format cyclonedx -o sbom.cdx.json myapp:test   # Cycl...</code>
-2. Read: <code>trivy sbom --severity HIGH,CRITICAL sbom.cdx.json            # scan...</code>
-3. Check: 'sbom.cdx.json' now lists every package in the image.
-4. Check: scanning the SBOM reports the same CVEs without pulling the image.
+
+1. The first command lists every package in the image in CycloneDX format.
+2. The second scans that list, not the image, so you can check an old release against new vulnerabilities in seconds.
+3. Syft is another tool for the same job, here writing the SPDX format.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -420,10 +428,11 @@ resource "aws_security_group_rule" "ssh_bad" {
 **Predict first.** The Terraform rule opens port 22 to `0.0.0.0/0`. How do the scanners react, and what is the fix? <details><summary>Check your prediction</summary>They flag it as critical and exit non-zero. The fix is to restrict `cidr_blocks` to a known admin range or use a bastion or session manager instead of exposing SSH to the internet. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>checkov -d terraform/ --quiet --compact          # exit code 1 if c...</code>
-2. Read: <code>trivy config --severity HIGH,CRITICAL --exit-code 1 .   # Terraform...</code>
-3. Read: <code>checkov -d k8s/ --framework kubernetes</code>
-4. Check: the open-SSH rule is reported as critical and the scan exits 1.
+
+1. <code>checkov -d</code> reads every file in the folder and exits 1 when a check fails.
+2. <code>trivy config</code> covers Terraform, Kubernetes files and Dockerfiles in one run.
+3. In the bad rule, <code>0.0.0.0/0</code> on port 22 means SSH from anywhere.
+4. The fix is one line: replace it with a <code>/32</code>, a single address.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -452,10 +461,11 @@ jobs:
 **Predict first.** There is no access key in this workflow. What does `id-token: write` allow, and what does AWS check before giving credentials? <details><summary>Check your prediction</summary>It lets the job request a short-lived OIDC token from GitHub. AWS checks the token against the trust policy of the role named in `role-to-assume` and, if it matches, issues temporary credentials. Nothing long-lived is stored. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>id-token: write        # allows the job to request the OIDC token</code>
-2. Read: <code>contents: read</code>
-3. Read: <code>runs-on: ubuntu-latest</code>
-4. Read: <code>- uses: actions/checkout@v4</code>
+
+1. <code>id-token: write</code> lets the job ask GitHub for a signed identity token.
+2. The action trades that token for temporary AWS credentials.
+3. <code>role-to-assume</code> names the role. Its trust policy must name your repository and branch.
+4. <code>get-caller-identity</code> shows who you are now, and no key was stored anywhere.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -478,10 +488,11 @@ xdg-open zap-out/report.html
 **Predict first.** Why scan Juice Shop and not a site you do not own, and what is the difference between `zap-baseline.py` and `zap-full-scan.py`? <details><summary>Check your prediction</summary>Juice Shop is built to be vulnerable and is safe to attack in practice. Scanning systems without permission is not allowed. The baseline scan is passive and fast, so it suits every pipeline run. The full scan is active and slow, so it runs periodically. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>docker run -d --name juice -p 3000:3000 bkimminich/juice-shop   # i...</code>
-2. Read: <code>mkdir -p zap-out &amp;&amp; chmod 777 zap-out</code>
-3. Read: <code>docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot;</code>
-4. Read: <code>ghcr.io/zaproxy/zaproxy:stable</code>
+
+1. Juice Shop is a deliberately broken app, so scanning it is allowed.
+2. The writable folder is where the report will land.
+3. <code>--network host</code> lets the ZAP container reach <code>localhost:3000</code>.
+4. The baseline scan is passive. The full scan attacks, so keep it for your own test systems.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -518,10 +529,11 @@ docker run -d --read-only --tmpfs /tmp --cap-drop ALL \
 **Predict first.** Which line makes the final image run without root, and what does the multi-stage build keep out of the final image? <details><summary>Check your prediction</summary>`adduser -S app -G app` creates the unprivileged user (a later `USER app` switches to it). The build stage's compilers and dev files stay behind, because only `dist` and `node_modules` are copied into the final stage. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>FROM node:20-alpine AS build</code>
-2. Read: <code>WORKDIR /app</code>
-3. Read: <code>COPY package*.json ./</code>
-4. Read: <code>RUN npm ci                                  # exact versions from t...</code>
+
+1. The first stage installs and builds with all the tools.
+2. The second stage starts clean and copies in only the output, so build tools do not ship.
+3. <code>USER app</code> comes after the copies, so the process never runs as root.
+4. At run time, <code>--read-only</code>, <code>--cap-drop ALL</code> and the limits shrink what an attacker could do.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -558,10 +570,11 @@ kubectl auth can-i get secrets      -n app --as=system:serviceaccount:app:cicd-d
 **Predict first.** The deployer role lists `get, list, watch, create, update, patch` on deployments. Can the pipeline delete a deployment or read a secret? <details><summary>Check your prediction</summary>No to both. `delete` is missing from the verbs and secrets are not in the resources, so the pipeline can roll out new versions but cannot remove workloads or read credentials. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>apiVersion: v1</code>
-2. Read: <code>kind: ServiceAccount</code>
-3. Read: <code>metadata: { name: cicd-deployer, namespace: app }</code>
-4. Read: <code>apiVersion: rbac.authorization.k8s.io/v1</code>
+
+1. The ServiceAccount is the pipeline's identity in one namespace.
+2. The Role lists allowed verbs on Deployments. Delete and Secrets are missing on purpose.
+3. The RoleBinding connects the two.
+4. <code>auth can-i --as</code> tests it: yes for patching Deployments, no for reading Secrets.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -611,10 +624,11 @@ spec:
 **Predict first.** `automountServiceAccountToken: false` is set. What does that stop, and why is it safe for this app? <details><summary>Check your prediction</summary>It stops Kubernetes mounting an API token into the pod, so a compromised container cannot call the cluster API with it. It is safe here because the app does not talk to the Kubernetes API. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>apiVersion: apps/v1</code>
-2. Read: <code>kind: Deployment</code>
-3. Read: <code>metadata: { name: api, namespace: app }</code>
-4. Read: <code>replicas: 1</code>
+
+1. <code>automountServiceAccountToken: false</code> keeps cluster credentials out of a pod that does not need them.
+2. The <code>securityContext</code> block refuses root, extra privileges, a writable disk and all Linux capabilities.
+3. The password is read from a Secret by reference, so it is not in this file.
+4. The NetworkPolicy lets only <code>api</code> pods reach the database.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -648,10 +662,11 @@ kubectl run ok  --image=nginx:1.27     # accepted
 **Predict first.** A pod is submitted with `image: nginx:latest`. What happens under `Enforce`, and what would `Audit` have done? <details><summary>Check your prediction</summary>Under `Enforce` the API server rejects the pod with the policy message. `Audit` would let it run and only record a violation, which is how you preview what would break before enforcing. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>apiVersion: kyverno.io/v1</code>
-2. Read: <code>kind: ClusterPolicy</code>
-3. Read: <code>metadata: { name: disallow-latest-tag }</code>
-4. Read: <code>validationFailureAction: Enforce            # Audit first to see wh...</code>
+
+1. <code>kinds: &#91;&quot;Pod&quot;&#93;</code> applies the rule to pods. Kyverno also creates matching rules for Deployments.
+2. The pattern <code>!&#42;:latest</code> means any image whose tag is not <code>latest</code>.
+3. <code>Enforce</code> rejects and <code>Audit</code> only reports.
+4. The two <code>kubectl run</code> commands test it: one refused, one accepted. An image with no tag also means <code>latest</code>, so add a rule for that.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -674,10 +689,11 @@ Debug output must never contain credentials, and artifacts are readable by every
 **Predict first.** Why is `curl -v` banned here, and what does `::add-mask::` do for a derived value? <details><summary>Check your prediction</summary>Verbose output prints the Authorization header, which would leak the token into logs and artifacts. `::add-mask::` tells the runner to replace that value, even when derived, with asterisks in the log. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>- name: Call API (safe)</code>
-2. Read: <code>API_TOKEN: ${{ secrets.API_TOKEN }}     # scoped to the &quot;prod&quot; envi...</code>
-3. Read: <code>echo &quot;::add-mask::$API_TOKEN&quot;           # mask even derived values</code>
-4. Read: <code>curl --silent --show-error --fail -H &quot;Authorization: Bearer $API_TO...</code>
+
+1. The token arrives through <code>env</code>, not pasted into the script text.
+2. <code>add-mask</code> tells GitHub to hide that value in every later log line.
+3. <code>--silent --show-error --fail</code> prints only errors and fails on HTTP 4xx or 5xx.
+4. <code>curl -v</code> is banned here because it prints the Authorization header.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -698,10 +714,11 @@ sudo ss -tlnp | grep 8080                         # bound to localhost or a priv
 **Predict first.** The first command is `curl -sI http://localhost:8080/script | head -1`. What status do you expect as an anonymous user, and what should `ss -tlnp` show about the listening address? <details><summary>Check your prediction</summary>403 Forbidden, because the script console must not be reachable without login. The listener should be bound to localhost or a private IP, not `0.0.0.0`. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>curl -sI http://localhost:8080/script | head -1   # expect 403 for ...</code>
-2. Read: <code>sudo ss -tlnp | grep 8080                         # bound to localh...</code>
-3. Check: anonymous users get 403 on the script console.
-4. Check: the listener shows a private or loopback address, not 0.0.0.0.
+
+1. With no executors on the controller, build scripts cannot read Jenkins' own files.
+2. Access rules remove anonymous reading, and credentials live in folders so teams see only their own.
+3. The <code>curl</code> test should return 403 for the script console, which can run any code.
+4. <code>ss -tlnp</code> shows which address Jenkins listens on.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -724,7 +741,7 @@ Goal: produce a STRIDE threat list for a small web app before writing any pipeli
 Goal: three layers (hook, history scan, CI) that block a fake key, plus a protected `main`.
 1. Create a new repo with a `.gitignore` containing `.env`, `*.pem`, `*.tfstate*`, `.terraform/`, `id_rsa`.
 2. Add the `.pre-commit-config.yaml` from the commands section and run `pre-commit install`.
-3. Create `secrets.env` with the fake key `AWS_SECRET_ACCESS_KEY=AKIAIOSFODNN7EXAMPLE` and try to commit it.
+3. Create `secrets.env` with a random fake key: `printf 'aws_access_key_id = AKIA%s\n' "$(LC_ALL=C tr -dc 'A-Z2-7' </dev/urandom | head -c 16)" > secrets.env`. Scanners skip AWS's own `...EXAMPLE` keys on purpose, so make a random fake one. Then try to commit it.
 4. Add the Gitleaks workflow on a branch, bypass the local hook once with `git commit --no-verify`, push and open a pull request.
 5. Add a ruleset on `main` that requires a pull request and the `gitleaks` status check, then try `git push origin main` directly.
 6. Remove the file, then explain in your notes why the key must still be treated as leaked.

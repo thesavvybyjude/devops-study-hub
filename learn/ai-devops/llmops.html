@@ -61,12 +61,16 @@ jobs:
       # CI has no GPU: use a small embedding model or a mocked embedder for the test
       - run: python eval_retrieval.py       # non-zero exit fails the check
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Gate prompts and models with a golden set in CI? <details><summary>Check your prediction</summary>Treat the prompt like code: any change must pass the eval. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>name: rag-eval</code>
-2. Read: <code>paths: &#91;&quot;runbooks/<strong>&quot;, &quot;prompts/</strong>&quot;, &quot;*.py&quot;&#93;</code>
-3. Read: <code>contents: read              # least privilege for the token</code>
-4. Read: <code>runs-on: ubuntu-latest</code></p>
+<p><strong>Predict first.</strong> Someone edits a runbook and a known question stops finding it. When do you hear about it?</p>
+<details><summary>Check your prediction</summary>On the pull request. The script exits 1 and the check fails before the merge. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>paths</code> runs the job only when runbooks, prompts or Python files change.</li>
+<li>The token can only read.</li>
+<li>CI machines have no GPU, so use a small or fake embedding model there.</li>
+<li>The index has to be built in the job before it can be tested.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">contents: read              # ___ privilege for the token
 </code></pre>
@@ -85,12 +89,16 @@ def ask(prompt: str, hard: bool = False) -&gt; str:
     used += r.get(&quot;prompt_eval_count&quot;, 0) + r.get(&quot;eval_count&quot;, 0)   # tokens in plus out
     return r[&quot;message&quot;][&quot;content&quot;]
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Route by complexity and cap cost? <details><summary>Check your prediction</summary>A cheap model first, a strong one only when needed, with a hard budget. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import ollama</code>
-2. Read: <code>SMALL, LARGE = &quot;llama3.2:3b&quot;, &quot;llama3.1:8b&quot;</code>
-3. Read: <code>BUDGET_TOKENS_PER_DAY = 200_000</code>
-4. Read: <code>global used</code></p>
+<p><strong>Predict first.</strong> A 4,000-character prompt arrives with <code>hard=False</code>. Which model answers?</p>
+<details><summary>Check your prediction</summary>The large one. Anything over 3,000 characters is sent there. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The budget is checked first, and an empty budget goes to a person.</li>
+<li>Easy, short prompts go to the small, cheap model.</li>
+<li>The prompt is cut to 6,000 characters.</li>
+<li><code>used</code> adds the tokens in and out. It is kept in memory, so a restart resets it.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___
 </code></pre>

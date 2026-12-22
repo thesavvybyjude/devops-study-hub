@@ -79,12 +79,15 @@ git log --reverse --format='%h %ad %s' --date=short -- app.py
 
 # The first line of the first list should come before the first line of the second
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Show that the spec changed before the code? <details><summary>Check your prediction</summary>In git history, the spec commit should come first on a change branch. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>git log --reverse --format=&#x27;%h %ad %s&#x27; --date=short -- specs/ opena...</code>
-2. Read: <code>git log --reverse --format=&#x27;%h %ad %s&#x27; --date=short -- app.py</code>
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> The first code commit is older than the first spec commit. What does that say?</p>
+<details><summary>Check your prediction</summary>The code came first, so the spec was written to match it. Fine for an old project, but not spec-driven. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>--reverse</code> puts the oldest first.</li>
+<li><code>--</code> separates options from file paths.</li>
+<li>The first command follows the spec, contract and ADRs; the second follows the code.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">Write the first line of &quot;Show that the spec changed before the code&quot;: ___
 </code></pre>
@@ -110,12 +113,15 @@ jobs:
       - run: python3 tools/trace.py                 # every requirement has a test
       - run: python3 -m pytest -q tests             # tests and contract checks pass
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Fail CI when the spec and code drift? <details><summary>Check your prediction</summary>Run the contract lint, the traceability check and the tests on every pull request. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>name: spec-check</code>
-2. Read: <code>branches: &#91;main&#93;</code>
-3. Read: <code>runs-on: ubuntu-latest</code>
-4. Read: <code>contents: read</code></p>
+<p><strong>Predict first.</strong> Which of the three checks catches a requirement with no test?</p>
+<details><summary>Check your prediction</summary><code>tools/trace.py</code>. The validator checks the contract, and pytest runs only tests that exist. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>It runs on pull requests and on main.</li>
+<li>The token can only read.</li>
+<li>The checks go from quick to slow, and the first failure stops the job.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">- run: pip install ___ pytest pyyaml jsonschema openapi-spec-validator
 </code></pre>

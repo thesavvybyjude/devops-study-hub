@@ -72,12 +72,16 @@ print(&quot;attention weights (row t only sees positions &lt;= t):&quot;)
 print(w.round(2))
 print(&quot;rows sum to 1:&quot;, np.allclose(w.sum(-1), 1), &quot; output shape:&quot;, out.shape)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Scaled dot-product attention with a causal mask? <details><summary>Check your prediction</summary>Scaled dot-product attention with a causal mask Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import numpy as np</code>
-2. Read: <code>d = Q.shape&#91;-1&#93;</code>
-3. Read: <code>scores = Q @ K.T / np.sqrt(d)</code>
-4. Read: <code>mask = np.triu(np.ones_like(scores), k=1).astype(bool)          # h...</code></p>
+<p><strong>Predict first.</strong> What does the first row of the weights look like, and why?</p>
+<details><summary>Check your prediction</summary><code>&#91;1, 0, 0, 0, 0&#93;</code>. The first word can look only at itself. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Scores compare each query with each key and are divided by √d.</li>
+<li>The mask gives future words a huge negative score, so they become 0.</li>
+<li>Each row adds up to 1.</li>
+<li>The weights here are random; training is what makes them useful.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___ as np
 </code></pre>

@@ -91,12 +91,16 @@ print(f&quot;\nat eps 0.20: baseline worst-case accuracy {acc(w0, b0, worst_case
       f&quot;adversarially trained {acc(w1, b1, worst_case(w1, Xte, yte, 0.2), yte):.3f}&quot;)
 print(f&quot;clean accuracy: baseline {acc(w0, b0, Xte, yte):.3f}, hardened {acc(w1, b1, Xte, yte):.3f}  (robustness usually costs some clean accuracy)&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Measure evasion robustness on your own model, then harden it? <details><summary>Check your prediction</summary>A toy linear classifier on synthetic data: the point is the measurement method, not an attack on any real system. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import numpy as np</code>
-2. Read: <code>from sklearn.datasets import make_classification</code>
-3. Read: <code>from sklearn.linear_model import LogisticRegression</code>
-4. Read: <code>from sklearn.model_selection import train_test_split</code></p>
+<p><strong>Predict first.</strong> Small changes of 0.2 are made to the input. Random ones cost little. And ones chosen to hurt?</p>
+<details><summary>Check your prediction</summary>Accuracy falls to 0.486, worse than a coin toss. Random changes leave 0.802. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The worst change moves every value against the model's weights.</li>
+<li>The hardened model is trained on such changes.</li>
+<li>It then gets 0.573 under attack.</li>
+<li>It pays with some normal accuracy: 0.765 and not 0.818.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___ as np
 </code></pre>

@@ -45,17 +45,20 @@
 <h2>Commands and examples</h2>
 <h3>Run scanners and keep the reports</h3><p>Produce reports in the formats DefectDojo understands. Scan only your own image, code and app.</p>
 <pre tabindex="0"><code class="language-bash">trivy image --format json --output trivy.json nginx:1.27           # image CVEs
-semgrep scan --config auto --metrics=off --json --output semgrep.json .   # code issues
+semgrep scan --config p/ci --metrics=off --json --output semgrep.json .   # code issues
 docker run --rm --network host -v &quot;$PWD:/zap/wrk:rw&quot; \
   ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
   -t http://localhost:8081 -x zap.xml                              # passive scan of YOUR app only
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Run scanners and keep the reports? <details><summary>Check your prediction</summary>Produce reports in the formats DefectDojo understands. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>trivy image --format json --output trivy.json nginx:1.27           ...</code>
-2. Read: <code>semgrep scan --config auto --metrics=off --json --output semgrep.js...</code>
-3. Read: <code>docker run --rm --network host -v &quot;$PWD:/zap/wrk:rw&quot;</code>
-4. Read: <code>ghcr.io/zaproxy/zaproxy:stable zap-baseline.py</code></p>
+<p><strong>Predict first.</strong> Which of these scans sends traffic to a running app?</p>
+<details><summary>Check your prediction</summary>Only ZAP. Trivy reads an image, and Semgrep reads source files. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Each tool saves its results to a file, so they can be imported later.</li>
+<li><code>--metrics=off</code> stops Semgrep sending usage data, but <code>--config auto</code> needs it on, so choose a named rule pack if you turn it off.</li>
+<li>ZAP's target is your own app on localhost.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">trivy ___ --format json --output trivy.json nginx:1.27           # image CVEs
 </code></pre>
@@ -68,12 +71,15 @@ docker compose up -d                       # check the repo README if helper scr
 docker compose logs initializer | grep &quot;Admin password:&quot;   # first-run admin password
 # UI at http://localhost:8080 ; create an API key under your user menu (API v2 Key)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Start DefectDojo locally? <details><summary>Check your prediction</summary>DefectDojo ships a Docker Compose setup. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>git clone https://github.com/DefectDojo/django-DefectDojo.git</code>
-2. Read: <code>cd django-DefectDojo</code>
-3. Read: <code>docker compose build                       # first build takes seve...</code>
-4. Read: <code>docker compose up -d                       # check the repo README ...</code></p>
+<p><strong>Predict first.</strong> Why look in the logs of the <code>initializer</code> container?</p>
+<details><summary>Check your prediction</summary>It creates the first admin account and prints the random password once. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>docker compose build</code> makes the images, and the first time is slow.</li>
+<li><code>up -d</code> starts everything in the background.</li>
+<li>The API key you create in the web page is used by the next example.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">docker ___ build                       # first build takes several minutes
 </code></pre>
@@ -91,12 +97,16 @@ curl -s -X POST &quot;$DD_URL/api/v2/import-scan/&quot; -H &quot;Authorization: 
   -F scan_type=&quot;ZAP Scan&quot; -F file=@zap.xml \
   -F product_name=&quot;demo-app&quot; -F engagement_name=&quot;sprint-1&quot; -F auto_create_context=true
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Import scan results into DefectDojo? <details><summary>Check your prediction</summary>Use the API so imports can run from CI. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>export DD_URL=http://localhost:8080 DD_TOKEN=&#x27;paste-api-key-here&#x27;</code>
-2. Read: <code>curl -s -X POST &quot;$DD_URL/api/v2/import-scan/&quot; -H &quot;Authorization: To...</code>
-3. Read: <code>-F scan_type=&quot;Trivy Scan&quot; -F file=@trivy.json</code>
-4. Read: <code>-F product_name=&quot;demo-app&quot; -F engagement_name=&quot;sprint-1&quot;</code></p>
+<p><strong>Predict first.</strong> The product <code>demo-app</code> does not exist yet. Does the import fail?</p>
+<details><summary>Check your prediction</summary>No. <code>auto&#95;create&#95;context=true</code> creates the product and the engagement. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The token goes in a header, and the address and key come from variables.</li>
+<li><code>scan&#95;type</code> must match DefectDojo's name for the format, or the file is read wrongly.</li>
+<li><code>file=@trivy.json</code> uploads the file's content.</li>
+<li>All three imports use the same product, so findings appear in one place.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">curl -s -X ___ &quot;$DD_URL/api/v2/import-scan/&quot; -H &quot;Authorization: Token $DD_TOKEN&quot;
 </code></pre>

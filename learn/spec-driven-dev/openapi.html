@@ -141,12 +141,16 @@ components:
         short_url:
           type: string
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Write the OpenAPI contract? <details><summary>Check your prediction</summary>The contract lists every endpoint, request and response, including the errors. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>openapi: 3.0.3</code>
-2. Read: <code>title: Savvy Links</code>
-3. Read: <code>version: 0.1.0</code>
-4. Read: <code>summary: Create a short link</code></p>
+<p><strong>Predict first.</strong> A client developer asks what happens when the alias is taken. Where do they look?</p>
+<details><summary>Check your prediction</summary>In the responses for <code>POST /api/links</code>: 409, "Alias already taken". They need not read your code. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Paths list each address with its methods.</li>
+<li><code>$ref</code> reuses a schema, so the shape is described once.</li>
+<li>Every status the spec mentions is listed, with the headers for 429 and 302.</li>
+<li><code>maxLength: 7</code> for the code matches R1.1.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">title: Savvy ___
 </code></pre>
@@ -158,12 +162,15 @@ pip install openapi-spec-validator
 openapi-spec-validator openapi.yaml
 # Expect: openapi.yaml: OK
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Lint the contract? <details><summary>Check your prediction</summary>A validator catches malformed contracts before anyone builds against them. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>python3 -m venv .venv &amp;&amp; . .venv/bin/activate</code>
-2. Read: <code>pip install openapi-spec-validator</code>
-3. Read: <code>openapi-spec-validator openapi.yaml</code>
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> The validator says OK. Does the app follow the contract?</p>
+<details><summary>Check your prediction</summary>Unknown. It checked only that the file is valid OpenAPI. The next example tests the app against it. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The tool goes in a virtual environment.</li>
+<li>It checks the structure and the references.</li>
+<li>An error names the place in the file that is wrong.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">python3 -m ___ .venv &amp;&amp; . .venv/bin/activate
 </code></pre>
@@ -186,12 +193,16 @@ def test_contract_created_response_matches_openapi():
     schema = SPEC[&quot;components&quot;][&quot;schemas&quot;][&quot;Link&quot;]
     jsonschema.validate(body, schema)       # raises ValidationError if the shape drifted
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Test responses against the contract? <details><summary>Check your prediction</summary>Load the schema from the same file the spec lives in, so the code cannot drift from it without a test failing. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import pathlib</code>
-2. Read: <code>import jsonschema</code>
-3. Read: <code>import yaml</code>
-4. Read: <code>from app import create_app</code></p>
+<p><strong>Predict first.</strong> Someone renames <code>short&#95;url</code> to <code>url</code> in the code. What happens?</p>
+<details><summary>Check your prediction</summary>The test fails, because the schema requires <code>short&#95;url</code>. The change is caught before a client breaks. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The contract is read from the same file you publish.</li>
+<li>The app makes a real response.</li>
+<li><code>jsonschema.validate</code> compares it with the <code>Link</code> schema.</li>
+<li>Extra fields are allowed unless the schema forbids them.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___
 </code></pre>
@@ -201,7 +212,7 @@ def test_contract_created_response_matches_openapi():
 <section class="cyu"><h2>Check your understanding</h2><p>Why describe an API in OpenAPI?</p><ul><li>Tools can generate docs, clients and tests from it<details><summary>Why?</summary><p>Correct. The contract is machine-readable.</p></details></li><li>It makes the API faster<details><summary>Why?</summary><p>Not this one. A description file does not change speed. It makes the contract readable by tools.</p></details></li><li>It replaces code<details><summary>Why?</summary><p>Not this one. Code is still needed.</p></details></li></ul></section>
 <section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#openapi">OpenAPI</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#spec-driven-dev/openapi">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="adrs.html">❮ ADRs · 8 min</a><a rel="next" href="tasks.html">Tasks · 9 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="adrs.html">❮ ADRs · 9 min</a><a rel="next" href="tasks.html">Tasks · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

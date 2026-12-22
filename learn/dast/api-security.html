@@ -62,12 +62,16 @@ def test_bob_cannot_read_alices_order():
 def test_no_token_is_rejected():
     assert requests.get(f&quot;{BASE}/orders/1&quot;, timeout=5).status_code == 401
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Test authorization yourself with pytest? <details><summary>Check your prediction</summary>Scanners cannot know whose object is whose, so write the ownership test once and run it on every build. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import os, requests</code>
-2. Read: <code>BASE = os.getenv(&quot;BASE&quot;, &quot;http://127.0.0.1:8000&quot;)</code>
-3. Read: <code>r = requests.post(f&quot;{BASE}/login&quot;, json={&quot;username&quot;: user, &quot;passwor...</code>
-4. Read: <code>r.raise_for_status()</code></p>
+<p><strong>Predict first.</strong> Would a scanner find that Bob can read Alice's order?</p>
+<details><summary>Check your prediction</summary>Usually not. It cannot know whose order is whose. That rule belongs to your app, so you test it yourself. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>token()</code> logs in and returns the header for one user.</li>
+<li>Alice creates an order and reads it, which proves the normal case works.</li>
+<li>Bob asks for the same order and must get 403 or 404.</li>
+<li>The second test checks that no token gives 401.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import os, ___
 </code></pre>

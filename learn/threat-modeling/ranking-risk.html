@@ -30,7 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Threat Modeling &amp; Security Requirements</a></nav>
 <article><h1>Ranking risk</h1>
 <p class="meta">intermediate · by Jude Thompson · updated 2026-12-15</p>
-<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Rank threats by likelihood times impact so you fix the worst first.</p><p><b>After this page you can:</b></p><ul><li>Score a threat</li><li>Order a list</li></ul></section>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>Rank threats by likelihood times impact so you fix the worst first.</p><p><b>After this page you can:</b></p><ul><li>Score a threat</li><li>Order a list</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>You cannot fix everything, so rank by likelihood times impact.</p></div>
 <div class="lead"><p>You will find more threats than you can fix, so rank them. The simple, honest method is <strong>likelihood x impact</strong> on a 1-5 scale each, giving 1-25, then sort. Add one line of reasoning per score so a reviewer can disagree with the reason, not just the number. DREAD (a five-factor score once used at Microsoft) is retired because teams scored it inconsistently; <strong>CVSS</strong> scores a known <em>vulnerability</em> in a product, not a design threat, so use it for scanner findings and likelihood x impact for design threats. Rank by exposure and the data at stake: an unauthenticated flow to the money table beats a missing header on a status page. Record who ranked, because risk is a business decision, not only an engineering one.</p>
 <!-- simple: You cannot fix everything, so rank by likelihood times impact. -->
@@ -84,12 +84,16 @@ bad = [r[&quot;id&quot;] for r in rows if r[&quot;response&quot;] == &quot;accep
 if bad:
     sys.exit(f&quot;accepted without an owner: {bad}&quot;)      # non-zero exit fails CI
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Rank threats with likelihood times impact? <details><summary>Check your prediction</summary>Sorting by score gives the order of work. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import csv, sys</code>
-2. Read: <code>rows = list(csv.DictReader(open(sys.argv&#91;1&#93;)))</code>
-3. Read: <code>r&#91;&quot;score&quot;&#93; = int(r&#91;&quot;likelihood&quot;&#93;) * int(r&#91;&quot;impact&quot;&#93;)   # 1-25</code>
-4. Read: <code>flag = &quot;FIX&quot; if r&#91;&quot;score&quot;&#93; &gt;= 12 and r&#91;&quot;response&quot;&#93; != &quot;accept&quot; else...</code></p>
+<p><strong>Predict first.</strong> T-07 scores 9 and is accepted. If its control did not name an owner, what would the script do?</p>
+<details><summary>Check your prediction</summary>Print the ranking, then exit with <code>accepted without an owner: &#91;&#x27;T-07&#x27;&#93;</code> and a non-zero code, which fails CI. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>csv.DictReader</code> turns each row into a dictionary keyed by the header.</li>
+<li>The score is likelihood times impact, from 1 to 25, and <code>reverse=True</code> puts the highest first.</li>
+<li><code>FIX</code> marks scores of 12 or more that are not accepted.</li>
+<li><code>sys.exit</code> with a message prints it and returns exit code 1.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">rows = ___(csv.DictReader(open(sys.argv[1])))
 </code></pre>
@@ -99,7 +103,7 @@ if bad:
 <section class="cyu"><h2>Check your understanding</h2><p>Why rank threats?</p><ul><li>You will find more than you can fix<details><summary>Why?</summary><p>Correct. Ranking directs limited effort to the biggest risks.</p></details></li><li>To delete the small ones<details><summary>Why?</summary><p>Not this one. Small ones are only postponed, not deleted.</p></details></li><li>To avoid decisions<details><summary>Why?</summary><p>Not this one. Ranking supports decisions, not avoids them.</p></details></li></ul></section>
 <section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#likelihood-times-impact">likelihood times impact</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#threat-modeling/ranking-risk">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="stride.html">❮ STRIDE · 8 min</a><a rel="next" href="four-responses.html">Four responses · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="stride.html">❮ STRIDE · 9 min</a><a rel="next" href="four-responses.html">Four responses · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

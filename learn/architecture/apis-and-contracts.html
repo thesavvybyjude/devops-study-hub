@@ -83,12 +83,16 @@ docker run --rm -v &quot;$PWD/zap-reports:/zap/wrk:rw&quot; ghcr.io/zaproxy/zapr
 docker run --rm -v &quot;$PWD:/zap/wrk:rw&quot; ghcr.io/zaproxy/zaproxy:stable \
   zap-api-scan.py -t openapi.yaml -f openapi -r api-report.html
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Scan an API with OWASP ZAP in Docker? <details><summary>Check your prediction</summary>Import the OpenAPI spec so ZAP knows every endpoint. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>mkdir -p zap-reports &amp;&amp; chmod 777 zap-reports       # the container...</code>
-2. Read: <code>docker run --rm -v &quot;$PWD/zap-reports:/zap/wrk:rw&quot; ghcr.io/zaproxy/z...</code>
-3. Read: <code>zap-baseline.py -t http://host.docker.internal:8080 -r baseline.html</code>
-4. Read: <code>docker run --rm -v &quot;$PWD:/zap/wrk:rw&quot; ghcr.io/zaproxy/zaproxy:stable</code></p>
+<p><strong>Predict first.</strong> Which of the two scans is safe to run on every commit, and why?</p>
+<details><summary>Check your prediction</summary>The baseline scan. It browses the site for about a minute and only looks at responses. The API scan sends attack-like requests and takes longer. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>chmod 777</code> lets the container's user write the report. Use it on this lab folder only.</li>
+<li><code>-v</code> maps the folder to <code>/zap/wrk</code>, where ZAP saves files.</li>
+<li><code>host.docker.internal</code> reaches your machine on Docker Desktop; plain Linux needs <code>--add-host</code> or host networking.</li>
+<li>Scan only systems you own or may test.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">mkdir -p zap-reports &amp;&amp; ___ 777 zap-reports       # the container user must write here
 </code></pre>
@@ -97,12 +101,15 @@ docker run --rm -v &quot;$PWD:/zap/wrk:rw&quot; ghcr.io/zaproxy/zaproxy:stable \
 <pre tabindex="0"><code class="language-bash">npx @stoplight/prism-cli mock openapi.yaml      # serves fake responses on http://127.0.0.1:4010
 curl -s http://127.0.0.1:4010/v1/users/42       # example response comes from the spec
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Mock an API before the backend exists? <details><summary>Check your prediction</summary>Teams can build in parallel against a virtual service, then reuse the same spec as a contract test. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>npx @stoplight/prism-cli mock openapi.yaml      # serves fake respo...</code>
-2. Read: <code>curl -s http://127.0.0.1:4010/v1/users/42       # example response ...</code>
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> There is no backend. Where does the answer for user 42 come from?</p>
+<details><summary>Check your prediction</summary>From the examples or schemas in <code>openapi.yaml</code>. Prism reads the contract and makes up a matching response. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>prism mock</code> starts a server on port 4010 that knows every path in the file.</li>
+<li><code>curl</code> gets a response shaped like the real one, so the frontend can start before the backend exists.</li>
+<li>If the mock looks wrong, the contract is wrong, and it is cheap to fix now.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">npx @stoplight/prism-cli mock openapi.yaml      # ___ fake responses on http://127.0.0.1:4010
 </code></pre>

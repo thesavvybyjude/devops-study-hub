@@ -74,12 +74,16 @@ for t in range(T - 1, -1, -1):
     x = mean + np.sqrt(betas[t]) * noise              # DDPM update, sigma_t^2 = beta_t
 print(f&quot;generated: mean={x.mean():.3f} std={x.std():.3f}   target: mean={MU} std={SIGMA}&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Reverse diffusion with an exact denoiser, on data we can solve? <details><summary>Check your prediction</summary>For Gaussian data the ideal noise predictor has a closed form, so we can run real DDPM sampling without training a network. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import numpy as np</code>
-2. Read: <code>betas = np.linspace(1e-4, 0.02, T)</code>
-3. Read: <code>alphas = 1.0 - betas</code>
-4. Read: <code>abar = np.cumprod(alphas)</code></p>
+<p><strong>Predict first.</strong> It starts from pure noise. What do the generated numbers look like?</p>
+<details><summary>Check your prediction</summary>Mean 3.000 and spread 0.501, almost exactly the target of 3.0 and 0.5. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The loop runs backward from step 999 to 0.</li>
+<li>Each step removes a little of the predicted noise and adds a smaller amount of new noise.</li>
+<li>No noise is added at the last step.</li>
+<li>Here the perfect prediction is known; real systems train a network to make it.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___ as np
 </code></pre>

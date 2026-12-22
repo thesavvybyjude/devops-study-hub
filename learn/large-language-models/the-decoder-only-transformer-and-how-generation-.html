@@ -67,12 +67,16 @@ for T in (4_000, 32_000, 128_000):
 need = weights_gb(8, 4) + kv_cache_gb(32, 8, 128, 32_000) + 1.0           # plus about 1 GB of overhead
 print(f&quot;4-bit 8B model with a 32k context needs roughly {need:.1f} GB of memory&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Memory maths: weights and KV cache? <details><summary>Check your prediction</summary>Memory maths: weights and KV cache Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>return params_billion * 1e9 * bits / 8 / 1e9</code>
-2. Read: <code>return 2 * layers * kv_heads * head_dim * tokens * batch * bytes_pe...</code>
-3. Read: <code>print(f&quot;8B weights at {bits:&gt;2} bits: {weights_gb(8, bits):5.1f} GB&quot;)</code>
-4. Read: <code>print(f&quot;KV cache for {T:&gt;7,} tokens, batch 1: {kv_cache_gb(32, 8, 1...</code></p>
+<p><strong>Predict first.</strong> An 8B model at 4 bits needs 4 GB. How much does it need with a 32,000-token context?</p>
+<details><summary>Check your prediction</summary>About 9.2 GB. The cache for the context, 4.2 GB, is larger than the weights. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Weights are the parameter count times the bits, divided by 8.</li>
+<li>The cache stores two values for each layer, head and token.</li>
+<li>It grows with the context and with the number of users: 33.6 GB for 8 users.</li>
+<li>About 1 GB more is added for other use.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">return ___ * 1e9 * bits / 8 / 1e9
 </code></pre>
@@ -82,7 +86,7 @@ print(f&quot;4-bit 8B model with a 32k context needs roughly {need:.1f} GB of me
 <section class="cyu"><h2>Check your understanding</h2><p>How does a decoder-only model generate text?</p><ul><li>One token at a time, each using earlier tokens<details><summary>Why?</summary><p>Correct. Output is built step by step.</p></details></li><li>All at once<details><summary>Why?</summary><p>Not this one. It is sequential.</p></details></li><li>From a database<details><summary>Why?</summary><p>Not this one. It computes tokens.</p></details></li></ul></section>
 <section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#transformer">transformer</a></li><li><a href="../glossary/#token">token</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#large-language-models/the-decoder-only-transformer-and-how-generation-">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="how-an-llm-is-trained-pretraining-sft-and-prefer.html">❮ How an LLM is trained: pretraining, SFT and preference tuning · 9 min</a><a rel="next" href="sampling-and-decoding.html">Sampling and decoding · 9 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="how-an-llm-is-trained-pretraining-sft-and-prefer.html">❮ How an LLM is trained: pretraining, SFT and preference tuning · 10 min</a><a rel="next" href="sampling-and-decoding.html">Sampling and decoding · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

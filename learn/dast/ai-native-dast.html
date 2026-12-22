@@ -53,12 +53,16 @@ grep -i -E 'authorization|bearer|set-cookie|password|token' zap-out/for-triage.j
 # prompt idea: &quot;Group these alerts by root cause. Mark each likely real, likely false positive, or needs human.
 # Propose the smallest fix as a diff and the test that proves it. Do not suggest anything outside our own app.&quot;
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Prepare a report for AI triage without leaking secrets? <details><summary>Check your prediction</summary>Strip risky fields, then hand only the alert summaries to a model. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>jq &#x27;&#91;.site&#91;&#93;.alerts&#91;&#93; | {pluginid, name, riskdesc, solution, urls: ...</code>
-2. Read: <code>zap-out/report.json &gt; zap-out/for-triage.json</code>
-3. Read: <code>grep -i -E &#x27;authorization|bearer|set-cookie|password|token&#x27; zap-out...</code>
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> Why remove the evidence and the request bodies before asking an AI?</p>
+<details><summary>Check your prediction</summary>They can hold tokens, cookies or personal data. The rule, the risk and the address are enough to group findings. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>jq</code> builds a new list with only the named fields.</li>
+<li><code>unique</code> removes repeated addresses.</li>
+<li><code>grep</code> then looks for words that suggest a secret and prints a warning if it finds one.</li>
+<li>Read the file yourself too, because addresses can also contain tokens.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">grep -i -E 'authorization|bearer|set-cookie|password|token' zap-out/for-triage.json &amp;&amp; ___ &quot;REVIEW BEFORE SHARING&quot; || echo &quot;looks clean&quot;
 </code></pre>

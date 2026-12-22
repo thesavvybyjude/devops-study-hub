@@ -94,12 +94,16 @@ run_saga(&quot;o1&quot;, [flight, hotel, pay], [])           # a client retry of
 assert flight.state == before and len(flight.done) == 2
 print(&quot;retry of o1 changed nothing:&quot;, True)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A booking saga with compensations and idempotency keys? <details><summary>Check your prediction</summary>Three steps (flight, hotel, payment) run as local transactions. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>&quot;&quot;&quot;A booking saga across three services, with compensations and ide...</code>
-2. Read: <code>self.name, self.fail_on, self.state, self.done = name, fail_on, {}, {}</code>
-3. Read: <code>def do(self, key, order):                      # idempotent: same k...</code>
-4. Read: <code>return self.done&#91;key&#93;</code></p>
+<p><strong>Predict first.</strong> Payment fails for order o2 after the flight and hotel are held. What is the final state?</p>
+<details><summary>Check your prediction</summary>Both are released. The hotel is undone first and then the flight, in reverse order. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Each service remembers what it did under a key.</li>
+<li>Running o1 again gives the same answer and books nothing new.</li>
+<li>The list <code>completed</code> says what must be undone.</li>
+<li>Undoing is a new action, not a rollback of the past.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">def do(self, key, ___):                      # idempotent: same key, same answer
 </code></pre>
@@ -128,12 +132,16 @@ for n in nodes[3:]:                        # heal: followers copy the leader's l
 print(&quot;after heal:&quot;, [[v for _, v in n.log] for n in nodes])
 assert all(n.log == nodes[0].log for n in nodes)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A five-node cluster split by a partition? <details><summary>Check your prediction</summary>The side with three nodes keeps committing, the side with two cannot, and a stale leader from an old term is fenced. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>&quot;&quot;&quot;Majority quorum writes: a 3/2 partition, and a stale leader fenc...</code>
-2. Read: <code>def <strong>init</strong>(self, i): self.id, self.log, self.term, self.up = i, &#91;...</code>
-3. Read: <code>nodes = &#91;Node(i) for i in range(5)&#93;</code>
-4. Read: <code>partition = {0, 1, 2}                      # nodes 0-2 can talk to ...</code></p>
+<p><strong>Predict first.</strong> Five nodes split into 3 and 2. Which side can still write?</p>
+<details><summary>Check your prediction</summary>The side with 3. The other gets <code>REJECT: only 2/5 reachable</code>. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>A write needs more than half of all nodes, not of those it can see.</li>
+<li>Two groups can never both have more than half.</li>
+<li>After the split, the new leader has a higher term, so the old one is refused.</li>
+<li>When the network heals, the two nodes copy the missing entry.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">def __init__(self, i): self.id, self.log, self.term, self.up = i, [], 1, ___
 </code></pre>

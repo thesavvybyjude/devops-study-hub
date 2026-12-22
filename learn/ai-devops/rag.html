@@ -64,12 +64,15 @@ Run df -h, then du -xh / --max-depth=2 | sort -h | tail.
 Rotate logs with logrotate, prune unused images with docker image prune, never delete files under /var/lib without checking the owner.
 MD
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A sample runbook to index? <details><summary>Check your prediction</summary>RAG needs documents. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>mkdir -p ~/ai-ops/runbooks &amp;&amp; cd ~/ai-ops</code>
-2. Read: <code>cat &gt; runbooks/crashloop.md &lt;&lt;&#x27;MD&#x27;</code>
-3. Read: <code>Pod status shows CrashLoopBackOff and RESTARTS keeps rising.</code>
-4. Read: <code>1. kubectl describe pod NAME and read the Last State and Events.</code></p>
+<p><strong>Predict first.</strong> Why do both files use the same <code>##</code> headings?</p>
+<details><summary>Check your prediction</summary>The next step cuts the files at those headings. Good headings give pieces that each answer one question. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Two short runbooks are created as Markdown files.</li>
+<li><code>&lt;&lt;&#x27;MD&#x27;</code> is quoted, so nothing in the text is changed by the shell.</li>
+<li>Each has a way to diagnose and a safe fix.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">Pod status ___ CrashLoopBackOff and RESTARTS keeps rising.
 </code></pre>
@@ -98,12 +101,16 @@ emb = ollama.embed(model=EMBED, input=docs)[&quot;embeddings&quot;]    # one vec
 col.upsert(ids=ids, documents=docs, embeddings=emb, metadatas=metas)  # upsert = safe to re-run
 print(f&quot;indexed {len(ids)} chunks&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Build the RAG index (chunk by heading, embed, store)? <details><summary>Check your prediction</summary>Chunking by Markdown heading keeps each step of a procedure together. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import pathlib, re, ollama, chromadb</code>
-2. Read: <code>EMBED = &quot;nomic-embed-text&quot;</code>
-3. Read: <code>client = chromadb.PersistentClient(path=&quot;./vectordb&quot;)        # on-d...</code>
-4. Read: <code>col = client.get_or_create_collection(&quot;runbooks&quot;, metadata={&quot;hnsw:s...</code></p>
+<p><strong>Predict first.</strong> You run <code>index.py</code> twice. Do you get every chunk twice?</p>
+<details><summary>Check your prediction</summary>No. <code>upsert</code> replaces a chunk that has the same ID. It does not delete chunks for headings you removed. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The text is split before each <code>## </code> heading.</li>
+<li>The document's title is added to every chunk, so a piece makes sense alone.</li>
+<li><code>ollama.embed</code> turns all the chunks into vectors in one call.</li>
+<li>Text, vector and file name are stored together, so answers can cite a source.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___, re, ollama, chromadb
 </code></pre>
@@ -132,12 +139,16 @@ print(r[&quot;message&quot;][&quot;content&quot;])
 </code></pre>
 <pre tabindex="0"><code class="language-bash">python index.py &amp;&amp; python ask.py &quot;pod keeps restarting, what do I check first?&quot;
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Ask the runbooks (retrieve, ground, cite, refuse)? <details><summary>Check your prediction</summary>The prompt forces answers from context only and gives the model a way to say it does not know. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import sys, ollama, chromadb</code>
-2. Read: <code>col = chromadb.PersistentClient(path=&quot;./vectordb&quot;).get_collection(&quot;...</code>
-3. Read: <code>question = &quot; &quot;.join(sys.argv&#91;1:&#93;)</code>
-4. Read: <code>q_emb = ollama.embed(model=&quot;nomic-embed-text&quot;, input=&#91;question&#93;)&#91;&quot;e...</code></p>
+<p><strong>Predict first.</strong> You ask "what is the office Wi-Fi password?" What should it answer?</p>
+<details><summary>Check your prediction</summary>"Not in the runbooks. Escalate to a human." If nothing is close enough, the script stops before asking the model. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The question is turned into a vector with the same model as the index.</li>
+<li>The three nearest chunks come back with distances, and 0.6 is a cut-off to tune on your own data.</li>
+<li>Each chunk is labelled with its file, so the model can cite it.</li>
+<li>The system text says to answer only from the context and to treat it as data.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import sys, ___, chromadb
 </code></pre>
@@ -157,12 +168,15 @@ for q, expect_file in cases:
     print(&quot;PASS&quot; if hit else &quot;FAIL&quot;, q)
 raise SystemExit(0 if ok == len(cases) else 1)   # non-zero exit lets CI fail the build
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Test retrieval on its own? <details><summary>Check your prediction</summary>Measure whether the right chunk comes back before blaming the model. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import ollama, chromadb</code>
-2. Read: <code>col = chromadb.PersistentClient(path=&quot;./vectordb&quot;).get_collection(&quot;...</code>
-3. Read: <code>cases = &#91;(&quot;pod restarting over and over&quot;, &quot;crashloop&quot;),</code>
-4. Read: <code>(&quot;server disk is almost full&quot;, &quot;disk-full&quot;)&#93;</code></p>
+<p><strong>Predict first.</strong> One of the two questions finds the wrong file. What does the script return?</p>
+<details><summary>Check your prediction</summary>Exit code 1, so CI fails. It prints FAIL beside the question that missed. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Each case pairs a question with the file it should find.</li>
+<li><code>any(...)</code> passes if the right file is among the top three.</li>
+<li>No chat model is used, so it is quick and tests one thing. With only two files a top three is easy; add more.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___, chromadb
 </code></pre>

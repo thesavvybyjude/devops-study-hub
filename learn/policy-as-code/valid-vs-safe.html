@@ -30,7 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">IaC Security &amp; Policy as Code</a></nav>
 <article><h1>Valid is not safe</h1>
 <p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Terraform validate checks syntax, not safety.</p><p><b>After this page you can:</b></p><ul><li>Say what validate misses</li><li>Add a policy check</li></ul></section>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>Terraform validate checks syntax, not safety.</p><p><b>After this page you can:</b></p><ul><li>Say what validate misses</li><li>Add a policy check</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Terraform can build something unsafe and still be valid. Syntax is not safety.</p></div>
 <div class="lead"><p>Terraform answers "can I build this?" and never "should I?". <code>terraform validate</code> checks syntax, and <code>terraform plan</code> checks the dependency graph and shows the diff. A security group open to the world is perfectly valid. Think of a spell checker: it will happily accept a well-spelled sentence that says the wrong thing. A policy tool is the editor who reads for meaning.</p>
 <p>Tiny example: <code>cidr_blocks = ["0.0.0.0/0"]</code> on port 22 produces a clean plan. Only a scanner or a policy rule turns it red. Note the order of the normal workflow too: write, <code>init</code>, <code>plan</code>, <code>apply</code>; the scan belongs between plan and apply (and earlier, on the source).</p>
@@ -86,12 +86,15 @@ resource &quot;aws_s3_bucket_public_access_block&quot; &quot;uploads&quot; {
   restrict_public_buckets = false
 }
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A deliberately risky Terraform file? <details><summary>Check your prediction</summary>Work in a scratch folder. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>terraform {</code>
-2. Read: <code>required_providers {</code>
-3. Read: <code>aws = { source = &quot;hashicorp/aws&quot;, version = &quot;&gt;= 5.0&quot; }</code>
-4. Read: <code>provider &quot;aws&quot; {</code></p>
+<p><strong>Predict first.</strong> <code>terraform validate</code> passes on this file. Is it safe to apply?</p>
+<details><summary>Check your prediction</summary>No. It is correct Terraform that opens SSH to the internet and switches off all four bucket protections. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The provider uses fake keys and skips checks, so you can plan with no account.</li>
+<li><code>0.0.0.0/0</code> on port 22 means any address may try to log in.</li>
+<li>The four <code>false</code> settings allow the bucket to be made public.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">skip_credentials_validation = ___
 </code></pre>

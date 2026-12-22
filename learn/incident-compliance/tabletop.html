@@ -57,12 +57,15 @@ echo &quot;exit code: $?&quot;                                   # 1 means leaks
 # List only the facts for the timeline: rule, file, commit, date
 jq -r '.[] | [.RuleID, .File, .Commit[0:8], .Date] | @tsv' /tmp/leaks.json
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Scan git history for a leaked secret? <details><summary>Check your prediction</summary>Find out whether and where a secret was committed, without printing the secret itself. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>gitleaks detect --source . --redact --report-format json --report-p...</code>
-2. Read: <code>echo &quot;exit code: $?&quot;                                   # 1 means le...</code>
-3. Read: <code>jq -r &#x27;.&#91;&#93; | &#91;.RuleID, .File, .Commit&#91;0:8&#93;, .Date&#93; | @tsv&#x27; /tmp/lea...</code>
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> The report shows a commit from March. The file was deleted in April. Is the secret safe now?</p>
+<details><summary>Check your prediction</summary>No. It is still in the history for anyone with a clone. Revoke it. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>detect</code> reads every commit, and exit code 1 means something was found.</li>
+<li><code>--redact</code> hides the value, so the report can be shared.</li>
+<li><code>jq</code> pulls out the rule, file, commit and date for the timeline.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">gitleaks ___ --source . --redact --report-format json --report-path /tmp/leaks.json
 </code></pre>
@@ -74,12 +77,16 @@ gh api -X DELETE repos/OWNER/REPO/actions/artifacts/ARTIFACT_ID   # remove publi
 gh api -X DELETE repos/OWNER/REPO/actions/runs/RUN_ID/logs        # also delete the run logs if they hold the secret
 # Remember: deleting is not enough. The token must still be revoked and rotated.
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Find and remove a leaked CI artifact? <details><summary>Check your prediction</summary>Containment for the debug-log leak: list artifacts, save the evidence, then delete. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>gh api repos/OWNER/REPO/actions/artifacts --jq &#x27;.artifacts&#91;&#93; | &#91;.id...</code>
-2. Read: <code>gh run download RUN_ID -n debug-logs -D ./evidence   # keep a copy ...</code>
-3. Read: <code>gh api -X DELETE repos/OWNER/REPO/actions/artifacts/ARTIFACT_ID   #...</code>
-4. Read: <code>gh api -X DELETE repos/OWNER/REPO/actions/runs/RUN_ID/logs        #...</code></p>
+<p><strong>Predict first.</strong> Why download the artifact before deleting it?</p>
+<details><summary>Check your prediction</summary>It is evidence. You need it to know exactly what was exposed, and it cannot be recovered afterwards. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The first call lists artifacts with their IDs and dates.</li>
+<li><code>gh run download</code> saves a copy to the evidence folder.</li>
+<li>The two <code>DELETE</code> calls remove the artifact and the logs.</li>
+<li>Someone may already have a copy, so the token must still be revoked.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">gh run download ___ -n debug-logs -D ./evidence   # keep a copy first, as evidence
 </code></pre>
@@ -92,17 +99,20 @@ aws cloudtrail lookup-events \
   --query 'Events[].[EventTime,EventName,Username]' --output table
 # Look for: unfamiliar source IPs, regions you never use, IAM or CloudTrail changes
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Check where a leaked AWS key was used? <details><summary>Check your prediction</summary>Read-only lookup in the cloud audit log (CloudTrail keeps 90 days of management events). Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>KEY=AKIAEXAMPLEEXAMPLE1                    # the key ID (not the se...</code>
-2. Read: <code>aws cloudtrail lookup-events</code>
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> The table is empty. Does that prove the key was not used?</p>
+<details><summary>Check your prediction</summary>No. This lookup covers management events for the last 90 days in one region. Reads of objects in S3 are not included by default. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The search uses the key's ID, which is not secret.</li>
+<li><code>--query</code> keeps the time, the action and the user name.</li>
+<li>Look for places and actions you do not recognise, above all changes to users or to logging.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">KEY=AKIAEXAMPLEEXAMPLE1                    # the key ID (not the secret) ___ the alert
 </code></pre>
 <details><summary>Check the blanks</summary><code>from</code></details>
-<h2>Try it</h2><p>In a throwaway repo, commit a fake token like ghp_FAKEFAKEFAKE..., remove it in the next commit, and run gitleaks detect. It worked if Gitleaks still reports the token from history.</p>
+<h2>Try it</h2><p>In a throwaway repo, commit a made-up token (ghp_ and 36 random letters and digits; repeated words such as FAKEFAKE are not caught), remove it in the next commit, and run gitleaks detect. It worked if Gitleaks still reports the token from history.</p>
 <h2>Exercise</h2><p>Delete a leaked CI artifact through the GitHub API.</p><pre tabindex="0"><code>gh api -X ___ repos/OWNER/REPO/actions/artifacts/ARTIFACT_ID</code></pre><p class="hint">Hint: It is the HTTP method that removes things.</p>
 <section class="cyu"><h2>Check your understanding</h2><p>What does a tabletop exercise test?</p><ul><li>The plan and the team&#x27;s decisions<details><summary>Why?</summary><p>Correct. It finds gaps without risk.</p></details></li><li>Server speed<details><summary>Why?</summary><p>Not this one. It is a discussion, not a load test.</p></details></li><li>Backups only<details><summary>Why?</summary><p>Not this one. It covers the whole response.</p></details></li></ul></section>
 <section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#tabletop-exercise">tabletop exercise</a></li></ul></section>

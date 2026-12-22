@@ -97,12 +97,16 @@ for a, b in pairs:
     print(f&quot;{a[:14]!r:18} vs {b[:14]!r:18} order1 -&gt; {winner1[:14]!r}, swapped -&gt; {winner2[:14]!r}&quot;)
 print(&quot;verdicts that changed when the order was swapped:&quot;, flips, &quot;of&quot;, len(pairs))
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Validate a judge: precision, recall, Cohen's kappa and a position-bias swap? <details><summary>Check your prediction</summary>Labels and judge verdicts here are made-up illustrations, so the point is the calculation, not the numbers. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>tp = sum(l and v for l, v in zip(labels, verdicts))</code>
-2. Read: <code>fp = sum((not l) and v for l, v in zip(labels, verdicts))</code>
-3. Read: <code>fn = sum(l and (not v) for l, v in zip(labels, verdicts))</code>
-4. Read: <code>tn = sum((not l) and (not v) for l, v in zip(labels, verdicts))</code></p>
+<p><strong>Predict first.</strong> A judge says "good" to everything. On 18 good and 2 bad answers it agrees 90% of the time. Is it useful?</p>
+<details><summary>Check your prediction</summary>No. Its kappa is 0: no better than luck. The other judge also agrees 90% but has a kappa of 0.80. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Precision and recall look at the good answers only.</li>
+<li>Kappa takes away the agreement you would expect by chance.</li>
+<li>Test with a fair mix of good and bad.</li>
+<li>One of three verdicts changed when the order was swapped.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">tp = sum(l and v for l, v in zip(labels, ___))
 </code></pre>

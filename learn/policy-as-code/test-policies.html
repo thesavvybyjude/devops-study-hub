@@ -30,7 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">IaC Security &amp; Policy as Code</a></nav>
 <article><h1>Testing your policies</h1>
 <p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>A policy is code, so write tests for it.</p><p><b>After this page you can:</b></p><ul><li>Write a passing and a failing case</li><li>Run opa test</li></ul></section>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>A policy is code, so write tests for it.</p><p><b>After this page you can:</b></p><ul><li>Write a passing and a failing case</li><li>Run opa test</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Test your policies, because untested rules are guesses.</p></div>
 <div class="lead"><p>A policy is code, and untested code is a guess. Rego has built-in unit tests: any rule named <code>test_something</code> in a <code>*_test.rego</code> file runs with <code>opa test</code> or <code>conftest verify</code>. Write at least one test that must fail (a bad input is denied) and one that must pass (a good input is clean). Kyverno has the same idea with <code>kyverno test</code>.</p>
 <p>Why it matters: a policy that never fails is as dangerous as no policy, and a policy that always fails gets switched off by an annoyed team.</p>
@@ -78,12 +78,16 @@ test_narrow_ssh_is_allowed if {
     count(ssh_msgs(msgs)) == 0
 }
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Run Conftest and unit-test the policy? <details><summary>Check your prediction</summary><code>conftest test</code> judges a file; <code>conftest verify</code> runs the policy&#x27;s own tests. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>cd ~/policy-lab</code>
-2. Read: <code>conftest test --policy policy plan.json                # exit 1 if ...</code>
-3. Read: <code>conftest test --policy policy plan.json --output json  # structured...</code>
-4. Read: <code>conftest verify --policy policy                        # runs test_...</code></p>
+<p><strong>Predict first.</strong> The policy has a typo and never denies anything. Which command would tell you?</p>
+<details><summary>Check your prediction</summary><code>conftest verify</code>. The test that expects one denial for the bad group would fail. <code>conftest test</code> would simply pass. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>conftest test</code> runs the policy against your plan.</li>
+<li><code>bad&#95;sg</code> and <code>good&#95;sg</code> are small made-up plans.</li>
+<li><code>with input as</code> feeds one to the policy, and <code>count</code> checks how many messages come back.</li>
+<li>Testing both cases proves the rule fires when it should and stays quiet when it should.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">conf___ test --policy policy plan.json                # exit 1 if any deny fires
 </code></pre>

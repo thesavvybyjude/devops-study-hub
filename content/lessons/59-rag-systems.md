@@ -396,13 +396,16 @@ for c in heading_chunks(doc):
     print("-", c["text"][:90])
 ```
 
-**Predict first.** What is the goal of this example: Chunking: fixed with overlap, and structure-aware with a context prefix? <details><summary>Check your prediction</summary>Chunking: fixed with overlap, and structure-aware with a context prefix Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Why does each chunk start with its heading?
+
+<details><summary>Check your prediction</summary>The Refunds text says "It is paid to the original account". Alone, nobody knows what "it" is. The heading keeps the subject. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import re</code>
-2. Read: <code>words = text.split()</code>
-3. Read: <code>step = size - overlap</code>
-4. Read: <code>return &#91;&quot; &quot;.join(words&#91;i:i + size&#93;) for i in range(0, max(1, len(wo...</code>
+
+1. Fixed chunks take 60 words and move on by 45, so neighbours share 15.
+2. Heading chunks split where the author changed topic.
+3. Long sections are still cut at a maximum length.
+4. The three headings give three chunks that make sense alone.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -475,13 +478,16 @@ for q in ("CBN-2024-07 limit", "reverse a wrong transfer", "when is tuition due"
     print("  fused top:", f[0], "|", docs[f[0]][:55])
 ```
 
-**Predict first.** What is the goal of this example: BM25, a dense stand-in and reciprocal rank fusion? <details><summary>Check your prediction</summary>A classical LSA model stands in for a neural embedding model so the example runs without downloads. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** "when is tuition due": the word search and the dense search disagree. Which wins after fusion?
+
+<details><summary>Check your prediction</summary>The right one, the tuition page. BM25 had it first, and the dense search had put refunds first. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import math, re</code>
-2. Read: <code>from collections import Counter</code>
-3. Read: <code>import numpy as np</code>
-4. Read: <code>from sklearn.feature_extraction.text import TfidfVectorizer</code>
+
+1. BM25 rewards rare words and does not over-reward long texts.
+2. The dense search is a small stand-in for an embedding model.
+3. Fusion uses only the places in each list, so different scores can be combined.
+4. For the exact code CBN-2024-07 both agree.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -519,13 +525,16 @@ THRESHOLD = 0.35
 print("kept after threshold:", [i for i in reranked if pair_score(query, candidates[i]) >= THRESHOLD])
 ```
 
-**Predict first.** What is the goal of this example: A reranking stage that rescues the right passage? <details><summary>Check your prediction</summary>A small hand-written scorer stands in for a cross-encoder to show the two-stage shape: retrieve wide, rescore pairs, keep a few. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The first search puts the right passage second. Where is it after reranking?
+
+<details><summary>Check your prediction</summary>First, with a score of 1.00. The next best has 0.14. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import re</code>
-2. Read: <code>def toks(s): return re.findall(r&quot;&#91;a-z0-9&#93;+&quot;, s.lower())</code>
-3. Read: <code>q, p = toks(query), toks(passage)</code>
-4. Read: <code>coverage = sum(w in p for w in set(q)) / len(set(q))               ...</code>
+
+1. The score counts how many question words appear and whether they stand together.
+2. A real reranker is a model that reads the question and passage together.
+3. It is slow, so it sees only a few candidates.
+4. The limit of 0.35 keeps one passage and drops the rest.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -573,13 +582,16 @@ for nprobe in (1, 2, 4, 8, 16):
     print(f"nprobe={nprobe:2d}  recall@10={np.mean(rec):.2f}  vectors scanned={100 * np.mean(scanned):4.1f}%")
 ```
 
-**Predict first.** What is the goal of this example: An IVF index from scratch: recall against speed? <details><summary>Check your prediction</summary>An IVF index from scratch: recall against speed Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The search looks at 2% of the vectors. How many of the true top 10 does it find?
+
+<details><summary>Check your prediction</summary>93%. Looking at 3.6% finds 99%. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>rng = np.random.default_rng(0)</code>
-3. Read: <code>n, d, nlist = 20_000, 32, 64</code>
-4. Read: <code>centres = rng.normal(size=(50, d)) * 3</code>
+
+1. Vectors are sorted into 64 groups.
+2. A query looks only in the nearest groups, and <code>nprobe</code> says how many.
+3. The exact answer is computed too, so the loss can be measured.
+4. Choose the smallest <code>nprobe</code> that is good enough on your own data.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -626,13 +638,16 @@ print(check_answer("Tuition is due within 14 days [H-12]. Refunds take 14 days [
 print(check_answer("Tuition is due in 7 days [H-99]. Refunds are fast.", used_ids))
 ```
 
-**Predict first.** What is the goal of this example: A grounded prompt, injection-aware, with citation checks? <details><summary>Check your prediction</summary>A grounded prompt, injection-aware, with citation checks Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The answer cites <code>&#91;H-99&#93;</code>, which was never sent. What does the check say?
+
+<details><summary>Check your prediction</summary><code>unknown id H-99</code>. It also reports the sentence with no source. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import re</code>
-2. Read: <code>def esc(t): return re.sub(r&quot;&lt;/?\s*(chunk|context|question)\b&#91;^&gt;&#93;*&gt;&quot;...</code>
-3. Read: <code>parts, used = &#91;&#93;, 0</code>
-4. Read: <code>block = f&#x27;&lt;chunk id=&quot;{c&#91;&quot;id&quot;&#93;}&quot; source=&quot;{c&#91;&quot;source&quot;&#93;}&quot;&gt;{esc(c&#91;&quot;text...</code>
+
+1. <code>esc</code> removes tags from the text, so a chunk cannot close its own block.
+2. Chunks are added until the budget is full.
+3. The instructions say to cite and to answer NOT FOUND if unsure.
+4. The check proves a source was named, not that the source says it.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -676,13 +691,16 @@ print("faithful answer  :", crude_faithfulness("Refunds are issued within 14 day
 print("unsupported claim:", crude_faithfulness("Refunds are issued within 14 days. Students also receive a free laptop.", ctx))
 ```
 
-**Predict first.** What is the goal of this example: Retrieval and answer metrics? <details><summary>Check your prediction</summary>Retrieval and answer metrics Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The answer adds "Students also receive a free laptop". What is its faithfulness?
+
+<details><summary>Check your prediction</summary>0.5: one of two sentences is supported by the source. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import math, re</code>
-2. Read: <code>def recall_at_k(ranked, relevant, k):  return len(set(ranked&#91;:k&#93;) &amp;...</code>
-3. Read: <code>def mrr(ranked, relevant):             return next((1 / r for r, d ...</code>
-4. Read: <code>dcg = sum(1 / math.log2(r + 1) for r, d in enumerate(ranked&#91;:k&#93;, 1)...</code>
+
+1. Recall asks how many right chunks were found.
+2. MRR looks at the first right one, and nDCG at all of them, by place.
+3. Faithfulness looks at the answer, not the search.
+4. Word overlap is a rough test, so use a judge model or a person for real checks.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -725,13 +743,16 @@ def answer(question, user_groups, search, embed, llm):
     return reply if all(i in ids for i in cited_ids(reply)) else "I could not verify that answer against the sources."
 ```
 
-**Predict first.** What is the goal of this example: pgvector and an LLM call (not run here)? <details><summary>Check your prediction</summary>Written from the pgvector and provider documentation; it needs PostgreSQL with the extension and an API key. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why is <code>allowed&#95;groups</code> checked inside the query and not afterwards?
+
+<details><summary>Check your prediction</summary>So a person never receives text they may not see. Filtering afterwards can also leave too few results. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>CREATE EXTENSION IF NOT EXISTS vector;</code>
-2. Read: <code>id        text PRIMARY KEY,</code>
-3. Read: <code>doc_id    text NOT NULL,</code>
-4. Read: <code>content   text NOT NULL,</code>
+
+1. <code>vector(384)</code> must match your embedding model.
+2. The HNSW index makes the search fast.
+3. <code>&lt;=&gt;</code> is the cosine distance, so 1 minus it is the similarity.
+4. If the answer cites an unknown chunk, the user gets a safe message.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -799,13 +820,16 @@ hypothetical = "an agent splits the goal into smaller subgoals and plans each on
 print("HyDE (hypothetical answer) hits:", search(hypothetical))
 ```
 
-**Predict first.** What is the goal of this example: Query translation: multi-query, rank fusion, decomposition, step-back and HyDE? <details><summary>Check your prediction</summary>Six tiny documents and a word-overlap scorer stand in for a vector store. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The question uses everyday words. What changes when four versions of it are searched together?
+
+<details><summary>Check your prediction</summary><code>d4</code> replaces <code>d3</code>: the single search gives d1, d2, d3, and the fused one d1, d2, d4. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import math, re</code>
-2. Read: <code>from collections import Counter</code>
-3. Read: <code>&quot;d1&quot;: &quot;task decomposition splits a hard goal into smaller subgoals ...</code>
-4. Read: <code>&quot;d2&quot;: &quot;chain of thought prompting asks the model to write intermedi...</code>
+
+1. Each version uses other words and finds other documents.
+2. Fusion rewards documents that appear in several lists.
+3. Splitting the question searches each part alone.
+4. HyDE searches with a made-up answer, because an answer looks more like a document than a question does.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -867,13 +891,16 @@ bad = {"min_year": 2022, "drop_table": True}
 print("rejected keys:", sorted(set(bad) - ALLOWED))
 ```
 
-**Predict first.** What is the goal of this example: Routing and query construction with an allow-list? <details><summary>Check your prediction</summary>A keyword router picks a source and a small parser turns a question into text plus filters. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** A model writes the filter <code>drop&#95;table: True</code>. What happens?
+
+<details><summary>Check your prediction</summary>It is listed under rejected keys. Only three filter names are allowed. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import re, datetime</code>
-2. Read: <code>&quot;python_docs&quot;: &#91;&quot;python&quot;, &quot;pandas&quot;, &quot;function&quot;, &quot;list&quot;, &quot;dictionary...</code>
-3. Read: <code>&quot;js_docs&quot;: &#91;&quot;javascript&quot;, &quot;node&quot;, &quot;react&quot;, &quot;promise&quot;, &quot;array&quot;&#93;,</code>
-4. Read: <code>&quot;videos&quot;: &#91;&quot;video&quot;, &quot;tutorial&quot;, &quot;lecture&quot;, &quot;watch&quot;&#93;,</code>
+
+1. Routing counts words from each collection and picks the best.
+2. With no match it goes to a general fallback.
+3. "after 2022" and "under 30 minutes" become filters, and the rest is the search text.
+4. The filter leaves out the long talk, which plain similarity would not.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -940,13 +967,16 @@ for name, d in docs.items():
 print("late interaction keeps per-token matches; storing one vector per token costs far more space")
 ```
 
-**Predict first.** What is the goal of this example: Advanced indexes: summaries, a tree of summaries, and late interaction? <details><summary>Check your prediction</summary>Three toy indexes in one file. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The search matches a short summary. What is sent to the model?
+
+<details><summary>Check your prediction</summary>The full document, 438 characters. Summaries are easy to find; full text is good for answering. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import math, re</code>
-2. Read: <code>from collections import Counter</code>
-3. Read: <code>def tok(s): return re.findall(r&quot;&#91;a-z&#93;+&quot;, s.lower())</code>
-4. Read: <code>def vec(s): return Counter(tok(s))</code>
+
+1. The tree has chunks at the bottom and summaries of them above.
+2. A narrow question matches a leaf, and a broad one matches a summary.
+3. Late interaction compares every query word with every document word.
+4. That is more exact, but it stores one vector for each word.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -1000,13 +1030,16 @@ for q in ["how does agent memory keep facts", "tool apis structured", "xyzzy plu
     print("Q:", q); print("  trace:", trace); print("  answer:", ans[:70])
 ```
 
-**Predict first.** What is the goal of this example: A corrective RAG loop with grading, rewrite, fallback and a loop cap? <details><summary>Check your prediction</summary>Keyword overlap stands in for the model grader, and generation is scripted to copy its passages. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The question is nonsense: "xyzzy plugh". Does the loop admit it cannot answer?
+
+<details><summary>Check your prediction</summary>No, and that is the lesson. The web step returns an unrelated text, and "grounded" only checks that the answer matches that text. Grade the web results too. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import re</code>
-2. Read: <code>DOCS = &#91;&quot;agent memory keeps short term and long term facts&quot;,</code>
-3. Read: <code>&quot;reflection lets an agent critique and retry&quot;,</code>
-4. Read: <code>&quot;pizza recipes need a hot oven&quot;&#93;</code>
+
+1. Two documents are fetched and each is graded.
+2. If none is good, the question is rewritten, at most twice.
+3. Then it searches elsewhere.
+4. The trace shows every step, which is how you find this flaw.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -1062,13 +1095,16 @@ print("communities found:", len(comms), comms)
 print("global question 'what themes run through the data?' would read one summary per community, not 4 separate edges")
 ```
 
-**Predict first.** What is the goal of this example: A context prefix that rescues a pronoun chunk, and a graph split into communities? <details><summary>Check your prediction</summary>Word-count vectors stand in for embeddings, so only the direction of the effect carries over. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** "She became CEO in 2015" does not say who. Where does it rank for a question about Maria Chen?
+
+<details><summary>Check your prediction</summary>Second of six. With a line of context added it ranks first. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import math, re</code>
-2. Read: <code>from collections import Counter</code>
-3. Read: <code>def vec(s): return Counter(re.findall(r&quot;&#91;a-z&#93;+&quot;, s.lower()))</code>
-4. Read: <code>dot = sum(a&#91;w&#93; * b&#91;w&#93; for w in a); na = math.sqrt(sum(v * v for v i...</code>
+
+1. The chunk lost its subject when the text was cut.
+2. The prefix names the document's subject.
+3. The graph links people, firms and products, and finds two separate groups.
+4. A question about everything can read one summary for each group.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -1110,13 +1146,16 @@ print("new embedding model:", ix.ingest("handbook", doc[:2], model="embed-v2"), 
 assert ix.embed_calls == 6 and len(ix.store) == 2
 ```
 
-**Predict first.** What is the goal of this example: Deterministic chunk ids and an incremental index sync? <details><summary>Check your prediction</summary>Adds, edits, deletes and a model change, each handled by comparing wanted ids with stored ids. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** You run the import again with nothing changed. How many chunks are embedded?
+
+<details><summary>Check your prediction</summary>None. After one edit, one is added and one is removed. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;Deterministic chunk ids make ingestion idempotent: re-running ad...</code>
-2. Read: <code>an edit replaces only the changed chunk, and removed text is delete...</code>
-3. Read: <code>import hashlib</code>
-4. Read: <code>return hashlib.sha256(f&quot;{model}|{doc_id}|{text}&quot;.encode()).hexdiges...</code>
+
+1. The ID is a hash of the model, the document and the text.
+2. Same text, same ID, so there is nothing to do.
+3. Old IDs that are no longer wanted are deleted, or old text would still be found.
+4. A new embedding model changes every ID, so everything is done again.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

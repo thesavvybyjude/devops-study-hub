@@ -70,12 +70,16 @@ docker compose -f gitea-compose.yml ps
 echo &quot;open http://localhost:3000 and finish the install page&quot;
 git remote add selfhosted ssh://git@localhost:2222/you/project.git
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Project 9: Gitea with Compose? <details><summary>Check your prediction</summary>A small, self-hosted Git service. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>image: gitea/gitea:1.22</code>
-2. Read: <code>USER_UID: &quot;1000&quot;</code>
-3. Read: <code>USER_GID: &quot;1000&quot;</code>
-4. Read: <code>GITEA__database__DB_TYPE: sqlite3</code></p>
+<p><strong>Predict first.</strong> Why is SSH on port 2222 and not 22?</p>
+<details><summary>Check your prediction</summary>Your machine probably uses 22 for its own SSH. The mapping sends 2222 on the host to 22 in the container. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The volume keeps repositories when the container is replaced.</li>
+<li>SQLite needs no extra container, which suits one person.</li>
+<li>The first visit to port 3000 finishes the setup.</li>
+<li><code>git remote add</code> lets you push the same project to a second place.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">image: ___/gitea:1.22
 </code></pre>

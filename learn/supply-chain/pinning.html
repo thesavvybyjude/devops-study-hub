@@ -56,12 +56,15 @@ docker inspect --format='{{index .RepoDigests 0}}' python:3.12-slim
 <pre tabindex="0"><code class="language-dockerfile"># The tag is kept for humans, the digest is what Docker really checks
 FROM python:3.12-slim@sha256:REPLACE_WITH_REAL_DIGEST
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Pin a base image by digest? <details><summary>Check your prediction</summary>Tags move; digests do not. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>docker pull python:3.12-slim</code>
-2. Read: <code>docker inspect --format=&#x27;{{index .RepoDigests 0}}&#x27; python:3.12-slim</code>
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> The maintainers update <code>python:3.12-slim</code> tomorrow. Does your next build change?</p>
+<details><summary>Check your prediction</summary>Not with the digest. The digest names exact content, while the tag can point to something new. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>docker pull</code> gets the current image.</li>
+<li><code>RepoDigests</code> prints its digest, which you paste into the Dockerfile.</li>
+<li>Pinning also stops security updates, so let a bot propose new digests.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">docker ___ python:3.12-slim
 </code></pre>
@@ -77,12 +80,16 @@ npm ci --ignore-scripts
 npm config set save-exact true             # future installs save exact versions
 npm audit signatures                       # verify registry signatures and provenance
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Pin Python and npm dependencies with hashes? <details><summary>Check your prediction</summary>Use this so a swapped or poisoned file fails the install. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>pip install pip-tools</code>
-2. Read: <code>pip-compile --generate-hashes -o requirements.txt requirements.in</code>
-3. Read: <code>pip install --require-hashes -r requirements.txt</code>
-4. Read: <code>npm ci --ignore-scripts</code></p>
+<p><strong>Predict first.</strong> You write only <code>requests</code> in <code>requirements.in</code>. How many packages end up pinned?</p>
+<details><summary>Check your prediction</summary>More than one. <code>pip-compile</code> also pins everything <code>requests</code> needs, each with its hashes. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>--require-hashes</code> rejects anything not listed or changed.</li>
+<li><code>npm ci</code> installs exactly what the lockfile says and fails if it disagrees with <code>package.json</code>.</li>
+<li><code>save-exact</code> stops npm writing version ranges.</li>
+<li><code>npm audit signatures</code> checks that packages were signed by the registry.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">npm config set save-exact ___             # future installs save exact versions
 </code></pre>
@@ -103,12 +110,15 @@ updates:
 git ls-remote https://github.com/actions/checkout refs/tags/v4
 # uses: actions/checkout@&lt;40-char-sha&gt;  # v4.x.y
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Pin GitHub Actions to a commit SHA and automate updates? <details><summary>Check your prediction</summary>Use this because action tags can be moved. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>version: 2</code>
-2. Read: <code>- package-ecosystem: github-actions</code>
-3. Read: <code>directory: /</code>
-4. Read: <code>schedule: { interval: weekly }</code></p>
+<p><strong>Predict first.</strong> An attacker moves an action's <code>v4</code> tag to bad code. Which workflows are safe?</p>
+<details><summary>Check your prediction</summary>Those pinned to a full commit SHA. A tag can be moved; a commit cannot change. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Dependabot opens a pull request when a new version appears, so pinned actions still get updates.</li>
+<li><code>git ls-remote</code> shows the SHA behind a tag. For annotated tags, use the line ending in <code>^{}</code>.</li>
+<li>Keep the version in a comment beside the SHA for people to read.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">___: 2
 </code></pre>

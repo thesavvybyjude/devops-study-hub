@@ -82,12 +82,15 @@ spec:
             matchLabels: { app: orders }   # only orders may call users
       ports: [{ port: 8080 }]
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Default-deny NetworkPolicy? <details><summary>Check your prediction</summary>Once a policy selects a pod, everything else is denied. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>apiVersion: networking.k8s.io/v1</code>
-2. Read: <code>kind: NetworkPolicy</code>
-3. Read: <code>metadata: { name: default-deny-ingress }</code>
-4. Read: <code>podSelector: {}               # empty selector means every pod in t...</code></p>
+<p><strong>Predict first.</strong> After both policies are applied, can the <code>web</code> pod call <code>users</code>? Can <code>orders</code>?</p>
+<details><summary>Check your prediction</summary><code>web</code> cannot. <code>orders</code> can, on port 8080 only. This needs a network plugin that enforces NetworkPolicy. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>podSelector: {}</code> selects every pod, and with no ingress rules listed, all incoming traffic is denied.</li>
+<li>The second policy selects the <code>users</code> pods and allows traffic from <code>orders</code>.</li>
+<li>Policies add up, so an allow rule opens a hole in the default deny.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">apiVersion: ___.k8s.io/v1
 </code></pre>
@@ -100,12 +103,15 @@ kubectl label --overwrite ns shop pod-security.kubernetes.io/enforce=baseline
 # trial the stricter level in warn mode only
 kubectl label --overwrite ns shop pod-security.kubernetes.io/warn=restricted
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Pod Security Admission, safely? <details><summary>Check your prediction</summary>PodSecurityPolicy was removed in Kubernetes 1.25; use namespace labels. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>kubectl label --dry-run=server --overwrite ns shop pod-security.kub...</code>
-2. Read: <code>kubectl label --overwrite ns shop pod-security.kubernetes.io/enforc...</code>
-3. Read: <code>kubectl label --overwrite ns shop pod-security.kubernetes.io/warn=r...</code>
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> Which command changes nothing but still tells you which pods would be rejected?</p>
+<details><summary>Check your prediction</summary>The one with <code>--dry-run=server</code>. The API server checks existing pods and returns warnings without saving the label. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>enforce=baseline</code> rejects new pods that break the baseline level. Pods already running are not removed.</li>
+<li><code>warn=restricted</code> prints warnings for the stricter level and blocks nothing.</li>
+<li>Preview, enforce the easy level, then trial the strict one.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">kubectl ___ --dry-run=server --overwrite ns shop pod-security.kubernetes.io/enforce=baseline
 </code></pre>
@@ -128,12 +134,15 @@ spec:
 <pre tabindex="0"><code class="language-bash">kubectl apply -f strict-mtls.yaml
 kubectl describe peerauthentication default
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Istio sidecars and strict mTLS? <details><summary>Check your prediction</summary>Needs a cluster with Istio installed (<code>istio-system</code> namespace). Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>kubectl label namespace default istio-injection=enabled   # auto-in...</code>
-2. Read: <code>kubectl rollout restart deploy -n default                 # recreat...</code>
-3. Read: <code>kubectl get pods                                          # READY 2...</code>
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> You label the namespace but <code>get pods</code> still shows <code>READY 1/1</code>. What did you skip?</p>
+<details><summary>Check your prediction</summary>The restart. Sidecars are added only when a pod is created, so existing pods need <code>rollout restart</code>. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The label tells Istio to inject a proxy into new pods.</li>
+<li><code>2/2</code> means the app and its proxy are both running.</li>
+<li><code>STRICT</code> refuses plain traffic, so make sure every caller has a sidecar first; <code>PERMISSIVE</code> accepts both while you migrate.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">kubectl ___ namespace default istio-injection=enabled   # auto-inject sidecars
 </code></pre>

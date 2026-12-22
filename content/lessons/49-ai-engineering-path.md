@@ -416,12 +416,24 @@ Use the list as a map onto this hub: the learn repos support the math, ML and LL
 A tiny tracker that keeps the path honest. Each stage has a proof you can show, not just a tick.
 ```python
 STAGES = {
-    1: ("Math foundations", 50), 2: ("Programming basics", 51), 3: ("Python for AI", 52),
-    4: ("Data engineering", 53), 5: ("Machine learning", 54), 6: ("Deep learning", 55),
-    7: ("NLP essentials", 56), 8: ("Large language models", 57), 9: ("Generative AI", 58),
-    10: ("RAG systems", 59), 11: ("AI agents", 60), 12: ("AI frameworks", 61),
-    13: ("Vector databases", 61), 14: ("AI backend and APIs", 62), 15: ("MLOps and LLMOps", 63),
-    16: ("AI infrastructure", 64), 17: ("AI security", 65), 18: ("Real-world projects", 66),
+    1: ("Math foundations", "ai-math"),
+    2: ("Programming basics", "ai-programming"),
+    3: ("Python for AI", "python-for-ai"),
+    4: ("Data engineering", "data-engineering"),
+    5: ("Machine learning", "machine-learning"),
+    6: ("Deep learning", "deep-learning"),
+    7: ("NLP essentials", "nlp-essentials"),
+    8: ("Large language models", "large-language-models"),
+    9: ("Generative AI", "generative-ai"),
+    10: ("RAG systems", "rag-systems"),
+    11: ("AI agents", "ai-agents"),
+    12: ("AI frameworks", "ai-frameworks-vector-databases"),
+    13: ("Vector databases", "ai-frameworks-vector-databases"),
+    14: ("AI backend and APIs", "ai-backend-apis"),
+    15: ("MLOps and LLMOps", "mlops-llmops"),
+    16: ("AI infrastructure", "ai-infrastructure"),
+    17: ("AI security", "ai-security"),
+    18: ("Real-world projects", "real-world-projects"),
 }
 proofs = {1: "gradient descent notebook", 2: "tested CLI repo", 3: "end-to-end notebook"}   # edit as you go
 
@@ -429,7 +441,7 @@ def next_stage():
     for n in STAGES:
         if n not in proofs:
             name, module = STAGES[n]
-            return f"Stage {n}: {name} (module {module})"
+            return f"Stage {n}: {name} (open: {module})"
     return "all stages have a proof: ship a project"
 
 print(next_stage())
@@ -437,13 +449,16 @@ for n, p in proofs.items():
     print(f"  done {n}: {STAGES[n][0]} -> {p}")
 ```
 
-**Predict first.** What is the goal of this example: Track your stages and pick the next one? <details><summary>Check your prediction</summary>A tiny tracker that keeps the path honest. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Stages 1 to 3 have a proof. What does the script tell you to do next?
+
+<details><summary>Check your prediction</summary>Stage 4, Data engineering. A stage counts only when you have something to show. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>1: (&quot;Math foundations&quot;, 50), 2: (&quot;Programming basics&quot;, 51), 3: (&quot;Py...</code>
-2. Read: <code>4: (&quot;Data engineering&quot;, 53), 5: (&quot;Machine learning&quot;, 54), 6: (&quot;Deep...</code>
-3. Read: <code>7: (&quot;NLP essentials&quot;, 56), 8: (&quot;Large language models&quot;, 57), 9: (&quot;G...</code>
-4. Read: <code>10: (&quot;RAG systems&quot;, 59), 11: (&quot;AI agents&quot;, 60), 12: (&quot;AI frameworks...</code>
+
+1. <code>STAGES</code> maps each number to a name and the address of its module in this hub.
+2. <code>proofs</code> is yours to edit.
+3. The loop returns the first stage with no proof.
+4. Then it lists what you have finished.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -471,13 +486,15 @@ for stage in sorted(TOUCHES):
 print(len(TOUCHES), "stages in one feature")
 ```
 
-**Predict first.** What is the goal of this example: Map one feature to the stages it touches? <details><summary>Check your prediction</summary>Before building, list which stages a feature needs. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** How many stages does one support assistant touch? Guess before you run it.
+
+<details><summary>Check your prediction</summary>Eight, from loading documents to testing for prompt injection. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>FEATURE = &quot;Support assistant that answers from company documents&quot;</code>
-2. Read: <code>4: &quot;load and clean the documents&quot;,</code>
-3. Read: <code>7: &quot;split text and compute embeddings&quot;,</code>
-4. Read: <code>10: &quot;retrieve the best chunks and ground the answer&quot;,</code>
+
+1. <code>TOUCHES</code> lists each stage with the work it adds.
+2. <code>sorted</code> prints them in order.
+3. Use it for your own idea: the stages you cannot fill in are what to learn next.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

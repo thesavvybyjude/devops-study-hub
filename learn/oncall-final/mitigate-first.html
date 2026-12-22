@@ -46,12 +46,16 @@ kubectl scale deployment/web -n prod --replicas=6
 kubectl rollout restart deployment/web -n prod
 kubectl get pods -n prod -l app=web -o wide
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Mitigate: roll back, scale, restart? <details><summary>Check your prediction</summary>Choose the least risky action that stops the harm. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>kubectl rollout undo deployment/web -n prod</code>
-2. Read: <code>kubectl rollout status deployment/web -n prod --timeout=120s</code>
-3. Read: <code>kubectl scale deployment/web -n prod --replicas=6</code>
-4. Read: <code>kubectl rollout restart deployment/web -n prod</code></p>
+<p><strong>Predict first.</strong> The error started right after a deploy. Which of these commands do you run first, and why not scale to 6 replicas?</p>
+<details><summary>Check your prediction</summary><code>kubectl rollout undo</code>. Scaling a broken version only gives you more broken pods; scaling helps when the version is healthy but overloaded. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>rollout undo</code> returns to the previous revision.</li>
+<li><code>rollout status --timeout=120s</code> waits for it and fails if the rollback itself is stuck.</li>
+<li><code>scale</code> and <code>rollout restart</code> are other mitigations, for overload and for a stuck process. Use one at a time.</li>
+<li><code>get pods -o wide</code> confirms the pods are ready and shows which nodes they run on.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">kubectl ___ undo deployment/web -n prod
 </code></pre>

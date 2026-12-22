@@ -231,13 +231,16 @@ print(f"\nstart with: {ranked[0][0]} (score {best})")
 print("the numbers are your own judgement, so write one line per score explaining it, and rescore after talking to a user")
 ```
 
-**Predict first.** What is the goal of this example: Score project ideas before you start? <details><summary>Check your prediction</summary>Score project ideas before you start Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The loan predictor is worth as much to users as the handbook assistant (4). Why does it score 21 and not 50?
+
+<details><summary>Check your prediction</summary>The data is hard to get, it is slow to start, and a mistake can hurt someone, which takes points away. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>WEIGHTS = {&quot;user_value&quot;: 3, &quot;data_available&quot;: 3, &quot;feasibility&quot;: 2, ...</code>
-2. Read: <code>&quot;Campus handbook assistant&quot;:        {&quot;user_value&quot;: 4, &quot;data_availab...</code>
-3. Read: <code>&quot;Loan approval predictor&quot;:          {&quot;user_value&quot;: 4, &quot;data_availab...</code>
-4. Read: <code>&quot;Support ticket triage for a shop&quot;: {&quot;user_value&quot;: 4, &quot;data_availab...</code>
+
+1. Each idea gets a mark for six things.
+2. Risk has a negative weight.
+3. Notes warn about high risk or an idea that is too broad.
+4. The marks are your opinion, so write one line of reason for each.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -286,13 +289,16 @@ for label, good in (("rushed repo", False), ("tidy repo", True)):
     for i in issues: print("   -", i)
 ```
 
-**Predict first.** What is the goal of this example: A repository linter: README sections, tests, evals, secrets and ignored files? <details><summary>Check your prediction</summary>A repository linter: README sections, tests, evals, secrets and ignored files Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The rushed repository has seven problems. Which one would you fix first?
+
+<details><summary>Check your prediction</summary>The key in <code>src/app.py</code>. If it is real and was pushed, revoke it before anything else. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import os, re, tempfile</code>
-2. Read: <code>root = tempfile.mkdtemp()</code>
-3. Read: <code>full = os.path.join(root, path); os.makedirs(os.path.dirname(full),...</code>
-4. Read: <code>sections = &quot;## Problem\n## Architecture\n## How to run\n## Evaluati...</code>
+
+1. Two small repositories are made, one careless and one tidy.
+2. The check looks for README sections, tests, a licence and an evaluation folder.
+3. A pattern looks for text shaped like a key.
+4. The tidy one has none.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -342,13 +348,16 @@ for q, d in GOLDEN:
 print("report hit rate and refusal rate together: raising the threshold trades answers for safety, so choose it from the table, not by feel")
 ```
 
-**Predict first.** What is the goal of this example: An evaluation harness for a document Q&A assistant, with refusal? <details><summary>Check your prediction</summary>An evaluation harness for a document Q&amp;A assistant, with refusal Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The limit is 0. What does the assistant do with questions the handbook does not answer?
+
+<details><summary>Check your prediction</summary>It answers all of them, wrongly: it refuses 0%. A limit of 0.1 refuses them all and loses no right answers here. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>from sklearn.feature_extraction.text import TfidfVectorizer</code>
-2. Read: <code>from sklearn.metrics.pairwise import cosine_similarity</code>
-3. Read: <code>&quot;fees-1&quot;: &quot;Tuition fees are due within 14 days of the start of term...</code>
-4. Read: <code>&quot;fees-2&quot;: &quot;Refunds of tuition are available within 21 days of regis...</code>
+
+1. The set includes questions with no answer on purpose.
+2. Hit rate counts right documents, and refusal rate counts honest refusals.
+3. Raising the limit too far refuses good questions too.
+4. The failures are printed, so you can read why.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -386,13 +395,16 @@ for t in sorted(TASKS, key=finish):
 print("critical tasks cannot slip without moving the finish date; slack tasks (docs, API work) can run in parallel or wait")
 ```
 
-**Predict first.** What is the goal of this example: Plan the critical path and find the slack? <details><summary>Check your prediction</summary>Plan the critical path and find the slack Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** "Skeleton with stubs" takes one day longer. Does the project finish later?
+
+<details><summary>Check your prediction</summary>No. It has 2 days to spare. "Get data and consent" has none, so a delay there moves the end. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>TASKS = {  # name: (days, &#91;dependencies&#93;)</code>
-2. Read: <code>&quot;spec&quot;: (1, &#91;&#93;), &quot;get data and consent&quot;: (4, &#91;&quot;spec&quot;&#93;), &quot;skeleton w...</code>
-3. Read: <code>&quot;ingestion&quot;: (3, &#91;&quot;get data and consent&quot;, &quot;skeleton with stubs&quot;&#93;), ...</code>
-4. Read: <code>&quot;evaluation script&quot;: (2, &#91;&quot;golden set&quot;, &quot;skeleton with stubs&quot;&#93;), &quot;t...</code>
+
+1. Each task can start when the ones it needs are done.
+2. The earliest finish adds up along the longest chain: 23 days.
+3. Slack is the latest possible finish minus the earliest.
+4. Watch the tasks with zero slack.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -420,13 +432,16 @@ print(f"\nmodel cost per request about ${per_request:.5f}; a budget alert at 80 
 print("write the estimate in the README, then compare it with the real bill after a month")
 ```
 
-**Predict first.** What is the goal of this example: Estimate monthly running cost, with caching and routing? <details><summary>Check your prediction</summary>Prices are placeholders; read your provider&#x27;s price page and use measured token counts. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** 30,000 requests cost about $50 a month. What saves more: 25% from a cache, or 60% to a cheap model?
+
+<details><summary>Check your prediction</summary>The cheap model: $29.63 against $40.73. The prices are placeholders. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>effective = requests * (1 - cache_hit)                             ...</code>
-2. Read: <code>full = effective * (1 - cheap_share) * (in_tok * in_price + out_tok...</code>
-3. Read: <code>cheap = effective * cheap_share * cheap_factor * (in_tok * in_price...</code>
-4. Read: <code>embed = embed_docs * 500 * 0.02 / 1e6                              ...</code>
+
+1. Cached answers cost nothing at the model.
+2. The cheap model costs a tenth here.
+3. $12 is fixed and does not change with use.
+4. Compare the estimate with the real bill after a month.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -471,13 +486,16 @@ for th in (0.0, 0.5, 0.6, 0.7, 0.8):
 print("choose the threshold from the table: more tickets to the LLM raises accuracy and cost; sensitive categories should always get human review")
 ```
 
-**Predict first.** What is the goal of this example: Triage with a cheap classifier and an LLM for low-confidence cases? <details><summary>Check your prediction</summary>The LLM is a stub: the experiment is the routing trade-off between coverage, accuracy and cost. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Tickets below 0.5 confidence go to an LLM. What share does the cheap model still handle?
+
+<details><summary>Check your prediction</summary>84%, with 69.6% right on those. Overall accuracy rises from 0.652 to 0.733. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>from sklearn.feature_extraction.text import TfidfVectorizer</code>
-3. Read: <code>from sklearn.linear_model import LogisticRegression</code>
-4. Read: <code>from sklearn.model_selection import train_test_split</code>
+
+1. The cheap model gives a class and how sure it is.
+2. Unsure tickets go to the slower, more expensive model.
+3. The table shows accuracy against cost for each limit.
+4. Sensitive tickets should go to a person whatever the score.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -513,13 +531,16 @@ run:
 	docker compose up --build
 ```
 
-**Predict first.** What is the goal of this example: Compose and Makefile for a RAG project, with CI hooks (not run here)? <details><summary>Check your prediction</summary>Written from the Docker Compose and GNU Make documentation; image names, ports and commands are placeholders. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Can another computer on your network reach the vector database?
+
+<details><summary>Check your prediction</summary>No. <code>expose</code> opens it only to the other container. The API is open on 127.0.0.1 only. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>env_file: .env                       # real values stay out of Git;...</code>
-2. Read: <code>ports: &#91;&quot;127.0.0.1:8000:8000&quot;&#93;</code>
-3. Read: <code>depends_on: &#91;vectordb&#93;</code>
-4. Read: <code>user: &quot;10001:10001&quot;</code>
+
+1. The API runs without root on a read-only disk.
+2. <code>env&#95;file</code> loads settings that stay out of Git.
+3. The image is pinned by digest.
+4. <code>make test</code>, <code>make eval</code> and <code>make run</code> are all a reviewer needs.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

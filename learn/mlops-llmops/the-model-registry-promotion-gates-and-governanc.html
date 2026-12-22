@@ -89,12 +89,16 @@ for v in (v1, v2, v3, v4):
 print(&quot;production alias:&quot;, reg.alias[(&quot;score&quot;, &quot;production&quot;)])
 reg.rollback(&quot;score&quot;); print(&quot;after rollback:&quot;, reg.alias[(&quot;score&quot;, &quot;production&quot;)])
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A model registry with promotion gates and rollback? <details><summary>Check your prediction</summary>A model registry with promotion gates and rollback Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>def <strong>init</strong>(self): self.versions, self.alias = {}, {}</code>
-2. Read: <code>v = len(self.versions.setdefault(name, {})) + 1</code>
-3. Read: <code>self.versions&#91;name&#93;&#91;v&#93; = {&quot;metrics&quot;: metrics, &quot;card&quot;: card, &quot;stage&quot;...</code>
-4. Read: <code>m, c, reasons = self.versions&#91;name&#93;&#91;v&#93;&#91;&quot;metrics&quot;&#93;, self.versions&#91;na...</code></p>
+<p><strong>Predict first.</strong> Version 3 may score better but takes 210 ms. Is it promoted?</p>
+<details><summary>Check your prediction</summary>No. The limit is 120 ms. Every gate must pass. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The new F1 may be at most 0.005 below the model in production.</li>
+<li>Speed and fairness between groups are checked too.</li>
+<li>Version 4 fails because its card is missing three parts.</li>
+<li>Production is only a label on a version, so going back means moving the label.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">m, c, reasons = self.versions[___][v][&quot;metrics&quot;], self.versions[name][v][&quot;card&quot;], []
 </code></pre>

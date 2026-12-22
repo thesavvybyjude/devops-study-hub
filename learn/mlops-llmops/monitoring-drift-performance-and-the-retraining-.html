@@ -80,12 +80,16 @@ for name, cur in cases.items():
     print(f&quot;{name:26s} {p:7.3f}  {ks.statistic:8.3f}  {ks.pvalue:8.3g}  {status(p)}&quot;)
 print(&quot;with big samples the KS p-value is tiny for small shifts: gate on PSI or effect size, not p alone&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Detect drift with PSI and the KS test, and catch a unit change? <details><summary>Check your prediction</summary>Detect drift with PSI and the KS test, and catch a unit change Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import numpy as np</code>
-2. Read: <code>from scipy.stats import ks_2samp</code>
-3. Read: <code>edges = np.quantile(reference, np.linspace(0, 1, bins + 1)); edges&#91;...</code>
-4. Read: <code>r = np.histogram(reference, edges)&#91;0&#93; / len(reference)</code></p>
+<p><strong>Predict first.</strong> Amounts rise by 5%. The KS p-value is 0.0000059. Is it serious?</p>
+<details><summary>Check your prediction</summary>PSI says 0.008: stable. With 5,000 rows even a tiny change looks "significant". Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>PSI compares the share of rows in ten groups.</li>
+<li>Below 0.1 is stable, and above 0.25 needs action.</li>
+<li>The larger shift gives 0.411.</li>
+<li>Kobo instead of naira gives 8.283: a data bug, not a change in customers.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___ as np
 </code></pre>

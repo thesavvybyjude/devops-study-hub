@@ -59,12 +59,16 @@ sudo sh grype-install.sh -b /usr/local/bin
 syft version &amp;&amp; grype version              # confirm both work
 grype db update                            # download the vulnerability database
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Install Syft and Grype? <details><summary>Check your prediction</summary>Do this once on Ubuntu. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/inst...</code>
-2. Read: <code>less syft-install.sh                       # read it first</code>
-3. Read: <code>sudo sh syft-install.sh -b /usr/local/bin</code>
-4. Read: <code>curl -sSfL https://raw.githubusercontent.com/anchore/grype/main/ins...</code></p>
+<p><strong>Predict first.</strong> Why save the install script to a file before running it?</p>
+<details><summary>Check your prediction</summary>So you can read it. Piping straight into a shell runs whatever the server sends, unseen. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>curl -o</code> saves the script and <code>less</code> opens it.</li>
+<li><code>-b /usr/local/bin</code> sets where the program goes.</li>
+<li>Read the Grype script as well before running it.</li>
+<li><code>grype db update</code> fetches the vulnerability list that scans compare against.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">less syft-install.sh                       # ___ it first
 </code></pre>
@@ -78,12 +82,15 @@ syft myapp:test -o table | head -20
 # Count components by type (OS packages vs language libraries)
 jq -r '.components[].type' sbom.cdx.json | sort | uniq -c
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Generate CycloneDX and SPDX SBOMs with Syft? <details><summary>Check your prediction</summary>Use this after every image build. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>docker build -t myapp:test .</code>
-2. Read: <code>syft myapp:test -o cyclonedx-json=sbom.cdx.json -o spdx-json=sbom.s...</code>
-3. Read: <code>syft myapp:test -o table | head -20</code>
-4. Read: <code>jq -r &#x27;.components&#91;&#93;.type&#x27; sbom.cdx.json | sort | uniq -c</code></p>
+<p><strong>Predict first.</strong> Why make the SBOM from the built image and not from the source folder?</p>
+<details><summary>Check your prediction</summary>The image also contains the operating system packages from the base image. A source scan would miss them. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>One <code>syft</code> command writes two formats, CycloneDX and SPDX.</li>
+<li><code>-o table | head -20</code> gives a quick look.</li>
+<li>The <code>jq</code> line counts components by type.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">docker ___ -t myapp:test .
 </code></pre>

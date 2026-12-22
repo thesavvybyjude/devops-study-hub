@@ -88,12 +88,16 @@ jobs:
       - uses: actions/upload-artifact@&lt;pinned-commit-sha&gt;
         with: { name: eval-report, path: evals/report.json }
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: MLflow, DVC and a CI evaluation gate (not run here)? <details><summary>Check your prediction</summary>Written from the tools&#x27; documentation; commands and APIs change, so check the current docs. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>dvc init &amp;&amp; dvc add data/train.csv &amp;&amp; git add data/train.csv.dvc .g...</code>
-2. Read: <code>dvc remote add -d storage s3://&lt;your-bucket&gt;/dvc          # any obj...</code>
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> The data file is large. What does Git store?</p>
+<details><summary>Check your prediction</summary>Only a small <code>.dvc</code> file with a hash. DVC keeps the data in your storage. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>dvc add</code> makes the pointer and <code>dvc push</code> uploads the data.</li>
+<li>MLflow saves the settings, scores and model of a run.</li>
+<li>An alias such as "production" points to one version.</li>
+<li>The CI job fails if the score falls by more than 0.02.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">dvc init &amp;&amp; dvc add data/train.csv &amp;&amp; git add data/train.csv.dvc .gitignore &amp;&amp; git ___ -m &quot;track dataset v1&quot;
 </code></pre>

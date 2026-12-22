@@ -112,12 +112,16 @@ def register():
 if __name__ == &quot;__main__&quot;:
     app.run(host=&quot;0.0.0.0&quot;, debug=True)              # flaw 5: debug on, open to the network
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A deliberately vulnerable Flask API? <details><summary>Check your prediction</summary>This is the training target for the lab. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import sqlite3, subprocess</code>
-2. Read: <code>from flask import Flask, request, jsonify</code>
-3. Read: <code>app = Flask(<strong>name</strong>)</code>
-4. Read: <code>app.config&#91;&quot;SECRET_KEY&quot;&#93; = &quot;super-secret-123&quot;        # flaw 1: secr...</code></p>
+<p><strong>Predict first.</strong> Which flaw lets someone read every user, and which lets them run commands on the server?</p>
+<details><summary>Check your prediction</summary>Flaw 2, SQL built by joining strings, exposes the data. Flaw 3, user input passed to a shell, runs commands. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>&quot;... WHERE id = &quot; + uid</code> puts whatever the visitor typed into the SQL.</li>
+<li><code>shell=True</code> means the shell interprets characters such as <code>;</code> in the host value.</li>
+<li>The register route uses placeholders correctly but saves the password as plain text.</li>
+<li><code>debug=True</code> on <code>0.0.0.0</code> shows error details to anyone on the network. Keep this file on your own machine.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___, subprocess
 </code></pre>

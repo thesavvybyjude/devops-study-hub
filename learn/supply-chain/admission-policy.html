@@ -76,12 +76,16 @@ spec:
                     rekor:
                       url: https://rekor.sigstore.dev
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Kyverno policy that only admits signed images? <details><summary>Check your prediction</summary>Use this on the cluster. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>apiVersion: kyverno.io/v1</code>
-2. Read: <code>kind: ClusterPolicy</code>
-3. Read: <code>name: require-signed-images</code>
-4. Read: <code>validationFailureAction: Audit      # start with Audit, change to E...</code></p>
+<p><strong>Predict first.</strong> The policy is in <code>Audit</code>. An unsigned image from your registry is deployed. Does it run?</p>
+<details><summary>Check your prediction</summary>Yes, and a violation is recorded. Fix what the report shows, then change to <code>Enforce</code>. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>imageReferences</code> limits the rule to your registry, so other images are not checked at all.</li>
+<li><code>keyless</code> names the workflow that must have signed the image.</li>
+<li><code>mutateDigest: true</code> replaces the tag with the digest, so what was checked is what runs.</li>
+<li>The 30-second timeout allows for calls to the registry and the log.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">validationFailureAction: Audit      # ___ with Audit, change to Enforce when clean
 </code></pre>

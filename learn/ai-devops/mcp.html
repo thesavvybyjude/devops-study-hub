@@ -30,7 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">AI, MLOps &amp; AIOps</a></nav>
 <article><h1>MCP: Model Context Protocol</h1>
 <p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>MCP is an open protocol that lets AI clients connect to tools and data.</p><p><b>After this page you can:</b></p><ul><li>Say what MCP standardises</li><li>Name a risk</li></ul></section>
+<section class="glance"><p><b>At a glance</b> · about 10 min</p><p>MCP is an open protocol that lets AI clients connect to tools and data.</p><p><b>After this page you can:</b></p><ul><li>Say what MCP standardises</li><li>Name a risk</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>MCP is a standard plug so AI clients can use tools and data.</p></div>
 <div class="lead"><p>MCP is an open protocol that lets any compatible AI client (Claude Code, Claude Desktop, IDE agents) talk to tool servers in one standard way, instead of each app inventing its own plugin format. A <strong>server</strong> exposes <strong>tools</strong> (functions the model may call), <strong>resources</strong> (data it can read) and <strong>prompts</strong> (templates). A client launches a local server over <strong>stdio</strong> or connects to a remote one over HTTP. For ops: one small server wraps <code>kubectl get</code>, <code>kubectl logs</code> and Prometheus queries as read-only tools. Treat every MCP server like a dependency with privileges: vet the code, pin versions, give it its own least-privilege credentials (a Kubernetes ServiceAccount with a read-only Role), and never run unknown third-party servers on a machine that holds production credentials.</p>
 <!-- simple: MCP is a standard plug so AI clients can use tools and data. -->
@@ -81,12 +81,16 @@ def prom_query(promql: str) -&gt; str:
 if __name__ == &quot;__main__&quot;:
     mcp.run()          # stdio transport: the client launches this process
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A read-only MCP server for ops? <details><summary>Check your prediction</summary>Each tool is narrow, uses argument lists (no shell), validates input against an allowlist, and has a timeout. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import subprocess, re, requests</code>
-2. Read: <code>from mcp.server.fastmcp import FastMCP</code>
-3. Read: <code>mcp = FastMCP(&quot;ops-readonly&quot;)</code>
-4. Read: <code>ALLOWED_KINDS = {&quot;pods&quot;, &quot;deployments&quot;, &quot;services&quot;, &quot;events&quot;}</code></p>
+<p><strong>Predict first.</strong> The model asks for <code>k8s&#95;get(&quot;secrets&quot;)</code>. What does it get?</p>
+<details><summary>Check your prediction</summary>"rejected: kind or namespace not allowed". Secrets are not in <code>ALLOWED&#95;KINDS</code>. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>NAME&#95;RE</code> accepts only valid Kubernetes names, so a name cannot carry extra options.</li>
+<li>Commands are passed as a list, so no shell interprets them.</li>
+<li>Output is cut at 8,000 characters to protect cost and context.</li>
+<li>No tool here can change anything.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___, re, requests
 </code></pre>
@@ -108,12 +112,15 @@ claude mcp list
   }
 }
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Connect the server to a client and inspect it? <details><summary>Check your prediction</summary>Register with Claude Code (or any MCP client), or test it interactively first. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>mcp dev ops_server.py</code>
-2. Read: <code>claude mcp add ops-readonly -- ~/.venvs/aiops/bin/python ~/ai-ops/o...</code>
-3. Read: <code>claude mcp list</code>
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> Why give full paths in the configuration?</p>
+<details><summary>Check your prediction</summary>The client starts the server itself, from a folder you do not control. Full paths find the right Python and the right file. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>mcp dev</code> opens a tool for calling each function by hand.</li>
+<li><code>claude mcp add</code> registers the server, and everything after <code>--</code> is the command to start it.</li>
+<li>The JSON says the same thing for clients that use a file.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">claude mcp ___
 </code></pre>
@@ -142,12 +149,16 @@ roleRef: { kind: Role, name: ops-agent-read, apiGroup: rbac.authorization.k8s.io
 kubectl auth can-i delete pods --as=system:serviceaccount:default:ops-agent -n default   # expect: no
 kubectl auth can-i get pods/log --as=system:serviceaccount:default:ops-agent -n default  # expect: yes
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A least-privilege Kubernetes identity for the agent? <details><summary>Check your prediction</summary>The server should use a ServiceAccount that can only read, so that even a bug or injection cannot change the cluster. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>apiVersion: v1</code>
-2. Read: <code>kind: ServiceAccount</code>
-3. Read: <code>metadata: { name: ops-agent, namespace: default }</code>
-4. Read: <code>apiVersion: rbac.authorization.k8s.io/v1</code></p>
+<p><strong>Predict first.</strong> The model is tricked into trying to delete a pod. What stops it?</p>
+<details><summary>Check your prediction</summary>Kubernetes does. The role has only <code>get</code>, <code>list</code> and <code>watch</code>, so the request is refused whatever the model says. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The agent has its own account, separate from yours.</li>
+<li>Reading logs needs <code>pods/log</code> listed as its own resource.</li>
+<li>Secrets are not listed.</li>
+<li><code>auth can-i</code> checks both sides: no for delete, yes for logs. The server must be started with this account for it to count.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">verbs: [&quot;get&quot;, &quot;list&quot;, &quot;watch&quot;]        # no create, ___, patch, delete, no secrets
 </code></pre>
@@ -157,7 +168,7 @@ kubectl auth can-i get pods/log --as=system:serviceaccount:default:ops-agent -n 
 <section class="cyu"><h2>Check your understanding</h2><p>What does MCP standardise?</p><ul><li>How AI clients discover and call tools<details><summary>Why?</summary><p>Correct. One protocol works with many clients.</p></details></li><li>How models are trained<details><summary>Why?</summary><p>Not this one. Training is outside MCP.</p></details></li><li>How tokens are priced<details><summary>Why?</summary><p>Not this one. Pricing is separate.</p></details></li></ul></section>
 <section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#mcp">MCP</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#ai-devops/mcp">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="agent-loop.html">❮ Agent loop · 8 min</a><a rel="next" href="human-approval.html">Human approval · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="agent-loop.html">❮ Agent loop · 8 min</a><a rel="next" href="human-approval.html">Human approval · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

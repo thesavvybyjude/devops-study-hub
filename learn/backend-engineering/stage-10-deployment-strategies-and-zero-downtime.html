@@ -85,12 +85,16 @@ print(&quot;5 retire v1, then CONTRACT: drop the old column only after nothing r
 db.execute(&quot;alter table users drop column name&quot;)
 print(&quot;   columns now:&quot;, [r[1] for r in db.execute(&quot;pragma table_info(users)&quot;)])
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Expand, backfill and contract on a live table? <details><summary>Check your prediction</summary>A column is split in two without ever breaking the old application version: add, dual write, backfill in batches, switch reads and finally drop the old column. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>&quot;&quot;&quot;Expand / migrate / contract on a live table, with the OLD app ve...</code>
-2. Read: <code>import sqlite3</code>
-3. Read: <code>db = sqlite3.connect(&quot;:memory:&quot;)</code>
-4. Read: <code>db.execute(&quot;create table users(id integer primary key, name text no...</code></p>
+<p><strong>Predict first.</strong> The old version still inserts rows after the new columns are added. What is in <code>first&#95;name</code> for them?</p>
+<details><summary>Check your prediction</summary>NULL. That is why the backfill runs after the new version writes both forms. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Expand: add columns that may be empty and remove nothing.</li>
+<li>Both versions work at the same time.</li>
+<li>Backfill fills the old rows, and then reading moves to the new columns.</li>
+<li>The old column goes last, when nothing reads it.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___
 </code></pre>

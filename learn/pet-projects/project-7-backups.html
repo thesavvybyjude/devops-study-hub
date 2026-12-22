@@ -58,12 +58,16 @@ restic forget --keep-daily 7 --keep-weekly 4 --prune
 mkdir -p /tmp/restore &amp;&amp; restic restore latest --target /tmp/restore
 diff /tmp/app.sql /tmp/restore/tmp/app.sql &amp;&amp; echo &quot;restore matches&quot;
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Project 7: Encrypted backups with restic and a restore test? <details><summary>Check your prediction</summary>Replace the repository with a location on another machine or a bucket. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>export RESTIC_REPOSITORY=/mnt/backup/restic-repo</code>
-2. Read: <code>export RESTIC_PASSWORD_FILE=$HOME/.restic-pass</code>
-3. Read: <code>restic init</code>
-4. Read: <code>docker exec db pg_dump -U postgres app &gt; /tmp/app.sql</code></p>
+<p><strong>Predict first.</strong> You lose the file <code>.restic-pass</code>. Can you still restore?</p>
+<details><summary>Check your prediction</summary>No. The backups are encrypted, and without the password nobody can read them. Keep a copy somewhere else. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Two exports say where the backups are and where the password is.</li>
+<li>The database is dumped to a file first, because copying a running database's files is unsafe.</li>
+<li><code>forget --keep-daily 7 --keep-weekly 4 --prune</code> removes old snapshots and frees the space.</li>
+<li><code>diff</code> is silent when the files match, so the message prints only on success.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">restic ___
 </code></pre>

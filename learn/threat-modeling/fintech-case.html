@@ -45,6 +45,7 @@
 <h3>Track threats as GitHub issues</h3><p>Free option for small teams. One issue per accepted mitigation, labelled with the STRIDE letter.</p>
 <pre tabindex="0"><code class="language-bash">gh auth login                                          # one-time login for the gh CLI
 gh label create stride-S --color D93F0B --description &quot;Spoofing&quot; 2&gt;/dev/null || true
+gh label create stride-I --color B60205 --description &quot;Information disclosure&quot; 2&gt;/dev/null || true
 gh label create threat-model --color 0E8A16 2&gt;/dev/null || true
 gh issue create \
   --title &quot;T-04: ownership check on transaction history&quot; \
@@ -52,12 +53,16 @@ gh issue create \
   --body &quot;Threat T-04 (Information disclosure, score 20). Requirement SR-21: every read checks the record belongs to the caller and writes an audit event. Done when test_history_ownership passes in CI.&quot;
 gh issue list --label threat-model                     # the security backlog
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Track threats as GitHub issues? <details><summary>Check your prediction</summary>Free option for small teams. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>gh auth login                                          # one-time l...</code>
-2. Read: <code>gh label create stride-S --color D93F0B --description &quot;Spoofing&quot; 2&gt;...</code>
-3. Read: <code>gh label create threat-model --color 0E8A16 2&gt;/dev/null || true</code>
-4. Read: <code>gh issue create</code></p>
+<p><strong>Predict first.</strong> Why put "Done when test_history_ownership passes in CI" in the issue?</p>
+<details><summary>Check your prediction</summary>It gives a clear finish line. Without it, someone can close the issue because the work feels complete. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>|| true</code> lets the script continue when a label already exists.</li>
+<li>Labels must exist before <code>issue create</code> uses them.</li>
+<li>The title carries the threat ID, which links the issue to the table.</li>
+<li>The final list, filtered by label, is your security backlog.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">gh auth ___                                          # one-time login for the gh CLI
 </code></pre>
@@ -77,12 +82,16 @@ curl -sS -u &quot;$JIRA_EMAIL:$JIRA_TOKEN&quot; \
         &quot;labels&quot;:[&quot;threat-model&quot;,&quot;stride-I&quot;]}}'
 # Expected: JSON containing the new issue key such as PAY-123
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Create the same ticket in Jira? <details><summary>Check your prediction</summary>Jira Cloud&#x27;s REST API takes a plain string description on version 2. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>export JIRA_BASE=&quot;https://yourteam.atlassian.net&quot;      # your site</code>
-2. Read: <code>export JIRA_EMAIL=&quot;you@example.com&quot;</code>
-3. Read: <code>export JIRA_TOKEN=&quot;$(cat ~/.jira_token)&quot;               # API token ...</code>
-4. Read: <code>curl -sS -u &quot;$JIRA_EMAIL:$JIRA_TOKEN&quot;</code></p>
+<p><strong>Predict first.</strong> Why read the token with <code>cat ~/.jira&#95;token</code> and not type it in the command?</p>
+<details><summary>Check your prediction</summary>A typed token is saved in your shell history. A file with mode 600 can be read only by you. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>-u email:token</code> logs in to the Jira API.</li>
+<li>The JSON names the project, the issue type, the summary and the labels.</li>
+<li>A reply containing a key such as <code>PAY-123</code> means it worked.</li>
+<li><code>-sS</code> hides the progress bar but still shows errors.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">export JIRA_BASE=&quot;https://___team.atlassian.net&quot;      # your site
 </code></pre>
@@ -92,7 +101,7 @@ curl -sS -u &quot;$JIRA_EMAIL:$JIRA_TOKEN&quot; \
 <section class="cyu"><h2>Check your understanding</h2><p>Where is the main trust boundary in a mobile wallet?</p><ul><li>Between the phone and the API<details><summary>Why?</summary><p>Correct. Anything from the device must be verified.</p></details></li><li>Inside the database<details><summary>Why?</summary><p>Not this one. The database is behind the API boundary.</p></details></li><li>Between two functions<details><summary>Why?</summary><p>Not this one. Not the principal boundary.</p></details></li></ul></section>
 <section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#dfd">DFD</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#threat-modeling/fintech-case">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="securing-ai-apps.html">❮ Securing AI apps · 9 min</a><a rel="next" href="../secure-code/untrusted-input.html">Untrusted input · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="securing-ai-apps.html">❮ Securing AI apps · 10 min</a><a rel="next" href="../secure-code/untrusted-input.html">Untrusted input · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

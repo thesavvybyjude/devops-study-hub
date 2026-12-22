@@ -70,12 +70,16 @@ print(&quot;one wrong    :&quot;, round(wer(ref, &quot;welcome to family worship
 print(&quot;dropped words:&quot;, round(wer(ref, &quot;welcome to family worship center this sunday&quot;), 3))
 print(&quot;hallucinated :&quot;, round(wer(ref, ref + &quot; thanks for watching and please subscribe&quot;), 3))
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Word error rate for speech recognition? <details><summary>Check your prediction</summary>Word error rate for speech recognition Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>r, h = reference.lower().split(), hypothesis.lower().split()</code>
-2. Read: <code>d = &#91;&#91;0&#93; * (len(h) + 1) for _ in range(len(r) + 1)&#93;</code>
-3. Read: <code>cost = 0 if r&#91;i - 1&#93; == h&#91;j - 1&#93; else 1</code>
-4. Read: <code>d&#91;i&#93;&#91;j&#93; = min(d&#91;i - 1&#93;&#91;j&#93; + 1, d&#91;i&#93;&#91;j - 1&#93; + 1, d&#91;i - 1&#93;&#91;j - 1&#93; + c...</code></p>
+<p><strong>Predict first.</strong> The transcript is perfect, then adds six made-up words. What is the error rate?</p>
+<details><summary>Check your prediction</summary>0.667: 6 extra words over 9 real ones. It can go above 1. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The table finds the fewest changes: added, removed or swapped words.</li>
+<li>One wrong spelling costs 1 of 9, which is 0.111.</li>
+<li>Two missing words cost 0.222.</li>
+<li>Speech models can invent words in silence, so read the ends of recordings.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">cost = 0 if r[i - 1] == h[j - 1] ___ 1
 </code></pre>

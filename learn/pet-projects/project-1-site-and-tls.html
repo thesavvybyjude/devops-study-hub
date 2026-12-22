@@ -55,12 +55,16 @@ sudo certbot renew --dry-run
 curl -sI https://example.com | head -5
 echo | openssl s_client -connect example.com:443 -servername example.com 2&gt;/dev/null | openssl x509 -noout -dates
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Project 1: Nginx with a certificate and a dry run? <details><summary>Check your prediction</summary>Replace <code>example.com</code> with your domain. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>sudo apt update &amp;&amp; sudo apt install -y nginx certbot python3-certbo...</code>
-2. Read: <code>sudo ufw allow OpenSSH &amp;&amp; sudo ufw allow &#x27;Nginx Full&#x27; &amp;&amp; sudo ufw -...</code>
-3. Read: <code>sudo certbot --nginx -d example.com -d www.example.com --redirect -...</code>
-4. Read: <code>sudo certbot renew --dry-run</code></p>
+<p><strong>Predict first.</strong> Why run <code>certbot renew --dry-run</code> straight after getting a certificate?</p>
+<details><summary>Check your prediction</summary>Certificates last a limited time and renew by themselves. The dry run proves that will work before the day it matters. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The firewall allows SSH first, then web traffic.</li>
+<li><code>--redirect</code> sends HTTP visitors to HTTPS.</li>
+<li><code>curl -sI</code> checks the reply.</li>
+<li>The <code>openssl</code> line prints the start and end dates.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">sudo apt ___ &amp;&amp; sudo apt install -y nginx certbot python3-certbot-nginx ufw
 </code></pre>
@@ -75,12 +79,16 @@ EOF
 sudo nginx -t &amp;&amp; sudo systemctl reload nginx
 curl -sI https://example.com | grep -iE 'x-content|x-frame|strict|referrer'
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Project 1: Security headers in Nginx? <details><summary>Check your prediction</summary>Add these inside the <code>server</code> block, then test and reload. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>sudo tee /etc/nginx/conf.d/security-headers.conf &gt; /dev/null &lt;&lt;&#x27;EOF&#x27;</code>
-2. Read: <code>add_header X-Content-Type-Options &quot;nosniff&quot; always;</code>
-3. Read: <code>add_header X-Frame-Options &quot;DENY&quot; always;</code>
-4. Read: <code>add_header Referrer-Policy &quot;strict-origin-when-cross-origin&quot; always;</code></p>
+<p><strong>Predict first.</strong> You add <code>Strict-Transport-Security</code> for a year and then lose HTTPS. What do visitors see?</p>
+<details><summary>Check your prediction</summary>An error they cannot skip. Browsers remember the rule for the whole year, so start with a small number. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>tee</code> writes a file that needs root.</li>
+<li><code>always</code> adds the headers to error pages too.</li>
+<li><code>nginx -t</code> tests before the reload.</li>
+<li><code>grep</code> shows the four headers if they are there.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">add_header X-Content-Type-Options &quot;nosniff&quot; ___;
 </code></pre>

@@ -242,13 +242,16 @@ for step in range(4000):
 print("predictions:", p.round(2).ravel())
 ```
 
-**Predict first.** What is the goal of this example: A neural network and backpropagation in NumPy? <details><summary>Check your prediction</summary>Learns XOR, which no single linear layer can. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** A straight line cannot solve XOR. What are the predictions after training?
+
+<details><summary>Check your prediction</summary>0, 1, 1, 0: all correct. The hidden layer makes it possible. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>rng = np.random.default_rng(0)</code>
-3. Read: <code>X = np.array(&#91;&#91;0, 0&#93;, &#91;0, 1&#93;, &#91;1, 0&#93;, &#91;1, 1&#93;&#93;, dtype=float)</code>
-4. Read: <code>y = np.array(&#91;&#91;0&#93;, &#91;1&#93;, &#91;1&#93;, &#91;0&#93;&#93;, dtype=float)</code>
+
+1. Going forward, data passes through <code>tanh</code> and then <code>sigmoid</code>.
+2. Going backward, the error is turned into a change for each weight.
+3. <code>1 - h &#42;&#42; 2</code> is the slope of <code>tanh</code>.
+4. The loss falls from 0.7414 to 0.0006.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -280,13 +283,16 @@ print("feature map shape:", fm.shape, " strongest response column:", int(np.abs(
 print("after pooling:", max_pool(fm).shape, "  size formula (8-3+0)/1+1 =", (8 - 3) // 1 + 1)
 ```
 
-**Predict first.** What is the goal of this example: A convolution and max pooling in NumPy? <details><summary>Check your prediction</summary>A convolution and max pooling in NumPy Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** An 8 by 8 picture and a 3 by 3 filter. What size is the result?
+
+<details><summary>Check your prediction</summary>6 by 6, and 3 by 3 after pooling. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>kh, kw = kernel.shape</code>
-3. Read: <code>H, W = img.shape</code>
-4. Read: <code>out = np.zeros((H - kh + 1, W - kw + 1))</code>
+
+1. The filter slides over the picture, multiplying and adding.
+2. This filter gives a large number where dark meets light.
+3. The strongest column is where the window crosses the edge.
+4. Pooling keeps the largest of each 2 by 2 block.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -309,13 +315,16 @@ for scale in (0.5, 1.0, 1.5):
 # scale below 1 vanishes, above 1 explodes; LSTM gates and clipping are the fixes.
 ```
 
-**Predict first.** What is the goal of this example: Why plain RNNs forget: the gradient across many steps? <details><summary>Check your prediction</summary>Why plain RNNs forget: the gradient across many steps Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The gradient passes back through 50 steps with a weight scale of 0.5. What is left?
+
+<details><summary>Check your prediction</summary>About 10⁻¹⁵, almost nothing. With 1.5 it grows to about a billion. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>rng = np.random.default_rng(1)</code>
-3. Read: <code>W = rng.normal(0, 1, (H, H)); W *= scale / max(abs(np.linalg.eigval...</code>
-4. Read: <code>g = np.ones(H)</code>
+
+1. Each step multiplies by the same matrix.
+2. A number under 1 multiplied 50 times disappears, and one over 1 explodes.
+3. At exactly 1.0 it stays near 1.
+4. LSTM gates help with the first problem and clipping with the second.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -345,13 +354,16 @@ print(w.round(2))
 print("rows sum to 1:", np.allclose(w.sum(-1), 1), " output shape:", out.shape)
 ```
 
-**Predict first.** What is the goal of this example: Scaled dot-product attention with a causal mask? <details><summary>Check your prediction</summary>Scaled dot-product attention with a causal mask Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** What does the first row of the weights look like, and why?
+
+<details><summary>Check your prediction</summary><code>&#91;1, 0, 0, 0, 0&#93;</code>. The first word can look only at itself. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>d = Q.shape&#91;-1&#93;</code>
-3. Read: <code>scores = Q @ K.T / np.sqrt(d)</code>
-4. Read: <code>mask = np.triu(np.ones_like(scores), k=1).astype(bool)          # h...</code>
+
+1. Scores compare each query with each key and are divided by √d.
+2. The mask gives future words a huge negative score, so they become 0.
+3. Each row adds up to 1.
+4. The weights here are random; training is what makes them useful.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -394,13 +406,16 @@ for epoch in range(5):
 torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "epoch": epoch}, "checkpoint.pt")
 ```
 
-**Predict first.** What is the goal of this example: The PyTorch training loop (not run here)? <details><summary>Check your prediction</summary>Written from the PyTorch tutorials. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** What goes wrong if you forget <code>opt.zero&#95;grad()</code>?
+
+<details><summary>Check your prediction</summary>Gradients pile up from one batch to the next, so each step uses the wrong direction. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import torch</code>
-2. Read: <code>from torch import nn</code>
-3. Read: <code>from torch.utils.data import DataLoader, TensorDataset</code>
-4. Read: <code>device = &quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;</code>
+
+1. Data arrives in shuffled batches of 64.
+2. Each step does the same: clear, predict, measure, go backward, clip, update.
+3. <code>eval()</code> and <code>no&#95;grad()</code> switch off dropout and gradients while checking.
+4. The checkpoint also saves the optimiser, so training can continue.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -432,13 +447,16 @@ print(sum(p.numel() for p in trainable), "trainable parameters")
 # model.fit(X_train, y_train, validation_split=0.2, epochs=5)
 ```
 
-**Predict first.** What is the goal of this example: Transfer learning with a pretrained CNN, and the Keras equivalent (not run here)? <details><summary>Check your prediction</summary>Model names and weights change between releases; check the current torchvision and Keras documentation. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The network has millions of weights. How many are trained here?
+
+<details><summary>Check your prediction</summary>2,565: 512 times 5, plus 5. Only the new last layer learns. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import torch</code>
-2. Read: <code>from torch import nn</code>
-3. Read: <code>from torchvision import models</code>
-4. Read: <code>weights = models.ResNet18_Weights.DEFAULT                   # pretr...</code>
+
+1. The pretrained weights already know shapes and textures.
+2. <code>requires&#95;grad = False</code> freezes them.
+3. <code>net.fc</code> is replaced with a layer for 5 classes.
+4. <code>weights.transforms()</code> prepares pictures the same way as in the original training.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -459,13 +477,15 @@ if torch.cuda.is_available():
 PY
 ```
 
-**Predict first.** What is the goal of this example: GPU checks and a safe memory habit? <details><summary>Check your prediction</summary>Standard NVIDIA commands; the Python lines need PyTorch with CUDA. Not run here: needs a live system I do not have here.</details>
+**Predict first.** It prints <code>False 0</code>. What does that mean?
+
+<details><summary>Check your prediction</summary>PyTorch sees no GPU. Either there is none, or the driver or the installed version does not match. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>nvidia-smi                                   # memory, utilisation ...</code>
-2. Read: <code>watch -n 1 nvidia-smi                        # live view while trai...</code>
-3. Read: <code>python - &lt;&lt;&#x27;PY&#x27;</code>
-4. Read: <code>import torch</code>
+
+1. <code>nvidia-smi</code> checks the driver, separately from Python.
+2. <code>watch -n 1</code> repeats it every second.
+3. The Python part checks what PyTorch itself can use.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -513,13 +533,15 @@ print("noisy input error: %.4f -> after denoising: %.4f" %
       (((noisy - Xc) ** 2).mean(), (((noisy @ W1d) @ W2d - Xc) ** 2).mean()))
 ```
 
-**Predict first.** What is the goal of this example: A linear autoencoder, denoising and anomaly flags in NumPy? <details><summary>Check your prediction</summary>A linear autoencoder, denoising and anomaly flags in NumPy Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The network learned from normal points only. How does it treat the strange ones?
+
+<details><summary>Check your prediction</summary>Badly, which is useful: an error of 4.59 against 0.0017. All 5 are flagged, along with 2 of 200 normal rows. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>rng = np.random.default_rng(0)</code>
-3. Read: <code>basis = rng.normal(size=(2, 6))</code>
-4. Read: <code>Z = rng.normal(size=(200, 2))</code>
+
+1. Six numbers are squeezed into two and then restored.
+2. The limit is the 99th percentile of normal errors, so about 1% false alarms are expected.
+3. Training on noisy input with clean targets teaches it to remove noise: 0.0899 falls to 0.0271.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

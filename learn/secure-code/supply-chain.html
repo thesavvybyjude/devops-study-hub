@@ -62,12 +62,16 @@ npm ci --ignore-scripts
 pip index versions requests         # shows available versions
 npm view express time.modified maintainers
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Keep dependency installs safe? <details><summary>Check your prediction</summary>Cheap habits that close the typosquatting and confusion gaps. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>pip install pip-tools</code>
-2. Read: <code>pip-compile --generate-hashes -o requirements.txt requirements.in</code>
-3. Read: <code>pip install --require-hashes -r requirements.txt</code>
-4. Read: <code>npm ci --ignore-scripts</code></p>
+<p><strong>Predict first.</strong> A package on the index is replaced by a changed file with the same version. Does the install succeed?</p>
+<details><summary>Check your prediction</summary>No. With <code>--require-hashes</code> the new file's hash does not match, so pip refuses it. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>pip-compile</code> turns your short list into a full one with exact versions and hashes.</li>
+<li><code>--extra-index-url</code> is avoided because pip may take a public package with the same name as your private one.</li>
+<li><code>npm ci --ignore-scripts</code> follows the lockfile and runs no install scripts.</li>
+<li>The last lines check a package's versions and maintainers before you trust it.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">pip index ___ requests         # shows available versions
 </code></pre>

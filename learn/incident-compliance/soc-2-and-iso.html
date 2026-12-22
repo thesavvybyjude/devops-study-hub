@@ -104,12 +104,16 @@ jobs:
           path: evidence/
           retention-days: 90          # also copy to write-once storage for long audit periods
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Collect compliance evidence in a pipeline? <details><summary>Check your prediction</summary>A scheduled workflow that saves dated proof, with a hash manifest, as a by-product. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>name: compliance-evidence</code>
-2. Read: <code>schedule: &#91;{cron: &quot;0 5 * * 1&quot;}&#93;     # every Monday 05:00 UTC</code>
-3. Read: <code>workflow_dispatch: {}</code>
-4. Read: <code>contents: read                      # least privilege for the defau...</code></p>
+<p><strong>Predict first.</strong> Why hash the files at the end?</p>
+<details><summary>Check your prediction</summary>The list of hashes lets anyone check later that the evidence was not changed after it was collected. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The job runs every Monday, so there is evidence for the whole period and not only for audit week.</li>
+<li>A separate read-only token is used, because the default one cannot read branch protection.</li>
+<li>The collection time is written to a file.</li>
+<li>Artifacts are kept for 90 days, so copy them somewhere permanent for longer audits.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">contents: read                      # ___ privilege for the default token
 </code></pre>

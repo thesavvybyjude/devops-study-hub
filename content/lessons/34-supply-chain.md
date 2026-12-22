@@ -152,13 +152,16 @@ syft version && grype version              # confirm both work
 grype db update                            # download the vulnerability database
 ```
 
-**Predict first.** What is the goal of this example: Install Syft and Grype? <details><summary>Check your prediction</summary>Do this once on Ubuntu. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why save the install script to a file before running it?
+
+<details><summary>Check your prediction</summary>So you can read it. Piping straight into a shell runs whatever the server sends, unseen. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/inst...</code>
-2. Read: <code>less syft-install.sh                       # read it first</code>
-3. Read: <code>sudo sh syft-install.sh -b /usr/local/bin</code>
-4. Read: <code>curl -sSfL https://raw.githubusercontent.com/anchore/grype/main/ins...</code>
+
+1. <code>curl -o</code> saves the script and <code>less</code> opens it.
+2. <code>-b /usr/local/bin</code> sets where the program goes.
+3. Read the Grype script as well before running it.
+4. <code>grype db update</code> fetches the vulnerability list that scans compare against.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -178,13 +181,15 @@ syft myapp:test -o table | head -20
 jq -r '.components[].type' sbom.cdx.json | sort | uniq -c
 ```
 
-**Predict first.** What is the goal of this example: Generate CycloneDX and SPDX SBOMs with Syft? <details><summary>Check your prediction</summary>Use this after every image build. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why make the SBOM from the built image and not from the source folder?
+
+<details><summary>Check your prediction</summary>The image also contains the operating system packages from the base image. A source scan would miss them. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>docker build -t myapp:test .</code>
-2. Read: <code>syft myapp:test -o cyclonedx-json=sbom.cdx.json -o spdx-json=sbom.s...</code>
-3. Read: <code>syft myapp:test -o table | head -20</code>
-4. Read: <code>jq -r &#x27;.components&#91;&#93;.type&#x27; sbom.cdx.json | sort | uniq -c</code>
+
+1. One <code>syft</code> command writes two formats, CycloneDX and SPDX.
+2. <code>-o table | head -20</code> gives a quick look.
+3. The <code>jq</code> line counts components by type.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -203,13 +208,15 @@ done
 grep -l '"name": "log4j-core"' sboms/*.cdx.json
 ```
 
-**Predict first.** What is the goal of this example: Answer "are we affected?" from stored SBOMs? <details><summary>Check your prediction</summary>Use this when a headline CVE lands and you have a folder of SBOMs, one per release. Not run here: needs a live system I do not have here.</details>
+**Predict first.** A flaw in openssl is announced at 9 a.m. You have 40 stored SBOMs. Do you need to pull 40 images?
+
+<details><summary>Check your prediction</summary>No. The loop searches the stored files and prints each match with its version, in seconds. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>for f in sboms/*.cdx.json; do</code>
-2. Read: <code>jq -r --arg f &quot;$f&quot; &#x27;.components&#91;&#93; | select(.name==&quot;openssl&quot;) | &quot;\($...</code>
-3. Read: <code>grep -l &#x27;&quot;name&quot;: &quot;log4j-core&quot;&#x27; sboms/*.cdx.json</code>
-4. Compare the result with what the lesson says to expect.
+
+1. <code>--arg f &quot;$f&quot;</code> passes the file name into <code>jq</code>, so each result says which image it is about.
+2. <code>select(.name==&quot;openssl&quot;)</code> keeps one component.
+3. The <code>grep</code> depends on the exact spacing in the file, so use <code>jq</code> when accuracy matters.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -229,13 +236,15 @@ echo "exit code: $?"                          # 0 = pass, non-zero = blocked
 grype sbom:sbom.cdx.json --only-fixed -o table
 ```
 
-**Predict first.** What is the goal of this example: Scan an image or SBOM with Grype and fail the build? <details><summary>Check your prediction</summary>Use this as the gate. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The only finding is Medium. What is the exit code of the <code>--fail-on high</code> scan?
+
+<details><summary>Check your prediction</summary>0. The gate counts High and Critical only. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>grype myapp:test                              # scan the image dire...</code>
-2. Read: <code>grype sbom:sbom.cdx.json                      # scan the saved SBOM...</code>
-3. Read: <code>grype sbom:sbom.cdx.json --fail-on high</code>
-4. Read: <code>echo &quot;exit code: $?&quot;                          # 0 = pass, non-zero ...</code>
+
+1. The image and the saved SBOM can both be scanned.
+2. <code>$?</code> must be read straight after the command, before anything else changes it.
+3. <code>--only-fixed</code> shows only problems that have an update.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -255,13 +264,15 @@ ignore:
       name: example-lib
 ```
 
-**Predict first.** What is the goal of this example: Record a justified exception in .grype.yaml? <details><summary>Check your prediction</summary>Use this sparingly. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The review date passes. Does Grype start reporting the issue again by itself?
+
+<details><summary>Check your prediction</summary>No. The date is only a comment. Someone must remove the line, so add a reminder or a check. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>- vulnerability: CVE-2099-0001</code>
-2. Read: <code>name: example-lib</code>
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.
+
+1. The comments record why it is safe, who agreed and until when.
+2. Naming the package as well as the CVE keeps the exception narrow.
+3. The file sits in Git, so adding an exception goes through review.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -281,13 +292,15 @@ docker inspect --format='{{index .RepoDigests 0}}' python:3.12-slim
 FROM python:3.12-slim@sha256:REPLACE_WITH_REAL_DIGEST
 ```
 
-**Predict first.** What is the goal of this example: Pin a base image by digest? <details><summary>Check your prediction</summary>Tags move; digests do not. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The maintainers update <code>python:3.12-slim</code> tomorrow. Does your next build change?
+
+<details><summary>Check your prediction</summary>Not with the digest. The digest names exact content, while the tag can point to something new. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>docker pull python:3.12-slim</code>
-2. Read: <code>docker inspect --format=&#x27;{{index .RepoDigests 0}}&#x27; python:3.12-slim</code>
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.
+
+1. <code>docker pull</code> gets the current image.
+2. <code>RepoDigests</code> prints its digest, which you paste into the Dockerfile.
+3. Pinning also stops security updates, so let a bot propose new digests.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -309,13 +322,16 @@ npm config set save-exact true             # future installs save exact versions
 npm audit signatures                       # verify registry signatures and provenance
 ```
 
-**Predict first.** What is the goal of this example: Pin Python and npm dependencies with hashes? <details><summary>Check your prediction</summary>Use this so a swapped or poisoned file fails the install. Not run here: needs a live system I do not have here.</details>
+**Predict first.** You write only <code>requests</code> in <code>requirements.in</code>. How many packages end up pinned?
+
+<details><summary>Check your prediction</summary>More than one. <code>pip-compile</code> also pins everything <code>requests</code> needs, each with its hashes. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>pip install pip-tools</code>
-2. Read: <code>pip-compile --generate-hashes -o requirements.txt requirements.in</code>
-3. Read: <code>pip install --require-hashes -r requirements.txt</code>
-4. Read: <code>npm ci --ignore-scripts</code>
+
+1. <code>--require-hashes</code> rejects anything not listed or changed.
+2. <code>npm ci</code> installs exactly what the lockfile says and fails if it disagrees with <code>package.json</code>.
+3. <code>save-exact</code> stops npm writing version ranges.
+4. <code>npm audit signatures</code> checks that packages were signed by the registry.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -336,13 +352,15 @@ pip install --index-url https://pypi.internal.example/simple/ -r requirements.tx
 always-auth=true
 ```
 
-**Predict first.** What is the goal of this example: Stop dependency confusion in pip and npm? <details><summary>Check your prediction</summary>Use this so internal package names can never resolve from the public internet. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Your private package <code>acme-utils</code> is version 1.2. Someone publishes a public <code>acme-utils</code> 99.0. With <code>--extra-index-url</code>, which one does pip install?
+
+<details><summary>Check your prediction</summary>99.0, the attacker's. pip looks at both places and takes the highest version. With one <code>--index-url</code> it sees only yours. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>pip install --index-url https://pypi.internal.example/simple/ -r re...</code>
-2. Compare the result with what the lesson says to expect.
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.
+
+1. <code>--index-url</code> replaces the public index. Your internal index can still pass on public packages safely.
+2. In npm, <code>@acme:registry</code> sends every <code>@acme</code> package to your own server.
+3. Registering the scope on the public registry closes the gap from the other side.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -359,13 +377,16 @@ npm view express time.created maintainers repository.url dist-tags
 pip install pip-audit && pip-audit -r requirements.txt   # known vulnerabilities in pinned deps
 ```
 
-**Predict first.** What is the goal of this example: Check a package before you add it? <details><summary>Check your prediction</summary>Use this 60-second habit before any new dependency. Not run here: needs a live system I do not have here.</details>
+**Predict first.** A package was created last week, has one maintainer and a name close to a famous one. What does that suggest?
+
+<details><summary>Check your prediction</summary>Possible typosquatting. Check the spelling and the repository link before you install. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>pip index versions requests                # versions and release h...</code>
-2. Read: <code>pip download requests --no-deps -d /tmp/chk   # fetch without insta...</code>
-3. Read: <code>npm view express time.created maintainers repository.url dist-tags</code>
-4. Read: <code>pip install pip-audit &amp;&amp; pip-audit -r requirements.txt   # known vu...</code>
+
+1. <code>pip index versions</code> shows the release history.
+2. <code>pip download --no-deps</code> fetches the file so you can look inside. For source packages, pip may still run build code.
+3. <code>npm view</code> shows creation time, maintainers and repository.
+4. <code>pip-audit</code> finds known flaws, not new malicious packages.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -386,13 +407,16 @@ openssl dgst -sha384 -binary app-helper.js | openssl base64 -A
         crossorigin="anonymous"></script>
 ```
 
-**Predict first.** What is the goal of this example: Add Subresource Integrity to a third-party script? <details><summary>Check your prediction</summary>Use this for any script loaded from a CDN. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The CDN changes the script by one character. What does the browser do?
+
+<details><summary>Check your prediction</summary>It refuses to run it, because the hash no longer matches, and shows an error in the console. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>openssl dgst -sha384 -binary app-helper.js | openssl base64 -A</code>
-2. Compare the result with what the lesson says to expect.
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.
+
+1. <code>openssl dgst -sha384 -binary</code> makes the raw hash and <code>base64 -A</code> puts it on one line.
+2. The value goes in <code>integrity</code> with the prefix <code>sha384-</code>.
+3. <code>crossorigin=&quot;anonymous&quot;</code> is needed for a file from another site.
+4. Point to a fixed version, because a "latest" link will break at the next release.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -413,13 +437,16 @@ cosign sign --yes --key cosign.key --tlog-upload=false "$DIGEST"
 cosign verify --key cosign.pub --insecure-ignore-tlog=true "$DIGEST"
 ```
 
-**Predict first.** What is the goal of this example: Sign and verify an image with a key pair (local practice)? <details><summary>Check your prediction</summary>Use this to learn Cosign offline with a local registry. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why sign the digest and not the tag <code>myapp:1</code>?
+
+<details><summary>Check your prediction</summary>A tag can be moved to another image. The digest identifies exact content, so the signature cannot end up on something else. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>docker run -d -p 5000:5000 --name registry registry:2    # local re...</code>
-2. Read: <code>docker tag myapp:test localhost:5000/myapp:1 &amp;&amp; docker push localho...</code>
-3. Read: <code>DIGEST=$(docker inspect --format=&#x27;{{index .RepoDigests 0}}&#x27; localho...</code>
-4. Read: <code>cosign generate-key-pair                    # makes cosign.key (sec...</code>
+
+1. A local registry on port 5000 stands in for a real one.
+2. <code>RepoDigests</code> gives the digest after the push.
+3. <code>cosign.key</code> is the secret half and <code>cosign.pub</code> checks signatures.
+4. The <code>tlog</code> flags skip the public log, which suits practice only. Flags change between cosign versions, so check <code>cosign sign --help</code>.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -473,13 +500,16 @@ cosign verify ghcr.io/ORG/REPO@sha256:DIGEST \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-**Predict first.** What is the goal of this example: Keyless sign and verify in GitHub Actions? <details><summary>Check your prediction</summary>Use this in the real pipeline. Not run here: needs a live system I do not have here.</details>
+**Predict first.** There is no private key in this workflow. What does the verifier check instead?
+
+<details><summary>Check your prediction</summary>The identity: which workflow file, in which repository and branch, asked for the signature, confirmed by GitHub's token. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>name: release</code>
-2. Read: <code>branches: &#91;main&#93;</code>
-3. Read: <code>contents: read</code>
-4. Read: <code>packages: write        # push to GHCR</code>
+
+1. The permissions allow pushing the image, requesting a token and storing the attestation.
+2. The image is built and pushed first, and its digest is passed on.
+3. <code>cosign sign</code> signs that digest with a short-lived certificate.
+4. On verification, <code>--certificate-identity</code> must match exactly. Without it, anyone's signature would pass.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -500,13 +530,15 @@ cosign verify-attestation --type cyclonedx ghcr.io/ORG/REPO@sha256:DIGEST \
 gh attestation verify oci://ghcr.io/ORG/REPO@sha256:DIGEST --owner ORG
 ```
 
-**Predict first.** What is the goal of this example: Attach the SBOM as a signed attestation? <details><summary>Check your prediction</summary>Use this to bind the SBOM to the exact image so deploy-time checks can read it. Not run here: needs a live system I do not have here.</details>
+**Predict first.** What does a signed SBOM prove that a plain file beside the image does not?
+
+<details><summary>Check your prediction</summary>That your workflow made it for this exact image. A plain file could be edited or belong to another build. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>cosign attest --yes --type cyclonedx --predicate sbom.cdx.json ghcr...</code>
-2. Read: <code>cosign verify-attestation --type cyclonedx ghcr.io/ORG/REPO@sha256:...</code>
-3. Read: <code>gh attestation verify oci://ghcr.io/ORG/REPO@sha256:DIGEST --owner ORG</code>
-4. Compare the result with what the lesson says to expect.
+
+1. <code>attest --predicate</code> signs the SBOM and attaches it to the image digest.
+2. <code>verify-attestation</code> checks the signer's identity as well as the signature.
+3. <code>gh attestation verify</code> does the same for provenance made by GitHub's action.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -545,13 +577,16 @@ spec:
                       url: https://rekor.sigstore.dev
 ```
 
-**Predict first.** What is the goal of this example: Kyverno policy that only admits signed images? <details><summary>Check your prediction</summary>Use this on the cluster. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The policy is in <code>Audit</code>. An unsigned image from your registry is deployed. Does it run?
+
+<details><summary>Check your prediction</summary>Yes, and a violation is recorded. Fix what the report shows, then change to <code>Enforce</code>. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>apiVersion: kyverno.io/v1</code>
-2. Read: <code>kind: ClusterPolicy</code>
-3. Read: <code>name: require-signed-images</code>
-4. Read: <code>validationFailureAction: Audit      # start with Audit, change to E...</code>
+
+1. <code>imageReferences</code> limits the rule to your registry, so other images are not checked at all.
+2. <code>keyless</code> names the workflow that must have signed the image.
+3. <code>mutateDigest: true</code> replaces the tag with the digest, so what was checked is what runs.
+4. The 30-second timeout allows for calls to the registry and the log.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -579,13 +614,15 @@ git ls-remote https://github.com/actions/checkout refs/tags/v4
 # uses: actions/checkout@<40-char-sha>  # v4.x.y
 ```
 
-**Predict first.** What is the goal of this example: Pin GitHub Actions to a commit SHA and automate updates? <details><summary>Check your prediction</summary>Use this because action tags can be moved. Not run here: needs a live system I do not have here.</details>
+**Predict first.** An attacker moves an action's <code>v4</code> tag to bad code. Which workflows are safe?
+
+<details><summary>Check your prediction</summary>Those pinned to a full commit SHA. A tag can be moved; a commit cannot change. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>version: 2</code>
-2. Read: <code>- package-ecosystem: github-actions</code>
-3. Read: <code>directory: /</code>
-4. Read: <code>schedule: { interval: weekly }</code>
+
+1. Dependabot opens a pull request when a new version appears, so pinned actions still get updates.
+2. <code>git ls-remote</code> shows the SHA behind a tag. For annotated tags, use the line ending in <code>^{}</code>.
+3. Keep the version in a comment beside the SHA for people to read.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -615,13 +652,16 @@ json.dump(bom, open("aibom.json", "w"), indent=2)
 # When loading with transformers: keep trust_remote_code=False (the default)
 ```
 
-**Predict first.** What is the goal of this example: Safer model downloads and a quick AIBOM? <details><summary>Check your prediction</summary>Use this before any model reaches a notebook or server. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Why allow <code>&#42;.safetensors</code> and leave out pickle files?
+
+<details><summary>Check your prediction</summary>Loading a pickle can run code hidden in it. Safetensors holds only numbers. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>from huggingface_hub import snapshot_download</code>
-2. Read: <code>import hashlib, json, pathlib</code>
-3. Read: <code>path = snapshot_download(</code>
-4. Read: <code>repo_id=&quot;ORG/MODEL&quot;,</code>
+
+1. <code>revision</code> pins one commit, so the model cannot change under you.
+2. <code>allow&#95;patterns</code> downloads only the listed file types.
+3. The loop hashes every file, and <code>aibom.json</code> records what you have.
+4. Comparing the hashes later shows whether a file was altered.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

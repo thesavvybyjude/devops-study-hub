@@ -223,13 +223,16 @@ db.execute("INSERT INTO source VALUES (4, '2026-01-04', 40)")
 print(load_new(), db.execute("SELECT COUNT(*) FROM raw_orders").fetchone())
 ```
 
-**Predict first.** What is the goal of this example: Idempotent incremental ingestion with a watermark? <details><summary>Check your prediction</summary>Running it twice loads each record once. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** <code>load&#95;new()</code> runs twice in a row. What does it print?
+
+<details><summary>Check your prediction</summary><code>3 0</code>. The second run finds nothing newer than the watermark. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import sqlite3</code>
-2. Read: <code>db = sqlite3.connect(&quot;:memory:&quot;)</code>
-3. Read: <code>db.executescript(&quot;&quot;&quot;</code>
-4. Read: <code>CREATE TABLE source (id INTEGER PRIMARY KEY, updated_at TEXT, amoun...</code>
+
+1. The watermark stores the latest date already loaded.
+2. Only rows after it are read.
+3. <code>INSERT OR REPLACE</code> means a repeat does not create doubles.
+4. After one new row, the next run loads 1 and the table has 4. A late row with an old date would be missed.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -264,13 +267,16 @@ print(len(clean), "clean;", len(quarantine), "quarantined")
 print(quarantine[["id", "reason"]])
 ```
 
-**Predict first.** What is the goal of this example: Validation with quarantine? <details><summary>Check your prediction</summary>Validation with quarantine Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Five rows go in. How many are clean?
+
+<details><summary>Check your prediction</summary>One. Four go to quarantine, each with its reasons. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import pandas as pd</code>
-2. Read: <code>&quot;id&quot;: &#91;1, 2, 2, 4, 5&#93;,</code>
-3. Read: <code>&quot;age&quot;: &#91;25, 400, 31, None, 29&#93;,</code>
-4. Read: <code>&quot;country&quot;: &#91;&quot;NG&quot;, &quot;Nigeria&quot;, &quot;NG&quot;, &quot;GH&quot;, &quot;XX&quot;&#93;,</code>
+
+1. 30 February is not a real date, so <code>errors=&quot;coerce&quot;</code> makes it empty.
+2. "Nigeria" is turned into NG before the check.
+3. Each rule gives True or False for every row, and <code>any</code> finds rows that break at least one.
+4. Bad rows are kept with a reason, not thrown away.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -295,13 +301,15 @@ print("train-only mean:", round(float(right.mean_[0]), 2), " all-data mean:", ro
 print("test scaled with train stats:", right.transform(test).mean().round(2))
 ```
 
-**Predict first.** What is the goal of this example: Preprocessing without leakage? <details><summary>Check your prediction</summary>Preprocessing without leakage Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The scaler is fitted on all the data. Why is that wrong if the numbers look similar?
+
+<details><summary>Check your prediction</summary>It has seen the test rows. The mean moves from 4.19 to 4.94 because of them, so the test is no longer fair. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>import pandas as pd</code>
-3. Read: <code>from sklearn.model_selection import train_test_split</code>
-4. Read: <code>from sklearn.preprocessing import StandardScaler</code>
+
+1. Ten rows are far from the others on purpose.
+2. The split comes first.
+3. <code>fit</code> uses the training rows only, and <code>transform</code> applies the same numbers to the test rows.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -330,13 +338,16 @@ except ImportError:
     print("pyarrow not installed: skipping the parquet write")
 ```
 
-**Predict first.** What is the goal of this example: A tiny ETL job and a Parquet write? <details><summary>Check your prediction</summary>Needs `pip install pyarrow` for Parquet. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** User <code>a</code> spent 10 and 5. What is in their summary row?
+
+<details><summary>Check your prediction</summary>2 days, 15 in total and 7.5 on average. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import sqlite3</code>
-2. Read: <code>import pandas as pd</code>
-3. Read: <code>raw = pd.DataFrame({&quot;user&quot;: &#91;&quot;a&quot;, &quot;a&quot;, &quot;b&quot;, &quot;c&quot;&#93;, &quot;day&quot;: &#91;&quot;2026-01-...</code>
-4. Read: <code>db = sqlite3.connect(&quot;:memory:&quot;)</code>
+
+1. The raw data is saved first, unchanged.
+2. The summary is made with SQL inside the database.
+3. <code>GROUP BY user</code> gives one row for each user.
+4. Without pyarrow, the Parquet step is skipped with a message.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -363,13 +374,16 @@ leaky = m.groupby("user").agg(total_spend_all=("spend", "sum"))       # includes
 print(leaky)
 ```
 
-**Predict first.** What is the goal of this example: Point-in-time features? <details><summary>Check your prediction</summary>Point-in-time features Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** User <code>b</code> spent 5 before the cutoff and 50 after it. What should the model see?
+
+<details><summary>Check your prediction</summary>Only 5. Using 55 would give it information from the future. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import pandas as pd</code>
-2. Read: <code>&quot;user&quot;: &#91;&quot;a&quot;, &quot;a&quot;, &quot;a&quot;, &quot;b&quot;, &quot;b&quot;&#93;,</code>
-3. Read: <code>&quot;ts&quot;: pd.to_datetime(&#91;&quot;2026-01-01&quot;, &quot;2026-01-05&quot;, &quot;2026-01-20&quot;, &quot;20...</code>
-4. Read: <code>&quot;spend&quot;: &#91;10, 20, 40, 5, 50&#93;,</code>
+
+1. Each user has a cutoff date.
+2. <code>ts &lt; cutoff</code> keeps earlier events only.
+3. The features count events and add up spending from those.
+4. The "leaky" table shows the wrong totals, 70 and 55, for comparison.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -400,13 +414,16 @@ for label, b in [("good", good), ("renamed column", renamed), ("retyped column",
     print(f"{label}: {'OK' if not p else 'BREAKING'} {p} {n}")
 ```
 
-**Predict first.** What is the goal of this example: Check a batch against a data contract? <details><summary>Check your prediction</summary>Compare incoming columns and types with a contract and classify the change as compatible or breaking. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** A team renames <code>country</code> to <code>country&#95;code</code>. Is that a small change?
+
+<details><summary>Check your prediction</summary>No, it is breaking: anyone reading <code>country</code> fails. Adding a new column would be safe. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>contract = {&quot;version&quot;: 2, &quot;columns&quot;: {&quot;user_id&quot;: &quot;int&quot;, &quot;country&quot;: ...</code>
-2. Read: <code>problems, notes = &#91;&#93;, &#91;&#93;</code>
-3. Read: <code>notes.append(f&quot;new column {name} (compatible if optional)&quot;)</code>
-4. Read: <code>return problems, notes</code>
+
+1. The contract lists each column with its type.
+2. A missing column or a changed type is a problem.
+3. An unknown extra column is only a note.
+4. Run it before the data is published.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

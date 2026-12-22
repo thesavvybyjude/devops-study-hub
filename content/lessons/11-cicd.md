@@ -855,7 +855,7 @@ Goal: prove a vulnerable base image fails the pipeline and a fixed one passes.
 
 ### Lab 4: Secrets scanning and a self-hosted runner
 Goal: block a leaked key, then run a job on your own Ubuntu machine.
-1. Add the Gitleaks job. On a branch, commit a file `config.txt` containing the fake key `AKIAIOSFODNN7EXAMPLE` (AWS's documentation example, not a real key) and open a PR; the job should fail.
+1. Add the Gitleaks job. On a branch, commit a file with a random fake key, `printf 'aws_access_key_id = AKIA%s\n' "$(LC_ALL=C tr -dc 'A-Z2-7' </dev/urandom | head -c 16)" > config.txt`, and open a PR; the job should fail.
 2. Remove the file in a new commit. Note that the key is still in history; read why in the Security notes (a real key would have to be rotated).
 3. In a private test repo, register a self-hosted runner on your laptop VM using Settings, Actions, Runners, and start `./run.sh`.
 4. Change `runs-on` to `self-hosted` and push; watch the job run in your terminal.

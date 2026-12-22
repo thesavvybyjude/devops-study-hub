@@ -54,12 +54,16 @@ jq -r '.[] | .createdAt[0:10]' runs.json \
   | xargs -I{} date -d {} +%G-W%V \
   | sort | uniq -c
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Count deployments per week with the GitHub CLI? <details><summary>Check your prediction</summary>Use this for deployment frequency when your deploy workflow is named <code>deploy.yml</code>. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>gh run list --workflow deploy.yml --branch main --status success</code>
-2. Read: <code>jq -r &#x27;.&#91;&#93; | .createdAt&#91;0:10&#93;&#x27; runs.json</code>
-3. Read: <code>| xargs -I{} date -d {} +%G-W%V</code>
-4. Read: <code>| sort | uniq -c</code></p>
+<p><strong>Predict first.</strong> The output has a line <code>6 2026-W50</code>. What does it mean?</p>
+<details><summary>Check your prediction</summary>Six successful deploy runs on main in ISO week 50, so deployment frequency was six that week. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>gh run list</code> filters to successful runs of one workflow on one branch and saves them as JSON.</li>
+<li><code>.createdAt&#91;0:10&#93;</code> keeps only the date part of the timestamp.</li>
+<li><code>date -d {} +%G-W%V</code> turns each date into its ISO year and week.</li>
+<li><code>sort | uniq -c</code> counts equal lines. <code>sort</code> is needed because <code>uniq</code> compares only neighbours.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">gh run list --workflow deploy.yml --branch ___ --status success
 </code></pre>
@@ -79,12 +83,16 @@ for tag in $(git tag --sort=creatordate); do
   prev=$tag
 done
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Compute change lead time from Git? <details><summary>Check your prediction</summary>Lead time for changes = time from commit to production. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>set -euo pipefail</code>
-2. Read: <code>for tag in $(git tag --sort=creatordate); do</code>
-3. Read: <code>tag_ts=$(git log -1 --format=%ct &quot;$tag&quot;)           # tag commit tim...</code>
-4. Read: <code>range=${prev:+$prev..}$tag                         # commits new in...</code></p>
+<p><strong>Predict first.</strong> The first tag has no tag before it. What range does the script use for it?</p>
+<details><summary>Check your prediction</summary>Just the tag, so every commit up to it is counted. <code>${prev:+$prev..}</code> expands to nothing while <code>prev</code> is empty. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>git tag --sort=creatordate</code> walks releases from oldest to newest.</li>
+<li><code>git rev-list &quot;$range&quot;</code> lists the commits that are new in that release.</li>
+<li><code>%ct</code> gives the commit time in seconds, and dividing the difference by 3600 gives hours.</li>
+<li><code>prev=$tag</code> moves the window forward. This measures commit to tag, so add the deploy delay if tagging is not deploying.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">set -euo ___
 </code></pre>
@@ -102,12 +110,15 @@ python3 -c &quot;print(f'CFR = {$fail/$deploys:.0%}')&quot;   # needs deploys &g
 gh issue list --label incident --state closed --limit 100 --json createdAt,closedAt \
   --jq '.[] | ((.closedAt|fromdate) - (.createdAt|fromdate)) / 3600'
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Change failure rate and recovery time from labelled issues? <details><summary>Check your prediction</summary>Label every failed release or hotfix issue <code>change-failure</code> and every outage <code>incident</code>. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>fail=$(gh issue list --label change-failure --state all --limit 500...</code>
-2. Read: <code>deploys=$(gh run list --workflow deploy.yml --status success --limi...</code>
-3. Read: <code>echo &quot;failures=$fail deploys=$deploys&quot;</code>
-4. Read: <code>python3 -c &quot;print(f&#x27;CFR = {$fail/$deploys:.0%}&#x27;)&quot;   # needs deploys...</code></p>
+<p><strong>Predict first.</strong> <code>failures=3 deploys=60</code>. What does the script print for CFR, and what breaks if there were no deployments?</p>
+<details><summary>Check your prediction</summary><code>CFR = 5%</code>. With zero deployments the Python line divides by zero and fails, which is why the comment says it needs deploys above 0. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The first query counts issues labelled <code>change-failure</code> since the start date.</li>
+<li>The second counts successful deploys over the same period; mixing periods would make the ratio meaningless.</li>
+<li>The last query subtracts opening time from closing time for each incident and divides by 3600 to get hours.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">gh issue ___ --label incident --state closed --limit 100 --json createdAt,closedAt
 </code></pre>
@@ -129,12 +140,15 @@ print(f&quot;Score: {total}/{maximum} ({total/maximum:.0%})&quot;)
 for name, s in sorted(scores.items(), key=lambda kv: kv[1])[:2]:
     print(&quot;Improve next:&quot;, name, s)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Maturity self-assessment script? <details><summary>Check your prediction</summary>Score each practice 0 to 5, print the total and the two weakest practices to put in the next sprint. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>scores = {</code>
-2. Read: <code>&quot;source control for app and infra&quot;: 4,</code>
-3. Read: <code>&quot;branching and review&quot;: 3,</code>
-4. Read: <code>&quot;CI with unit tests&quot;: 4,</code></p>
+<p><strong>Predict first.</strong> The scores add up to 19 of 35. Which two areas does the script tell you to improve next?</p>
+<details><summary>Check your prediction</summary>Central logs and alerts (1), then infrastructure as code (2). Security scans also scores 2, but Python's sort keeps the original order for ties. It prints <code>Score: 19/35 (54%)</code>. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>scores</code> holds one mark out of 5 for each practice.</li>
+<li><code>maximum</code> is 5 times the number of practices.</li>
+<li><code>sorted(..., key=lambda kv: kv&#91;1&#93;)&#91;:2&#93;</code> orders by score and keeps the two lowest.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">total, ___ = sum(scores.values()), 5 * len(scores)
 </code></pre>
@@ -148,12 +162,15 @@ total = sum(w + q for _, w, q in steps)
 print(f&quot;lead time {total}h, working {work}h, efficiency {work/total:.0%}&quot;)
 print(&quot;biggest wait after:&quot;, max(steps, key=lambda s: s[2])[0])
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Value stream map arithmetic? <details><summary>Check your prediction</summary>Record working time and waiting time per step, then compute efficiency and find the biggest queue. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>steps = &#91;(&quot;code&quot;, 16, 8), (&quot;review&quot;, 2, 24), (&quot;test&quot;, 8, 72),</code>
-2. Read: <code>(&quot;approval&quot;, 1, 120), (&quot;deploy&quot;, 2, 0)&#93;</code>
-3. Read: <code>work = sum(w for <em>, w, _ in steps)</code>
-4. Read: <code>total = sum(w + q for </em>, w, q in steps)</code></p>
+<p><strong>Predict first.</strong> The work itself takes 29 hours. Guess the total lead time, and which wait is the longest.</p>
+<details><summary>Check your prediction</summary>253 hours, so only 11% of the time is work. The longest wait, 120 hours, comes after approval. Coding faster would barely help. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Each tuple is a step, its working hours and the wait after it.</li>
+<li><code>work</code> adds the working hours; <code>total</code> adds work and waiting.</li>
+<li><code>max(steps, key=lambda s: s&#91;2&#93;)</code> finds the step with the longest wait.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">work = sum(w for _, w, _ in ___)
 </code></pre>

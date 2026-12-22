@@ -95,12 +95,16 @@ print(&quot;owner sees:&quot;, status(&quot;A&quot;, same))
 print(&quot;jobs processed:&quot;, len(PROCESSED), &quot;(one job despite two submissions)&quot;)
 Q.put(None)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Idempotent job submission with a worker and status polling? <details><summary>Check your prediction</summary>Idempotent job submission with a worker and status polling Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import queue, threading, time, uuid</code>
-2. Read: <code>JOBS, KEYS, Q = {}, {}, queue.Queue()</code>
-3. Read: <code>LOCK = threading.Lock()</code>
-4. Read: <code>PROCESSED = &#91;&#93;</code></p>
+<p><strong>Predict first.</strong> The user clicks twice with the same key. How many jobs run?</p>
+<details><summary>Check your prediction</summary>One. The second click gets the same job number and a 200 instead of a 202. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The key belongs to a tenant and is checked under a lock.</li>
+<li>The job goes in a queue, and a worker does it in the background.</li>
+<li>The client asks for the status until it is done.</li>
+<li>Another tenant gets 404, so it cannot tell the job exists.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___, threading, time, uuid
 </code></pre>

@@ -88,12 +88,15 @@ resource &quot;aws_s3_bucket_public_access_block&quot; &quot;data&quot; {
 <pre tabindex="0"><code class="language-bash">pip install checkov
 checkov -d . --compact          # lists passed and failed checks by ID; set the four flags to true, rerun, all pass
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Scan Terraform for misconfigurations? <details><summary>Check your prediction</summary>Terraform can plan successfully and still be insecure; a policy scanner catches that. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>resource &quot;aws_s3_bucket&quot; &quot;data&quot; {</code>
-2. Read: <code>bucket = &quot;my-app-data-12345&quot;</code>
-3. Read: <code>resource &quot;aws_s3_bucket_public_access_block&quot; &quot;data&quot; {</code>
-4. Read: <code>bucket                  = aws_s3_bucket.data.id</code></p>
+<p><strong>Predict first.</strong> The four flags are <code>false</code>. Does the Terraform still apply?</p>
+<details><summary>Check your prediction</summary>Yes, it is valid. That is the point of the scanner: Terraform checks that the code works, Checkov checks that it is safe. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The first resource creates a bucket with no extra settings.</li>
+<li>The second controls public access, and all four protections are switched off.</li>
+<li><code>checkov -d . --compact</code> lists each check by ID. Setting the flags to <code>true</code> fixes these four; checks for encryption keys or logging may still be listed.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">block_public_acls       = ___   # fix: true
 </code></pre>

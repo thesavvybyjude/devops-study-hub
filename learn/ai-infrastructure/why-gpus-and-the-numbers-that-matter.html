@@ -76,12 +76,16 @@ print(&quot;\nsame batch of 32 with INT8 weights (half the bytes to read):&quot;
 t16, t8 = step_time(32)[0], step_time(32, 1)[0]
 print(f&quot;  FP16 {1 / t16:.1f} tok/s per user, INT8 {1 / t8:.1f} tok/s per user ({t16 / t8:.2f}x faster)&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Why decode is memory-bound: a roofline estimate of speed versus batch size? <details><summary>Check your prediction</summary>Hardware numbers are placeholders; replace them with your GPU&#x27;s datasheet. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>BANDWIDTH = 1000e9            # bytes per second of memory bandwidt...</code>
-2. Read: <code>FLOPS = 150e12                # usable FLOPs per second at the chos...</code>
-3. Read: <code>PARAMS = 8e9</code>
-4. Read: <code>BYTES_PER_PARAM = 2           # FP16</code></p>
+<p><strong>Predict first.</strong> Four users share the card instead of one. How much slower is each?</p>
+<details><summary>Check your prediction</summary>Hardly: from 61.5 to 58.7 tokens a second, while the total goes from 61 to 235. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Each step reads all the weights once, however many users there are.</li>
+<li>Reading memory takes longer than the calculation, so memory is the limit.</li>
+<li>The hardware numbers are placeholders.</li>
+<li>INT8 halves what must be read: 1.49 times faster at 32 users.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">BANDWIDTH = 1000e9            # ___ per second of memory bandwidth (placeholder)
 </code></pre>

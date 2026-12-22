@@ -193,13 +193,16 @@ ollama list                      # models on disk
 curl -s localhost:11434/api/tags | jq '.models[].name'   # same info via the local API
 ```
 
-**Predict first.** What is the goal of this example: Run a local LLM with Ollama? <details><summary>Check your prediction</summary>Use this to experiment for free on a 16 GB laptop, with no data leaving your machine. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Does your question leave your machine when you use <code>ollama run</code>?
+
+<details><summary>Check your prediction</summary>No. The model file is downloaded once and then runs locally. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>curl -fsSL https://ollama.com/install.sh | sh</code>
-2. Read: <code>ollama pull llama3.2:3b          # small chat model, about 2 GB dow...</code>
-3. Read: <code>ollama pull nomic-embed-text     # embedding model for RAG</code>
-4. Read: <code>ollama run llama3.2:3b &quot;In two lines, what does CrashLoopBackOff me...</code>
+
+1. The install script can be saved and read before you run it.
+2. Two models are pulled: one to chat and one to turn text into vectors.
+3. <code>ollama list</code> shows what is on disk.
+4. The <code>curl</code> call shows that Ollama also has an API on port 11434.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -212,17 +215,20 @@ Keep AI libraries in a virtual environment, never system-wide.
 ```bash
 sudo apt update && sudo apt install -y python3-venv jq
 python3 -m venv ~/.venvs/aiops && source ~/.venvs/aiops/bin/activate
-pip install ollama chromadb "mcp[cli]" mlflow scikit-learn scipy pandas joblib requests
+pip install ollama chromadb "mcp[cli]<2" mlflow scikit-learn scipy pandas joblib requests
 pip freeze > requirements.txt     # pin what you installed so the lab is reproducible
 ```
 
-**Predict first.** What is the goal of this example: Python environment for the AI labs? <details><summary>Check your prediction</summary>Keep AI libraries in a virtual environment, never system-wide. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why freeze the versions after installing?
+
+<details><summary>Check your prediction</summary>So the lab can be rebuilt later. These libraries change quickly, and a newer version may not work with the examples. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>sudo apt update &amp;&amp; sudo apt install -y python3-venv jq</code>
-2. Read: <code>python3 -m venv ~/.venvs/aiops &amp;&amp; source ~/.venvs/aiops/bin/activate</code>
-3. Read: <code>pip install ollama chromadb &quot;mcp&#91;cli&#93;&quot; mlflow scikit-learn scipy pa...</code>
-4. Read: <code>pip freeze &gt; requirements.txt     # pin what you installed so the l...</code>
+
+1. A virtual environment keeps the packages away from the system Python.
+2. <code>source .../activate</code> must be run again in each new terminal.
+3. The <code>mcp</code> package is held below version 2, because version 2 renamed the class these examples use.
+4. <code>pip freeze</code> writes every exact version to a file.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -255,13 +261,15 @@ Rotate logs with logrotate, prune unused images with docker image prune, never d
 MD
 ```
 
-**Predict first.** What is the goal of this example: A sample runbook to index? <details><summary>Check your prediction</summary>RAG needs documents. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why do both files use the same <code>##</code> headings?
+
+<details><summary>Check your prediction</summary>The next step cuts the files at those headings. Good headings give pieces that each answer one question. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>mkdir -p ~/ai-ops/runbooks &amp;&amp; cd ~/ai-ops</code>
-2. Read: <code>cat &gt; runbooks/crashloop.md &lt;&lt;&#x27;MD&#x27;</code>
-3. Read: <code>Pod status shows CrashLoopBackOff and RESTARTS keeps rising.</code>
-4. Read: <code>1. kubectl describe pod NAME and read the Last State and Events.</code>
+
+1. Two short runbooks are created as Markdown files.
+2. <code>&lt;&lt;&#x27;MD&#x27;</code> is quoted, so nothing in the text is changed by the shell.
+3. Each has a way to diagnose and a safe fix.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -296,13 +304,16 @@ col.upsert(ids=ids, documents=docs, embeddings=emb, metadatas=metas)  # upsert =
 print(f"indexed {len(ids)} chunks")
 ```
 
-**Predict first.** What is the goal of this example: Build the RAG index (chunk by heading, embed, store)? <details><summary>Check your prediction</summary>Chunking by Markdown heading keeps each step of a procedure together. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** You run <code>index.py</code> twice. Do you get every chunk twice?
+
+<details><summary>Check your prediction</summary>No. <code>upsert</code> replaces a chunk that has the same ID. It does not delete chunks for headings you removed. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import pathlib, re, ollama, chromadb</code>
-2. Read: <code>EMBED = &quot;nomic-embed-text&quot;</code>
-3. Read: <code>client = chromadb.PersistentClient(path=&quot;./vectordb&quot;)        # on-d...</code>
-4. Read: <code>col = client.get_or_create_collection(&quot;runbooks&quot;, metadata={&quot;hnsw:s...</code>
+
+1. The text is split before each <code>## </code> heading.
+2. The document's title is added to every chunk, so a piece makes sense alone.
+3. <code>ollama.embed</code> turns all the chunks into vectors in one call.
+4. Text, vector and file name are stored together, so answers can cite a source.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -338,13 +349,16 @@ print(r["message"]["content"])
 python index.py && python ask.py "pod keeps restarting, what do I check first?"
 ```
 
-**Predict first.** What is the goal of this example: Ask the runbooks (retrieve, ground, cite, refuse)? <details><summary>Check your prediction</summary>The prompt forces answers from context only and gives the model a way to say it does not know. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** You ask "what is the office Wi-Fi password?" What should it answer?
+
+<details><summary>Check your prediction</summary>"Not in the runbooks. Escalate to a human." If nothing is close enough, the script stops before asking the model. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import sys, ollama, chromadb</code>
-2. Read: <code>col = chromadb.PersistentClient(path=&quot;./vectordb&quot;).get_collection(&quot;...</code>
-3. Read: <code>question = &quot; &quot;.join(sys.argv&#91;1:&#93;)</code>
-4. Read: <code>q_emb = ollama.embed(model=&quot;nomic-embed-text&quot;, input=&#91;question&#93;)&#91;&quot;e...</code>
+
+1. The question is turned into a vector with the same model as the index.
+2. The three nearest chunks come back with distances, and 0.6 is a cut-off to tune on your own data.
+3. Each chunk is labelled with its file, so the model can cite it.
+4. The system text says to answer only from the context and to treat it as data.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -370,13 +384,15 @@ for q, expect_file in cases:
 raise SystemExit(0 if ok == len(cases) else 1)   # non-zero exit lets CI fail the build
 ```
 
-**Predict first.** What is the goal of this example: Test retrieval on its own? <details><summary>Check your prediction</summary>Measure whether the right chunk comes back before blaming the model. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** One of the two questions finds the wrong file. What does the script return?
+
+<details><summary>Check your prediction</summary>Exit code 1, so CI fails. It prints FAIL beside the question that missed. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import ollama, chromadb</code>
-2. Read: <code>col = chromadb.PersistentClient(path=&quot;./vectordb&quot;).get_collection(&quot;...</code>
-3. Read: <code>cases = &#91;(&quot;pod restarting over and over&quot;, &quot;crashloop&quot;),</code>
-4. Read: <code>(&quot;server disk is almost full&quot;, &quot;disk-full&quot;)&#93;</code>
+
+1. Each case pairs a question with the file it should find.
+2. <code>any(...)</code> passes if the right file is among the top three.
+3. No chat model is used, so it is quick and tests one thing. With only two files a top three is easy; add more.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -426,13 +442,16 @@ if __name__ == "__main__":
     mcp.run()          # stdio transport: the client launches this process
 ```
 
-**Predict first.** What is the goal of this example: A read-only MCP server for ops? <details><summary>Check your prediction</summary>Each tool is narrow, uses argument lists (no shell), validates input against an allowlist, and has a timeout. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The model asks for <code>k8s&#95;get(&quot;secrets&quot;)</code>. What does it get?
+
+<details><summary>Check your prediction</summary>"rejected: kind or namespace not allowed". Secrets are not in <code>ALLOWED&#95;KINDS</code>. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import subprocess, re, requests</code>
-2. Read: <code>from mcp.server.fastmcp import FastMCP</code>
-3. Read: <code>mcp = FastMCP(&quot;ops-readonly&quot;)</code>
-4. Read: <code>ALLOWED_KINDS = {&quot;pods&quot;, &quot;deployments&quot;, &quot;services&quot;, &quot;events&quot;}</code>
+
+1. <code>NAME&#95;RE</code> accepts only valid Kubernetes names, so a name cannot carry extra options.
+2. Commands are passed as a list, so no shell interprets them.
+3. Output is cut at 8,000 characters to protect cost and context.
+4. No tool here can change anything.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -461,13 +480,15 @@ claude mcp list
 }
 ```
 
-**Predict first.** What is the goal of this example: Connect the server to a client and inspect it? <details><summary>Check your prediction</summary>Register with Claude Code (or any MCP client), or test it interactively first. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why give full paths in the configuration?
+
+<details><summary>Check your prediction</summary>The client starts the server itself, from a folder you do not control. Full paths find the right Python and the right file. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>mcp dev ops_server.py</code>
-2. Read: <code>claude mcp add ops-readonly -- ~/.venvs/aiops/bin/python ~/ai-ops/o...</code>
-3. Read: <code>claude mcp list</code>
-4. Compare the result with what the lesson says to expect.
+
+1. <code>mcp dev</code> opens a tool for calling each function by hand.
+2. <code>claude mcp add</code> registers the server, and everything after <code>--</code> is the command to start it.
+3. The JSON says the same thing for clients that use a file.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -503,13 +524,16 @@ kubectl auth can-i delete pods --as=system:serviceaccount:default:ops-agent -n d
 kubectl auth can-i get pods/log --as=system:serviceaccount:default:ops-agent -n default  # expect: yes
 ```
 
-**Predict first.** What is the goal of this example: A least-privilege Kubernetes identity for the agent? <details><summary>Check your prediction</summary>The server should use a ServiceAccount that can only read, so that even a bug or injection cannot change the cluster. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The model is tricked into trying to delete a pod. What stops it?
+
+<details><summary>Check your prediction</summary>Kubernetes does. The role has only <code>get</code>, <code>list</code> and <code>watch</code>, so the request is refused whatever the model says. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>apiVersion: v1</code>
-2. Read: <code>kind: ServiceAccount</code>
-3. Read: <code>metadata: { name: ops-agent, namespace: default }</code>
-4. Read: <code>apiVersion: rbac.authorization.k8s.io/v1</code>
+
+1. The agent has its own account, separate from yours.
+2. Reading logs needs <code>pods/log</code> listed as its own resource.
+3. Secrets are not listed.
+4. <code>auth can-i</code> checks both sides: no for delete, yes for logs. The server must be started with this account for it to count.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -552,13 +576,16 @@ p.write_text(json.dumps(prop))
 open("audit.jsonl", "a").write(json.dumps({"ts": time.time(), **prop}) + "\n")  # append-only trail
 ```
 
-**Predict first.** What is the goal of this example: Propose, approve, execute: the remediation gate? <details><summary>Check your prediction</summary>The agent side can only write a proposal file. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Can the agent restart a Deployment with <code>propose()</code>?
+
+<details><summary>Check your prediction</summary>No. It can only write a file saying it would like to. A person runs <code>approve.py</code> in another terminal. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import json, time, uuid, pathlib</code>
-2. Read: <code>ACTIONS = {&quot;rollback&quot;, &quot;restart&quot;}</code>
-3. Read: <code>return &quot;rejected: unknown action&quot;</code>
-4. Read: <code>pid = uuid.uuid4().hex&#91;:8&#93;</code>
+
+1. Unknown actions are rejected before a file is written.
+2. The approval script turns the action into a fixed command, so the model never supplies one.
+3. The names are checked again before anything runs.
+4. Every decision is added to <code>audit.jsonl</code>.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -586,13 +613,16 @@ print(f"z-score {z:.1f}", "ANOMALY: attach to the alert, ask the agent to explai
 predict_linear(node_filesystem_avail_bytes{mountpoint="/"}[1h], 4 * 3600) < 0
 ```
 
-**Predict first.** What is the goal of this example: Anomaly detection on Prometheus data? <details><summary>Check your prediction</summary>Start with statistics before machine learning: a z-score against the recent past is explainable and cheap. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The last five minutes average 9 errors a second. The hour before averaged 3 with a deviation of 1. What is the z-score?
+
+<details><summary>Check your prediction</summary>6, since (9 - 3) / 1 = 6. That is above 3, so it prints ANOMALY. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import time, requests, statistics</code>
-2. Read: <code>PROM = &quot;http://localhost:9090&quot;</code>
-3. Read: <code>q = &#x27;sum(rate(http_requests_total{status=~&quot;5..&quot;}&#91;5m&#93;))&#x27;      # adap...</code>
-4. Read: <code>&quot;query&quot;: q, &quot;start&quot;: time.time() - 3600, &quot;end&quot;: time.time(), &quot;step&quot;...</code>
+
+1. The query asks Prometheus for the last hour, one value a minute.
+2. The last five values are "now" and the rest are the baseline.
+3. <code>or 1e-9</code> avoids dividing by zero when the baseline is flat.
+4. <code>predict&#95;linear</code> is a built-in way to ask whether a disk will be full in four hours.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -619,13 +649,16 @@ print(ollama.chat(model="llama3.2:3b", options={"temperature": 0},
 kubectl logs deploy/api --tail=80 | python summarize_alert.py
 ```
 
-**Predict first.** What is the goal of this example: Summarise an alert with a local model and redaction? <details><summary>Check your prediction</summary>Redact secrets before any text reaches a model, even a local one. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The log says <code>password: hunter2 from 10.0.0.5</code>. What does the model see?
+
+<details><summary>Check your prediction</summary><code>password=&#91;REDACTED&#93; from &#91;IP&#93;</code>. Both patterns match before the text is sent. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import re, sys, ollama</code>
-2. Read: <code>REDACT = &#91;(re.compile(r&quot;(?i)(password|token|secret|apikey)\s*&#91;=:&#93;\s...</code>
-3. Read: <code>(re.compile(r&quot;\b\d{1,3}(\.\d{1,3}){3}\b&quot;), &quot;&#91;IP&#93;&quot;),</code>
-4. Read: <code>(re.compile(r&quot;AKIA&#91;0-9A-Z&#93;{16}&quot;), &quot;&#91;AWS_KEY&#93;&quot;)&#93;</code>
+
+1. Only the first 6,000 characters are read.
+2. The loop applies each pattern in turn.
+3. The prompt asks for each point to be marked FACT or HYPOTHESIS, so a guess is not read as truth.
+4. Temperature 0 makes the wording more repeatable.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -659,13 +692,16 @@ with mlflow.start_run():
     print("accuracy", acc)
 ```
 
-**Predict first.** What is the goal of this example: Track an ML experiment with MLflow? <details><summary>Check your prediction</summary>Every run records parameters, metrics and the model file, so you can reproduce or roll back. Not run here: needs a live system I do not have here.</details>
+**Predict first.** You change <code>n</code> to 200 and run again. What do you see in the web page?
+
+<details><summary>Check your prediction</summary>Two runs side by side, each with its setting and its accuracy, so you can compare. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>mlflow server --backend-store-uri sqlite:///mlflow.db</code>
-2. Compare the result with what the lesson says to expect.
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.
+
+1. The server keeps its records in a small SQLite file.
+2. <code>random&#95;state=42</code> fixes the split, so a difference comes from your change and not from luck.
+3. <code>log&#95;param</code> stores the setting and <code>log&#95;metric</code> stores the result.
+4. The model file is saved with the run that made it.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -688,13 +724,16 @@ for i, name in enumerate(load_iris().feature_names):
     print(f"{name:25s} KS={stat:.2f} p={p:.4f}", "DRIFT -> alert, consider retrain" if p < 0.01 else "ok")
 ```
 
-**Predict first.** What is the goal of this example: Detect data drift with a statistical test? <details><summary>Check your prediction</summary>Compare live inputs with the training data per feature; a tiny p-value means the distributions differ. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The live data is the training data with about 0.8 added. How many of the four features are flagged?
+
+<details><summary>Check your prediction</summary>All four. Every p-value prints as 0.0000, well below 0.01. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>from scipy.stats import ks_2samp</code>
-3. Read: <code>from sklearn.datasets import load_iris</code>
-4. Read: <code>train = load_iris().data</code>
+
+1. <code>rng.normal(0.8, 0.1, ...)</code> shifts every value to act as a changed world.
+2. <code>ks&#95;2samp</code> compares two sets: KS is the largest gap between them, and p says how likely that is by chance.
+3. Sepal width moves most (0.69), because its normal spread is small beside the shift.
+4. With very large samples tiny changes also give small p-values, so look at KS too.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -724,13 +763,16 @@ jobs:
       - run: python eval_retrieval.py       # non-zero exit fails the check
 ```
 
-**Predict first.** What is the goal of this example: Gate prompts and models with a golden set in CI? <details><summary>Check your prediction</summary>Treat the prompt like code: any change must pass the eval. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Someone edits a runbook and a known question stops finding it. When do you hear about it?
+
+<details><summary>Check your prediction</summary>On the pull request. The script exits 1 and the check fails before the merge. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>name: rag-eval</code>
-2. Read: <code>paths: &#91;&quot;runbooks/**&quot;, &quot;prompts/**&quot;, &quot;*.py&quot;&#93;</code>
-3. Read: <code>contents: read              # least privilege for the token</code>
-4. Read: <code>runs-on: ubuntu-latest</code>
+
+1. <code>paths</code> runs the job only when runbooks, prompts or Python files change.
+2. The token can only read.
+3. CI machines have no GPU, so use a small or fake embedding model there.
+4. The index has to be built in the job before it can be tested.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -755,13 +797,16 @@ def ask(prompt: str, hard: bool = False) -> str:
     return r["message"]["content"]
 ```
 
-**Predict first.** What is the goal of this example: Route by complexity and cap cost? <details><summary>Check your prediction</summary>A cheap model first, a strong one only when needed, with a hard budget. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** A 4,000-character prompt arrives with <code>hard=False</code>. Which model answers?
+
+<details><summary>Check your prediction</summary>The large one. Anything over 3,000 characters is sent there. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import ollama</code>
-2. Read: <code>SMALL, LARGE = &quot;llama3.2:3b&quot;, &quot;llama3.1:8b&quot;</code>
-3. Read: <code>BUDGET_TOKENS_PER_DAY = 200_000</code>
-4. Read: <code>global used</code>
+
+1. The budget is checked first, and an empty budget goes to a person.
+2. Easy, short prompts go to the small, cheap model.
+3. The prompt is cut to 6,000 characters.
+4. <code>used</code> adds the tokens in and out. It is kept in memory, so a restart resets it.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -785,13 +830,16 @@ def parse(model_text: str) -> Proposal | None:
     except (ValueError, ValidationError): return None   # fail closed: no action, ask a human
 ```
 
-**Predict first.** What is the goal of this example: Output guardrail: validate before you trust? <details><summary>Check your prediction</summary>Reject anything that is not the exact shape you expect, and never pass model text to a shell. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The model returns <code>{&quot;action&quot;: &quot;delete&quot;, ...}</code>. What does <code>parse</code> return?
+
+<details><summary>Check your prediction</summary><code>None</code>. Delete is not one of the three allowed words, so nothing happens and a person is asked. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import json</code>
-2. Read: <code>from pydantic import BaseModel, Field, ValidationError   # installe...</code>
-3. Read: <code>action: str = Field(pattern=&quot;^(rollback|restart|none)$&quot;)</code>
-4. Read: <code>deployment: str = Field(pattern=r&quot;^&#91;a-z0-9-&#93;{1,63}$&quot;)</code>
+
+1. The class lists the exact fields and their limits.
+2. The pattern for <code>deployment</code> blocks spaces and symbols that could change a command.
+3. <code>sources</code> needs at least one item, so an answer without a source is refused.
+4. Any error gives <code>None</code>, never a guess.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

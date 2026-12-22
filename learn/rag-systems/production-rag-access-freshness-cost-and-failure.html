@@ -84,12 +84,16 @@ def answer(question, user_groups, search, embed, llm):
     reply = llm(prompt, model=LLM_MODEL, temperature=0, max_tokens=500)
     return reply if all(i in ids for i in cited_ids(reply)) else &quot;I could not verify that answer against the sources.&quot;
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: pgvector and an LLM call (not run here)? <details><summary>Check your prediction</summary>Written from the pgvector and provider documentation; it needs PostgreSQL with the extension and an API key. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>CREATE EXTENSION IF NOT EXISTS vector;</code>
-2. Read: <code>id        text PRIMARY KEY,</code>
-3. Read: <code>doc_id    text NOT NULL,</code>
-4. Read: <code>content   text NOT NULL,</code></p>
+<p><strong>Predict first.</strong> Why is <code>allowed&#95;groups</code> checked inside the query and not afterwards?</p>
+<details><summary>Check your prediction</summary>So a person never receives text they may not see. Filtering afterwards can also leave too few results. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>vector(384)</code> must match your embedding model.</li>
+<li>The HNSW index makes the search fast.</li>
+<li><code>&lt;=&gt;</code> is the cosine distance, so 1 minus it is the similarity.</li>
+<li>If the answer cites an unknown chunk, the user gets a safe message.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">CREATE ___ IF NOT EXISTS vector;
 </code></pre>

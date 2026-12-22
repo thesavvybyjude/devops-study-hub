@@ -108,12 +108,16 @@ def conformance(store, name):
 for cls in (MemoryStore, SqliteStore):
     conformance(cls(), cls.__name__)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Your own VectorStore interface, two backends and one conformance test? <details><summary>Check your prediction</summary>Your own VectorStore interface, two backends and one conformance test Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import json, sqlite3</code>
-2. Read: <code>from abc import ABC, abstractmethod</code>
-3. Read: <code>import numpy as np</code>
-4. Read: <code>@abstractmethod</code></p>
+<p><strong>Predict first.</strong> You add a third database behind this interface. How do you know it behaves the same?</p>
+<details><summary>Check your prediction</summary>Run the same five checks on it. They cover updates, deletes, order and keeping tenants apart. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The abstract class lists the three methods every store must have.</li>
+<li>Both stores share one ranking function.</li>
+<li><code>where</code> filters before ranking, so another tenant's rows are never considered.</li>
+<li>Your app calls the interface, so the database can be changed later.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___, sqlite3
 </code></pre>

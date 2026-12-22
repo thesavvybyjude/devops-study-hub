@@ -96,12 +96,16 @@ deny contains msg if {
     msg := sprintf(&quot;exception for %s expired on %s: fix it or renew it with approval&quot;, [addr, expiry])
 }
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A Rego policy for Conftest? <details><summary>Check your prediction</summary>Rules return messages; no messages means pass. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>package main</code>
-2. Read: <code>import rego.v1</code>
-3. Read: <code>exceptions := {&quot;aws_security_group.bastion_test&quot;: &quot;2027-03-01&quot;}</code>
-4. Read: <code>excepted(addr) if {</code></p>
+<p><strong>Predict first.</strong> The bastion exception says <code>2027-03-01</code>. What happens on 2 March 2027?</p>
+<details><summary>Check your prediction</summary>Two failures: the open SSH rule is denied again, and rule 4 reports that the exception has expired. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>exceptions</code> maps a resource to its last date, so an exception cannot last forever.</li>
+<li>The first rule fires only when every line in it is true: right type, open address, and a range that covers port 22.</li>
+<li><code>not rc.change.after.tags.owner</code> is true when the tag is missing.</li>
+<li><code>msg</code> is the text the developer reads, so it names the resource.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">package ___
 </code></pre>
@@ -111,7 +115,7 @@ deny contains msg if {
 <section class="cyu"><h2>Check your understanding</h2><p>What is Rego?</p><ul><li>The policy language of Open Policy Agent<details><summary>Why?</summary><p>Correct. Rules are written in it.</p></details></li><li>A scanner<details><summary>Why?</summary><p>Not this one. It is a language, not a scanner.</p></details></li><li>A cloud provider<details><summary>Why?</summary><p>Not this one. It is unrelated to providers.</p></details></li></ul></section>
 <section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#open-policy-agent">Open Policy Agent</a></li><li><a href="../glossary/#rego">Rego</a></li><li><a href="../glossary/#conftest">Conftest</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#policy-as-code/rego-and-conftest">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="scan-the-plan.html">❮ Scan the plan · 8 min</a><a rel="next" href="test-policies.html">Test policies · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="scan-the-plan.html">❮ Scan the plan · 8 min</a><a rel="next" href="test-policies.html">Test policies · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

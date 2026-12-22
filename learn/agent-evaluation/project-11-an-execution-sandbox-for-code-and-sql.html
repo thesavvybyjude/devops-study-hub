@@ -81,12 +81,16 @@ print(&quot;hangs     :&quot;, run_in_box(&quot;def add(a, b):\n    while True: 
 print(&quot;hardcoded :&quot;, run_in_box(&quot;def add(a, b):\n    return 5\n&quot;, tests))        # the hidden tests catch it
 print(&quot;note: a subprocess with limits is a teaching tool, not a security boundary. Use a container or micro-VM.&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Execution sandbox: run generated code with limits and hidden tests? <details><summary>Check your prediction</summary>Execution sandbox: run generated code with limits and hidden tests Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import os, resource, subprocess, sys, tempfile, textwrap</code>
-2. Read: <code>open(os.path.join(d, &quot;solution.py&quot;), &quot;w&quot;).write(code)</code>
-3. Read: <code>open(os.path.join(d, &quot;check.py&quot;), &quot;w&quot;).write(&quot;from solution import ...</code>
-4. Read: <code>resource.setrlimit(resource.RLIMIT_CPU, (1, 1))</code></p>
+<p><strong>Predict first.</strong> The code always returns 5, and the first test wants 5. Does it pass?</p>
+<details><summary>Check your prediction</summary>No. The second test expects 0. Hidden tests catch answers written for one case. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The code goes in a temporary folder.</li>
+<li>Limits on time and memory apply to that process only.</li>
+<li>The endless loop is stopped by signal 9.</li>
+<li>This is for learning. Real unknown code needs a container or a small virtual machine.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import os, ___, subprocess, sys, tempfile, textwrap
 </code></pre>

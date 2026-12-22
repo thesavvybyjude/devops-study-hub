@@ -70,12 +70,16 @@ for label, b in [(&quot;good&quot;, good), (&quot;renamed column&quot;, renamed)
     p, n = check(b, contract)
     print(f&quot;{label}: {'OK' if not p else 'BREAKING'} {p} {n}&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Check a batch against a data contract? <details><summary>Check your prediction</summary>Compare incoming columns and types with a contract and classify the change as compatible or breaking. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>contract = {&quot;version&quot;: 2, &quot;columns&quot;: {&quot;user_id&quot;: &quot;int&quot;, &quot;country&quot;: ...</code>
-2. Read: <code>problems, notes = &#91;&#93;, &#91;&#93;</code>
-3. Read: <code>notes.append(f&quot;new column {name} (compatible if optional)&quot;)</code>
-4. Read: <code>return problems, notes</code></p>
+<p><strong>Predict first.</strong> A team renames <code>country</code> to <code>country&#95;code</code>. Is that a small change?</p>
+<details><summary>Check your prediction</summary>No, it is breaking: anyone reading <code>country</code> fails. Adding a new column would be safe. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The contract lists each column with its type.</li>
+<li>A missing column or a changed type is a problem.</li>
+<li>An unknown extra column is only a note.</li>
+<li>Run it before the data is published.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">problems, ___ = [], []
 </code></pre>

@@ -30,7 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Microservices, APIs &amp; Edge</a></nav>
 <article><h1>Kubernetes Services and Ingress</h1>
 <p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>A Service gives pods one name and Ingress routes outside traffic.</p><p><b>After this page you can:</b></p><ul><li>Link them</li><li>Expose one app</li></ul></section>
+<section class="glance"><p><b>At a glance</b> · about 10 min</p><p>A Service gives pods one name and Ingress routes outside traffic.</p><p><b>After this page you can:</b></p><ul><li>Link them</li><li>Expose one app</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>A Service gives changing pods one stable name. Ingress routes outside traffic in.</p></div>
 <div class="lead"><p>Pods are disposable and change IP, so a <strong>Service</strong> gives them one stable name and load-balances. Types: <strong>ClusterIP</strong> (default, inside the cluster), <strong>NodePort</strong> (also on every node's port), <strong>LoadBalancer</strong> (cloud asks for a public LB; stays Pending on local clusters). One LoadBalancer per app gets expensive, so <strong>Ingress</strong> adds one entry point that routes by host and path (layer 7) to many Services. An Ingress object does nothing without an <strong>Ingress controller</strong> (a pod such as ingress-nginx, Traefik, or a cloud ALB controller) that watches the objects and configures itself. Always use <code>networking.k8s.io/v1</code> with <code>pathType</code> and <code>ingressClassName</code>; older <code>extensions/v1beta1</code> YAML in books is removed.</p>
 <!-- simple: A Service gives changing pods one stable name. Ingress routes outside traffic in. -->
@@ -78,12 +78,15 @@ spec:
     - port: 8080                        # what callers use: orders:8080
       targetPort: 80                    # what the container listens on
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Kubernetes Deployment and Service? <details><summary>Check your prediction</summary>The selector must match the pod labels, and <code>targetPort</code> must match <code>containerPort</code>. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>apiVersion: apps/v1</code>
-2. Read: <code>kind: Deployment</code>
-3. Read: <code>metadata: { name: orders }</code>
-4. Read: <code>replicas: 2</code></p>
+<p><strong>Predict first.</strong> Another pod calls <code>orders:80</code>. Does it work?</p>
+<details><summary>Check your prediction</summary>No. The Service listens on 8080 and forwards to port 80 in the container, so callers must use <code>orders:8080</code>. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The Deployment keeps two pods with the label <code>app: orders</code>.</li>
+<li>The Service selects pods by that label, not by the Deployment's name.</li>
+<li>The readiness probe keeps a pod out of the Service until <code>/</code> answers.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">image: nginx:1.27             # pin a version, ___ latest
 </code></pre>
@@ -112,12 +115,15 @@ spec:
                 name: users
                 port: { number: 8080 }
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Ingress with host and path routing? <details><summary>Check your prediction</summary>Needs an Ingress controller installed (on minikube: <code>minikube addons enable ingress</code>). Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>apiVersion: networking.k8s.io/v1</code>
-2. Read: <code>kind: Ingress</code>
-3. Read: <code>name: shop</code>
-4. Read: <code>ingressClassName: nginx               # must match your controller&#x27;...</code></p>
+<p><strong>Predict first.</strong> A request for <code>shop.local/payments</code> arrives. Where does it go?</p>
+<details><summary>Check your prediction</summary>Nowhere useful. Only <code>/orders</code> and <code>/users</code> are defined, so the controller returns its default 404. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>ingressClassName</code> must match an installed controller, or nothing reads the rules.</li>
+<li><code>host</code> limits the rules to one name.</li>
+<li><code>pathType: Prefix</code> matches <code>/orders</code> and everything below it, and the backend port is the Service port, 8080.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">ingressClassName: nginx               # ___ match your controller's class
 </code></pre>
@@ -128,12 +134,15 @@ kubectl get pods -n ingress-nginx            # wait for Running
 kubectl get ingress                          # ADDRESS filled means it synced
 curl --resolve shop.local:80:$(minikube ip) http://shop.local/orders   # no /etc/hosts edit
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Test Ingress locally? <details><summary>Check your prediction</summary>Local clusters have no DNS for your fake host, so map it. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>minikube addons enable ingress               # installs ingress-ngi...</code>
-2. Read: <code>kubectl get pods -n ingress-nginx            # wait for Running</code>
-3. Read: <code>kubectl get ingress                          # ADDRESS filled means...</code>
-4. Read: <code>curl --resolve shop.local:80:$(minikube ip) http://shop.local/order...</code></p>
+<p><strong>Predict first.</strong> <code>kubectl get ingress</code> shows an empty ADDRESS. What does that suggest?</p>
+<details><summary>Check your prediction</summary>The controller has not picked it up yet: it is still starting, or the class name does not match. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Enabling the addon installs ingress-nginx, because Kubernetes has no built-in controller.</li>
+<li>Wait until the controller pod is Running before testing.</li>
+<li><code>$(minikube ip)</code> puts the cluster's address into <code>--resolve</code>, so <code>shop.local</code> works without a hosts file entry.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">minikube ___ enable ingress               # installs ingress-nginx controller
 </code></pre>
@@ -145,12 +154,16 @@ kubectl get pods --show-labels               # do labels match the selector?
 kubectl port-forward svc/orders 8080:8080    # bypass Ingress, test the Service alone
 kubectl run tmp --rm -it --image=busybox:1.36 --restart=Never -- wget -qO- http://orders:8080
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Inspect Kubernetes networking? <details><summary>Check your prediction</summary>When traffic does not arrive, walk the chain: Ingress, Service, Endpoints, Pod. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>kubectl get svc,ingress,endpoints            # does the Service hav...</code>
-2. Read: <code>kubectl describe svc orders                  # check selector and p...</code>
-3. Read: <code>kubectl get pods --show-labels               # do labels match the ...</code>
-4. Read: <code>kubectl port-forward svc/orders 8080:8080    # bypass Ingress, test...</code></p>
+<p><strong>Predict first.</strong> The Service has no endpoints. Which two things do you compare?</p>
+<details><summary>Check your prediction</summary>The Service's selector and the pods' labels. If they differ, or the pods are not ready, the Service has nowhere to send traffic. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>get endpoints</code> answers the first question: is anything behind the Service?</li>
+<li><code>describe svc</code> shows the selector and <code>--show-labels</code> shows the pod labels, side by side.</li>
+<li><code>port-forward</code> skips the Ingress, so if it works the fault is in front of the Service. It still needs a ready pod.</li>
+<li>The temporary busybox pod tests DNS and the Service from inside the cluster, then deletes itself.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">kubectl get svc,___,endpoints            # does the Service have endpoints?
 </code></pre>

@@ -82,12 +82,16 @@ def n_minus_1(turns, fail_turn): return turns[:fail_turn], turns[fail_turn]
 prefix, last = n_minus_1(convo, 4)
 print(&quot;replay prefix of&quot;, len(prefix), &quot;turns, then send:&quot;, repr(last))
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A transition failure matrix and an N-1 replay? <details><summary>Check your prediction</summary>The traces are invented to show the counting. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>from collections import Counter</code>
-2. Read: <code>(&#91;&quot;plan&quot;, &quot;gen_sql&quot;, &quot;exec_sql&quot;, &quot;answer&quot;&#93;, &quot;exec_sql&quot;),</code>
-3. Read: <code>(&#91;&quot;plan&quot;, &quot;gen_sql&quot;, &quot;exec_sql&quot;, &quot;answer&quot;&#93;, &quot;exec_sql&quot;),</code>
-4. Read: <code>(&#91;&quot;plan&quot;, &quot;gen_sql&quot;, &quot;exec_sql&quot;, &quot;answer&quot;&#93;, None),</code></p>
+<p><strong>Predict first.</strong> Five runs failed. Where should you look first?</p>
+<details><summary>Check your prediction</summary>Between writing the SQL and running it: 3 of 5 failures are there. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Only the first failure of a run is marked, because it causes the later ones.</li>
+<li>The table counts the last good step and the first bad one.</li>
+<li>The replay keeps all turns before the failure and sends the last one again.</li>
+<li>That lets you test a fix without the whole conversation.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">from ___ import Counter
 </code></pre>

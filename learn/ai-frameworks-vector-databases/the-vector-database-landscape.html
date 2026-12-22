@@ -91,12 +91,16 @@ for sel in (0.5, 0.1, 0.01):
     it = [iterative(q, sel) for q in queries]
     print(f&quot;{sel:10.2f}   {np.mean(got):24.1f}   {np.mean([len(r) for r, _ in it]):22.1f}   {np.mean([e for _, e in it]):10.0f}&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Filtered search: post-filtering versus iterative scanning? <details><summary>Check your prediction</summary>Candidates are exact here, so the demo isolates what filtering does to the result count and how much of the index must be visited. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import numpy as np</code>
-2. Read: <code>rng = np.random.default_rng(0)</code>
-3. Read: <code>n, d = 20_000, 16</code>
-4. Read: <code>X = rng.normal(size=(n, d)).astype(&quot;float32&quot;); X /= np.linalg.norm(...</code></p>
+<p><strong>Predict first.</strong> Only 1% of rows pass the filter and you want 10 results. How many do you get by filtering afterwards?</p>
+<details><summary>Check your prediction</summary>0.5 on average. The 40 nearest rows almost never include ten that pass. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>ef</code> is how many near rows the index visits.</li>
+<li>Filtering afterwards throws away most of them.</li>
+<li>The second method doubles <code>ef</code> until it has ten.</li>
+<li>It works, but it visits about 1,392 rows instead of 40.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___ as np
 </code></pre>

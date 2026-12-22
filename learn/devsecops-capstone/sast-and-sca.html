@@ -54,12 +54,16 @@ echo &quot;semgrep exit: $?&quot;
 pip-audit -r requirements.txt
 echo &quot;pip-audit exit: $?&quot;
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Run Semgrep and pip-audit locally? <details><summary>Check your prediction</summary>Run both before you push; each exits non-zero on findings, so you can chain them in scripts. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>pipx install semgrep pip-audit      # isolated installs, no clash w...</code>
-2. Read: <code>semgrep scan --config p/ci --config p/python --error app/</code>
-3. Read: <code>echo &quot;semgrep exit: $?&quot;</code>
-4. Read: <code>pip-audit -r requirements.txt</code></p>
+<p><strong>Predict first.</strong> Semgrep finds nothing and pip-audit finds one package. Is your code vulnerable?</p>
+<details><summary>Check your prediction</summary>Your own code looks clean, but the app still ships a vulnerable library. The two tools look at different things. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>pipx</code> installs each tool separately from the project.</li>
+<li>Two rule packs are used together, and <code>--error</code> makes findings fail.</li>
+<li><code>pip-audit -r</code> checks the pinned versions.</li>
+<li>The two <code>echo</code> lines show the exit codes a pipeline would see.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">pipx ___ semgrep pip-audit      # isolated installs, no clash with project packages
 </code></pre>

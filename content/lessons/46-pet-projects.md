@@ -192,13 +192,16 @@ curl -sI https://example.com | head -5
 echo | openssl s_client -connect example.com:443 -servername example.com 2>/dev/null | openssl x509 -noout -dates
 ```
 
-**Predict first.** What is the goal of this example: Project 1: Nginx with a certificate and a dry run? <details><summary>Check your prediction</summary>Replace `example.com` with your domain. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why run <code>certbot renew --dry-run</code> straight after getting a certificate?
+
+<details><summary>Check your prediction</summary>Certificates last a limited time and renew by themselves. The dry run proves that will work before the day it matters. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>sudo apt update &amp;&amp; sudo apt install -y nginx certbot python3-certbo...</code>
-2. Read: <code>sudo ufw allow OpenSSH &amp;&amp; sudo ufw allow &#x27;Nginx Full&#x27; &amp;&amp; sudo ufw -...</code>
-3. Read: <code>sudo certbot --nginx -d example.com -d www.example.com --redirect -...</code>
-4. Read: <code>sudo certbot renew --dry-run</code>
+
+1. The firewall allows SSH first, then web traffic.
+2. <code>--redirect</code> sends HTTP visitors to HTTPS.
+3. <code>curl -sI</code> checks the reply.
+4. The <code>openssl</code> line prints the start and end dates.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -220,13 +223,16 @@ sudo nginx -t && sudo systemctl reload nginx
 curl -sI https://example.com | grep -iE 'x-content|x-frame|strict|referrer'
 ```
 
-**Predict first.** What is the goal of this example: Project 1: Security headers in Nginx? <details><summary>Check your prediction</summary>Add these inside the `server` block, then test and reload. Not run here: needs a live system I do not have here.</details>
+**Predict first.** You add <code>Strict-Transport-Security</code> for a year and then lose HTTPS. What do visitors see?
+
+<details><summary>Check your prediction</summary>An error they cannot skip. Browsers remember the rule for the whole year, so start with a small number. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>sudo tee /etc/nginx/conf.d/security-headers.conf &gt; /dev/null &lt;&lt;&#x27;EOF&#x27;</code>
-2. Read: <code>add_header X-Content-Type-Options &quot;nosniff&quot; always;</code>
-3. Read: <code>add_header X-Frame-Options &quot;DENY&quot; always;</code>
-4. Read: <code>add_header Referrer-Policy &quot;strict-origin-when-cross-origin&quot; always;</code>
+
+1. <code>tee</code> writes a file that needs root.
+2. <code>always</code> adds the headers to error pages too.
+3. <code>nginx -t</code> tests before the reload.
+4. <code>grep</code> shows the four headers if they are there.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -274,13 +280,16 @@ jobs:
       - run: docker run --rm my-app:${{ github.sha }} python -c "print('image runs')"
 ```
 
-**Predict first.** What is the goal of this example: Project 2: A pipeline file? <details><summary>Check your prediction</summary>A minimal GitHub Actions workflow with tests, a secret scan and an image build. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The secret scan fails and the tests pass. Does the image get built?
+
+<details><summary>Check your prediction</summary>No. <code>build</code> needs both jobs to succeed. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>branches: &#91;main&#93;</code>
-2. Read: <code>contents: read</code>
-3. Read: <code>runs-on: ubuntu-latest</code>
-4. Read: <code>- uses: actions/checkout@v4</code>
+
+1. Tests and the secret scan run at the same time.
+2. <code>fetch-depth: 0</code> gives the scan the full history.
+3. The image is tagged with the commit.
+4. The last step runs the image once, to prove that it starts.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -336,13 +345,16 @@ docker compose ps
 docker compose down && docker compose up -d   # data should survive
 ```
 
-**Predict first.** What is the goal of this example: Project 4: Compose with a database, health checks and a volume? <details><summary>Check your prediction</summary>Secrets come from a `.env` file that stays out of Git. Not run here: needs a live system I do not have here.</details>
+**Predict first.** <code>docker compose down</code> then <code>up</code>. Is the data still there? What about <code>down -v</code>?
+
+<details><summary>Check your prediction</summary>After <code>down</code>, yes, because the named volume stays. <code>down -v</code> deletes the volume and the data. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>image: postgres:16</code>
-2. Read: <code>POSTGRES_PASSWORD: ${DB_PASSWORD}</code>
-3. Read: <code>POSTGRES_DB: app</code>
-4. Read: <code>- dbdata:/var/lib/postgresql/data</code>
+
+1. The password is random and sits in <code>.env</code>, which Git ignores.
+2. The app waits for the database's health check.
+3. The app runs without root on a read-only disk, so give it a <code>tmpfs</code> if it needs to write.
+4. Only the proxy publishes ports.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -409,13 +421,16 @@ kubectl delete pod -l app=web --wait=false
 kubectl get pods -l app=web -w
 ```
 
-**Predict first.** What is the goal of this example: Project 5: A minimal Deployment, Service and NetworkPolicy? <details><summary>Check your prediction</summary>A starting point for your own app. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Both pods are deleted at once. What do you see?
+
+<details><summary>Check your prediction</summary>Two new pods start by themselves, because the Deployment wants two. For a moment none is ready, so the site is briefly down. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>apiVersion: apps/v1</code>
-2. Read: <code>kind: Deployment</code>
-3. Read: <code>name: web</code>
-4. Read: <code>replicas: 2</code>
+
+1. The readiness probe keeps a pod out of the Service until it answers.
+2. The memory limit stops one pod using the whole node.
+3. The policy allows traffic only from the namespace called <code>ingress</code>; change it to match yours.
+4. <code>-w</code> lets you watch the replacement happen.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -437,13 +452,16 @@ ansible-playbook -i inventory.ini site.yml   # the second run should report chan
 terraform destroy
 ```
 
-**Predict first.** What is the goal of this example: Project 6: A tiny Terraform and Ansible pair? <details><summary>Check your prediction</summary>Terraform creates the machine and Ansible configures it. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The second Ansible run says <code>changed=2</code>. What does that tell you?
+
+<details><summary>Check your prediction</summary>Two tasks are not idempotent. They act every time, so find them and add a check. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>export TF_VAR_token=&quot;&lt;your provider token&gt;&quot;</code>
-2. Read: <code>terraform init</code>
-3. Read: <code>terraform plan -out=plan.out</code>
-4. Read: <code>terraform apply plan.out</code>
+
+1. The token goes in an environment variable, not in a file.
+2. <code>plan -out</code> and <code>apply plan.out</code> do exactly what you reviewed.
+3. <code>--check --diff</code> previews the changes.
+4. <code>terraform destroy</code> stops the cost.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -466,13 +484,16 @@ mkdir -p /tmp/restore && restic restore latest --target /tmp/restore
 diff /tmp/app.sql /tmp/restore/tmp/app.sql && echo "restore matches"
 ```
 
-**Predict first.** What is the goal of this example: Project 7: Encrypted backups with restic and a restore test? <details><summary>Check your prediction</summary>Replace the repository with a location on another machine or a bucket. Not run here: needs a live system I do not have here.</details>
+**Predict first.** You lose the file <code>.restic-pass</code>. Can you still restore?
+
+<details><summary>Check your prediction</summary>No. The backups are encrypted, and without the password nobody can read them. Keep a copy somewhere else. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>export RESTIC_REPOSITORY=/mnt/backup/restic-repo</code>
-2. Read: <code>export RESTIC_PASSWORD_FILE=$HOME/.restic-pass</code>
-3. Read: <code>restic init</code>
-4. Read: <code>docker exec db pg_dump -U postgres app &gt; /tmp/app.sql</code>
+
+1. Two exports say where the backups are and where the password is.
+2. The database is dumped to a file first, because copying a running database's files is unsafe.
+3. <code>forget --keep-daily 7 --keep-weekly 4 --prune</code> removes old snapshots and frees the space.
+4. <code>diff</code> is silent when the files match, so the message prints only on success.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -505,13 +526,16 @@ sudo ip netns del inside; sudo ip netns del outside
 sudo ip link del veth-in-r 2>/dev/null; sudo ip link del veth-out-r 2>/dev/null
 ```
 
-**Predict first.** What is the goal of this example: Project 8: A router with network namespaces and NAT? <details><summary>Check your prediction</summary>Build two small networks on one Linux machine. Not run here: needs a live system I do not have here.</details>
+**Predict first.** You leave out the <code>ip&#95;forward=1</code> line. Does the ping work?
+
+<details><summary>Check your prediction</summary>No. Without forwarding, Linux receives packets that are not for itself and drops them instead of passing them on. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>sudo ip netns add inside</code>
-2. Read: <code>sudo ip netns add outside</code>
-3. Read: <code>sudo ip link add veth-in type veth peer name veth-in-r</code>
-4. Read: <code>sudo ip link add veth-out type veth peer name veth-out-r</code>
+
+1. Two namespaces act as two separate machines.
+2. Each <code>veth</code> pair is a cable with one end in a namespace and one end on the host.
+3. The host has an address on both networks, so it is the router.
+4. <code>inside</code> needs a default route. <code>outside</code> has none, so add one, or a NAT rule, if replies do not come back.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -548,13 +572,16 @@ echo "open http://localhost:3000 and finish the install page"
 git remote add selfhosted ssh://git@localhost:2222/you/project.git
 ```
 
-**Predict first.** What is the goal of this example: Project 9: Gitea with Compose? <details><summary>Check your prediction</summary>A small, self-hosted Git service. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why is SSH on port 2222 and not 22?
+
+<details><summary>Check your prediction</summary>Your machine probably uses 22 for its own SSH. The mapping sends 2222 on the host to 22 in the container. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>image: gitea/gitea:1.22</code>
-2. Read: <code>USER_UID: &quot;1000&quot;</code>
-3. Read: <code>USER_GID: &quot;1000&quot;</code>
-4. Read: <code>GITEA__database__DB_TYPE: sqlite3</code>
+
+1. The volume keeps repositories when the container is replaced.
+2. SQLite needs no extra container, which suits one person.
+3. The first visit to port 3000 finishes the setup.
+4. <code>git remote add</code> lets you push the same project to a second place.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -581,13 +608,16 @@ echo "$pick" > .gameday-answer
 echo "Answer saved in .gameday-answer (do not read it until you have fixed the problem)."
 ```
 
-**Predict first.** What is the goal of this example: Project 10: A game day script? <details><summary>Check your prediction</summary>This script chooses a random fault for you to find. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why does the script hide which fault it chose?
+
+<details><summary>Check your prediction</summary>So you must find it from the evidence, as in a real incident. The answer is saved for checking afterwards. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>set -euo pipefail</code>
-2. Read: <code>&quot;docker compose stop app&quot;</code>
-3. Read: <code>&quot;docker compose exec -T db psql -U postgres -c &#x27;ALTER SYSTEM SET ma...</code>
-4. Read: <code>&quot;docker network disconnect \$(docker network ls -q --filter name=de...</code>
+
+1. <code>faults</code> holds three commands: stop the app, starve the database of connections, unplug the proxy.
+2. <code>RANDOM % 3</code> picks one of them.
+3. <code>eval</code> runs it and hides the output.
+4. Run it only on a lab machine, and write a short postmortem at the end.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash

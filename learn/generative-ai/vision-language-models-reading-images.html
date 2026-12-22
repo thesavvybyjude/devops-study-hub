@@ -67,12 +67,16 @@ for name, (w, h) in {&quot;thumbnail&quot;: (320, 240), &quot;phone photo&quot;:
     print(f&quot;{name:13s} {w}x{h}  -&gt;  about {n:5d} tokens  (~${n / 1e6 * PRICE_PER_M_TOKENS:.4f} per image)&quot;)
 print(&quot;crop to the region you need and send a smaller image when detail allows&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Image tokens and cost for a vision-language model? <details><summary>Check your prediction</summary>Every provider differs; this shows the shape of the calculation with an assumed 28-pixel patch and a placeholder price. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import math</code>
-2. Read: <code>scale = min(1.0, max_side / max(width, height))        # providers ...</code>
-3. Read: <code>w, h = int(width * scale), int(height * scale)</code>
-4. Read: <code>return math.ceil(w / patch) * math.ceil(h / patch)</code></p>
+<p><strong>Predict first.</strong> A phone photo has 156 times more pixels than the thumbnail. Does it cost 156 times more?</p>
+<details><summary>Check your prediction</summary>No, about 22 times: 2,352 tokens against 108. Large pictures are made smaller first. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The longest side is limited to 1,568 pixels.</li>
+<li>The picture is cut into squares of 28 pixels, and each is one token.</li>
+<li>The price is a placeholder, and the rules differ between providers.</li>
+<li>Cropping to the part you need saves money.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___
 </code></pre>

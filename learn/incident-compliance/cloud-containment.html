@@ -68,12 +68,16 @@ EOF
 aws iam put-role-policy --role-name ci-deploy-role --policy-name RevokeOlderSessions \
   --policy-document file:///tmp/revoke.json
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Disable keys and revoke role sessions? <details><summary>Check your prediction</summary>Stop the leaked credential first; keep it (inactive) for the investigation, delete it later. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>USER=ci-deployer</code>
-2. Read: <code>aws iam update-access-key --user-name $USER --access-key-id $KEY --...</code>
-3. Read: <code>aws iam create-access-key --user-name $USER        # new key; store...</code>
-4. Read: <code>aws iam list-access-keys --user-name $USER         # confirm one In...</code></p>
+<p><strong>Predict first.</strong> You disable the key. An attacker already has a temporary role session. Is it stopped?</p>
+<details><summary>Check your prediction</summary>Not by that. The deny policy does it: it blocks every session issued before now. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>--status Inactive</code> stops the old key at once and can be undone.</li>
+<li>The list should show one inactive key and one active.</li>
+<li><code>aws:TokenIssueTime</code> with <code>DateLessThan</code> matches older sessions, so new ones still work.</li>
+<li>The heredoc is not quoted, so <code>$NOW</code> is replaced by the time.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">aws iam update-access-key --user-name $USER --access-key-id $KEY --status Inactive   # ___ useless
 </code></pre>
@@ -87,12 +91,16 @@ VOL=$(aws ec2 describe-instances --instance-ids $IID \
 aws ec2 create-snapshot --volume-id $VOL --description &quot;INC-2026-001 evidence&quot;  # disk copy for analysis
 aws ec2 create-tags --resources $IID --tags Key=status,Value=quarantined Key=incident,Value=INC-2026-001
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Quarantine a cloud instance and snapshot it? <details><summary>Check your prediction</summary>Isolate a suspect EC2 instance without powering it off, and keep a copy of its disk. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>IID=i-0123456789abcdef0</code>
-2. Read: <code>aws ec2 modify-instance-attribute --instance-id $IID --groups sg-0q...</code>
-3. Read: <code>VOL=$(aws ec2 describe-instances --instance-ids $IID</code>
-4. Read: <code>aws ec2 create-snapshot --volume-id $VOL --description &quot;INC-2026-00...</code></p>
+<p><strong>Predict first.</strong> Why change the security group and not shut the server down?</p>
+<details><summary>Check your prediction</summary>Shutting down loses what is in memory. An empty security group cuts new network traffic and keeps the machine running for study. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The quarantine group has no rules. Create it before you need it.</li>
+<li><code>describe-instances</code> finds the first disk, and <code>create-snapshot</code> copies it. Repeat for any other disks.</li>
+<li>Connections already open may continue for a while, so check.</li>
+<li>Tags stop a colleague from "fixing" the machine.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">aws ec2 create-snapshot --volume-id $VOL --description &quot;INC-2026-001 evidence&quot;  # disk ___ for analysis
 </code></pre>

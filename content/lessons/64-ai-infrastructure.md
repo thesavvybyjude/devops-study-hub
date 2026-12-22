@@ -270,13 +270,16 @@ for p in (1, 7, 13, 70):
 print("LoRA trains a tiny fraction of parameters, so it avoids most of this state")
 ```
 
-**Predict first.** What is the goal of this example: Memory calculator: weights, KV cache, how many users fit, and training state? <details><summary>Check your prediction</summary>Model shapes below are illustrative; use the real configuration of your model. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** An 8B model on a 24 GB card, 8,000 tokens each. How many users fit in FP16, and in INT8?
+
+<details><summary>Check your prediction</summary>4 and 11. Smaller weights leave more room for the users' memory. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>def weights_gb(params_b, bytes_per_param): return params_b * bytes_...</code>
-2. Read: <code>def kv_bytes_per_token(layers, kv_heads, head_dim, bytes_per=2): re...</code>
-3. Read: <code>free = gpu_gb * (1 - overhead) - w_gb</code>
-4. Read: <code>return max(0, int(free * 1e9 // (kv_tok_bytes * ctx_tokens)))</code>
+
+1. The cache takes 128 KiB for each token here.
+2. With 32 heads it would be four times more.
+3. 15% of the card is kept free.
+4. Longer contexts cost users: 46 at 2,000 tokens and 2 at 32,000.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -320,13 +323,16 @@ saved_tokens = (eligible - 1) * shared_prefix                 # all but one copy
 print(f"with a {shared_prefix}-token shared system prompt, prefix sharing frees about {100 * saved_tokens / used:.0f}% of the memory in use ({eligible} requests carry the prefix)")
 ```
 
-**Predict first.** What is the goal of this example: A paged KV cache versus reserving the maximum length? <details><summary>Check your prediction</summary>A paged KV cache versus reserving the maximum length Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Requests average 667 tokens, but the server reserves 4,096 for each. How many more fit with paging?
+
+<details><summary>Check your prediction</summary>298 instead of 48, about 6 times more. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>rng = np.random.default_rng(0)</code>
-3. Read: <code>BLOCK = 16                                   # tokens per block</code>
-4. Read: <code>MAX_LEN = 4096                               # what a naive server ...</code>
+
+1. Reserving the maximum wastes most of the memory.
+2. Paging gives out blocks of 16 tokens as they are needed.
+3. Only the last block is partly empty: 2% waste.
+4. A shared system prompt is stored once, which frees about 30% more.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -364,13 +370,16 @@ print(f"continuous batching finishes the same work in {100 * c / s:.0f}% of the 
 print(f"output lengths: median {int(np.median(out_len))}, 95th percentile {int(np.percentile(out_len, 95))}, max {out_len.max()}")
 ```
 
-**Predict first.** What is the goal of this example: Static versus continuous batching? <details><summary>Check your prediction</summary>Static versus continuous batching Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** In a fixed batch of 16, one answer is 800 tokens and the rest are short. What do the others do?
+
+<details><summary>Check your prediction</summary>They wait, and their places stay empty. Use is 27%, against 92% when places are refilled. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>rng = np.random.default_rng(1)</code>
-3. Read: <code>N, SLOTS = 400, 16</code>
-4. Read: <code>out_len = np.clip(rng.lognormal(mean=4.2, sigma=0.9, size=N).astype...</code>
+
+1. A fixed batch ends when its longest answer ends.
+2. The other way adds a new request as soon as a place is free.
+3. The same work takes 2,355 steps and not 8,084: 3.4 times faster.
+4. The gain is large because answer lengths differ so much.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -404,13 +413,16 @@ t16, t8 = step_time(32)[0], step_time(32, 1)[0]
 print(f"  FP16 {1 / t16:.1f} tok/s per user, INT8 {1 / t8:.1f} tok/s per user ({t16 / t8:.2f}x faster)")
 ```
 
-**Predict first.** What is the goal of this example: Why decode is memory-bound: a roofline estimate of speed versus batch size? <details><summary>Check your prediction</summary>Hardware numbers are placeholders; replace them with your GPU&#x27;s datasheet. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Four users share the card instead of one. How much slower is each?
+
+<details><summary>Check your prediction</summary>Hardly: from 61.5 to 58.7 tokens a second, while the total goes from 61 to 235. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>BANDWIDTH = 1000e9            # bytes per second of memory bandwidt...</code>
-2. Read: <code>FLOPS = 150e12                # usable FLOPs per second at the chos...</code>
-3. Read: <code>PARAMS = 8e9</code>
-4. Read: <code>BYTES_PER_PARAM = 2           # FP16</code>
+
+1. Each step reads all the weights once, however many users there are.
+2. Reading memory takes longer than the calculation, so memory is the limit.
+3. The hardware numbers are placeholders.
+4. INT8 halves what must be read: 1.49 times faster at 32 users.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -450,13 +462,16 @@ print("a scale only helps if it isolates the outliers: the outliers here sit in 
 print("always confirm quality on your own task")
 ```
 
-**Predict first.** What is the goal of this example: Quantization error: per-tensor versus per-channel versus per-group? <details><summary>Check your prediction</summary>Quantization error: per-tensor versus per-channel versus per-group Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Two columns have very large values. Which scale works best: one for all, one per row or one per column?
+
+<details><summary>Check your prediction</summary>Per column: 0.77% error. Per row gives 5.62% and one for all 18.78%. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>rng = np.random.default_rng(0)</code>
-3. Read: <code>W = rng.normal(0, 0.02, size=(512, 1024)).astype(np.float32)</code>
-4. Read: <code>W&#91;:, 7&#93; *= 40                                                  # a ...</code>
+
+1. The scale follows the largest value it covers.
+2. Every row contains the two large columns, so row scales are spoiled too.
+3. Column scales keep the large values apart.
+4. Small groups also work well, at 1.54%.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -491,13 +506,16 @@ print(f"\nraw cost at full utilisation: ${plan(1, AVG_IN, AVG_OUT, THROUGHPUT, G
 print("the break-even moves with utilisation, your measured throughput, current prices and how much engineering time you must add")
 ```
 
-**Predict first.** What is the goal of this example: Capacity and cost planner, with the build-or-buy break-even? <details><summary>Check your prediction</summary>Prices and throughput are placeholders: measure your own throughput and read current prices. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** One million requests a month. Is your own GPU cheaper than the API?
+
+<details><summary>Check your prediction</summary>No: $4,380 against $825 with these example prices. At ten million it turns round. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import math</code>
-2. Read: <code>demand = peak_rps * avg_out                                  # outp...</code>
-3. Read: <code>gpus = math.ceil(demand / (tok_per_s_per_gpu * util)) + redundancy</code>
-4. Read: <code>cost_hr = gpus * gpu_usd_hr</code>
+
+1. The number of cards comes from the busiest moment, not the average.
+2. One spare card is added in case one fails.
+3. Cards cost money while idle, so low traffic favours the API.
+4. Add the cost of the people who run it.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -540,13 +558,16 @@ spec:
       volumes: [{ name: models, persistentVolumeClaim: { claimName: model-cache } }]
 ```
 
-**Predict first.** What is the goal of this example: Serving with vLLM and requesting a GPU on Kubernetes (not run here)? <details><summary>Check your prediction</summary>Written from the vLLM, NVIDIA and Kubernetes documentation; flags, images and resource names change, so check current docs. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The pod is running, but no traffic arrives for two minutes. Is it broken?
+
+<details><summary>Check your prediction</summary>Probably not. The model is loading, and the readiness probe waits 120 seconds before its first check. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>nvidia-smi</code>
-2. Read: <code>vllm serve &quot;$MODEL_ID&quot; --max-model-len 8192 --gpu-memory-utilizatio...</code>
-3. Read: <code>curl -s http://localhost:8000/v1/models | head -c 300</code>
-4. Compare the result with what the lesson says to expect.
+
+1. <code>--max-model-len</code> and <code>--max-num-seqs</code> limit the memory used.
+2. The node selector and toleration send the pod to a GPU machine.
+3. <code>nvidia.com/gpu: 1</code> reserves one whole card.
+4. The model is on a mounted disk, so it is not downloaded each time.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -584,13 +605,16 @@ good_tokens = sum(m["tokens"] for m in good)
 print(f"raw throughput: {total_tokens} tokens; goodput under SLO (ttft<=0.5s, tpot<=50ms): {good_tokens} tokens ({len(good)}/{len(requests)} requests)")
 ```
 
-**Predict first.** What is the goal of this example: Latency metrics from token timestamps, and goodput under an SLO? <details><summary>Check your prediction</summary>The timings are invented to show the arithmetic. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** All five requests finish. How many meet the limits of 0.5 s to start and 50 ms a token?
+
+<details><summary>Check your prediction</summary>Three. One started late (1.90 s) and one was slow (90 ms a token). Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import statistics as st</code>
-2. Read: <code>ttft = token_times&#91;0&#93; - sent</code>
-3. Read: <code>gaps = &#91;b - a for a, b in zip(token_times, token_times&#91;1:&#93;)&#93;</code>
-4. Read: <code>e2e = token_times&#91;-1&#93; - sent</code>
+
+1. Time to first token is what the user waits before anything appears.
+2. Time per token is how fast the text then flows.
+3. Total output is 640 tokens, but only 410 count as good.
+4. The two failures have different causes: a queue, and too large a batch.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

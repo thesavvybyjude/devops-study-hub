@@ -68,12 +68,16 @@ sudo ip netns exec inside traceroute -n 10.0.2.2 2&gt;/dev/null || true
 sudo ip netns del inside; sudo ip netns del outside
 sudo ip link del veth-in-r 2&gt;/dev/null; sudo ip link del veth-out-r 2&gt;/dev/null
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Project 8: A router with network namespaces and NAT? <details><summary>Check your prediction</summary>Build two small networks on one Linux machine. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>sudo ip netns add inside</code>
-2. Read: <code>sudo ip netns add outside</code>
-3. Read: <code>sudo ip link add veth-in type veth peer name veth-in-r</code>
-4. Read: <code>sudo ip link add veth-out type veth peer name veth-out-r</code></p>
+<p><strong>Predict first.</strong> You leave out the <code>ip&#95;forward=1</code> line. Does the ping work?</p>
+<details><summary>Check your prediction</summary>No. Without forwarding, Linux receives packets that are not for itself and drops them instead of passing them on. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Two namespaces act as two separate machines.</li>
+<li>Each <code>veth</code> pair is a cable with one end in a namespace and one end on the host.</li>
+<li>The host has an address on both networks, so it is the router.</li>
+<li><code>inside</code> needs a default route. <code>outside</code> has none, so add one, or a NAT rule, if replies do not come back.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">sudo ip ___ add inside
 </code></pre>

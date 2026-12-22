@@ -88,12 +88,17 @@ old_reader = {1: &quot;id&quot;, 2: &quot;city&quot;}                       # an
 print(&quot;old client reads:&quot;, decode(msg, old_reader))
 assert decode(msg, old_reader) == {&quot;id&quot;: 150, &quot;city&quot;: b&quot;lagos&quot;}
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Protobuf wire format written by hand? <details><summary>Check your prediction</summary>Tags, varints, ZigZag numbers and length-delimited fields are encoded with a few lines of Python, compared with JSON size, and an old reader skips fields it does not know. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>&quot;&quot;&quot;Protobuf&#x27;s wire format by hand: varints, field tags, ZigZag, and...</code>
-2. Read: <code>import json</code>
-3. Read: <code>out = bytearray()</code>
-4. Read: <code>b = n &amp; 0x7F; n &gt;&gt;= 7</code></p>
+<p><strong>Predict first.</strong> An old program meets field 9, which it has never heard of. Does it crash?</p>
+<details><summary>Check your prediction</summary>No. It skips the field and reads the ones it knows: <code>id</code> and <code>city</code>. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Each field starts with a number and a type, not a name.</li>
+<li>The type tells the reader how many bytes to skip.</li>
+<li>Small numbers take one byte, and larger ones take more.</li>
+<li>ZigZag turns small negative numbers into small positive ones.</li>
+<li>The message is 14 bytes, against 46 as JSON.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___
 </code></pre>

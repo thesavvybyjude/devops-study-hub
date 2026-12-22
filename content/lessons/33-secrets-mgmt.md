@@ -128,13 +128,15 @@ gitleaks git --staged -v .   # scan only what is staged for the next commit
 # Older versions: gitleaks detect -v   and   gitleaks protect --staged
 ```
 
-**Predict first.** What is the goal of this example: Install Gitleaks and scan a repo? <details><summary>Check your prediction</summary>Run this when you want to check a project, including its whole history, for committed secrets. Not run here: needs a live system I do not have here.</details>
+**Predict first.** A key was committed last month and deleted the next day. Which scan finds it?
+
+<details><summary>Check your prediction</summary><code>gitleaks git</code>, because it reads every commit. <code>gitleaks dir</code> sees only the files on disk now. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>tar xzf gitleaks_*_linux_x64.tar.gz gitleaks</code>
-2. Read: <code>sudo install -m 0755 gitleaks /usr/local/bin/gitleaks</code>
-3. Read: <code>gitleaks version</code>
-4. Read: <code>cd ~/projects/myapp</code>
+
+1. <code>tar</code> unpacks the binary, and <code>install -m 0755</code> puts it on the PATH.
+2. <code>--staged</code> scans only what the next commit would contain, which is fast enough for a hook.
+3. Older releases used <code>detect</code> and <code>protect</code> for the same jobs.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -158,13 +160,15 @@ pre-commit install                   # writes .git/hooks/pre-commit
 pre-commit run --all-files           # test it on the whole repo once
 ```
 
-**Predict first.** What is the goal of this example: Block secrets with a pre-commit hook? <details><summary>Check your prediction</summary>Use the pre-commit framework so the hook is installed the same way for everyone. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The hook blocks your commit. Has the secret leaked?
+
+<details><summary>Check your prediction</summary>No. The commit was never made, so nothing entered the history. Remove the secret and commit again. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>- repo: https://github.com/gitleaks/gitleaks</code>
-2. Read: <code>rev: v8.24.2          # pin a release tag; refresh with: pre-commit...</code>
-3. Read: <code>- id: gitleaks</code>
-4. Compare the result with what the lesson says to expect.
+
+1. The YAML names the tool and its version.
+2. <code>pre-commit install</code> connects it to Git in this clone.
+3. <code>run --all-files</code> checks the whole project once, because the hook sees only new changes.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -193,13 +197,15 @@ paths = ['''tests/fixtures/.*''']
 regexes = ['''svc_FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE''']
 ```
 
-**Predict first.** What is the goal of this example: Tune Gitleaks with a config file? <details><summary>Check your prediction</summary>Put a `.gitleaks.toml` at the repo root to extend the default rules, add one of your own, and allow a documented false positive. Not run here: needs a live system I do not have here.</details>
+**Predict first.** What would be lost if you left out <code>useDefault = true</code>?
+
+<details><summary>Check your prediction</summary>All the built-in rules. Only your one rule would run, and AWS or GitHub keys would pass. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>title = &quot;team gitleaks config&quot;</code>
-2. Read: <code>useDefault = true            # keep all built-in rules</code>
-3. Read: <code>&#91;&#91;rules&#93;&#93;</code>
-4. Read: <code>id = &quot;internal-service-token&quot;</code>
+
+1. The custom rule describes your token format: <code>svc&#95;</code> and 32 letters or digits.
+2. <code>keywords</code> lets gitleaks skip text that does not contain <code>svc&#95;</code>, which is faster.
+3. The allowlist ignores test fixtures and one known fake value. Keep it narrow, because it is also a place for real leaks to hide.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -232,13 +238,16 @@ jobs:
 # Then mark this job as a required status check in branch protection.
 ```
 
-**Predict first.** What is the goal of this example: Scan secrets in GitHub Actions? <details><summary>Check your prediction</summary>A required CI check is the gate nobody can skip. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why <code>fetch-depth: 0</code>?
+
+<details><summary>Check your prediction</summary>The default checkout has only the latest commit. A secret added and removed earlier in the branch would be missed. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>name: secrets-scan</code>
-2. Read: <code>branches: &#91;main&#93;</code>
-3. Read: <code>contents: read             # least privilege for the built-in token</code>
-4. Read: <code>runs-on: ubuntu-latest</code>
+
+1. It runs on pull requests, before merging, and on pushes to main.
+2. The token can only read the code.
+3. <code>--redact</code> hides the secret's value, so the log does not become a second leak.
+4. The job blocks merging only once it is a required check.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -265,13 +274,16 @@ export VAULT_TOKEN=dev-only-token         # the dev root token
 vault status                              # expect Sealed false
 ```
 
-**Predict first.** What is the goal of this example: Run a Vault or OpenBao dev server? <details><summary>Check your prediction</summary>Use this to learn locally. Not run here: needs a live system I do not have here.</details>
+**Predict first.** You restart the dev container. Are your secrets still there?
+
+<details><summary>Check your prediction</summary>No. Dev mode keeps everything in memory. It is for learning, never for real secrets. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>docker run -d --name vault --cap-add=IPC_LOCK</code>
-2. Read: <code>-p 127.0.0.1:8200:8200</code>
-3. Read: <code>-e VAULT_DEV_ROOT_TOKEN_ID=dev-only-token</code>
-4. Read: <code>hashicorp/vault:latest</code>
+
+1. Port 8200 is bound to <code>127.0.0.1</code>, so only this machine can reach it.
+2. <code>VAULT&#95;DEV&#95;ROOT&#95;TOKEN&#95;ID</code> sets a known token, which is fine only in a lab.
+3. The two exports tell the CLI where Vault is and who you are.
+4. <code>Sealed false</code> means Vault is unlocked and ready.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -290,13 +302,15 @@ vault kv get -version=1 secret/myapp/db           # read the older version
 vault kv metadata get secret/myapp/db             # versions and timestamps
 ```
 
-**Predict first.** What is the goal of this example: Store and read secrets with KV v2? <details><summary>Check your prediction</summary>The key-value engine is the simplest place to keep static secrets. Not run here: needs a live system I do not have here.</details>
+**Predict first.** After the second <code>put</code>, what does <code>get -version=1</code> return?
+
+<details><summary>Check your prediction</summary>The old password, <code>S3cr3t-for-lab</code>. KV version 2 keeps earlier versions, so a bad change can be undone. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>vault kv put secret/myapp/db username=appuser password=&#x27;S3cr3t-for-...</code>
-2. Read: <code>vault kv get secret/myapp/db                      # read the latest...</code>
-3. Read: <code>vault kv get -field=password secret/myapp/db      # print one field...</code>
-4. Read: <code>vault kv put secret/myapp/db username=appuser password=&#x27;Rotated-for...</code>
+
+1. <code>kv put</code> writes both fields. It replaces the whole secret, so leaving one out drops it.
+2. <code>-field=password</code> prints one value, which suits scripts.
+3. <code>metadata get</code> lists versions and times without showing the values.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -322,13 +336,15 @@ VAULT_TOKEN=$APP_TOKEN vault kv get secret/myapp/db      # allowed
 VAULT_TOKEN=$APP_TOKEN vault kv get secret/other/thing   # denied: permission denied
 ```
 
-**Predict first.** What is the goal of this example: Write a least-privilege policy and token? <details><summary>Check your prediction</summary>Never hand out the root token. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The command says <code>secret/myapp/db</code> but the policy says <code>secret/data/myapp/&#42;</code>. Is that a mistake?
+
+<details><summary>Check your prediction</summary>No. KV version 2 stores values under <code>data/</code> in the API, and the CLI hides that. A policy without <code>data/</code> would deny everything. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>cat &gt; myapp-read.hcl &lt;&lt;&#x27;EOF&#x27;</code>
-2. Read: <code>path &quot;secret/data/myapp/*&quot; {</code>
-3. Read: <code>capabilities = &#91;&quot;read&quot;&#93;</code>
-4. Read: <code>vault policy write myapp-read myapp-read.hcl      # load the policy</code>
+
+1. The policy grants only <code>read</code> on one path; anything not listed is denied.
+2. The token has that one policy and expires in an hour.
+3. The two reads test both sides: one works and one gives <code>permission denied</code>.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -355,13 +371,16 @@ vault write database/roles/app \
 vault read database/creds/app                     # a fresh user and password each time
 ```
 
-**Predict first.** What is the goal of this example: Generate dynamic database credentials? <details><summary>Check your prediction</summary>Use the database secrets engine so Vault creates and deletes real users with a TTL. Not run here: needs a live system I do not have here.</details>
+**Predict first.** You read <code>database/creds/app</code> twice. Do you get the same user?
+
+<details><summary>Check your prediction</summary>No. Each read creates a new database user, and both are removed after five minutes unless renewed. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>vault secrets enable database                     # note: secrets, ...</code>
-2. Read: <code>vault write database/config/pg</code>
-3. Read: <code>plugin_name=postgresql-database-plugin</code>
-4. Read: <code>allowed_roles=app</code>
+
+1. <code>secrets enable database</code> turns on the engine.
+2. The config gives Vault an admin login it uses to create users.
+3. The role's SQL says what each new user may do, here only <code>SELECT</code>.
+4. <code>default&#95;ttl=5m</code> means a leaked password soon stops working.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -404,13 +423,16 @@ steps:
         secret/data/myapp/db password | DB_PASSWORD ;
 ```
 
-**Predict first.** What is the goal of this example: Trust GitHub Actions with Vault using JWT? <details><summary>Check your prediction</summary>This lets a workflow log in to Vault with its OIDC token and fetch secrets, with no stored Vault token. Not run here: needs a live system I do not have here.</details>
+**Predict first.** A workflow on a feature branch asks for this role. Does Vault accept it?
+
+<details><summary>Check your prediction</summary>No. <code>bound&#95;claims</code> requires <code>refs/heads/main</code>, and the token says which branch it came from. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>vault auth enable jwt</code>
-2. Read: <code>vault write auth/jwt/config</code>
-3. Read: <code>oidc_discovery_url=&quot;https://token.actions.githubusercontent.com&quot;</code>
-4. Read: <code>bound_issuer=&quot;https://token.actions.githubusercontent.com&quot;   # GitH...</code>
+
+1. <code>auth enable jwt</code> lets Vault accept signed tokens.
+2. The config points to GitHub's address, so Vault can check the signature.
+3. The role ties one repository and branch to one policy for ten minutes.
+4. <code>id-token: write</code> lets the job request the token, and the action turns the secret into <code>DB&#95;PASSWORD</code>.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -448,13 +470,16 @@ jobs:
 }
 ```
 
-**Predict first.** What is the goal of this example: Use OIDC to reach AWS without keys? <details><summary>Check your prediction</summary>For AWS the same idea needs no Vault at all. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Someone forks the repository and runs the workflow. Can they take on the AWS role?
+
+<details><summary>Check your prediction</summary>No. The <code>sub</code> condition names your repository and branch, and a fork's token carries different values. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>id-token: write</code>
-2. Read: <code>contents: read</code>
-3. Read: <code>runs-on: ubuntu-latest</code>
-4. Read: <code>- uses: aws-actions/configure-aws-credentials@v4</code>
+
+1. <code>id-token: write</code> allows the job to ask for a token.
+2. The trust policy names GitHub as the identity provider.
+3. <code>aud</code> checks who the token is for, and <code>sub</code> checks where it came from. Leaving out <code>sub</code> is the dangerous mistake.
+4. <code>get-caller-identity</code> prints the role the job became.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -492,13 +517,16 @@ resources:
 # API server flag: --encryption-provider-config=/etc/kubernetes/enc/encryption-config.yaml
 ```
 
-**Predict first.** What is the goal of this example: Inspect and harden a Kubernetes Secret? <details><summary>Check your prediction</summary>Use this to see why base64 is not protection, then apply the first two controls: RBAC and encryption at rest. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The Secret's value looks scrambled in YAML. Is it encrypted?
+
+<details><summary>Check your prediction</summary>No, it is base64. The second command decodes it at once. Protection comes from RBAC and from encryption at rest. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>kubectl create secret generic db --from-literal=password=&#x27;lab-only-...</code>
-2. Read: <code>kubectl get secret db -o jsonpath=&#x27;{.data.password}&#x27; | base64 -d   ...</code>
-3. Read: <code>kubectl create namespace app</code>
-4. Read: <code>kubectl -n app create serviceaccount deployer</code>
+
+1. The role lists Deployments, Services and ConfigMaps. Secrets are left out on purpose.
+2. <code>auth can-i get secrets</code> should answer <code>no</code>.
+3. The encryption file makes the API server encrypt Secrets before storing them.
+4. <code>identity</code> comes last so old, unencrypted data can still be read. Existing Secrets must be written again to be encrypted.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -529,13 +557,16 @@ spec:
         defaultMode: 0400             # owner read only
 ```
 
-**Predict first.** What is the goal of this example: Mount a secret as a file, not an env var? <details><summary>Check your prediction</summary>Files are easier to rotate than env vars and do not leak through `env` output or crash dumps. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Name one way an environment variable leaks that a mounted file does not.
+
+<details><summary>Check your prediction</summary>Crash reports and debug pages often print all environment variables, and child processes inherit them. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>apiVersion: v1</code>
-2. Read: <code>kind: Pod</code>
-3. Read: <code>name: app</code>
-4. Read: <code>- name: app</code>
+
+1. The volume takes its content from the Secret <code>db</code>.
+2. Each key becomes a file, so the password is at <code>/etc/secrets/password</code>.
+3. <code>defaultMode: 0400</code> lets only the owner read it, so check that your app's user can.
+4. A mounted file is also updated when the Secret changes; an environment variable is not.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -589,13 +620,16 @@ spec:
         property: password
 ```
 
-**Predict first.** What is the goal of this example: Sync Vault into Kubernetes with External Secrets Operator? <details><summary>Check your prediction</summary>Install the operator, point a SecretStore at Vault, then declare which keys to pull. Not run here: needs a live system I do not have here.</details>
+**Predict first.** You change the password in Vault. How long until the Kubernetes Secret changes, and does the app notice?
+
+<details><summary>Check your prediction</summary>Up to about a minute, because of <code>refreshInterval: 1m</code>. An app that reads the value only at startup must be restarted. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>helm repo add external-secrets https://charts.external-secrets.io</code>
-2. Read: <code>helm install external-secrets external-secrets/external-secrets</code>
-3. Read: <code>-n external-secrets --create-namespace</code>
-4. Read: <code>kubectl -n external-secrets get pods               # wait for Running</code>
+
+1. Helm installs the operator in its own namespace.
+2. <code>SecretStore</code> says where Vault is and how to log in.
+3. <code>ExternalSecret</code> says which path and field to copy, and which Secret to create.
+4. The path has no <code>data/</code>, because the operator adds it for version 2.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -622,13 +656,15 @@ docker build --secret id=npmtoken,src=$HOME/.npm-token -t myapp:dev .
 docker history myapp:dev | grep -i npm   # expect no token anywhere in the layers
 ```
 
-**Predict first.** What is the goal of this example: Keep secrets out of Docker images? <details><summary>Check your prediction</summary>A secret copied into an image layer stays there even if a later step deletes it. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Would the token be visible if it were passed with <code>--build-arg</code>?
+
+<details><summary>Check your prediction</summary>Yes. Build arguments show up in the image history. A secret mount exists only while that one step runs. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>FROM node:22-alpine</code>
-2. Read: <code>WORKDIR /app</code>
-3. Read: <code>COPY package*.json ./</code>
-4. Read: <code>RUN --mount=type=secret,id=npmtoken</code>
+
+1. <code>--mount=type=secret</code> puts the file at <code>/run/secrets/npmtoken</code> for the <code>npm ci</code> line only.
+2. <code>docker build --secret</code> reads the token from a file in your home folder.
+3. The <code>docker history</code> check looks for traces of the token's name in the layers.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -660,13 +696,16 @@ aws iam delete-access-key --user-name ci-bot --access-key-id AKIAXXXXXXXXXXXXXXX
 # git filter-repo --replace-text expressions.txt   (everyone must re-clone afterwards)
 ```
 
-**Predict first.** What is the goal of this example: Run a rotation playbook after a leak? <details><summary>Check your prediction</summary>Use this order when a key is exposed. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why deactivate the key first and not delete it?
+
+<details><summary>Check your prediction</summary>Deactivating stops its use at once and can be undone if something important breaks. It also keeps the key listed while you investigate. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>aws iam update-access-key --user-name ci-bot</code>
-2. Read: <code>aws iam create-access-key --user-name ci-bot</code>
-3. Read: <code>vault kv put secret/ci/aws access_key=... secret_key=...</code>
-4. Read: <code>aws cloudtrail lookup-events</code>
+
+1. Step 1 stops the damage before anything else.
+2. Step 2 makes a replacement and stores it in the secret manager.
+3. Step 3 asks CloudTrail what the old key did. This lookup covers management events, not every data read.
+4. Step 4 finds other copies, and only then is the old key deleted. Rewriting history is tidying, not the fix.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -698,13 +737,16 @@ def run_tool(cmd_output: str) -> str:
 # expiry of days not years, and a human approval step before any write or deploy action.
 ```
 
-**Predict first.** What is the goal of this example: Give an AI agent a narrow key at runtime? <details><summary>Check your prediction</summary>Load the key from the environment or a secret manager when the process starts, never from the prompt or repo. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** A command prints a line with <code>ghp&#95;</code> and 36 letters. What does the model see?
+
+<details><summary>Check your prediction</summary><code>&#91;REDACTED&#93;</code>. <code>run&#95;tool</code> cleans the output before it goes back into the model's context. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import os</code>
-2. Read: <code>import re</code>
-3. Read: <code>API_KEY = os.environ&#91;&quot;LLM_API_KEY&quot;&#93;          # fails loudly if miss...</code>
-4. Read: <code>SECRET_RE = re.compile(r&quot;(sk-&#91;A-Za-z0-9_-&#93;{16,}|ghp_&#91;A-Za-z0-9&#93;{36}...</code>
+
+1. The key comes from the environment, and a missing key stops the program.
+2. <code>SECRET&#95;RE</code> matches three known shapes. It cannot catch a plain password, so treat it as one layer.
+3. <code>sub</code> replaces every match in the text.
+4. The comments hold the stronger controls: one key per agent, a spending cap and a short expiry.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

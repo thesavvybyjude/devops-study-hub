@@ -98,12 +98,15 @@ jobs:
       - run: ./deploy.sh production
 </code></pre>
 <p>Note: required reviewers on environments for private repositories need a paid plan (Team or Enterprise); on the free plan they work for public repositories.</p>
-<p><strong>Predict first.</strong> What is the goal of this example: Production approval gate (delivery approval)? <details><summary>Check your prediction</summary>GitHub Environments with required reviewers act as the &quot;delivery approval&quot; step. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>name: release</code>
-2. Read: <code>branches: &#91;main&#93;</code>
-3. Read: <code>contents: read</code>
-4. Read: <code>runs-on: ubuntu-latest</code></p>
+<p><strong>Predict first.</strong> Unit tests fail. Does <code>deploy-staging</code> run, and does anyone get asked to approve production?</p>
+<details><summary>Check your prediction</summary>Neither. <code>needs: build-test</code> stops staging, and <code>deploy-prod</code> needs staging, so the approval step is never reached. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The workflow starts on a push to main with a read-only token.</li>
+<li><code>needs</code> chains the three jobs, so each waits for the one before to succeed.</li>
+<li><code>environment: production</code> is what pauses the job. The required reviewers are set in the repository settings, not in this file.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">- run: make ___              # unit tests: any failure stops the line
 </code></pre>
@@ -122,12 +125,16 @@ server {
 <pre tabindex="0"><code class="language-bash">sudo nginx -t &amp;&amp; sudo systemctl reload nginx              # validate, then reload with no downtime
 for i in $(seq 1 50); do curl -s -o /dev/null -w &quot;%{http_code}\n&quot; localhost; done | sort | uniq -c
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Canary with Nginx weights? <details><summary>Check your prediction</summary>Send about 10 percent of traffic to the new version first and watch errors. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>upstream app {</code>
-2. Read: <code>server app_v1:8080 weight=9;   # stable version, 90% of requests</code>
-3. Read: <code>server app_v2:8080 weight=1;   # canary, 10% of requests</code>
-4. Read: <code>listen 80;</code></p>
+<p><strong>Predict first.</strong> You send 50 requests and the canary returns 500 for everything. Roughly what counts do you see?</p>
+<details><summary>Check your prediction</summary>About 45 lines of 200 and 5 of 500, because weights 9 and 1 split traffic 90 to 10. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>upstream app</code> lists both versions with their weights.</li>
+<li><code>nginx -t</code> checks the file before the reload, so a typo does not take the site down.</li>
+<li>The loop prints only status codes, and <code>sort | uniq -c</code> counts them.</li>
+<li>To roll back, remove the v2 line or mark it <code>down</code>, then reload.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">server app_v1:8080 weight=9;   # ___ version, 90% of requests
 </code></pre>
@@ -137,7 +144,7 @@ for i in $(seq 1 50); do curl -s -o /dev/null -w &quot;%{http_code}\n&quot; loca
 <section class="cyu"><h2>Check your understanding</h2><p>In delivery, who decides to release?</p><ul><li>A human or business rule<details><summary>Why?</summary><p>Correct. Delivery means every change is ready, and a person or business rule chooses when to release it.</p></details></li><li>The pipeline always<details><summary>Why?</summary><p>Not this one. A pipeline releasing every passing change automatically is deployment, not delivery.</p></details></li><li>The tester only<details><summary>Why?</summary><p>Not this one. Release decisions are not limited to testers. They can be business or product rules too.</p></details></li></ul></section>
 <section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#continuous-delivery">continuous delivery</a></li><li><a href="../glossary/#continuous-deployment">continuous deployment</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#enterprise/delivery-vs-deployment">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="adoption-path.html">❮ Adoption path · 8 min</a><a rel="next" href="environments-and-branches.html">Environments and branches · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="adoption-path.html">❮ Adoption path · 9 min</a><a rel="next" href="environments-and-branches.html">Environments and branches · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

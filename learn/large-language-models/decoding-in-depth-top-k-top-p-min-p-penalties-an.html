@@ -102,12 +102,16 @@ labels, weights = zip(*items)
 picks = [random.choices(labels, weights)[0] for _ in range(1000)]
 print({l: picks.count(l) for l in labels}, &quot;(all four appear, not just one)&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Sampling filters, penalties and verbalized sampling in plain Python? <details><summary>Check your prediction</summary>Sampling filters, penalties and verbalized sampling in plain Python Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import math, random</code>
-2. Read: <code>m = max(xs); e = &#91;math.exp((x - m) / t) for x in xs&#93;; s = sum(e)</code>
-3. Read: <code>return &#91;v / s for v in e&#93;</code>
-4. Read: <code>keep = sorted(range(len(p)), key=lambda i: -p&#91;i&#93;)&#91;:k&#93;</code></p>
+<p><strong>Predict first.</strong> The model is 92% sure of one word. How many words does top-k 3 keep, and how many does min-p 0.1 keep?</p>
+<details><summary>Check your prediction</summary>Three and one. Top-k always keeps three. Min-p follows how sure the model is. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>When the model is unsure (0.23), min-p and top-p both keep six.</li>
+<li>Min-p sets its limit as a share of the best word's chance.</li>
+<li>The repeat penalty lowers a word each time it has been used.</li>
+<li>The jokes are drawn by their stated chances, so all four appear.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___, random
 </code></pre>

@@ -86,12 +86,16 @@ for threshold in (0.8, 0.9):
         print(f&quot;  {q!r:45s} -&gt; {sc.get('A', q)}&quot;)
     print(&quot;  other tenant asking the same question -&gt;&quot;, sc.get(&quot;B&quot;, &quot;when is tuition due this term&quot;))
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A cache key that cannot leak across tenants, and a semantic cache with a risky threshold? <details><summary>Check your prediction</summary>A cache key that cannot leak across tenants, and a semantic cache with a risky threshold Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import hashlib, json, math, re, time</code>
-2. Read: <code>from collections import Counter</code>
-3. Read: <code>canon = json.dumps({&quot;t&quot;: tenant, &quot;m&quot;: model, &quot;v&quot;: prompt_version, &quot;...</code>
-4. Read: <code>return hashlib.sha256(canon.encode()).hexdigest()&#91;:16&#93;</code></p>
+<p><strong>Predict first.</strong> "when is tuition due" is saved. Someone asks "when is tuition refunded". What does the 0.8 cache answer?</p>
+<details><summary>Check your prediction</summary>The wrong thing: "due within 14 days". At 0.9 it says nothing, which is safer. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The exact cache key includes the tenant, model, prompt version and settings.</li>
+<li>Another tenant gets another key, so answers cannot leak.</li>
+<li>The semantic cache compares meaning, so nearly the same can be the opposite.</li>
+<li>Test the limit on pairs that look alike and differ.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___, json, math, re, time
 </code></pre>

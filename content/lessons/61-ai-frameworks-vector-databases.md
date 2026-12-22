@@ -319,13 +319,16 @@ for cls in (MemoryStore, SqliteStore):
     conformance(cls(), cls.__name__)
 ```
 
-**Predict first.** What is the goal of this example: Your own VectorStore interface, two backends and one conformance test? <details><summary>Check your prediction</summary>Your own VectorStore interface, two backends and one conformance test Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** You add a third database behind this interface. How do you know it behaves the same?
+
+<details><summary>Check your prediction</summary>Run the same five checks on it. They cover updates, deletes, order and keeping tenants apart. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import json, sqlite3</code>
-2. Read: <code>from abc import ABC, abstractmethod</code>
-3. Read: <code>import numpy as np</code>
-4. Read: <code>@abstractmethod</code>
+
+1. The abstract class lists the three methods every store must have.
+2. Both stores share one ranking function.
+3. <code>where</code> filters before ranking, so another tenant's rows are never considered.
+4. Your app calls the interface, so the database can be changed later.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -352,13 +355,16 @@ print(f"\nkeeping full float32 vectors on disk for re-scoring the 100M case: {re
 print("these are estimates: load test your own data before buying hardware")
 ```
 
-**Predict first.** What is the goal of this example: Capacity planning: memory by vector count, dimension and quantization? <details><summary>Check your prediction</summary>Capacity planning: memory by vector count, dimension and quantization Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** A million vectors with 768 numbers each: how much memory, and how much with int8?
+
+<details><summary>Check your prediction</summary>3.9 GiB, or 1.1 GiB with int8. The links between points do not shrink, so it is not a full quarter. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>GIB = 1024 ** 3</code>
-2. Read: <code>raw = n * d * bytes_per_value</code>
-3. Read: <code>links = n * (2 * M * 4 + 16) if graph else 0              # layer-0...</code>
-4. Read: <code>return (raw + links) * overhead * replicas / GIB</code>
+
+1. The raw size is count times length times bytes.
+2. The index adds links for each point.
+3. 30% is added as spare, and each copy multiplies the total.
+4. Compressed search keeps the full vectors on disk to check the best results: 381 GiB for 100 million.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -399,13 +405,16 @@ for sel in (0.5, 0.1, 0.01):
     print(f"{sel:10.2f}   {np.mean(got):24.1f}   {np.mean([len(r) for r, _ in it]):22.1f}   {np.mean([e for _, e in it]):10.0f}")
 ```
 
-**Predict first.** What is the goal of this example: Filtered search: post-filtering versus iterative scanning? <details><summary>Check your prediction</summary>Candidates are exact here, so the demo isolates what filtering does to the result count and how much of the index must be visited. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Only 1% of rows pass the filter and you want 10 results. How many do you get by filtering afterwards?
+
+<details><summary>Check your prediction</summary>0.5 on average. The 40 nearest rows almost never include ten that pass. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>rng = np.random.default_rng(0)</code>
-3. Read: <code>n, d = 20_000, 16</code>
-4. Read: <code>X = rng.normal(size=(n, d)).astype(&quot;float32&quot;); X /= np.linalg.norm(...</code>
+
+1. <code>ef</code> is how many near rows the index visits.
+2. Filtering afterwards throws away most of them.
+3. The second method doubles <code>ef</code> until it has ten.
+4. It works, but it visits about 1,392 rows instead of 40.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -455,13 +464,16 @@ for row in TRACE:
 print("this is the kind of plumbing frameworks provide; know it so you can read their traces")
 ```
 
-**Predict first.** What is the goal of this example: What a framework abstracts: a pipe-style chain with retries, fallback and tracing? <details><summary>Check your prediction</summary>What a framework abstracts: a pipe-style chain with retries, fallback and tracing Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The store fails once. Does the user notice?
+
+<details><summary>Check your prediction</summary>No. The trace shows one error and then success. It takes about 10 ms longer. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import time</code>
-2. Read: <code>TRACE = &#91;&#93;</code>
-3. Read: <code>self.fn, self.name, self.retries, self.fallback = fn, name or fn.__...</code>
-4. Read: <code>t = time.perf_counter()</code>
+
+1. <code>Step</code> wraps a function with a name, retries and a fallback.
+2. <code>|</code> joins steps, so the output of one goes to the next.
+3. Only connection errors are retried.
+4. Frameworks do this for you; knowing it helps you read their logs.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -492,13 +504,16 @@ latency_ok = True                                              # measure p95 for
 print("cutover:", "YES, keep the old index for rollback" if recall(r_new) > recall(r_old) and latency_ok else "NO, keep the old index")
 ```
 
-**Predict first.** What is the goal of this example: Embedding-model migration: compare indexes before cutover? <details><summary>Check your prediction</summary>Embedding-model migration: compare indexes before cutover Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The new model finds more right answers, 0.49 against 0.34. Can you mix old and new vectors in one index?
+
+<details><summary>Check your prediction</summary>No. They are different spaces, so the distances would mean nothing. Build a second index and switch. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>rng = np.random.default_rng(1)</code>
-3. Read: <code>n, dz, d_old, d_new, nq, k = 4000, 24, 48, 64, 200, 10</code>
-4. Read: <code>Z = rng.normal(size=(n, dz))                                   # th...</code>
+
+1. The "true meaning" is known here, so both can be scored.
+2. Only 25% of results are the same, so users will notice the change.
+3. The switch happens only if quality rises and speed is fine.
+4. The old index stays for a quick return.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -536,13 +551,16 @@ run(4, "4 workers")
 print("report percentiles at a stated recall target and concurrency, never an average alone")
 ```
 
-**Predict first.** What is the goal of this example: A latency harness: percentiles and concurrency? <details><summary>Check your prediction</summary>A latency harness: percentiles and concurrency Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Four workers instead of one: throughput doubles here. What happens to the slowest requests?
+
+<details><summary>Check your prediction</summary>They get much slower: p95 goes from 0.32 ms to 4.27 ms, while the median stays at 0.28. Your numbers will differ. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import time</code>
-2. Read: <code>from concurrent.futures import ThreadPoolExecutor</code>
-3. Read: <code>import numpy as np</code>
-4. Read: <code>rng = np.random.default_rng(2)</code>
+
+1. The first 50 searches warm up the machine and are not counted.
+2. Percentiles show the slow requests that an average hides.
+3. Throughput is the number of searches divided by the total time.
+4. Always say how many workers were used.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -586,13 +604,16 @@ class QdrantStore:                                            # implements upser
 #   SELECT id FROM chunks WHERE tenant = $1 ORDER BY embedding <=> $2 LIMIT 10;
 ```
 
-**Predict first.** What is the goal of this example: Framework, Qdrant and pgvector setup (not run here)? <details><summary>Check your prediction</summary>Written from the projects&#x27; documentation; package APIs change, so check the current docs and pin versions. Not run here: needs a live system I do not have here.</details>
+**Predict first.** What must change in your app to move from pgvector to Qdrant?
+
+<details><summary>Check your prediction</summary>Only the adapter. The rest of the code uses the same three methods. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>image: pgvector/pgvector:&lt;verified-tag&gt;</code>
-2. Read: <code>environment: { POSTGRES_PASSWORD: change-me-locally }</code>
-3. Read: <code>ports: &#91;&quot;5432:5432&quot;&#93;</code>
-4. Read: <code>image: qdrant/qdrant:&lt;verified-tag&gt;</code>
+
+1. Compose starts both databases locally.
+2. The adapter creates the collection if it is missing.
+3. The size and the distance must match your embedding model.
+4. The commented settings help pgvector return enough rows when a filter is strict.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -659,13 +680,16 @@ print("replay from the first checkpoint with a changed topic:", state3["draft"],
 print("lesson: state + checkpoints + an interrupt give you memory, human approval and replay without any framework magic")
 ```
 
-**Predict first.** What is the goal of this example: A tiny state graph with a reducer, checkpoints, an approval pause and a replay? <details><summary>Check your prediction</summary>No framework: plain functions, a merge rule, a snapshot after every node and a pause before the publish step. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The run stops before <code>publish</code>. What is needed to continue tomorrow?
+
+<details><summary>Check your prediction</summary>The saved state. It is loaded, a person approves, and the run goes on from there. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import json, copy</code>
-2. Read: <code>out = dict(state)</code>
-3. Read: <code>out&#91;k&#93; = state.get(k, &#91;&#93;) + v if isinstance(v, list) else v      # ...</code>
-4. Read: <code>return out</code>
+
+1. Each step returns only what it changed, and <code>merge</code> adds lists together.
+2. A copy is saved after every step.
+3. The draft was too short, so it was fixed and reviewed again.
+4. A replay starts from an old copy with a new topic, so you can test a change.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -743,13 +767,16 @@ try: all_down(["hi"])
 except ConnectionError: print("every model failed: the error reaches the caller")
 ```
 
-**Predict first.** What is the goal of this example: Agent middleware: fallback, call limit and message trimming? <details><summary>Check your prediction</summary>Three small wrappers stacked around a flaky primary model, tested offline with stand-in models. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The agent loops for ever. What stops it?
+
+<details><summary>Check your prediction</summary>The call limit. The fourth call raises an error: "more than 3 model calls". Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;Agent middleware: small wrappers around a model call that add a ...</code>
-2. Read: <code>without touching the agent loop. The &#x27;models&#x27; are stand-ins so the ...</code>
-3. Read: <code>class CallLimitExceeded(Exception): pass</code>
-4. Read: <code>return call(messages)</code>
+
+1. Each wrapper takes a call and returns a new one with something added.
+2. The fallback tries another model when the first is down.
+3. Trimming keeps the message list short.
+4. If every model fails, the error reaches the caller and is not hidden.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

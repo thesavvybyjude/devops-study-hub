@@ -54,12 +54,15 @@ helm repo update
 helm install kyverno kyverno/kyverno -n kyverno --create-namespace   # standalone mode is fine for a lab
 kubectl -n kyverno get pods                            # wait until all pods are Running
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Create a kind cluster and install Kyverno? <details><summary>Check your prediction</summary>kind runs Kubernetes inside Docker, so it costs nothing and runs fine on 16 GB. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>kind create cluster --name policy-lab                  # one-node c...</code>
-2. Read: <code>kubectl cluster-info --context kind-policy-lab         # confirm it...</code>
-3. Read: <code>helm repo add kyverno https://kyverno.github.io/kyverno/</code>
-4. Read: <code>helm repo update</code></p>
+<p><strong>Predict first.</strong> The Helm install finishes. Can you apply a policy straight away?</p>
+<details><summary>Check your prediction</summary>Wait until the Kyverno pods are Running. Before that, the policy types or the webhook may not be ready. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>kind create cluster</code> runs Kubernetes inside a Docker container.</li>
+<li><code>--context</code> makes sure you are talking to the lab cluster and not another one.</li>
+<li><code>helm repo add</code> and <code>update</code> fetch the chart list, and <code>--create-namespace</code> makes a home for Kyverno.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">kind ___ cluster --name policy-lab                  # one-node cluster in Docker
 </code></pre>
@@ -103,12 +106,15 @@ spec:
               - securityContext:
                   runAsNonRoot: true
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A Kyverno policy that blocks insecure Pods? <details><summary>Check your prediction</summary>Three rules: no privileged containers, no <code>latest</code> or missing tag, and containers must run as non-root. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>apiVersion: kyverno.io/v1</code>
-2. Read: <code>kind: ClusterPolicy</code>
-3. Read: <code>name: pod-baseline</code>
-4. Read: <code>background: true                    # also report on resources that...</code></p>
+<p><strong>Predict first.</strong> A pod has no <code>securityContext</code> at all. Which of the three rules does it break?</p>
+<details><summary>Check your prediction</summary>Only <code>run-as-non-root</code>. In the first rule <code>=()</code> means "check this only if it is present"; the third requires the setting. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>background: true</code> also checks what is already running.</li>
+<li><code>&#42;:&#42; &amp; !&#42;:latest</code> needs a tag, and the tag must not be <code>latest</code>.</li>
+<li>Every rule starts in <code>Audit</code>, so nothing breaks on the first day.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">background: true                    # ___ report on resources that already exist
 </code></pre>
@@ -118,7 +124,7 @@ spec:
 <section class="cyu"><h2>Check your understanding</h2><p>What does admission policy do for a privileged pod?</p><ul><li>Rejects it before it is stored<details><summary>Why?</summary><p>Correct. Admission is the cluster&#x27;s gate.</p></details></li><li>Lets it start and logs it<details><summary>Why?</summary><p>Not this one. That would be audit mode.</p></details></li><li>Deletes it afterwards<details><summary>Why?</summary><p>Not this one. Admission acts before creation.</p></details></li></ul></section>
 <section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#admission-control">admission control</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#policy-as-code/admission-control">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="test-policies.html">❮ Test policies · 8 min</a><a rel="next" href="audit-then-enforce.html">Audit then enforce · 9 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="test-policies.html">❮ Test policies · 9 min</a><a rel="next" href="audit-then-enforce.html">Audit then enforce · 9 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

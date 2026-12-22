@@ -100,12 +100,16 @@ kubectl rollout status deployment/web
 kubectl delete pod -l app=web --wait=false
 kubectl get pods -l app=web -w
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Project 5: A minimal Deployment, Service and NetworkPolicy? <details><summary>Check your prediction</summary>A starting point for your own app. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>apiVersion: apps/v1</code>
-2. Read: <code>kind: Deployment</code>
-3. Read: <code>name: web</code>
-4. Read: <code>replicas: 2</code></p>
+<p><strong>Predict first.</strong> Both pods are deleted at once. What do you see?</p>
+<details><summary>Check your prediction</summary>Two new pods start by themselves, because the Deployment wants two. For a moment none is ready, so the site is briefly down. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The readiness probe keeps a pod out of the Service until it answers.</li>
+<li>The memory limit stops one pod using the whole node.</li>
+<li>The policy allows traffic only from the namespace called <code>ingress</code>; change it to match yours.</li>
+<li><code>-w</code> lets you watch the replacement happen.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">apiVersion: ___/v1
 </code></pre>

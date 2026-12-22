@@ -74,12 +74,16 @@ print(sum(p.numel() for p in trainable), &quot;trainable parameters&quot;)
 # model.compile(optimizer=&quot;adamw&quot;, loss=keras.losses.SparseCategoricalCrossentropy(from_logits=True), metrics=[&quot;accuracy&quot;])
 # model.fit(X_train, y_train, validation_split=0.2, epochs=5)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Transfer learning with a pretrained CNN, and the Keras equivalent (not run here)? <details><summary>Check your prediction</summary>Model names and weights change between releases; check the current torchvision and Keras documentation. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import torch</code>
-2. Read: <code>from torch import nn</code>
-3. Read: <code>from torchvision import models</code>
-4. Read: <code>weights = models.ResNet18_Weights.DEFAULT                   # pretr...</code></p>
+<p><strong>Predict first.</strong> The network has millions of weights. How many are trained here?</p>
+<details><summary>Check your prediction</summary>2,565: 512 times 5, plus 5. Only the new last layer learns. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The pretrained weights already know shapes and textures.</li>
+<li><code>requires&#95;grad = False</code> freezes them.</li>
+<li><code>net.fc</code> is replaced with a layer for 5 classes.</li>
+<li><code>weights.transforms()</code> prepares pictures the same way as in the original training.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___
 </code></pre>

@@ -91,12 +91,16 @@ for n in range(30000): lsm.put(rnd.randrange(10**9), n)
 print(f&quot;LSM: wrote {lsm.user} user keys, {lsm.disk} key-writes to disk -&gt; write amplification ~{lsm.disk/lsm.user:.1f}x&quot;)
 print(&quot;B-tree note: changing one 100-byte row rewrites a whole 8192-byte page: ~82x at the page level, plus a WAL copy&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Reading query plans and measuring LSM write amplification? <details><summary>Check your prediction</summary>Real SQLite query plans show a table scan, an index search and then a covering index. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>&quot;&quot;&quot;Query plans with a real SQLite, plus a toy LSM tree that counts ...</code>
-2. Read: <code>import sqlite3, random</code>
-3. Read: <code>db = sqlite3.connect(&quot;:memory:&quot;)</code>
-4. Read: <code>db.execute(&quot;create table orders(id integer primary key, customer in...</code></p>
+<p><strong>Predict first.</strong> What does the plan say without an index, and with one that holds every column asked for?</p>
+<details><summary>Check your prediction</summary><code>SCAN orders</code>, then <code>COVERING INDEX</code>. The first reads all 20,000 rows; the last never touches the table. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The plain index finds the rows but still fetches them from the table.</li>
+<li><code>explain query plan</code> shows this before you run the query.</li>
+<li>The LSM tree writes each key about 9.5 times as it merges files.</li>
+<li>Indexes make reading faster and writing slower.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___, random
 </code></pre>
@@ -129,12 +133,16 @@ s.recover()
 print(&quot;after replaying the WAL    :&quot;, s.read(&quot;balance&quot;, s.clock))
 assert s.read(&quot;balance&quot;, snap) == 100 and s.read(&quot;balance&quot;, s.clock) == 50
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Write-ahead log recovery and snapshot reads? <details><summary>Check your prediction</summary>A commit is written to the log first. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>&quot;&quot;&quot;Write-ahead log recovery and MVCC snapshots in about 50 lines.&quot;&quot;&quot;</code>
-2. Read: <code>def <strong>init</strong>(self): self.log, self.versions, self.clock = &#91;&#93;, {}, 0</code>
-3. Read: <code>self.clock += 1; txid = self.clock</code>
-4. Read: <code>self.log.append((&quot;COMMIT&quot;, txid, writes))          # 1. log first (...</code></p>
+<p><strong>Predict first.</strong> The power fails after the log is written but before the data. Is the payment lost?</p>
+<details><summary>Check your prediction</summary>No. The data says 80, and replaying the log gives the right 50. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The log is written first, and that is the moment it counts.</li>
+<li>Every change keeps the old version with a number.</li>
+<li>A report started earlier still sees 100, so its numbers agree with each other.</li>
+<li><code>recover</code> rebuilds everything from the log.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">self.log.append((&quot;COMMIT&quot;, txid, ___))          # 1. log first (this is the durable fact)
 </code></pre>

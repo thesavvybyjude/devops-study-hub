@@ -72,12 +72,15 @@ probe_success                       # 1 means reachable from outside
 probe_duration_seconds              # probe latency
 100 - avg by(instance)(rate(node_cpu_seconds_total{mode=&quot;idle&quot;}[5m])) * 100   # host CPU percent
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Prometheus scrape config and PromQL? <details><summary>Check your prediction</summary>Prometheus pulls <code>/metrics</code> from each target every <code>scrape_interval</code>. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>global: { scrape_interval: 15s }</code>
-2. Read: <code>- job_name: prometheus</code>
-3. Read: <code>static_configs: &#91;{ targets: &#91;&#x27;prometheus:9090&#x27;&#93; }&#93;</code>
-4. Read: <code>- job_name: cadvisor                 # per-container CPU and memory</code></p>
+<p><strong>Predict first.</strong> <code>up</code> is 1 for the blackbox job but <code>probe&#95;success</code> is 0. What does that combination mean?</p>
+<details><summary>Check your prediction</summary>Prometheus can reach the blackbox exporter, but the exporter cannot reach your site. The exporter is fine and the site, DNS or TLS is not. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>scrape&#95;interval: 15s</code> sets how often targets are read.</li>
+<li>The blackbox job passes the site's address as a parameter and then points the scrape at <code>blackbox:9115</code>.</li>
+<li>The middle relabel rule copies the site's address into <code>instance</code>, so graphs show the site and not the exporter.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">- job_name: cadvisor                 # per-container CPU and ___
 </code></pre>
@@ -106,12 +109,16 @@ export default function () {
 </code></pre>
 <pre tabindex="0"><code class="language-bash">docker run --rm -i --network host -e BASE_URL=http://localhost:8080 grafana/k6 run - &lt; loadtest.js
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Load test with k6? <details><summary>Check your prediction</summary>Checks latency percentiles and error rate under many virtual users; it does not explain why something is slow. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import http from &#x27;k6/http&#x27;;</code>
-2. Read: <code>import { check, sleep } from &#x27;k6&#x27;;</code>
-3. Read: <code>const BASE = __ENV.BASE_URL || &#x27;http://localhost:8080&#x27;;   // no tra...</code>
-4. Read: <code>export const options = {</code></p>
+<p><strong>Predict first.</strong> The test finishes with a p95 of 900 ms and no errors. Does k6 exit with success?</p>
+<details><summary>Check your prediction</summary>No. The threshold <code>p(95)&lt;800</code> failed, so k6 exits with a non-zero code and a pipeline would stop. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>stages</code> ramps to 5 users, then to 15 over 30 seconds, then down.</li>
+<li>Each virtual user calls the health endpoint, checks for a 200 and waits a second.</li>
+<li><code>thresholds</code> turn the results into pass or fail; a failed <code>check</code> alone does not.</li>
+<li><code>-e BASE&#95;URL</code> sets the target without editing the script.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___ from 'k6/http';
 </code></pre>

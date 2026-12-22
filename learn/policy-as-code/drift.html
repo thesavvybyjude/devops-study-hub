@@ -80,12 +80,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Detect drift on a schedule? <details><summary>Check your prediction</summary><code>-refresh-only</code> compares real cloud state with the saved state. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>name: drift-check</code>
-2. Read: <code>schedule: &#91;{ cron: &quot;17 5 * * *&quot; }&#93;     # every day at 05:17 UTC</code>
-3. Read: <code>workflow_dispatch: {}</code>
-4. Read: <code>id-token: write                        # for OIDC to the cloud</code></p>
+<p><strong>Predict first.</strong> <code>terraform plan</code> returns exit code 2. Does the job fail?</p>
+<details><summary>Check your prediction</summary>No. With <code>-detailed-exitcode</code>, 2 means differences were found. The job opens an issue and passes. Only 1, a real error, fails it. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The schedule runs daily, and <code>workflow&#95;dispatch</code> lets you start it by hand.</li>
+<li><code>terraform&#95;wrapper: false</code> matters because the wrapper hides the real exit code.</li>
+<li><code>set +e</code> stops the shell quitting on code 2 before it can be read.</li>
+<li><code>-refresh-only</code> compares the state with the cloud and changes nothing. The role is read-only too.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">id-token: write                        # for ___ to the cloud
 </code></pre>

@@ -75,12 +75,16 @@ journalctl -p err -b --no-pager | tail -n 30   # recent errors from this boot
 dmesg -T | grep -i -E 'out of memory|killed process' | tail -n 5   # OOM killer evidence
 ps -eo pid,ppid,cmd,%cpu,%mem --sort=-%cpu | head -n 8   # top CPU consumers
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: First five minutes on a sick Linux server? <details><summary>Check your prediction</summary>Run this read-only triage when the scenario says &quot;the server is slow or down&quot;. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>set -u                                  # fail on unset variables</code>
-2. Read: <code>uptime                                  # load average: three numbe...</code>
-3. Read: <code>free -h                                 # real usage = used minus c...</code>
-4. Read: <code>df -h                                   # disk space per filesystem...</code></p>
+<p><strong>Predict first.</strong> <code>df -h</code> shows 60% used, but programs say "No space left on device". Which command explains it?</p>
+<details><summary>Check your prediction</summary><code>df -i</code>. The disk may be out of inodes, which happens with millions of tiny files. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The script only reads, so it is safe on a live server.</li>
+<li>Three load numbers show the trend: rising if the first is highest.</li>
+<li><code>ss -ltnp</code> lists what is listening, and <code>systemctl --failed</code> lists broken services.</li>
+<li>The <code>dmesg</code> line looks for programs killed for using too much memory.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">set -u                                  # fail on ___ variables
 </code></pre>

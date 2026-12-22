@@ -29,7 +29,7 @@ character: Chidi
 **Payoff line:** LAYERS BEAT LOCKS / Prevent, detect, recover, and test the restore.
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** One firewall is not a security plan. Here is the layered way, from least privilege to tested backups, in 80 seconds. #devops #security #securityplus
-**On-screen terms:** firewall, defence in depth, least privilege, default deny, ufw, shift left, pre-commit, gitleaks, Trivy, OIDC, short-lived credentials, SIEM, 3-2-1 backups, restic, RTO, Security+ SY0-701
+**On-screen terms:** firewall, defence in depth, least privilege, default deny, ufw, shift left, pre-commit, gitleaks, Trivy, OIDC, short-lived credentials, SIEM, 3-2-1 backups, restic, RTO, Security+ SY0-801
 **Motion notes:**
 - Beat 1 to 2 is the hook: the strike-through slash lands on the word "Fact", then the split screen punches in on the beat.
 - Act break after beat 3 ("one lock"): music drops, then rebuilds as the first layer is added in beat 5.

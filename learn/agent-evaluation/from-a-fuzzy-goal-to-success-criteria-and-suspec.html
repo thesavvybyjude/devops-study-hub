@@ -88,12 +88,16 @@ for name, limit in CRITERIA.items():
     v = measured[name]; ok = v &gt;= limit if name.endswith(&quot;_min&quot;) else v &lt;= limit
     print(f&quot;{name:20} limit {limit:&gt;6} measured {v:&gt;6} {'PASS' if ok else 'FAIL'}&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Normalised grading, a broken-test detector, pass^k and a criteria check? <details><summary>Check your prediction</summary>Four cases with four trials each. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import json</code>
-2. Read: <code>def normalise(s): return &quot; &quot;.join(s.lower().split())</code>
-3. Read: <code>{&quot;id&quot;: 1, &quot;gold&quot;: &quot;refund&quot;, &quot;outputs&quot;: &#91;&quot;Refund&quot;, &quot; refund &quot;, &quot;refu...</code>
-4. Read: <code>{&quot;id&quot;: 2, &quot;gold&quot;: &quot;cancel&quot;, &quot;outputs&quot;: &#91;&quot;cancel&quot;, &quot;cancel&quot;, &quot;Cancel...</code></p>
+<p><strong>Predict first.</strong> Task 3 fails every time, but the answers look right. What is wrong?</p>
+<details><summary>Check your prediction</summary>The test. It wants "escalate" and gets "escalate to a human". Fix the label. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Ignoring capitals and spaces fixes tasks 1 and 2.</li>
+<li>0% on every try is a sign of a broken test.</li>
+<li>Task 4 passes half the time, which is a real reliability problem.</li>
+<li>The release check fails on invented IDs: 2, where 0 are allowed.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___
 </code></pre>

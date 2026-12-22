@@ -17,6 +17,7 @@ A module opts in with `clear: true` in its front matter. `tools/check_clear.py` 
 ## Honesty rules
 
 - A prediction answer states real output only when the example was run. Otherwise it says `Not run here` and gives the reason.
+- The Predict question asks what the code does or prints, never "what is the goal of this example". Each Trace step says why a part is there; it does not repeat the code. `tools/check_clear.py` fails on both.
 - Rebuild blocks use fenced `bash` or `sh` only when they parse; every other language is fenced as `text` so the code-block check does not try to compile the blanks.
 - Content is written in the author's own words. No copied book, paper or transcript text, and quotes stay under 15 words.
 - DevSecOps content is defensive only. Certificates are self-assessed, never accredited.

@@ -5,6 +5,7 @@ Checks, for each marked module:
   - the Overview has "You will be able to:" and "Before you start:"
   - every concept has a plain-words layer (<!-- simple: ... -->) and an under-the-hood layer (<!-- deep: ... -->)
   - every example linked from a concept (<!-- ex: N -->) has a Predict first, a Trace it and a Rebuild it step
+  - no example uses a filler question ("What is the goal of this example") or a Trace step that only repeats the code ("Read:")
   - the Quiz has at least three questions that start with "Recall"
 Exit code 1 if anything is missing."""
 import os, re, sys
@@ -34,6 +35,9 @@ for f in sorted(os.listdir(LES)):
             eh, em = examples[int(m.group(1))]
             for label in ('**Predict first.**', '**Trace it.**', '**Rebuild it.**'):
                 if label not in em: bad.append(f'{f}: example "{eh}" lacks {label}')
+    for eh, em in examples:
+        if 'What is the goal of this example' in em: bad.append(f'{f}: example "{eh}" has a filler Predict question; ask what the code does')
+        if re.search(r'^\d+\. Read: ', em, re.M): bad.append(f'{f}: example "{eh}" has a Trace step that only repeats the code')
     recall = [h for h, _ in split(S['Quiz'], '### ')[1] if h.startswith('Recall')]
     if len(recall) < 3: bad.append(f'{f}: Quiz has {len(recall)} recall questions, needs at least 3')
 for b in bad: print('CLEAR', b)

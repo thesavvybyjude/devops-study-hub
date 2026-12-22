@@ -55,12 +55,15 @@ semgrep scan --config p/python --config p/flask --json -o semgrep.json .
 # Count findings per rule id
 python3 -c &quot;import json,collections;d=json.load(open('semgrep.json'));print(collections.Counter(r['check_id'] for r in d['results']))&quot;
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Scan code with Semgrep? <details><summary>Check your prediction</summary>Semgrep installs with pip and runs without a server. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>python3 -m venv .venv &amp;&amp; source .venv/bin/activate</code>
-2. Read: <code>pip install semgrep</code>
-3. Read: <code>semgrep scan --config p/ci --error .</code>
-4. Read: <code>semgrep scan --config p/python --config p/flask --json -o semgrep.j...</code></p>
+<p><strong>Predict first.</strong> Why does the first scan have <code>--error</code> and the second does not?</p>
+<details><summary>Check your prediction</summary>The first is a gate, so findings must fail it. The second only collects results in a file for triage. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>p/ci</code> is a small, low-noise rule set.</li>
+<li><code>p/python</code> and <code>p/flask</code> add rules for this stack.</li>
+<li>The last line counts findings per rule, which shows the pattern to fix first.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">python3 -m ___ .venv &amp;&amp; source .venv/bin/activate
 </code></pre>
@@ -78,12 +81,15 @@ rules:
 <pre tabindex="0"><code class="language-bash">semgrep scan --config rules/no-sql-concat.yml app_bad.py   # flags the vulnerable query
 semgrep scan --config rules/no-sql-concat.yml app_good.py  # after the fix: 0 findings
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Write a custom Semgrep rule? <details><summary>Check your prediction</summary>When your team repeats a mistake, encode it once. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>- id: team.no-sql-concat</code>
-2. Read: <code>languages: &#91;python&#93;</code>
-3. Read: <code>severity: ERROR</code>
-4. Read: <code>message: Build SQL with placeholders (?), never by joining strings.</code></p>
+<p><strong>Predict first.</strong> <code>app&#95;good.py</code> still calls <code>execute</code>. Why is it not flagged?</p>
+<details><summary>Check your prediction</summary>The rule matches only <code>execute</code> with a joined string inside. The fixed code passes a plain string and a separate value. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>id</code>, <code>severity</code> and <code>message</code> are what the developer sees, so the message says what to do.</li>
+<li><code>$DB</code> and <code>$Q</code> are wildcards, and <code>...</code> matches anything.</li>
+<li>Testing on a bad file and a good file proves the rule catches the problem and stays quiet otherwise.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">message: Build SQL ___ placeholders (?), never by joining strings.
 </code></pre>

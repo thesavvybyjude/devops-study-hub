@@ -69,12 +69,16 @@ custodian run --dryrun -s out s3-audit.yml               # writes results under 
 jq length out/s3-missing-public-block/resources.json     # how many offenders
 jq -r '.[].Name' out/s3-missing-public-block/resources.json   # their names
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Audit S3 buckets with Cloud Custodian? <details><summary>Check your prediction</summary>Filters only, so this is a read-only audit. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>- name: s3-missing-public-block</code>
-2. Read: <code>resource: aws.s3</code>
-3. Read: <code>description: Buckets that do not have all four public access blocks...</code>
-4. Read: <code>- type: check-public-block          # with no keys it returns bucke...</code></p>
+<p><strong>Predict first.</strong> Does running this audit change any bucket?</p>
+<details><summary>Check your prediction</summary>No. The policies have filters and no actions, <code>--dryrun</code> adds safety, and the profile is read-only. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The first policy finds buckets missing any of the four public access blocks.</li>
+<li><code>state: false</code> finds buckets without default encryption, and <code>&quot;tag:owner&quot;: absent</code> finds untagged ones.</li>
+<li><code>custodian validate</code> checks the file offline first.</li>
+<li>Results are saved per policy, and <code>jq length</code> counts the offenders.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">description: Buckets ___ do not have all four public access blocks on.
 </code></pre>

@@ -68,12 +68,16 @@ for p in sorted(pathlib.Path(path).rglob(&quot;*&quot;)):
 json.dump(bom, open(&quot;aibom.json&quot;, &quot;w&quot;), indent=2)
 # When loading with transformers: keep trust_remote_code=False (the default)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Safer model downloads and a quick AIBOM? <details><summary>Check your prediction</summary>Use this before any model reaches a notebook or server. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>from huggingface_hub import snapshot_download</code>
-2. Read: <code>import hashlib, json, pathlib</code>
-3. Read: <code>path = snapshot_download(</code>
-4. Read: <code>repo_id=&quot;ORG/MODEL&quot;,</code></p>
+<p><strong>Predict first.</strong> Why allow <code>&#42;.safetensors</code> and leave out pickle files?</p>
+<details><summary>Check your prediction</summary>Loading a pickle can run code hidden in it. Safetensors holds only numbers. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>revision</code> pins one commit, so the model cannot change under you.</li>
+<li><code>allow&#95;patterns</code> downloads only the listed file types.</li>
+<li>The loop hashes every file, and <code>aibom.json</code> records what you have.</li>
+<li>Comparing the hashes later shows whether a file was altered.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">from ___ import snapshot_download
 </code></pre>

@@ -79,12 +79,15 @@ done
 # Same idea with plain grep when you only need the file list
 grep -l '&quot;name&quot;: &quot;log4j-core&quot;' sboms/*.cdx.json
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Answer "are we affected?" from stored SBOMs? <details><summary>Check your prediction</summary>Use this when a headline CVE lands and you have a folder of SBOMs, one per release. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>for f in sboms/<em>.cdx.json; do</code>
-2. Read: <code>jq -r --arg f &quot;$f&quot; &#x27;.components&#91;&#93; | select(.name==&quot;openssl&quot;) | &quot;($...</code>
-3. Read: <code>grep -l &#x27;&quot;name&quot;: &quot;log4j-core&quot;&#x27; sboms/</em>.cdx.json</code>
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> A flaw in openssl is announced at 9 a.m. You have 40 stored SBOMs. Do you need to pull 40 images?</p>
+<details><summary>Check your prediction</summary>No. The loop searches the stored files and prints each match with its version, in seconds. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>--arg f &quot;$f&quot;</code> passes the file name into <code>jq</code>, so each result says which image it is about.</li>
+<li><code>select(.name==&quot;openssl&quot;)</code> keeps one component.</li>
+<li>The <code>grep</code> depends on the exact spacing in the file, so use <code>jq</code> when accuracy matters.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">for f in sboms/*.cdx.___; do echo &quot;$f&quot;; done
 </code></pre>

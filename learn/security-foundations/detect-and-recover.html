@@ -79,12 +79,16 @@ sudo journalctl -u ssh --since &quot;1 hour ago&quot; | grep &quot;Failed passwo
 logger -p auth.notice &quot;security-lab: test event&quot;   # write a test event to syslog
 sudo journalctl -t security-lab -n 1               # confirm it arrived (this is what a SIEM agent forwards)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Read failed logins from the logs (a tiny detective control)? <details><summary>Check your prediction</summary>Auth failures are an indicator of malicious activity: a spike means brute force or password spraying. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>sudo journalctl -u ssh --since &quot;1 hour ago&quot; | grep &quot;Failed password&quot;</code>
-2. Read: <code>| awk &#x27;{for(i=1;i&lt;=NF;i++) if($i==&quot;from&quot;) print $(i+1)}&#x27; | sort | u...</code>
-3. Read: <code>logger -p auth.notice &quot;security-lab: test event&quot;   # write a test e...</code>
-4. Read: <code>sudo journalctl -t security-lab -n 1               # confirm it arr...</code></p>
+<p><strong>Predict first.</strong> The top line reads <code>212 203.0.113.9</code>. What does it tell you?</p>
+<details><summary>Check your prediction</summary>That address failed to log in 212 times in the last hour, which looks like automated password guessing. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>journalctl -u ssh --since</code> reads recent SSH logs, and <code>grep</code> keeps the failures.</li>
+<li>The <code>awk</code> loop prints the word after "from", which is the source address.</li>
+<li><code>sort | uniq -c | sort -rn</code> counts and ranks the addresses.</li>
+<li><code>logger</code> writes a test event so you can confirm logging works.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">sudo ___ -u ssh --since &quot;1 hour ago&quot; | grep &quot;Failed password&quot;
 </code></pre>
@@ -99,12 +103,16 @@ time restic -r /mnt/backupdisk/repo restore latest --target /tmp/restore-test   
 diff -r ~/project /tmp/restore-test/home/$USER/project &amp;&amp; echo &quot;restore verified&quot;
 # copy 3: off-site, for example to a free-tier object store, with: restic copy or rclone
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: 3-2-1 backups with restic, and a timed restore? <details><summary>Check your prediction</summary>A backup you have never restored is a hope, not a control. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>sudo apt install -y restic</code>
-2. Read: <code>export RESTIC_PASSWORD=&#x27;use-a-long-passphrase&#x27;            # lab onl...</code>
-3. Read: <code>restic init -r /mnt/backupdisk/repo                       # copy 2 ...</code>
-4. Read: <code>restic -r /mnt/backupdisk/repo backup ~/project           # takes a...</code></p>
+<p><strong>Predict first.</strong> Which line proves the backup is usable?</p>
+<details><summary>Check your prediction</summary>The <code>diff -r</code> after the restore. If the restored files match, it prints <code>restore verified</code>. A snapshot in a list proves only that something was saved. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>restic init</code> creates an encrypted repository; without the password nobody can read it, including you.</li>
+<li><code>backup</code> takes a snapshot and stores only changed data.</li>
+<li><code>time</code> measures the restore, which is your real recovery time.</li>
+<li>This is the second copy. The rule still needs a third one off site.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">sudo apt ___ -y restic
 </code></pre>
@@ -117,12 +125,16 @@ sha256sum -c evidence.img.sha256                          # later proof the orig
 chmod 444 evidence.img                                    # make the original read-only
 # for a real device image (only on a disk you own): sudo dd if=/dev/sdX of=evidence.img bs=4M status=progress conv=noerror,sync
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Hash evidence before and after copying? <details><summary>Check your prediction</summary>Forensics basics on a file image: the two digests must match, and analysis uses the copy. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>sha256sum evidence.img | tee evidence.img.sha256          # record ...</code>
-2. Read: <code>cp evidence.img working-copy.img                          # analyse...</code>
-3. Read: <code>sha256sum evidence.img working-copy.img                   # both li...</code>
-4. Read: <code>sha256sum -c evidence.img.sha256                          # later p...</code></p>
+<p><strong>Predict first.</strong> You analyse <code>working-copy.img</code> and change it by accident. Is the evidence ruined?</p>
+<details><summary>Check your prediction</summary>No. The original is untouched, and <code>sha256sum -c</code> can prove it. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The first hash is taken at collection time and saved to a file with <code>tee</code>.</li>
+<li>The copy is made next, and two matching digests show it is exact.</li>
+<li><code>-c</code> rechecks the original against the saved hash at any later date.</li>
+<li><code>chmod 444</code> guards against mistakes, not against a determined person, so also record who handled it.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">sha256sum evidence.img | tee evidence.img.sha256          # ___ the digest at collection time
 </code></pre>

@@ -89,12 +89,16 @@ while IFS= read -r line; do
 done &lt; &lt;(grep -rn 'checkov:skip' --include='*.tf' . || true)
 exit $bad
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Exceptions with expiry in Trivy and Checkov? <details><summary>Check your prediction</summary>Trivy understands <code>exp:</code> dates. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>echo &quot;AVD-AWS-0107 exp:2027-03-01&quot; &gt;&gt; .trivyignore</code>
-2. Compare the result with what the lesson says to expect.
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> A <code>checkov:skip</code> comment has no date. What does the script do?</p>
+<details><summary>Check your prediction</summary>It prints <code>NO EXPIRY</code> and returns 1, so the check fails. An exception without an end becomes permanent. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Trivy understands <code>exp:</code> itself and stops ignoring after that date.</li>
+<li>Checkov has no expiry, so the date is written in the reason and the script reads it.</li>
+<li><code>grep -oE</code> pulls out the date, and dates in this format compare correctly as text.</li>
+<li><code>bad=1</code> lets the loop finish, so you see every problem at once.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">Write the first line of &quot;Exceptions with expiry in Trivy and Checkov&quot;: ___
 </code></pre>
@@ -122,12 +126,16 @@ spec:
           namespaces: [&quot;batch&quot;]
           names: [&quot;legacy-batch-*&quot;]                  # only these Pods
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: An exception in Kubernetes that deletes itself? <details><summary>Check your prediction</summary>A Kyverno PolicyException exempts one workload from one rule. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>apiVersion: kyverno.io/v2</code>
-2. Read: <code>kind: PolicyException</code>
-3. Read: <code>name: legacy-batch-root</code>
-4. Read: <code>namespace: batch</code></p>
+<p><strong>Predict first.</strong> On 1 March 2027 nobody remembers this exception. What happens?</p>
+<details><summary>Check your prediction</summary>Kyverno's cleanup controller deletes it, and the rule applies to new pods again. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The <code>ttl</code> label holds the moment of deletion.</li>
+<li>The annotations record the owner, the ticket and the reason.</li>
+<li><code>ruleNames</code> excuses one rule, not the whole policy.</li>
+<li><code>match</code> limits it to pods with one name pattern in one namespace. Kyverno must be set up to allow exceptions.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">cleanup.kyverno.io/ttl: &quot;2027-03-01T00:00:00Z&quot;   # deleted ___ after this moment
 </code></pre>

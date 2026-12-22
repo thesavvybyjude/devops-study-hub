@@ -70,20 +70,25 @@
 # ops/scripts/verify.sh  usage: BASE=https://status.example.org ./verify.sh
 set -u
 BASE=&quot;${BASE:-http://localhost:8080}&quot;; fail=0
+HOST=$(echo &quot;$BASE&quot; | sed -E 's#^https?://##; s#[:/].*##')   # the name only: no scheme, port or path
 check() { if eval &quot;$2&quot; &gt;/dev/null 2&gt;&amp;1; then echo &quot;PASS  $1&quot;; else echo &quot;FAIL  $1&quot;; fail=1; fi; }
 check &quot;health endpoint returns ok&quot;   &quot;curl -fsS $BASE/api/health | grep -q ok&quot;
 check &quot;web page loads&quot;               &quot;curl -fsS $BASE/ | grep -qi '&lt;html'&quot;
-check &quot;API port is not public&quot;       &quot;! curl -fsS --max-time 3 ${BASE%:*}:5000/api/health&quot;
+check &quot;API port is not public&quot;       &quot;! curl -fsS --max-time 3 http://$HOST:5000/api/health&quot;
 check &quot;security headers present&quot;     &quot;curl -sI $BASE/ | grep -qi 'x-content-type-options'&quot;
 check &quot;no env file tracked in git&quot;   &quot;[ -z \&quot;\$(git ls-files | grep -E '(^|/)\\.env$')\&quot; ]&quot;
 exit $fail
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A single verify script for every proof line? <details><summary>Check your prediction</summary>One command that runs all the proofs. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>BASE=&quot;${BASE:-http://localhost:8080}&quot;; fail=0</code>
-2. Read: <code>check() { if eval &quot;$2&quot; &gt;/dev/null 2&gt;&amp;1; then echo &quot;PASS  $1&quot;; else ...</code>
-3. Read: <code>check &quot;health endpoint returns ok&quot;   &quot;curl -fsS $BASE/api/health | ...</code>
-4. Read: <code>check &quot;web page loads&quot;               &quot;curl -fsS $BASE/ | grep -qi &#x27;...</code></p>
+<p><strong>Predict first.</strong> Three checks pass and two fail. What does the script return?</p>
+<details><summary>Check your prediction</summary>1. It runs all five, prints each result, and then exits with <code>fail</code>. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>BASE</code> has a default, so the same script tests local and live sites.</li>
+<li><code>check</code> takes a name and a command, and looks only at the exit code.</li>
+<li>The <code>!</code> turns "cannot connect" into a pass for the port that must be closed.</li>
+<li>The last check makes sure no <code>.env</code> file is in Git.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">exit $___
 </code></pre>

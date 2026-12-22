@@ -32,7 +32,7 @@
 <p class="meta">advanced · by Jude Thompson · updated 2026-12-15</p>
 <section class="glance"><p><b>At a glance</b> · about 10 min</p><p>Pods are disposable, but deleting a suspect pod destroys evidence.</p><p><b>After this page you can:</b></p><ul><li>Quarantine a pod</li><li>Preserve logs</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Pods are disposable, but deleting one destroys evidence.</p></div>
-<div class="lead"><p>Pods are meant to be disposable, which is exactly why you must be careful: deleting a suspect pod destroys its filesystem and memory. The safer pattern is: <strong>remove it from traffic without killing it</strong>. Change the pod's labels so the Service and ReplicaSet no longer select it (the ReplicaSet starts a clean replacement); apply a <strong>NetworkPolicy</strong> that denies all traffic for the quarantine label; <strong>cordon</strong> the node so nothing new lands on it; save <code>kubectl logs --previous</code> and events; then investigate or snapshot. If the credential came from a ServiceAccount, remove or rotate it and check its RBAC with <code>kubectl auth can-i</code>.</p>
+<div class="lead"><p>Pods are meant to be disposable, which is exactly why you must be careful: deleting a suspect pod destroys its filesystem and memory. The safer pattern is: <strong>remove it from traffic without killing it</strong>. Change the pod's labels so the Service and ReplicaSet no longer select it (the ReplicaSet starts a clean replacement); apply a <strong>NetworkPolicy</strong> that denies all traffic for the quarantine label; <strong>cordon</strong> the node so nothing new lands on it; save <code>kubectl logs</code> (add <code>--previous</code> if a container restarted) and events; then investigate or snapshot. If the credential came from a ServiceAccount, remove or rotate it and check its RBAC with <code>kubectl auth can-i</code>.</p>
 <p>Remember a NetworkPolicy only works if your cluster network plugin enforces it. Check this before the incident, not during it.</p>
 <!-- simple: Pods are disposable, but deleting one destroys evidence. -->
 <!-- deep: Cordon and isolate with network policy, label for quarantine and capture before removal. --></div>
@@ -57,12 +57,16 @@ kubectl expose deployment web --port=80            # a Service that selects pods
 kubectl get pods -l app=web -o wide                # note the two pod names
 kubectl get endpoints web                          # two pod IPs are behind the Service
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Local Kubernetes drill cluster? <details><summary>Check your prediction</summary>Practise containment safely on your own laptop with kind (Docker required). Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>kind create cluster --name ir-drill                # a one-node clu...</code>
-2. Read: <code>kubectl create deployment web --image=nginx:1.27 --replicas=2</code>
-3. Read: <code>kubectl expose deployment web --port=80            # a Service that...</code>
-4. Read: <code>kubectl get pods -l app=web -o wide                # note the two p...</code></p>
+<p><strong>Predict first.</strong> How many addresses should <code>kubectl get endpoints web</code> show?</p>
+<details><summary>Check your prediction</summary>Two, one for each pod, once both are ready. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>kind create cluster</code> gives you a cluster that is safe to break.</li>
+<li>The Deployment runs two pods with the label <code>app=web</code>.</li>
+<li><code>expose</code> creates a Service that finds pods by that label.</li>
+<li>Write down the pod names, because the next example removes one from service.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">kind ___ cluster --name ir-drill                # a one-node cluster, about 1 GB of RAM
 </code></pre>
@@ -72,15 +76,19 @@ kubectl get endpoints web                          # two pod IPs are behind the 
 kubectl label $POD app- quarantine=INC-2026-001 --overwrite   # app- removes the label the Service selects
 kubectl get endpoints web                                     # the suspect pod IP is gone from the Service
 kubectl get pods -L app,quarantine                            # a replacement pod appears; the suspect stays running
-kubectl logs $POD --all-containers --previous &gt; evidence/pod.log 2&gt;&amp;1   # save logs before anything else
+mkdir -p evidence &amp;&amp; kubectl logs $POD --all-containers &gt; evidence/pod.log   # add --previous only if a container restarted
 kubectl get events --sort-by=.lastTimestamp &gt; evidence/events.txt
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Isolate a suspect pod? <details><summary>Check your prediction</summary>Take one pod out of traffic without deleting it, and let the ReplicaSet start a clean one. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>POD=$(kubectl get pods -l app=web -o name | head -1)</code>
-2. Read: <code>kubectl label $POD app- quarantine=INC-2026-001 --overwrite   # app...</code>
-3. Read: <code>kubectl get endpoints web                                     # the...</code>
-4. Read: <code>kubectl get pods -L app,quarantine                            # a r...</code></p>
+<p><strong>Predict first.</strong> After the label is removed, how many <code>web</code> pods are running?</p>
+<details><summary>Check your prediction</summary>Three. The Deployment sees only one matching pod and starts another, while the suspect keeps running outside the Service. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>app-</code> with a minus removes the label.</li>
+<li>The endpoints list loses the suspect's address, so users no longer reach it.</li>
+<li><code>-L app,quarantine</code> shows both labels as columns.</li>
+<li>Logs and events are saved to files before anything else is done to the pod.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">kubectl ___ $POD app- quarantine=INC-2026-001 --overwrite   # app- removes the label the Service selects
 </code></pre>
@@ -96,12 +104,16 @@ spec:
       quarantine: INC-2026-001     # applies only to pods you labelled
   policyTypes: [Ingress, Egress]   # listing both types with no rules means: deny everything
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: NetworkPolicy to quarantine by label? <details><summary>Check your prediction</summary>Cut all traffic in and out of any pod carrying the quarantine label (needs a CNI that enforces policies). Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>apiVersion: networking.k8s.io/v1</code>
-2. Read: <code>kind: NetworkPolicy</code>
-3. Read: <code>name: quarantine-deny-all</code>
-4. Read: <code>quarantine: INC-2026-001     # applies only to pods you labelled</code></p>
+<p><strong>Predict first.</strong> This policy is applied, and no pod has the label. What is blocked?</p>
+<details><summary>Check your prediction</summary>Nothing. It waits. Adding the label to a pod isolates it straight away. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>matchLabels</code> ties the policy to one incident number.</li>
+<li>Listing both types with no rules means nothing in and nothing out.</li>
+<li>DNS is blocked too, since it is outgoing traffic.</li>
+<li>It needs a network plugin that enforces policies.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">quarantine: INC-2026-001     # applies ___ to pods you labelled
 </code></pre>
@@ -113,12 +125,15 @@ kubectl auth can-i get secrets --as=$SA -n default  # the question that matters 
 kubectl get rolebindings,clusterrolebindings -A -o wide | grep cicd-deployer  # who grants the power
 kubectl delete clusterrolebinding cicd-deployer-admin   # remove cluster-wide power; re-add a namespaced Role later
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Check what a ServiceAccount can do? <details><summary>Check your prediction</summary>Measure the blast radius of a leaked Kubernetes credential, then cut it down. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>SA=system:serviceaccount:default:cicd-deployer</code>
-2. Read: <code>kubectl auth can-i get secrets --as=$SA -n default  # the question ...</code>
-3. Read: <code>kubectl get rolebindings,clusterrolebindings -A -o wide | grep cicd...</code>
-4. Read: <code>kubectl delete clusterrolebinding cicd-deployer-admin   # remove cl...</code></p>
+<p><strong>Predict first.</strong> <code>can-i get secrets</code> answers yes for the deployer. What does that mean after a leak?</p>
+<details><summary>Check your prediction</summary>Every secret it could read may have been read. Plan to rotate them all, not just the leaked token. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>--list --as</code> shows everything this account can do.</li>
+<li>The bindings list shows where the power comes from.</li>
+<li>Deleting the cluster-wide binding removes it at once. The deployer stops working until you give it a smaller role.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">kubectl ___ can-i get secrets --as=$SA -n default  # the question that matters most: yes or no
 </code></pre>

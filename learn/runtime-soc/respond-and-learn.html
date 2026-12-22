@@ -57,12 +57,16 @@ kubectl -n lab label pod demo quarantine=true --overwrite   # mark it for the in
 kubectl -n lab get pod demo -o yaml &gt; evidence-demo.yaml    # keep the spec before any change
 </code></pre>
 <p>Note: kind's default CNI does not enforce NetworkPolicy, so this applies cleanly but only blocks traffic if you install Calico or Cilium.</p>
-<p><strong>Predict first.</strong> What is the goal of this example: Contain a suspicious pod without destroying evidence? <details><summary>Check your prediction</summary>After a human decides a pod is suspect, cut its network first. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>apiVersion: networking.k8s.io/v1</code>
-2. Read: <code>kind: NetworkPolicy</code>
-3. Read: <code>metadata: { name: isolate-demo, namespace: lab }</code>
-4. Read: <code>podSelector: { matchLabels: { run: demo } }   # matches the pod cre...</code></p>
+<p><strong>Predict first.</strong> Why isolate the pod and not delete it?</p>
+<details><summary>Check your prediction</summary>Deleting destroys the evidence in its memory and files. Isolation stops it talking while you look. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The policy selects the pod by its label.</li>
+<li>Both directions are listed with no rules, so everything is denied. This works only if the network plugin enforces policies.</li>
+<li>The label marks the pod for the investigator.</li>
+<li><code>get pod -o yaml</code> saves its definition before anything changes.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">policyTypes: [Ingress, ___]               # no rules listed means deny all both ways
 </code></pre>

@@ -61,12 +61,15 @@ EOF
 # 3. Review the answer yourself, apply the fix in a branch, then re-run:
 semgrep scan --config p/ci --error . &amp;&amp; pytest -q   # scanner AND tests must pass
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: AI-assisted triage with a human decision? <details><summary>Check your prediction</summary>Export findings, hand an approved assistant only the findings and code snippets (no secrets), and ask for a ranked, explained list. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>python3 - &lt;&lt;&#x27;PY&#x27; &gt; triage_input.txt</code>
-2. Read: <code>import json</code>
-3. Read: <code>print(f&quot;{r&#91;&#x27;check_id&#x27;&#93;} {r&#91;&#x27;path&#x27;&#93;}:{r&#91;&#x27;start&#x27;&#93;&#91;&#x27;line&#x27;&#93;} {r&#91;&#x27;extra&#x27;...</code>
-4. Read: <code>cat &gt; triage_prompt.md &lt;&lt;&#x27;EOF&#x27;</code></p>
+<p><strong>Predict first.</strong> The AI says a finding is a false positive. Can you close it?</p>
+<details><summary>Check your prediction</summary>Not on its word. Read the code, decide, and rerun the scanner and the tests. The AI sorts the list; you own the decision. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The script shortens the JSON to one line per finding: rule, place and message.</li>
+<li>The prompt asks for a reason and the smallest safe fix, and tells the model to mark what it is unsure of.</li>
+<li><code>semgrep ... &amp;&amp; pytest</code> needs both to pass, so a fix that breaks the app does not count.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">import ___
 </code></pre>

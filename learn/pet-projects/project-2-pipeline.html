@@ -83,12 +83,16 @@ jobs:
       - run: docker build -t my-app:${{ github.sha }} .
       - run: docker run --rm my-app:${{ github.sha }} python -c &quot;print('image runs')&quot;
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Project 2: A pipeline file? <details><summary>Check your prediction</summary>A minimal GitHub Actions workflow with tests, a secret scan and an image build. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>branches: &#91;main&#93;</code>
-2. Read: <code>contents: read</code>
-3. Read: <code>runs-on: ubuntu-latest</code>
-4. Read: <code>- uses: actions/checkout@v4</code></p>
+<p><strong>Predict first.</strong> The secret scan fails and the tests pass. Does the image get built?</p>
+<details><summary>Check your prediction</summary>No. <code>build</code> needs both jobs to succeed. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Tests and the secret scan run at the same time.</li>
+<li><code>fetch-depth: 0</code> gives the scan the full history.</li>
+<li>The image is tagged with the commit.</li>
+<li>The last step runs the image once, to prove that it starts.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">- run: pip install -r requirements.txt ___
 </code></pre>

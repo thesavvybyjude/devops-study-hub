@@ -53,7 +53,7 @@ repos:
       - id: gitleaks      # scans staged changes for keys and tokens
 EOT
 pre-commit install                 # writes .git/hooks/pre-commit (first run is slow: it builds an environment)
-echo 'AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY' &gt; secrets.env   # fake example key
+printf 'aws_access_key_id = AKIA%s\n' &quot;$(LC_ALL=C tr -dc 'A-Z2-7' &lt;/dev/urandom | head -c 16)&quot; &gt; secrets.env   # a random fake key; scanners skip AWS's ...EXAMPLE keys
 git add secrets.env &amp;&amp; git commit -m &quot;test&quot;   # expect: gitleaks reports a leak and the commit is blocked
 rm secrets.env                     # remove the test file
 </code></pre>

@@ -270,13 +270,16 @@ cos = a @ b / (np.linalg.norm(a) * np.linalg.norm(b))
 print("cosine similarity:", round(float(cos), 3))    # 0.707
 ```
 
-**Predict first.** What is the goal of this example: Vectors, matrices and shapes? <details><summary>Check your prediction</summary>Run these in a Python session with NumPy installed (`pip install numpy`). Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** X has shape (3, 2) and W has shape (2, 3). What is the shape of X @ W?
+
+<details><summary>Check your prediction</summary>(3, 3). The inner numbers must match (2 and 2), and the outer ones give the result. The dot product is 6.0 and the cosine 0.707. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>x = np.array(&#91;2.0, 3.0, 4.0&#93;)          # one example with 3 features</code>
-3. Read: <code>w = np.array(&#91;0.5, -1.0, 2.0&#93;)         # weights</code>
-4. Read: <code>print(&quot;dot:&quot;, x @ w)                    # 2*0.5 + 3*(-1) + 4*2 = 6.0</code>
+
+1. The dot product multiplies pairs and adds them: 1 - 3 + 8.
+2. <code>W @ X</code> also works but gives (2, 2), so order matters.
+3. Cosine divides by both lengths, so only direction counts.
+4. 0.707 is the cosine of 45 degrees.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -306,13 +309,15 @@ w = np.array([0.0, 0.0])
 print(grad(w), numeric_grad(w).round(4))      # both close to [-6.  4.]
 ```
 
-**Predict first.** What is the goal of this example: Check a derivative numerically? <details><summary>Check your prediction</summary>Compare an analytic gradient with a numerical one. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** At w = [0, 0], what is the gradient of (w0 - 3)² + 2(w1 + 1)²?
+
+<details><summary>Check your prediction</summary>[-6, 4]. Both the formula and the numerical check give it. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>return (w&#91;0&#93; - 3) ** 2 + 2 * (w&#91;1&#93; + 1) ** 2</code>
-3. Read: <code>def grad(w):                                  # analytic gradient</code>
-4. Read: <code>return np.array(&#91;2 * (w&#91;0&#93; - 3), 4 * (w&#91;1&#93; + 1)&#93;)</code>
+
+1. The formula comes from calculus: 2(w0 - 3) and 4(w1 + 1).
+2. The check nudges each value up and down by a tiny step and measures the slope.
+3. If the two differ, the formula has a mistake.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -342,13 +347,16 @@ posterior = catch * prior / p_flag
 print(round(posterior, 3))           # about 0.09: most flags are false alarms
 ```
 
-**Predict first.** What is the goal of this example: Softmax, probabilities and Bayes' rule? <details><summary>Check your prediction</summary>Softmax, probabilities and Bayes&#x27; rule Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** A test catches 99% of fraud and wrongly flags 1% of honest payments. One in 1000 is fraud. A payment is flagged: how likely is it fraud?
+
+<details><summary>Check your prediction</summary>About 9%. Honest payments are so common that their 1% outnumbers the real fraud. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>z = z - z.max()                  # subtract the max for numerical s...</code>
-3. Read: <code>e = np.exp(z)</code>
-4. Read: <code>return e / e.sum()</code>
+
+1. <code>softmax</code> turns scores into probabilities that add to 1.
+2. Subtracting the largest score avoids huge numbers and does not change the result.
+3. <code>p&#95;flag</code> adds up both ways to be flagged.
+4. The posterior is the fraud part divided by all flags.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -378,13 +386,16 @@ for lr in (0.001, 0.1, 1.2):
     print(lr, train(lr))                        # too small: slow; good: near [3, 2]; too big: explodes
 ```
 
-**Predict first.** What is the goal of this example: Gradient descent and the learning rate? <details><summary>Check your prediction</summary>Fit a line, then try different learning rates and watch what happens. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Three learning rates: 0.001, 0.1 and 1.2. Which finds the answer near [3, 2]?
+
+<details><summary>Check your prediction</summary>0.1. The small one is still at [0.38, 0.32] after 100 steps, and the large one explodes to numbers around 10¹⁵. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>rng = np.random.default_rng(1)</code>
-3. Read: <code>X = rng.normal(size=(100, 1))</code>
-4. Read: <code>y = 3 * X&#91;:, 0&#93; + 2 + rng.normal(scale=0.1, size=100)</code>
+
+1. The data follows y = 3x + 2 with a little noise.
+2. A column of ones lets the model learn the 2.
+3. Each step moves against the gradient.
+4. If the loss grows, make the rate smaller.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -415,13 +426,16 @@ print(shortest_path("web", "worker"))      # ['web', 'api', 'queue', 'worker']
 print(factorial(5), comb(5, 2))            # 120 orderings, 10 pairs
 ```
 
-**Predict first.** What is the goal of this example: Graphs and counting? <details><summary>Check your prediction</summary>Breadth-first search finds the shortest path in an unweighted graph, such as services that call each other. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** What is the shortest path from <code>web</code> to <code>worker</code>?
+
+<details><summary>Check your prediction</summary>web, api, queue, worker. Then it prints 120 and 10. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>from collections import deque</code>
-2. Read: <code>from math import comb, factorial</code>
-3. Read: <code>graph = {&quot;web&quot;: &#91;&quot;api&quot;, &quot;cache&quot;&#93;, &quot;api&quot;: &#91;&quot;db&quot;, &quot;queue&quot;&#93;, &quot;cache&quot;: ...</code>
-4. Read: <code>seen, q = {start}, deque(&#91;&#91;start&#93;&#93;)</code>
+
+1. The queue holds whole paths, starting with the first node.
+2. <code>popleft</code> takes the oldest, so short paths are tried first.
+3. <code>seen</code> stops it going round in circles.
+4. <code>factorial(5)</code> counts orders, and <code>comb(5, 2)</code> counts pairs.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -460,13 +474,16 @@ print("mode", st.mode(incomes), "median", st.median(incomes), "mean", round(st.f
 assert st.mode(incomes) <= st.median(incomes) < st.fmean(incomes)         # right skew: mode < median < mean
 ```
 
-**Predict first.** What is the goal of this example: Normal shares, z-scores, outliers and skew, measured? <details><summary>Check your prediction</summary>Simulates normal data, adds outliers to show what moves, and compares mean, median and mode on skewed data. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** One wrong value, 250, joins ten values between 60 and 78. Which changes least: the range, the standard deviation or the IQR?
+
+<details><summary>Check your prediction</summary>The IQR, from 9.2 to 10.0. The range goes from 18 to 190 and the deviation from 5.7 to 54.9. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;z-scores, the 68-95-99.7 rule, outlier fences, and how skew pull...</code>
-2. Read: <code>import random, statistics as st</code>
-3. Read: <code>random.seed(4)</code>
-4. Read: <code>heights = &#91;random.gauss(170, 8) for _ in range(5000)&#93;              ...</code>
+
+1. About 68, 95 and 99.7 percent of normal values fall within 1, 2 and 3 deviations; the sample gives 67.9, 95.5 and 99.8.
+2. A z-score says how many deviations a value is from the mean.
+3. The fences built from the IQR pick out 250 as the outlier.
+4. In the incomes, a few large values pull the mean (2.88) above the median (2).
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -503,13 +520,16 @@ print("share of intervals that contain the true mean:", hits / 1000)
 assert 0.92 < hits / 1000 < 0.98
 ```
 
-**Predict first.** What is the goal of this example: Sample means, standard error and confidence-interval coverage? <details><summary>Check your prediction</summary>Draws thousands of samples to show the spread of sample means equals sigma over the square root of n and that 95% intervals cover the truth 95% of the time. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The sample grows from 5 to 200, which is 40 times more. How much smaller is the spread of the means?
+
+<details><summary>Check your prediction</summary>About 6 times: from 22.34 to 3.54. It shrinks with the square root, and √40 is about 6.3. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;The central limit theorem: means of samples from a skewed popula...</code>
-2. Read: <code>and their spread (the standard error) shrinks like 1/sqrt(n).&quot;&quot;&quot;</code>
-3. Read: <code>import math, random, statistics as st</code>
-4. Read: <code>random.seed(11)</code>
+
+1. The population is skewed, so it is far from a bell shape.
+2. Each row compares the measured spread with sigma/√n.
+3. The means are nearly symmetrical even though the data is not.
+4. About 95% of the intervals contain the true mean, as promised.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -545,13 +565,16 @@ print(f"type I error rate {type1:.3f} (about alpha)   power at a true mean of 17
 assert 0.03 < type1 < 0.07 and 0.3 < power < 0.55     # a 2 cm effect with 36 people is missed more often than not
 ```
 
-**Predict first.** What is the goal of this example: A z-test by formula and by simulation, with type I error and power? <details><summary>Check your prediction</summary>The same p-value from a formula and from counting, then the false-alarm rate and the power of the test. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The true difference is 2 cm and there are 36 people. How often does the test find it?
+
+<details><summary>Check your prediction</summary>Only 42% of the time. The effect is real, but the sample is too small, so it is missed 58% of the time. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;A hypothesis test two ways, by formula and by simulation, plus t...</code>
-2. Read: <code>import math, random, statistics as st</code>
-3. Read: <code>random.seed(22)</code>
-4. Read: <code>mu0, sigma, n = 168, 7, 36                       # H0: mean height ...</code>
+
+1. The z-score is the distance from 168 in standard errors: 2.15.
+2. The two-sided p-value is 0.0319, and the simulation gives 0.0311.
+3. When there is no difference, the test is wrong about 5% of the time.
+4. Power tells you before a study whether it is worth running.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

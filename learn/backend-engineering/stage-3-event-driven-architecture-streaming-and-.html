@@ -84,12 +84,16 @@ for e in log: apply(e)
 assert rebuilt == view_backup
 print(&quot;rebuilt from the log equals the live view:&quot;, True, &quot;| dead letters:&quot;, len(dead))
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: An event-sourced order with ordering, duplicates and a dead-letter list? <details><summary>Check your prediction</summary>Events carry a sequence number per order. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>&quot;&quot;&quot;Event-sourced orders: an append-only log, a rebuildable read mod...</code>
-2. Read: <code>import json</code>
-3. Read: <code>log, seen, view, dead, pending, nxt = &#91;&#93;, set(), {}, &#91;&#93;, {}, {}</code>
-4. Read: <code>o = view.setdefault(e&#91;&quot;order&quot;&#93;, {&quot;status&quot;: &quot;none&quot;, &quot;total&quot;: 0})</code></p>
+<p><strong>Predict first.</strong> Event 3 arrives before event 2. What happens?</p>
+<details><summary>Check your prediction</summary>It is held until 2 arrives, and then both are applied. The total is right: 30. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The number <code>seq</code> gives the order inside one order.</li>
+<li>An ID that was seen before is ignored.</li>
+<li>An unknown type goes to a list for a person to look at.</li>
+<li>Playing the log again gives the same view, so the view can be thrown away.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___
 </code></pre>
@@ -117,12 +121,16 @@ print(f&quot;at-least-once, no dedup: {len(plain)} effects for 12 messages (dupl
 print(f&quot;same crash, idempotent : {len(safe)} effects for 12 messages (duplicates: {len(safe)-len(set(safe))})&quot;)
 assert len(safe) == 12 and len(plain) == 13
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A consumer group, a crash before commit and an idempotent sink? <details><summary>Check your prediction</summary>Two consumers share three partitions and one dies, so the survivor takes over. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>&quot;&quot;&quot;A consumer group: partitions, committed offsets, a crash between...</code>
-2. Read: <code>partitions = {p: &#91;f&quot;p{p}-m{i}&quot; for i in range(4)&#93; for p in range(3)...</code>
-3. Read: <code>def assign(consumers): return {p: consumers&#91;p % len(consumers)&#93; for...</code>
-4. Read: <code>print(&quot;2 consumers      :&quot;, assign(&#91;&quot;A&quot;, &quot;B&quot;&#93;))</code></p>
+<p><strong>Predict first.</strong> A worker does the job and crashes before saving its place. What happens to that message?</p>
+<details><summary>Check your prediction</summary>It is done twice: 13 effects for 12 messages. With a memory of what was done, it stays 12. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Each part of the topic belongs to one worker.</li>
+<li>When B dies, A takes over from the saved place.</li>
+<li>The work comes first and the saving second, so nothing is lost but something may repeat.</li>
+<li>The fix is in the receiver, not in the queue.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">print(&quot;2 consumers      :&quot;, ___([&quot;A&quot;, &quot;B&quot;]))
 </code></pre>

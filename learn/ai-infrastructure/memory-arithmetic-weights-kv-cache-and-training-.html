@@ -82,12 +82,16 @@ for p in (1, 7, 13, 70):
     print(f&quot;  {p:3d}B parameters: {p * 16:5d} GB of model state  -&gt; needs at least {-(-p * 16 // 80)} x 80 GB GPUs if fully sharded&quot;)
 print(&quot;LoRA trains a tiny fraction of parameters, so it avoids most of this state&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Memory calculator: weights, KV cache, how many users fit, and training state? <details><summary>Check your prediction</summary>Model shapes below are illustrative; use the real configuration of your model. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>def weights_gb(params_b, bytes_per_param): return params_b * bytes_...</code>
-2. Read: <code>def kv_bytes_per_token(layers, kv_heads, head_dim, bytes_per=2): re...</code>
-3. Read: <code>free = gpu_gb * (1 - overhead) - w_gb</code>
-4. Read: <code>return max(0, int(free * 1e9 // (kv_tok_bytes * ctx_tokens)))</code></p>
+<p><strong>Predict first.</strong> An 8B model on a 24 GB card, 8,000 tokens each. How many users fit in FP16, and in INT8?</p>
+<details><summary>Check your prediction</summary>4 and 11. Smaller weights leave more room for the users' memory. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The cache takes 128 KiB for each token here.</li>
+<li>With 32 heads it would be four times more.</li>
+<li>15% of the card is kept free.</li>
+<li>Longer contexts cost users: 46 at 2,000 tokens and 2 at 32,000.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">def weights_gb(___, bytes_per_param): return params_b * bytes_per_param          # billions of parameters x bytes = gigabytes
 </code></pre>

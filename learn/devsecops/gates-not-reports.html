@@ -66,11 +66,13 @@ trivy image --format json -o trivy.json myapp:test   # report to keep as an arti
           ignore-unfixed: true
 </code></pre>
 <p><strong>Predict first.</strong> After <code>trivy image ... --exit-code 1</code> finds a fixable critical CVE, what does <code>echo $?</code> print? What would <code>exit-code: '0'</code> turn the step into? <details><summary>Check your prediction</summary>It prints 1, which means the gate would block the pipeline. With <code>0</code> the step still reports but never fails, so it is a report and not a gate. <code>--ignore-unfixed</code> hides findings that have no patch yet. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>docker build -t myapp:test .</code>
-2. Read: <code>trivy image --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed...</code>
-3. Read: <code>echo $?                                       # 1 means the gate wo...</code>
-4. Read: <code>trivy image --format json -o trivy.json myapp:test   # report to ke...</code></p>
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The image is built first, because the scan reads the finished result, base layers included.</li>
+<li><code>--exit-code 1</code> with a severity filter is what makes it a gate.</li>
+<li><code>--ignore-unfixed</code> hides problems that have no patch yet, so the gate asks only for what you can do.</li>
+<li>The JSON report is saved separately as evidence.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">docker ___ -t myapp:test .
 </code></pre>
@@ -89,11 +91,13 @@ cat &gt; .github/CODEOWNERS &lt;&lt;'EOT'
 EOT
 </code></pre>
 <p><strong>Predict first.</strong> Someone edits a file under <code>/.github/workflows/</code> and opens a pull request. Which two rules decide who must approve and what must pass first? <details><summary>Check your prediction</summary>The code-owner rule requires a review from the owners listed in CODEOWNERS for that path, and the status-check rule requires <code>secrets-scan</code>, <code>sast</code>, <code>deps-scan</code> and <code>build-scan</code> to pass. Force pushes are blocked as well. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>mkdir -p .github</code>
-2. Read: <code>cat &gt; .github/CODEOWNERS &lt;&lt;&#x27;EOT&#x27;</code>
-3. Read: <code>/.github/workflows/  @your-user</code>
-4. Read: <code>/terraform/          @your-user</code></p>
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The comments list the settings: pull requests, code owner review, required checks and no force pushes.</li>
+<li>The check names must match the job names in your workflows.</li>
+<li><code>CODEOWNERS</code> maps the pipeline and Terraform folders to a reviewer.</li>
+<li><code>&lt;&lt;&#x27;EOT&#x27;</code> writes the file exactly as shown.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">mkdir -p .___
 </code></pre>
@@ -103,7 +107,7 @@ EOT
 <section class="cyu"><h2>Check your understanding</h2><p>A pipeline runs a scanner with exit-code set to 0, and the deploy job does not depend on the scan job. What does this pipeline provide?</p><ul><li>A report only. Nothing stops a vulnerable build from deploying<details><summary>Why?</summary><p>Correct. A zero exit code never fails, and without the dependency the deploy can run regardless.</p></details></li><li>A strong gate, because the scanner runs every time<details><summary>Why?</summary><p>Not this one. Running is not enough. A gate must be able to stop the pipeline.</p></details></li><li>A partial gate for critical findings<details><summary>Why?</summary><p>Not this one. With exit-code 0 no severity can stop it, including critical.</p></details></li></ul></section>
 <section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#security-gate">security gate</a></li><li><a href="../glossary/#exit-code">exit code</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#devsecops/gates-not-reports">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="scanner-families.html">❮ Scanner families · 10 min</a><a rel="next" href="secret-layers.html">Secret layers · 10 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="scanner-families.html">❮ Scanner families · 11 min</a><a rel="next" href="secret-layers.html">Secret layers · 10 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

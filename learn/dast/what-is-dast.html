@@ -46,16 +46,19 @@
 <h3>Start a practice target on localhost</h3><p>Run OWASP Juice Shop, an intentionally vulnerable app built for safe practice, bound to your own machine only.</p>
 <pre tabindex="0"><code class="language-bash"># -p 127.0.0.1:3000:3000 publishes the port on loopback only, not on your Wi-Fi
 docker run -d --name juice --rm -p 127.0.0.1:3000:3000 bkimminich/juice-shop
-# wait until it answers (prints 200)
+# wait until it answers (-q prints nothing; the loop ends on a 200)
 until curl -s -o /dev/null -w &quot;%{http_code}\n&quot; http://127.0.0.1:3000 | grep -q 200; do sleep 2; done
 echo &quot;target ready&quot;
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Start a practice target on localhost? <details><summary>Check your prediction</summary>Run OWASP Juice Shop, an intentionally vulnerable app built for safe practice, bound to your own machine only. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>docker run -d --name juice --rm -p 127.0.0.1:3000:3000 bkimminich/j...</code>
-2. Read: <code>until curl -s -o /dev/null -w &quot;%{http_code}\n&quot; http://127.0.0.1:300...</code>
-3. Read: <code>echo &quot;target ready&quot;</code>
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> Can someone on your Wi-Fi open this vulnerable app?</p>
+<details><summary>Check your prediction</summary>No. <code>127.0.0.1:3000:3000</code> publishes the port to your machine only. Plain <code>-p 3000:3000</code> would open it to the network. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>--rm</code> deletes the container when it stops.</li>
+<li><code>until ... grep -q 200</code> checks every two seconds until the app answers.</li>
+<li><code>target ready</code> prints only after that, so later scans do not hit a half-started app.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">docker run -d --name ___ --rm -p 127.0.0.1:3000:3000 bkimminich/juice-shop
 </code></pre>

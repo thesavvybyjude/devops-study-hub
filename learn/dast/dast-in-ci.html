@@ -55,12 +55,16 @@ case $code in
   *) echo &quot;scan error (code $code): do not trust this result&quot;; exit 1 ;;
 esac
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Turn the exit code into a gate in a shell script? <details><summary>Check your prediction</summary>The same logic a CI job uses, runnable locally. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>set -uo pipefail</code>
-2. Read: <code>docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot; ghcr.i...</code>
-3. Read: <code>zap-baseline.py -t &quot;${TARGET:-http://127.0.0.1:3000}&quot; -c zap-rules....</code>
-4. Read: <code>code=$?                       # -I makes WARN alone exit 0, FAIL ru...</code></p>
+<p><strong>Predict first.</strong> ZAP crashes with code 3. What does the script do, and why not pass?</p>
+<details><summary>Check your prediction</summary>It prints "scan error" and exits 1. A scan that did not run says nothing about safety. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>-e</code> is left out of <code>set</code>, so the script can read the exit code itself.</li>
+<li><code>code=$?</code> is saved straight away.</li>
+<li><code>-I</code> lets warnings pass while FAIL rules still return 1.</li>
+<li><code>case</code> handles passed, failed and unknown separately.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">docker run --rm --network ___ -v &quot;$PWD/zap-out:/zap/wrk:rw&quot; ghcr.io/zaproxy/zaproxy:stable
 </code></pre>
@@ -83,12 +87,16 @@ jobs:
   - type: report
     parameters: { template: traditional-html, reportDir: /zap/wrk, reportFile: plan-report.html }
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Run a scan plan with the Automation Framework? <details><summary>Check your prediction</summary>A YAML plan describes the whole scan so it can live in Git and be reviewed. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>- name: juice</code>
-2. Read: <code>urls: &#91;&quot;http://127.0.0.1:3000&quot;&#93;</code>
-3. Read: <code>includePaths: &#91;&quot;http://127.0.0.1:3000.*&quot;&#93;      # stay inside your o...</code>
-4. Read: <code>failOnError: true</code></p>
+<p><strong>Predict first.</strong> What stops the spider following a link to another website?</p>
+<details><summary>Check your prediction</summary><code>includePaths</code>. Only addresses that match the pattern belong to the context. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>env</code> sets the target and says to stop on errors.</li>
+<li>Jobs run in order: crawl, wait for the passive checks, then report.</li>
+<li><code>passiveScan-wait</code> matters, because without it the report could be written too early.</li>
+<li>The plan is a file in Git, so everyone runs the same scan.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">includePaths: [&quot;http://127.0.0.1:3000.*&quot;]      # stay ___ your own app
 </code></pre>
@@ -110,12 +118,15 @@ services:
     volumes: [&quot;./zap-out:/zap/wrk:rw&quot;]
     command: zap-baseline.py -t http://app:3000 -I -r report.html -J report.json
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Run app and scan together with Docker Compose? <details><summary>Check your prediction</summary>One command starts the app, waits for health, then runs the scan; the scan container reaches the app by service name. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>image: bkimminich/juice-shop</code>
-2. Read: <code>test: &#91;&quot;CMD&quot;, &quot;node&quot;, &quot;-e&quot;, &quot;fetch(&#x27;http://localhost:3000&#x27;).then(r=...</code>
-3. Read: <code>interval: 5s</code>
-4. Read: <code>retries: 20</code></p>
+<p><strong>Predict first.</strong> Why can ZAP use <code>http://app:3000</code> here and not <code>localhost</code>?</p>
+<details><summary>Check your prediction</summary>Both containers share a Compose network, where the service name is the address. <code>localhost</code> inside the ZAP container is ZAP itself. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The health check runs a small Node script, because the image may not have curl.</li>
+<li><code>condition: service&#95;healthy</code> holds the scan back until the app answers.</li>
+<li><code>--exit-code-from zap</code> makes the whole command return ZAP's result.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">user: root                                 # ___ the demo write the mounted report folder
 </code></pre>
@@ -147,12 +158,16 @@ jobs:
         if: always()                            # keep the report even when the gate fails
         with: { name: zap-report, path: zap-out/ }
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: GitHub Actions workflow with a DAST gate? <details><summary>Check your prediction</summary>Baseline scan on every pull request, deeper scan on a schedule, report always uploaded. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>name: dast</code>
-2. Read: <code>schedule: &#91;{ cron: &quot;0 2 * * 1&quot; }&#93;            # weekly, Monday 02:00...</code>
-3. Read: <code>contents: read                                # least privilege for...</code>
-4. Read: <code>runs-on: ubuntu-latest</code></p>
+<p><strong>Predict first.</strong> A developer opens a pull request on a Tuesday. Which scan runs?</p>
+<details><summary>Check your prediction</summary>The baseline. The full scan runs only on the schedule, Mondays at 02:00 UTC. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The app is started, and the loop waits up to a minute for it.</li>
+<li><code>MODE</code> picks the script from the event name.</li>
+<li><code>-c zap-rules.conf</code> applies your rules. The file must be in <code>zap-out</code>, the folder mounted into ZAP.</li>
+<li><code>if: always()</code> saves the report even when the gate fails, which is when you need it.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">contents: read                                # ___ privilege for the token
 </code></pre>

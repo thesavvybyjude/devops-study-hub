@@ -161,13 +161,15 @@ secrets:
     file: ./secrets/db_password.txt   # keep this file out of Git
 ```
 
-**Predict first.** What is the goal of this example: Run a multi-service app with Compose? <details><summary>Check your prediction</summary>Use Compose v2 (`docker compose`, no `version:` key) to define services, a private network and a volume in one file. Not run here: needs a live system I do not have here.</details>
+**Predict first.** What stops the API starting before Postgres can accept connections?
+
+<details><summary>Check your prediction</summary><code>depends&#95;on</code> with <code>condition: service&#95;healthy</code>. Compose waits for the <code>pg&#95;isready</code> health check to pass. Without the condition it only waits for the container to start. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>build: ./web                  # uses ./web/Dockerfile</code>
-2. Read: <code>restart: unless-stopped</code>
-3. Read: <code>networks: &#91;appnet&#93;</code>
-4. Read: <code>build: ./api</code>
+
+1. <code>DB&#95;HOST: db</code> works because each service name is a DNS name on the shared network.
+2. The password comes from a mounted file at <code>/run/secrets/db&#95;password</code>, so it does not appear in the environment.
+3. The named volume <code>dbdata</code> keeps the data when the container is replaced.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -187,13 +189,15 @@ docker compose down               # stop and remove containers and networks
 docker compose down -v            # also delete named volumes (data loss!)
 ```
 
-**Predict first.** What is the goal of this example: Everyday Compose commands? <details><summary>Check your prediction</summary>These cover build, run, inspect and clean up. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Which of these commands can lose your database?
+
+<details><summary>Check your prediction</summary><code>docker compose down -v</code>. The <code>-v</code> deletes named volumes. Plain <code>down</code> removes containers and networks but keeps the data. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>docker compose up --build -d      # build images and start detached</code>
-2. Read: <code>docker compose ps                 # state and health of each service</code>
-3. Read: <code>docker compose logs -f api        # follow one service&#x27;s logs</code>
-4. Read: <code>docker compose exec api sh        # shell inside a running service</code>
+
+1. <code>up --build -d</code> rebuilds images and starts everything in the background.
+2. <code>ps</code>, <code>logs -f</code> and <code>exec</code> are for looking: state, output and a shell.
+3. <code>restart caddy</code> restarts one service, for example after a configuration change.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -219,13 +223,15 @@ status.example.com {
 }
 ```
 
-**Predict first.** What is the goal of this example: Caddy as the edge with automatic HTTPS? <details><summary>Check your prediction</summary>Caddy obtains and renews certificates itself. Not run here: needs a live system I do not have here.</details>
+**Predict first.** A browser asks for <code>app.example.com/api/users</code>. Which container answers, and what path does it receive?
+
+<details><summary>Check your prediction</summary><code>api:5000</code>, and it receives the full path <code>/api/users</code>. <code>handle</code> does not strip the prefix; <code>handle&#95;path</code> would. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>app.example.com {</code>
-2. Read: <code>encode gzip                         # compress responses</code>
-3. Read: <code>handle /api/* {</code>
-4. Read: <code>reverse_proxy api:5000          # service name on the shared network</code>
+
+1. The first line is the domain. Caddy gets and renews a certificate for it if DNS points here and ports 80 and 443 are open.
+2. <code>handle /api/&#42;</code> is tried first, and the plain <code>handle</code> catches everything else.
+3. The second site block sends another domain to a different container on the same server.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -247,13 +253,15 @@ Only Caddy publishes host ports; the backends have no `ports:` at all.
 # add under top-level volumes: caddy_data: and caddy_config:
 ```
 
-**Predict first.** What is the goal of this example: Add Caddy to Compose? <details><summary>Check your prediction</summary>Only Caddy publishes host ports; the backends have no `ports:` at all. Not run here: needs a live system I do not have here.</details>
+**Predict first.** What goes wrong if <code>caddy&#95;data</code> is not a volume?
+
+<details><summary>Check your prediction</summary>Each time the container is recreated Caddy asks for new certificates, and you can hit the certificate authority's rate limit. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>image: caddy:2</code>
-2. Read: <code>ports: &#91;&quot;80:80&quot;, &quot;443:443&quot;&#93;</code>
-3. Read: <code>- ./Caddyfile:/etc/caddy/Caddyfile:ro</code>
-4. Read: <code>- caddy_data:/data               # stores certificates, keep it per...</code>
+
+1. Only Caddy publishes ports, so the other services stay private.
+2. The <code>Caddyfile</code> is mounted read-only with <code>:ro</code>.
+3. Joining <code>appnet</code> lets Caddy reach <code>web</code> and <code>api</code> by name.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -285,13 +293,16 @@ http {
 }
 ```
 
-**Predict first.** What is the goal of this example: Nginx reverse proxy? <details><summary>Check your prediction</summary>Use when you already run Nginx. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Without the <code>X-Real-IP</code> header, whose address would the app see in its logs?
+
+<details><summary>Check your prediction</summary>The proxy's own address for every request, because Nginx is what connects to the app. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>events {}</code>
-2. Read: <code>client_max_body_size 10m;</code>
-3. Read: <code>listen 80;</code>
-4. Read: <code>location / {</code>
+
+1. <code>client&#95;max&#95;body&#95;size 10m</code> rejects larger uploads with a 413.
+2. <code>location /api/</code> is longer than <code>/</code>, so it wins for API paths.
+3. <code>X-Forwarded-Proto</code> tells the app whether the visitor used HTTPS, which it needs to build correct links.
+4. <code>proxy&#95;read&#95;timeout 60s</code> is how long Nginx waits before it returns a 504.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -307,13 +318,15 @@ curl -i --resolve app.example.com:80:127.0.0.1 http://app.example.com/   # fake 
 curl -sI -H "Host: app.example.com" http://127.0.0.1/ | head -n 1        # send a Host header
 ```
 
-**Predict first.** What is the goal of this example: Check routing with curl? <details><summary>Check your prediction</summary>Test the edge without touching DNS by overriding name resolution. Not run here: needs a live system I do not have here.</details>
+**Predict first.** DNS is not set up yet. Which two commands still let you test the routing rule for <code>app.example.com</code>?
+
+<details><summary>Check your prediction</summary>The ones with <code>--resolve</code> and with <code>-H &quot;Host: ...&quot;</code>. Both send the right host name to 127.0.0.1. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>curl -i https://app.example.com/api/health                     # ex...</code>
-2. Read: <code>curl -i --resolve app.example.com:80:127.0.0.1 http://app.example.c...</code>
-3. Read: <code>curl -sI -H &quot;Host: app.example.com&quot; http://127.0.0.1/ | head -n 1  ...</code>
-4. Compare the result with what the lesson says to expect.
+
+1. The first command tests the real path: DNS, TLS and proxy.
+2. <code>--resolve name:port:address</code> tells curl which address to use without editing <code>/etc/hosts</code>.
+3. <code>-I</code> asks for headers only, and <code>head -n 1</code> keeps the status line.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -353,13 +366,15 @@ spec:
       targetPort: 80                    # what the container listens on
 ```
 
-**Predict first.** What is the goal of this example: Kubernetes Deployment and Service? <details><summary>Check your prediction</summary>The selector must match the pod labels, and `targetPort` must match `containerPort`. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Another pod calls <code>orders:80</code>. Does it work?
+
+<details><summary>Check your prediction</summary>No. The Service listens on 8080 and forwards to port 80 in the container, so callers must use <code>orders:8080</code>. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>apiVersion: apps/v1</code>
-2. Read: <code>kind: Deployment</code>
-3. Read: <code>metadata: { name: orders }</code>
-4. Read: <code>replicas: 2</code>
+
+1. The Deployment keeps two pods with the label <code>app: orders</code>.
+2. The Service selects pods by that label, not by the Deployment's name.
+3. The readiness probe keeps a pod out of the Service until <code>/</code> answers.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -394,13 +409,15 @@ spec:
                 port: { number: 8080 }
 ```
 
-**Predict first.** What is the goal of this example: Ingress with host and path routing? <details><summary>Check your prediction</summary>Needs an Ingress controller installed (on minikube: `minikube addons enable ingress`). Not run here: needs a live system I do not have here.</details>
+**Predict first.** A request for <code>shop.local/payments</code> arrives. Where does it go?
+
+<details><summary>Check your prediction</summary>Nowhere useful. Only <code>/orders</code> and <code>/users</code> are defined, so the controller returns its default 404. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>apiVersion: networking.k8s.io/v1</code>
-2. Read: <code>kind: Ingress</code>
-3. Read: <code>name: shop</code>
-4. Read: <code>ingressClassName: nginx               # must match your controller&#x27;...</code>
+
+1. <code>ingressClassName</code> must match an installed controller, or nothing reads the rules.
+2. <code>host</code> limits the rules to one name.
+3. <code>pathType: Prefix</code> matches <code>/orders</code> and everything below it, and the backend port is the Service port, 8080.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -417,13 +434,15 @@ kubectl get ingress                          # ADDRESS filled means it synced
 curl --resolve shop.local:80:$(minikube ip) http://shop.local/orders   # no /etc/hosts edit
 ```
 
-**Predict first.** What is the goal of this example: Test Ingress locally? <details><summary>Check your prediction</summary>Local clusters have no DNS for your fake host, so map it. Not run here: needs a live system I do not have here.</details>
+**Predict first.** <code>kubectl get ingress</code> shows an empty ADDRESS. What does that suggest?
+
+<details><summary>Check your prediction</summary>The controller has not picked it up yet: it is still starting, or the class name does not match. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>minikube addons enable ingress               # installs ingress-ngi...</code>
-2. Read: <code>kubectl get pods -n ingress-nginx            # wait for Running</code>
-3. Read: <code>kubectl get ingress                          # ADDRESS filled means...</code>
-4. Read: <code>curl --resolve shop.local:80:$(minikube ip) http://shop.local/order...</code>
+
+1. Enabling the addon installs ingress-nginx, because Kubernetes has no built-in controller.
+2. Wait until the controller pod is Running before testing.
+3. <code>$(minikube ip)</code> puts the cluster's address into <code>--resolve</code>, so <code>shop.local</code> works without a hosts file entry.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -449,13 +468,15 @@ spec:
         - { name: orders-v2, port: 8080, weight: 2 }   # canary version
 ```
 
-**Predict first.** What is the goal of this example: Gateway API with a weighted split? <details><summary>Check your prediction</summary>Install a Gateway API controller such as Envoy Gateway first (its docs give the Helm command). Not run here: needs a live system I do not have here.</details>
+**Predict first.** What share of requests reaches <code>orders-v2</code>?
+
+<details><summary>Check your prediction</summary>20 percent. Weights are relative: 2 out of 8 plus 2. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>apiVersion: gateway.networking.k8s.io/v1</code>
-2. Read: <code>kind: HTTPRoute</code>
-3. Read: <code>metadata: { name: orders-route }</code>
-4. Read: <code>- name: eg                          # the Gateway object, owned by ...</code>
+
+1. <code>parentRefs</code> attaches the route to a Gateway that the platform team owns.
+2. <code>hostnames</code> and <code>matches</code> choose which requests the rule covers.
+3. Changing the two weights moves traffic gradually, with no need to change the number of pods.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -473,13 +494,16 @@ kubectl port-forward svc/orders 8080:8080    # bypass Ingress, test the Service 
 kubectl run tmp --rm -it --image=busybox:1.36 --restart=Never -- wget -qO- http://orders:8080
 ```
 
-**Predict first.** What is the goal of this example: Inspect Kubernetes networking? <details><summary>Check your prediction</summary>When traffic does not arrive, walk the chain: Ingress, Service, Endpoints, Pod. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The Service has no endpoints. Which two things do you compare?
+
+<details><summary>Check your prediction</summary>The Service's selector and the pods' labels. If they differ, or the pods are not ready, the Service has nowhere to send traffic. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>kubectl get svc,ingress,endpoints            # does the Service hav...</code>
-2. Read: <code>kubectl describe svc orders                  # check selector and p...</code>
-3. Read: <code>kubectl get pods --show-labels               # do labels match the ...</code>
-4. Read: <code>kubectl port-forward svc/orders 8080:8080    # bypass Ingress, test...</code>
+
+1. <code>get endpoints</code> answers the first question: is anything behind the Service?
+2. <code>describe svc</code> shows the selector and <code>--show-labels</code> shows the pod labels, side by side.
+3. <code>port-forward</code> skips the Ingress, so if it works the fault is in front of the Service. It still needs a ready pod.
+4. The temporary busybox pod tests DNS and the Service from inside the cluster, then deletes itself.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -496,13 +520,15 @@ kubectl rollout status deploy/orders-canary
 kubectl scale deploy orders-canary --replicas=0   # instant rollback if errors rise
 ```
 
-**Predict first.** What is the goal of this example: Canary with shared labels? <details><summary>Check your prediction</summary>Two Deployments with the same pod label put both behind one Service; replica counts set the traffic share. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why does this method give about 25% and not exactly 25%?
+
+<details><summary>Check your prediction</summary>The Service spreads connections over four pods, one of them the canary. The split follows pod count and connection reuse, not a fixed rule. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>kubectl scale deploy orders-canary --replicas=1   # 1 canary pod ...</code>
-2. Read: <code>kubectl scale deploy orders --replicas=3          # ... plus 3 stab...</code>
-3. Read: <code>kubectl rollout status deploy/orders-canary</code>
-4. Read: <code>kubectl scale deploy orders-canary --replicas=0   # instant rollbac...</code>
+
+1. Both Deployments share the label the Service selects, so their pods sit in one pool.
+2. One canary pod and three stable pods make four.
+3. Scaling the canary to 0 removes it from the pool, which is a quick rollback. For exact shares use weights.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -534,13 +560,15 @@ spec:
       ports: [{ port: 8080 }]
 ```
 
-**Predict first.** What is the goal of this example: Default-deny NetworkPolicy? <details><summary>Check your prediction</summary>Once a policy selects a pod, everything else is denied. Not run here: needs a live system I do not have here.</details>
+**Predict first.** After both policies are applied, can the <code>web</code> pod call <code>users</code>? Can <code>orders</code>?
+
+<details><summary>Check your prediction</summary><code>web</code> cannot. <code>orders</code> can, on port 8080 only. This needs a network plugin that enforces NetworkPolicy. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>apiVersion: networking.k8s.io/v1</code>
-2. Read: <code>kind: NetworkPolicy</code>
-3. Read: <code>metadata: { name: default-deny-ingress }</code>
-4. Read: <code>podSelector: {}               # empty selector means every pod in t...</code>
+
+1. <code>podSelector: {}</code> selects every pod, and with no ingress rules listed, all incoming traffic is denied.
+2. The second policy selects the <code>users</code> pods and allows traffic from <code>orders</code>.
+3. Policies add up, so an allow rule opens a hole in the default deny.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -559,13 +587,15 @@ kubectl label --overwrite ns shop pod-security.kubernetes.io/enforce=baseline
 kubectl label --overwrite ns shop pod-security.kubernetes.io/warn=restricted
 ```
 
-**Predict first.** What is the goal of this example: Pod Security Admission, safely? <details><summary>Check your prediction</summary>PodSecurityPolicy was removed in Kubernetes 1.25; use namespace labels. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Which command changes nothing but still tells you which pods would be rejected?
+
+<details><summary>Check your prediction</summary>The one with <code>--dry-run=server</code>. The API server checks existing pods and returns warnings without saving the label. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>kubectl label --dry-run=server --overwrite ns shop pod-security.kub...</code>
-2. Read: <code>kubectl label --overwrite ns shop pod-security.kubernetes.io/enforc...</code>
-3. Read: <code>kubectl label --overwrite ns shop pod-security.kubernetes.io/warn=r...</code>
-4. Compare the result with what the lesson says to expect.
+
+1. <code>enforce=baseline</code> rejects new pods that break the baseline level. Pods already running are not removed.
+2. <code>warn=restricted</code> prints warnings for the stricter level and blocks nothing.
+3. Preview, enforce the easy level, then trial the strict one.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -596,13 +626,15 @@ kubectl apply -f strict-mtls.yaml
 kubectl describe peerauthentication default
 ```
 
-**Predict first.** What is the goal of this example: Istio sidecars and strict mTLS? <details><summary>Check your prediction</summary>Needs a cluster with Istio installed (`istio-system` namespace). Not run here: needs a live system I do not have here.</details>
+**Predict first.** You label the namespace but <code>get pods</code> still shows <code>READY 1/1</code>. What did you skip?
+
+<details><summary>Check your prediction</summary>The restart. Sidecars are added only when a pod is created, so existing pods need <code>rollout restart</code>. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>kubectl label namespace default istio-injection=enabled   # auto-in...</code>
-2. Read: <code>kubectl rollout restart deploy -n default                 # recreat...</code>
-3. Read: <code>kubectl get pods                                          # READY 2...</code>
-4. Compare the result with what the lesson says to expect.
+
+1. The label tells Istio to inject a proxy into new pods.
+2. <code>2/2</code> means the app and its proxy are both running.
+3. <code>STRICT</code> refuses plain traffic, so make sure every caller has a sidecar first; <code>PERMISSIVE</code> accepts both while you migrate.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -622,13 +654,16 @@ docker run --rm -v "$PWD:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
   zap-api-scan.py -t openapi.yaml -f openapi -r api-report.html
 ```
 
-**Predict first.** What is the goal of this example: Scan an API with OWASP ZAP in Docker? <details><summary>Check your prediction</summary>Import the OpenAPI spec so ZAP knows every endpoint. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Which of the two scans is safe to run on every commit, and why?
+
+<details><summary>Check your prediction</summary>The baseline scan. It browses the site for about a minute and only looks at responses. The API scan sends attack-like requests and takes longer. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>mkdir -p zap-reports &amp;&amp; chmod 777 zap-reports       # the container...</code>
-2. Read: <code>docker run --rm -v &quot;$PWD/zap-reports:/zap/wrk:rw&quot; ghcr.io/zaproxy/z...</code>
-3. Read: <code>zap-baseline.py -t http://host.docker.internal:8080 -r baseline.html</code>
-4. Read: <code>docker run --rm -v &quot;$PWD:/zap/wrk:rw&quot; ghcr.io/zaproxy/zaproxy:stable</code>
+
+1. <code>chmod 777</code> lets the container's user write the report. Use it on this lab folder only.
+2. <code>-v</code> maps the folder to <code>/zap/wrk</code>, where ZAP saves files.
+3. <code>host.docker.internal</code> reaches your machine on Docker Desktop; plain Linux needs <code>--add-host</code> or host networking.
+4. Scan only systems you own or may test.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -643,13 +678,15 @@ npx @stoplight/prism-cli mock openapi.yaml      # serves fake responses on http:
 curl -s http://127.0.0.1:4010/v1/users/42       # example response comes from the spec
 ```
 
-**Predict first.** What is the goal of this example: Mock an API before the backend exists? <details><summary>Check your prediction</summary>Teams can build in parallel against a virtual service, then reuse the same spec as a contract test. Not run here: needs a live system I do not have here.</details>
+**Predict first.** There is no backend. Where does the answer for user 42 come from?
+
+<details><summary>Check your prediction</summary>From the examples or schemas in <code>openapi.yaml</code>. Prism reads the contract and makes up a matching response. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>npx @stoplight/prism-cli mock openapi.yaml      # serves fake respo...</code>
-2. Read: <code>curl -s http://127.0.0.1:4010/v1/users/42       # example response ...</code>
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.
+
+1. <code>prism mock</code> starts a server on port 4010 that knows every path in the file.
+2. <code>curl</code> gets a response shaped like the real one, so the frontend can start before the backend exists.
+3. If the mock looks wrong, the contract is wrong, and it is cheap to fix now.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -684,13 +721,15 @@ probe_duration_seconds              # probe latency
 100 - avg by(instance)(rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100   # host CPU percent
 ```
 
-**Predict first.** What is the goal of this example: Prometheus scrape config and PromQL? <details><summary>Check your prediction</summary>Prometheus pulls `/metrics` from each target every `scrape_interval`. Not run here: needs a live system I do not have here.</details>
+**Predict first.** <code>up</code> is 1 for the blackbox job but <code>probe&#95;success</code> is 0. What does that combination mean?
+
+<details><summary>Check your prediction</summary>Prometheus can reach the blackbox exporter, but the exporter cannot reach your site. The exporter is fine and the site, DNS or TLS is not. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>global: { scrape_interval: 15s }</code>
-2. Read: <code>- job_name: prometheus</code>
-3. Read: <code>static_configs: &#91;{ targets: &#91;&#x27;prometheus:9090&#x27;&#93; }&#93;</code>
-4. Read: <code>- job_name: cadvisor                 # per-container CPU and memory</code>
+
+1. <code>scrape&#95;interval: 15s</code> sets how often targets are read.
+2. The blackbox job passes the site's address as a parameter and then points the scrape at <code>blackbox:9115</code>.
+3. The middle relabel rule copies the site's address into <code>instance</code>, so graphs show the site and not the exporter.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -726,13 +765,16 @@ export default function () {
 docker run --rm -i --network host -e BASE_URL=http://localhost:8080 grafana/k6 run - < loadtest.js
 ```
 
-**Predict first.** What is the goal of this example: Load test with k6? <details><summary>Check your prediction</summary>Checks latency percentiles and error rate under many virtual users; it does not explain why something is slow. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The test finishes with a p95 of 900 ms and no errors. Does k6 exit with success?
+
+<details><summary>Check your prediction</summary>No. The threshold <code>p(95)&lt;800</code> failed, so k6 exits with a non-zero code and a pipeline would stop. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>import http from &#x27;k6/http&#x27;;</code>
-2. Read: <code>import { check, sleep } from &#x27;k6&#x27;;</code>
-3. Read: <code>const BASE = __ENV.BASE_URL || &#x27;http://localhost:8080&#x27;;   // no tra...</code>
-4. Read: <code>export const options = {</code>
+
+1. <code>stages</code> ramps to 5 users, then to 15 over 30 seconds, then down.
+2. Each virtual user calls the health endpoint, checks for a 200 and waits a second.
+3. <code>thresholds</code> turn the results into pass or fail; a failed <code>check</code> alone does not.
+4. <code>-e BASE&#95;URL</code> sets the target without editing the script.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

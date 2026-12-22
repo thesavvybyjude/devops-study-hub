@@ -30,7 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Capstone: Secure Pipeline to Kubernetes</a></nav>
 <article><h1>Evidence and the portfolio write-up</h1>
 <p class="meta">advanced · by Jude Thompson · updated 2026-12-15</p>
-<section class="glance"><p><b>At a glance</b> · about 10 min</p><p>A hiring manager sees only your repository, so explain the project clearly.</p><p><b>After this page you can:</b></p><ul><li>Write a README</li><li>Show diagrams and results</li></ul></section>
+<section class="glance"><p><b>At a glance</b> · about 11 min</p><p>A hiring manager sees only your repository, so explain the project clearly.</p><p><b>After this page you can:</b></p><ul><li>Write a README</li><li>Show diagrams and results</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>A hiring manager reads your repo, not your mind.</p></div>
 <div class="lead"><p>A hiring manager cannot see inside your head, only inside your repository. Evidence turns "I know DevSecOps" into "here is the failing run and here is the passing one". For each gate, keep one screenshot or log of it failing on purpose and one of it passing after the fix.</p>
 <p>Collect the artifacts the pipeline already makes: SBOM file, Grype report, ZAP report, signature verification output, policy results and the AI review note. A small script can gather them into one <code>evidence/</code> folder.</p>
@@ -161,12 +161,16 @@ jobs:
       - uses: sigstore/cosign-installer@v3
       - run: cosign sign --yes &quot;ghcr.io/${{ github.repository }}@${{ steps.build.outputs.digest }}&quot;
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: The full GitHub Actions pipeline? <details><summary>Check your prediction</summary>One workflow, several jobs, each a gate. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>name: secure-pipeline</code>
-2. Read: <code>branches: &#91;main&#93;</code>
-3. Read: <code>contents: read                         # default to least privilege</code>
-4. Read: <code>runs-on: ubuntu-latest</code></p>
+<p><strong>Predict first.</strong> A pull request passes all checks. Is an image signed and published?</p>
+<details><summary>Check your prediction</summary>Not yet. Publishing and signing belong to pushes on main, after the merge. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Each kind of check is its own job, so they run at the same time and fail separately.</li>
+<li>The secret scan needs the full history.</li>
+<li>The default permission is read only, and only the publishing job gets more.</li>
+<li>Cosign signs the digest that the build step reported.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">contents: read                         # ___ to least privilege
 </code></pre>
@@ -183,12 +187,16 @@ EOF
 gh api -X PUT repos/OWNER/notes-secure/branches/main/protection --input protection.json
 rm protection.json
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Require the checks with branch protection? <details><summary>Check your prediction</summary>A pipeline that can be bypassed is a suggestion. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>cat &gt; protection.json &lt;&lt;&#x27;EOF&#x27;</code>
-2. Read: <code>&quot;required_status_checks&quot;: {&quot;strict&quot;: true, &quot;contexts&quot;: &#91;&quot;secrets&quot;, ...</code>
-3. Read: <code>&quot;enforce_admins&quot;: true,</code>
-4. Read: <code>&quot;required_pull_request_reviews&quot;: {&quot;required_approving_review_count&quot;...</code></p>
+<p><strong>Predict first.</strong> The <code>image</code> job is renamed to <code>build-image</code>. What happens to new pull requests?</p>
+<details><summary>Check your prediction</summary>They wait forever for a check called <code>image</code>. The names here must match the job names. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>strict</code> needs the branch to be up to date before merging.</li>
+<li><code>enforce&#95;admins</code> applies the rules to you too.</li>
+<li>One approval is required, so a solo project needs a second person or a lower number.</li>
+<li><code>gh api -X PUT</code> replaces the whole setting, so include everything you want to keep.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">gh api -X PUT repos/OWNER/notes-secure/branches/main/protection --input protection.___
 </code></pre>
@@ -202,12 +210,16 @@ grype sbom:evidence/sbom.cdx.json -o json &gt; evidence/grype.json
 sha256sum evidence/* &gt; evidence/SHA256SUMS       # fingerprints so the files can be checked later
 ls -l evidence
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Collect evidence into one folder? <details><summary>Check your prediction</summary>Gather what the gates produced so the write-up can point at real files. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>mkdir -p evidence</code>
-2. Read: <code>cosign verify --key cosign.pub --insecure-ignore-tlog=true &quot;$DIGEST...</code>
-3. Read: <code>docker run --rm -v &quot;$PWD:/project&quot; openpolicyagent/conftest test --...</code>
-4. Read: <code>docker run --rm -v &quot;$PWD:/project&quot; openpolicyagent/conftest test --...</code></p>
+<p><strong>Predict first.</strong> Why keep a log of a passing check?</p>
+<details><summary>Check your prediction</summary>Because "it passed" is a claim, and the file is the proof. Someone else can read it months later. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Each command sends its result to a named file.</li>
+<li><code>DIGEST</code> must still be set from the signing step.</li>
+<li>The hashes let you show that files were not edited later.</li>
+<li>The hash file is being written while it is read, so its own line in the list will not verify.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">mkdir -p ___
 </code></pre>
@@ -231,12 +243,16 @@ One example of a good suggestion and one you rejected.
 ## Limits and next steps
 Honest list: passive DAST only, one app, one cluster. Next: admission policy, SLSA provenance.
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Portfolio write-up template? <details><summary>Check your prediction</summary>Two pages, evidence first. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Compare the result with what the lesson says to expect.
-2. Compare the result with what the lesson says to expect.
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> Why show a gate failing?</p>
+<details><summary>Check your prediction</summary>A green pipeline could be checking nothing. A red run, its cause and the fix prove the gate works. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Start with one sentence on what you built and why.</li>
+<li>Link threats to the gates that catch them.</li>
+<li>Show the digest and the verification output as evidence.</li>
+<li>End with honest limits, which earn more trust than claiming it is finished.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">Write the first line of &quot;Portfolio write-up template&quot;: ___
 </code></pre>
@@ -246,7 +262,7 @@ Honest list: passive DAST only, one app, one cluster. Next: admission policy, SL
 <section class="cyu"><h2>Check your understanding</h2><p>What belongs in the portfolio README?</p><ul><li>What you built, why, and evidence it works<details><summary>Why?</summary><p>Correct. Reviewers judge from the repo.</p></details></li><li>Only a link<details><summary>Why?</summary><p>Not this one. It gives no evidence.</p></details></li><li>Only code<details><summary>Why?</summary><p>Not this one. Code without explanation hides the value.</p></details></li></ul></section>
 <section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#secure-pipeline-capstone">secure pipeline capstone</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#devsecops-capstone/portfolio-write-up">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="ai-review.html">❮ AI review · 8 min</a><a rel="next" href="../ai-devops/the-ops-family.html">The Ops family · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="ai-review.html">❮ AI review · 9 min</a><a rel="next" href="../ai-devops/the-ops-family.html">The Ops family · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

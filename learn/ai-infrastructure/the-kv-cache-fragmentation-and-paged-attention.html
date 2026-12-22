@@ -86,12 +86,16 @@ eligible = int((lengths[:n_p] &gt;= shared_prefix).sum())
 saved_tokens = (eligible - 1) * shared_prefix                 # all but one copy of the prefix blocks can be shared
 print(f&quot;with a {shared_prefix}-token shared system prompt, prefix sharing frees about {100 * saved_tokens / used:.0f}% of the memory in use ({eligible} requests carry the prefix)&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A paged KV cache versus reserving the maximum length? <details><summary>Check your prediction</summary>A paged KV cache versus reserving the maximum length Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import numpy as np</code>
-2. Read: <code>rng = np.random.default_rng(0)</code>
-3. Read: <code>BLOCK = 16                                   # tokens per block</code>
-4. Read: <code>MAX_LEN = 4096                               # what a naive server ...</code></p>
+<p><strong>Predict first.</strong> Requests average 667 tokens, but the server reserves 4,096 for each. How many more fit with paging?</p>
+<details><summary>Check your prediction</summary>298 instead of 48, about 6 times more. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Reserving the maximum wastes most of the memory.</li>
+<li>Paging gives out blocks of 16 tokens as they are needed.</li>
+<li>Only the last block is partly empty: 2% waste.</li>
+<li>A shared system prompt is stored once, which frees about 30% more.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___ as np
 </code></pre>
@@ -101,7 +105,7 @@ print(f&quot;with a {shared_prefix}-token shared system prompt, prefix sharing f
 <section class="cyu"><h2>Check your understanding</h2><p>What problem does PagedAttention solve?</p><ul><li>Wasted cache memory from variable-length requests<details><summary>Why?</summary><p>Correct. Blocks are allocated as needed.</p></details></li><li>Slow tokenisation<details><summary>Why?</summary><p>Not this one. Not its role.</p></details></li><li>Weak prompts<details><summary>Why?</summary><p>Not this one. Not its role.</p></details></li></ul></section>
 <section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#pagedattention">PagedAttention</a></li><li><a href="../glossary/#kv-cache">KV cache</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#ai-infrastructure/the-kv-cache-fragmentation-and-paged-attention">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="prefill-and-decode-two-different-workloads.html">❮ Prefill and decode: two different workloads · 9 min</a><a rel="next" href="batching-static-dynamic-and-continuous.html">Batching: static, dynamic and continuous · 9 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="prefill-and-decode-two-different-workloads.html">❮ Prefill and decode: two different workloads · 9 min</a><a rel="next" href="batching-static-dynamic-and-continuous.html">Batching: static, dynamic and continuous · 10 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

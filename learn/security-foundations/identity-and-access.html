@@ -82,12 +82,16 @@ SECRET=$(head -c 20 /dev/urandom | base32)   # a random shared secret, what a QR
 oathtool --totp -b &quot;$SECRET&quot;                 # 6-digit code that changes every 30 seconds
 sleep 31; oathtool --totp -b &quot;$SECRET&quot;       # a different code after the window rolls
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Generate and check a TOTP code? <details><summary>Check your prediction</summary>This shows how authenticator apps work: a shared secret plus the current time. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>sudo apt install -y oathtool</code>
-2. Read: <code>SECRET=$(head -c 20 /dev/urandom | base32)   # a random shared secr...</code>
-3. Read: <code>oathtool --totp -b &quot;$SECRET&quot;                 # 6-digit code that ch...</code>
-4. Read: <code>sleep 31; oathtool --totp -b &quot;$SECRET&quot;       # a different code aft...</code></p>
+<p><strong>Predict first.</strong> Neither machine contacts the other. How do your phone and the server agree on the same six digits?</p>
+<details><summary>Check your prediction</summary>Both hold the same secret and the same clock. The code is computed from the secret and the current 30-second window. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The secret is 20 random bytes in base32, which is what a QR code carries.</li>
+<li><code>oathtool --totp -b</code> computes the code for now.</li>
+<li>After 31 seconds the window has moved, so the second code differs.</li>
+<li>If a phone's clock is wrong, its codes fail even with the right secret.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">sudo apt ___ -y oathtool
 </code></pre>
@@ -103,12 +107,16 @@ steps:
       aws-region: eu-west-1
   - run: aws sts get-caller-identity   # shows the temporary assumed-role identity
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Short-lived cloud credentials with GitHub OIDC? <details><summary>Check your prediction</summary>No long-lived AWS keys in secrets: the workflow proves its identity and receives a token that expires. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>id-token: write      # allow the job to request an OIDC token</code>
-2. Read: <code>contents: read</code>
-3. Read: <code>- uses: aws-actions/configure-aws-credentials@v4</code>
-4. Read: <code>role-to-assume: arn:aws:iam::123456789012:role/gha-deploy   # role ...</code></p>
+<p><strong>Predict first.</strong> Where is the AWS secret key stored in this workflow?</p>
+<details><summary>Check your prediction</summary>Nowhere. The job proves its identity with a short-lived token and gets temporary credentials. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>id-token: write</code> allows the job to request the token.</li>
+<li>The action exchanges it for the role's credentials.</li>
+<li>The role should trust only this repository and branch, or any repository could use it.</li>
+<li><code>get-caller-identity</code> prints the assumed role, which proves it worked.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">id-token: write      # ___ the job to request an OIDC token
 </code></pre>

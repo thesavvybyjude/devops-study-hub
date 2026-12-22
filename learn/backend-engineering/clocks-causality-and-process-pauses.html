@@ -96,12 +96,16 @@ late = store.write(t1, &quot;client 1 wakes up and writes&quot;)
 print(&quot;late write from the paused client accepted?&quot;, late, &quot;-&gt; value stays:&quot;, store.value)
 assert late is False and store.value == &quot;client 2 writes&quot;
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Wall-clock last-write-wins, a Lamport clock and a fencing token? <details><summary>Check your prediction</summary>A fast clock wins with the older value, Lamport counters order events and a paused client is rejected. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>&quot;&quot;&quot;Wall clocks disagree, so last-write-wins by timestamp can keep t...</code>
-2. Read: <code>A Lamport clock orders events by causality, and a fencing token sto...</code>
-3. Read: <code>def <strong>init</strong>(self, name, skew): self.name, self.skew, self.lamport ...</code>
-4. Read: <code>def wall(self, true_time): return true_time + self.skew           #...</code></p>
+<p><strong>Predict first.</strong> B writes after A, but B's clock is 3 seconds slow. Which write is kept?</p>
+<details><summary>Check your prediction</summary>The older one, <code>v1</code>. The later write is lost without any error. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Each computer's clock is a little different.</li>
+<li>A Lamport counter is raised above any number it receives, so what follows always has a higher number.</li>
+<li>The lock gives a higher number each time it is taken.</li>
+<li>The store refuses a lower number, so the client that woke up late cannot overwrite.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">&quot;&quot;&quot;Wall ___ disagree, so last-write-wins by timestamp can keep the older write.
 </code></pre>

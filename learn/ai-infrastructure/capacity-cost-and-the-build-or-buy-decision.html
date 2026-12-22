@@ -77,12 +77,16 @@ for monthly in (100_000, 1_000_000, 10_000_000, 100_000_000):
 print(f&quot;\nraw cost at full utilisation: ${plan(1, AVG_IN, AVG_OUT, THROUGHPUT, GPU_HR)[2]:.2f} per million output tokens; real cost is higher because GPUs are idle part of the day&quot;)
 print(&quot;the break-even moves with utilisation, your measured throughput, current prices and how much engineering time you must add&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Capacity and cost planner, with the build-or-buy break-even? <details><summary>Check your prediction</summary>Prices and throughput are placeholders: measure your own throughput and read current prices. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import math</code>
-2. Read: <code>demand = peak_rps * avg_out                                  # outp...</code>
-3. Read: <code>gpus = math.ceil(demand / (tok_per_s_per_gpu * util)) + redundancy</code>
-4. Read: <code>cost_hr = gpus * gpu_usd_hr</code></p>
+<p><strong>Predict first.</strong> One million requests a month. Is your own GPU cheaper than the API?</p>
+<details><summary>Check your prediction</summary>No: $4,380 against $825 with these example prices. At ten million it turns round. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The number of cards comes from the busiest moment, not the average.</li>
+<li>One spare card is added in case one fails.</li>
+<li>Cards cost money while idle, so low traffic favours the API.</li>
+<li>Add the cost of the people who run it.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___
 </code></pre>
@@ -92,7 +96,7 @@ print(&quot;the break-even moves with utilisation, your measured throughput, cur
 <section class="cyu"><h2>Check your understanding</h2><p>When does buying from a provider make sense?</p><ul><li>When usage is low or varies and you lack operations capacity<details><summary>Why?</summary><p>Correct. You avoid fixed costs.</p></details></li><li>When you have constant heavy load<details><summary>Why?</summary><p>Not this one. Owning may be cheaper.</p></details></li><li>Never<details><summary>Why?</summary><p>Not this one. It suits many cases.</p></details></li></ul></section>
 <section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#build-or-buy">build or buy</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#ai-infrastructure/capacity-cost-and-the-build-or-buy-decision">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="distributed-training-data-tensor-and-pipeline-pa.html">❮ Distributed training: data, tensor and pipeline parallelism, ZeRO and FSDP · 9 min</a><a rel="next" href="latency-metrics-that-matter-time-to-first-token-.html">Latency metrics that matter: time to first token, token gaps and goodput · 9 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="distributed-training-data-tensor-and-pipeline-pa.html">❮ Distributed training: data, tensor and pipeline parallelism, ZeRO and FSDP · 9 min</a><a rel="next" href="latency-metrics-that-matter-time-to-first-token-.html">Latency metrics that matter: time to first token, token gaps and goodput · 10 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

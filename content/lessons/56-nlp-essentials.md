@@ -234,13 +234,16 @@ a, b = "é", "é"                                                    # two ways
 print(a == b, unicodedata.normalize("NFC", a) == unicodedata.normalize("NFC", b))
 ```
 
-**Predict first.** What is the goal of this example: Normalise text safely? <details><summary>Check your prediction</summary>Normalise text safely Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Two versions of "é" look the same on screen. Does Python say they are equal?
+
+<details><summary>Check your prediction</summary>No: <code>False</code> before normalising and <code>True</code> after. One is a single character and the other is a letter plus an accent. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import re</code>
-2. Read: <code>import unicodedata</code>
-3. Read: <code>text = unicodedata.normalize(&quot;NFC&quot;, text)          # one canonical ...</code>
-4. Read: <code>text = re.sub(r&quot;&lt;&#91;^&gt;&#93;+&gt;&quot;, &quot; &quot;, text)               # drop HTML tags</code>
+
+1. <code>NFC</code> gives every character one standard form.
+2. Tags are removed, and links and long numbers become placeholders.
+3. The Yoruba text keeps its marks, because removing them changes the meaning.
+4. 72 characters take 79 bytes, since marked letters need more than one.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -282,13 +285,16 @@ print("learned merges:", merges)
 print("words as tokens:", [[t.replace("</w>", "_") for t in k] for k in words])
 ```
 
-**Predict first.** What is the goal of this example: Byte-pair encoding from scratch? <details><summary>Check your prediction</summary>Byte-pair encoding from scratch Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Which pair of letters is joined first?
+
+<details><summary>Check your prediction</summary><code>e</code> and <code>s</code>, which appear together 9 times: 6 in "newest" and 3 in "widest". <code>s</code> with <code>t</code> ties, and the first one found wins. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>from collections import Counter</code>
-2. Read: <code>corpus = &quot;low low low low low lower lower newest newest newest newe...</code>
-3. Read: <code>words = Counter(tuple(w) + (&quot;&lt;/w&gt;&quot;,) for w in corpus)       # each ...</code>
-4. Read: <code>pairs = Counter()</code>
+
+1. Every word starts as single letters plus an end marker.
+2. Each round counts the pairs and joins the most common one.
+3. After 8 rounds "newest" is one token, while "lower" is still in pieces.
+4. A new word can be built from known pieces, so nothing is unknown.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -323,13 +329,16 @@ print(clf.predict(["a suspicious transfer left my account"]))
 ```
 The sample is tiny and repeated, so the scores are only a demo. Real work needs real, de-duplicated data.
 
-**Predict first.** What is the goal of this example: TF-IDF classifier as a baseline? <details><summary>Check your prediction</summary>TF-IDF classifier as a baseline Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The report shows 1.00 everywhere. Is this a perfect classifier?
+
+<details><summary>Check your prediction</summary>No. The 12 sentences are repeated four times, so the test set holds sentences the model has already seen. It shows how the code works, not how good the model is. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>from sklearn.feature_extraction.text import TfidfVectorizer</code>
-2. Read: <code>from sklearn.linear_model import LogisticRegression</code>
-3. Read: <code>from sklearn.metrics import classification_report</code>
-4. Read: <code>from sklearn.model_selection import train_test_split</code>
+
+1. TF-IDF turns text into numbers, giving more weight to rare words.
+2. Logistic regression learns a weight for each word in each class.
+3. The words with the highest weights show what drives "fraud": "hacked", "my account".
+4. With real data, remove duplicates before you split.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -361,13 +370,16 @@ for q in ["i need my money back", "cannot log in"]:
     print(q, "->", [(docs[i], round(float(sims[i]), 2)) for i in best])
 ```
 
-**Predict first.** What is the goal of this example: Embeddings by LSA and cosine search? <details><summary>Check your prediction</summary>A small stand-in for neural embeddings that runs anywhere: TF-IDF followed by SVD. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** You search "i need my money back". Is the refund page the top result?
+
+<details><summary>Check your prediction</summary>Not quite: a delivery page ties with it, both at 1.0. Three dimensions learned from six sentences are too few to separate the topics. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>from sklearn.decomposition import TruncatedSVD</code>
-3. Read: <code>from sklearn.feature_extraction.text import TfidfVectorizer</code>
-4. Read: <code>from sklearn.preprocessing import normalize</code>
+
+1. TF-IDF counts words, and SVD squeezes them into 3 numbers.
+2. The vectors have length 1, so <code>D @ query</code> gives the cosine.
+3. "cannot log in" works well: both password pages come first.
+4. A model trained on lots of text would separate money from delivery.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -391,13 +403,16 @@ print(f"entity-level precision {precision:.2f} recall {recall:.2f} F1 {f1:.2f}")
 
 ```
 
-**Predict first.** What is the goal of this example: Entity recognition baseline and entity-level scoring? <details><summary>Check your prediction</summary>Entity recognition baseline and entity-level scoring Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The F1 is 1.00. Will this work on tomorrow's messages?
+
+<details><summary>Check your prediction</summary>No. The names Ada, Tunde Bello and Jos are written into the patterns. It is a baseline for this one sentence. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import re</code>
-2. Read: <code>text = &quot;Ada paid NGN 25,000 to Tunde Bello in Jos on 2026-12-03.&quot;</code>
-3. Read: <code>patterns = {&quot;MONEY&quot;: r&quot;NGN\s?&#91;\d,&#93;+&quot;, &quot;DATE&quot;: r&quot;\d{4}-\d{2}-\d{2}&quot;,...</code>
-4. Read: <code>pred = {(m.start(), m.end(), label) for label, p in patterns.items(...</code>
+
+1. Money and dates have a fixed shape, so patterns suit them.
+2. Each entity is a start, an end and a type.
+3. A match counts only if all three agree with the answer.
+4. The printed dictionary keeps one item per type, so Ada is hidden behind Tunde Bello, but both were scored.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -427,13 +442,16 @@ for k in (1, 3):
 print("MRR:", round(sum(mrr(r, rel) for r, rel in runs) / len(runs), 3))
 ```
 
-**Predict first.** What is the goal of this example: Retrieval metrics: recall@k and MRR? <details><summary>Check your prediction</summary>Retrieval metrics: recall@k and MRR Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The right documents are in place 2, place 3 and missing. What is recall@3?
+
+<details><summary>Check your prediction</summary>0.67: two of three queries found it in the top three. Recall@1 is 0. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>return int(any(r in relevant for r in ranked&#91;:k&#93;))</code>
-2. Read: <code>return 1 / i</code>
-3. Read: <code>return 0.0</code>
-4. Read: <code>(&#91;&quot;d3&quot;, &quot;d1&quot;, &quot;d7&quot;&#93;, {&quot;d1&quot;}),</code>
+
+1. <code>recall&#95;at&#95;k</code> gives 1 if any right document is in the first k.
+2. <code>mrr</code> gives 1 divided by the place of the first right one: 1/2, 1/3 and 0.
+3. Their average is 0.278.
+4. Recall says whether it was found; MRR says how high.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -463,13 +481,16 @@ scores = util.cos_sim(emb.encode("I want my money back"), emb.encode(docs))
 print(scores)
 ```
 
-**Predict first.** What is the goal of this example: Hugging Face pipelines (not run here)? <details><summary>Check your prediction</summary>Written from the Transformers documentation; model ids are placeholders to replace with ones you have checked for language coverage and licence. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Why count tokens for a sentence in Yoruba or Hausa?
+
+<details><summary>Check your prediction</summary>Many tokenizers were trained mostly on English and cut other languages into more pieces. You pay more and fit less text. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>from transformers import AutoTokenizer, pipeline</code>
-2. Read: <code>from sentence_transformers import SentenceTransformer, util</code>
-3. Read: <code>MODEL = &quot;&lt;your-multilingual-model-id&gt;&quot;</code>
-4. Read: <code>tok = AutoTokenizer.from_pretrained(MODEL)</code>
+
+1. The first loop compares words with tokens.
+2. <code>pipeline</code> wraps the tokenizer, the model and the output for one task.
+3. <code>aggregation&#95;strategy=&quot;simple&quot;</code> joins pieces of a name back together.
+4. <code>cos&#95;sim</code> compares one question with two documents.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -512,13 +533,16 @@ CUES["delivery"] = {"late", "arrived", "courier"}
 assert classify("The courier arrived late", ["delivery", "happy"])[0] == "delivery"
 ```
 
-**Predict first.** What is the goal of this example: Zero-shot classification with an abstain rule (toy scorer, structure only)? <details><summary>Check your prediction</summary>A word-overlap stand-in for an entailment model scores label statements, abstains on mixed text and takes a new label with no training. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** "Great phone but it arrived late" has one happy cue and one unhappy cue. What does it answer?
+
+<details><summary>Check your prediction</summary>"unsure". All three labels get 0.33, which is below the 0.6 needed. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;Zero-shot classification by entailment: turn each label into a s...</code>
-2. Read: <code>score how well the text supports it, and keep the best label or say...</code>
-3. Read: <code>The scorer below is a toy stand-in for a trained natural-language-i...</code>
-4. Read: <code>import math, re</code>
+
+1. Each label becomes a sentence, such as "This review is unhappy".
+2. The toy scorer adds points for its own words and takes some off for others.
+3. The scores are turned into probabilities, and a low best score means no answer.
+4. A new label needs only a new sentence, not new training.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

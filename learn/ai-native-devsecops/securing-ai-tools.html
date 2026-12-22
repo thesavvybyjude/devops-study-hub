@@ -58,12 +58,16 @@
   }
 }
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Limit an agent's permissions? <details><summary>Check your prediction</summary>Most coding agents support allow and deny rules. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>&quot;Bash(git status)&quot;, &quot;Bash(git diff:<em>)&quot;, &quot;Bash(pytest:</em>)&quot;,</code>
-2. Read: <code>&quot;Read(./src/<strong>)&quot;, &quot;Read(./tests/</strong>)&quot;</code>
-3. Read: <code>&quot;Read(./.env)&quot;, &quot;Read(~/.ssh/<strong>)&quot;, &quot;Read(~/.aws/</strong>)&quot;,</code>
-4. Read: <code>&quot;Bash(curl:<em>)&quot;, &quot;Bash(git push:</em>)&quot;, &quot;Bash(rm:*)&quot;</code></p>
+<p><strong>Predict first.</strong> The agent wants to run <code>curl</code> to download something. What happens?</p>
+<details><summary>Check your prediction</summary>It is refused, because <code>curl</code> is on the deny list, and deny beats allow. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The allow list has a few safe commands and two folders.</li>
+<li>The deny list covers keys, network, pushing and deleting.</li>
+<li>Anything on neither list normally asks you first.</li>
+<li>A command list can be worked around, for example through a test file, so run the agent in a container too.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">Write the first line of &quot;Limit an agent's permissions&quot;: ___
 </code></pre>
@@ -75,12 +79,16 @@ grep -rnE &quot;subprocess|os\.system|requests\.|open\(&quot; . | head -30   # w
 grep -rn &quot;description&quot; server.py | head                            # tool descriptions are read by the model
 git rev-parse HEAD                                                 # pin this commit in your notes
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Review an MCP server before you add it? <details><summary>Check your prediction</summary>Treat a tool server like a dependency with a shell. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>git clone https://github.com/example/ops-mcp-server /tmp/review   #...</code>
-2. Read: <code>cd /tmp/review &amp;&amp; git log --oneline | head -5                      ...</code>
-3. Read: <code>grep -rnE &quot;subprocess|os.system|requests.|open(&quot; . | head -30   ...</code>
-4. Read: <code>grep -rn &quot;description&quot; server.py | head                            ...</code></p>
+<p><strong>Predict first.</strong> Why read the tool descriptions and not only the code?</p>
+<details><summary>Check your prediction</summary>The model reads them and may follow them. A hidden instruction there can steer your agent. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The log shows who works on it and how often.</li>
+<li><code>grep</code> finds places where it runs commands, uses the network or opens files.</li>
+<li><code>git rev-parse HEAD</code> gives the exact version you reviewed.</li>
+<li>Install that commit, because a later one has not been checked.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">git clone https://github.com/___/ops-mcp-server /tmp/review   # example name; use the real repo
 </code></pre>
@@ -90,12 +98,15 @@ git rev-parse HEAD                                                 # pin this co
 gitleaks dir ./project-to-share --no-banner     # scans files without needing Git history
 # newer gitleaks uses 'dir'; older ones used: gitleaks detect --no-git --source ./project-to-share
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Keep secrets out of what an agent reads? <details><summary>Check your prediction</summary>Scan a folder before pointing an agent or a prompt at it. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>sudo apt install -y gitleaks 2&gt;/dev/null || echo &quot;install from gith...</code>
-2. Read: <code>gitleaks dir ./project-to-share --no-banner     # scans files witho...</code>
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> The scan finds nothing. Is the folder safe to share?</p>
+<details><summary>Check your prediction</summary>Safer, but not certain. It finds text shaped like keys. Customer names or internal addresses need your own eyes. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The first line installs the tool or tells you where to get it.</li>
+<li><code>gitleaks dir</code> scans files as they are, with no Git needed.</li>
+<li>Older versions use a different command for the same job.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">sudo apt ___ -y gitleaks 2&gt;/dev/null || echo &quot;install from github.com/gitleaks/gitleaks releases&quot;
 </code></pre>

@@ -261,13 +261,16 @@ coverage = 100 * (total - len(gaps)) / total
 print(f"fully covered threats: {coverage:.0f}%")
 ```
 
-**Predict first.** What is the goal of this example: A threat model as data, with a coverage check? <details><summary>Check your prediction</summary>A threat model as data, with a coverage check Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Eight threats are listed. How many lack a way to notice them?
+
+<details><summary>Check your prediction</summary>Three, and all three lack a detecting control. Personal data in training comes first, with an impact of 5. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>(&quot;poisoned or mislabelled rows&quot;, 4, &#91;&quot;provenance + hashes&quot;, &quot;valida...</code>
-2. Read: <code>(&quot;personal data in training set&quot;, 5, &#91;&quot;minimise and deduplicate&quot;&#93;, ...</code>
-3. Read: <code>(&quot;tampered or unsafe model file&quot;, 5, &#91;&quot;safetensors&quot;, &quot;hash and sign...</code>
-4. Read: <code>(&quot;model theft&quot;, 3, &#91;&quot;auth and quotas&quot;&#93;, &#91;&#93;),</code>
+
+1. Each threat has an impact, ways to prevent it and ways to notice it.
+2. A missing kind is a gap.
+3. Impact 4 or 5 is marked FIX FIRST.
+4. 62% are fully covered; that says a control is listed, not that it works.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -316,13 +319,16 @@ print(f"\nat eps 0.20: baseline worst-case accuracy {acc(w0, b0, worst_case(w0, 
 print(f"clean accuracy: baseline {acc(w0, b0, Xte, yte):.3f}, hardened {acc(w1, b1, Xte, yte):.3f}  (robustness usually costs some clean accuracy)")
 ```
 
-**Predict first.** What is the goal of this example: Measure evasion robustness on your own model, then harden it? <details><summary>Check your prediction</summary>A toy linear classifier on synthetic data: the point is the measurement method, not an attack on any real system. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Small changes of 0.2 are made to the input. Random ones cost little. And ones chosen to hurt?
+
+<details><summary>Check your prediction</summary>Accuracy falls to 0.486, worse than a coin toss. Random changes leave 0.802. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>from sklearn.datasets import make_classification</code>
-3. Read: <code>from sklearn.linear_model import LogisticRegression</code>
-4. Read: <code>from sklearn.model_selection import train_test_split</code>
+
+1. The worst change moves every value against the model's weights.
+2. The hardened model is trained on such changes.
+3. It then gets 0.573 under attack.
+4. It pays with some normal accuracy: 0.765 and not 0.818.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -365,13 +371,16 @@ for frac in (0.0, 0.3, 0.6, 0.9):
 print("a small trusted set cannot fix everything, but it exposes rows whose labels disagree with it; also keep provenance so a bad source can be removed")
 ```
 
-**Predict first.** What is the goal of this example: Label-poisoning damage and a trusted-reference filter? <details><summary>Check your prediction</summary>Label-poisoning damage and a trusted-reference filter Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** 60% of one group's labels are flipped. How much does the filter win back?
+
+<details><summary>Check your prediction</summary>Accuracy goes from 0.748 back to 0.911. Clean data gives 0.927. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>from sklearn.datasets import make_classification</code>
-3. Read: <code>from sklearn.linear_model import LogisticRegression</code>
-4. Read: <code>from sklearn.model_selection import train_test_split</code>
+
+1. 300 checked rows are kept apart as a reference.
+2. Rows that disagree with that reference are dropped.
+3. It also drops 98 good rows when nothing is wrong.
+4. Keep a record of where rows came from, so a bad source can be removed.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -407,13 +416,16 @@ print("attack AUC 0.5 means an attacker can do no better than guessing; higher m
 print("a large train/test gap is the warning sign; run this audit on held-out data before releasing a model trained on sensitive records")
 ```
 
-**Predict first.** What is the goal of this example: Measure membership-inference leakage on your own model? <details><summary>Check your prediction</summary>Measure membership-inference leakage on your own model Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** A model is perfect on its training data and 0.820 on new data. What can an attacker learn?
+
+<details><summary>Check your prediction</summary>Who was in the training data, quite well: a score of 0.852, where 0.5 is guessing. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>from sklearn.datasets import make_classification</code>
-3. Read: <code>from sklearn.ensemble import RandomForestClassifier</code>
-4. Read: <code>from sklearn.metrics import roc_auc_score</code>
+
+1. The model is more certain about rows it has seen.
+2. The attack only compares that certainty.
+3. The simpler models give 0.556 and 0.560, close to guessing.
+4. They lose little accuracy on new data, about 3 points.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -452,13 +464,16 @@ except RuntimeError as e: print("blocked:", e)
 print("repeating the same query many times and averaging would cancel the noise, which is why the budget must be enforced, not advisory")
 ```
 
-**Predict first.** What is the goal of this example: Differential privacy: the Laplace mechanism and a budget accountant? <details><summary>Check your prediction</summary>Differential privacy: the Laplace mechanism and a budget accountant Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Epsilon falls from 1 to 0.1. What happens to the error of a count?
+
+<details><summary>Check your prediction</summary>It grows ten times, from about 1 to 10. More privacy means more noise. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>rng = np.random.default_rng(0)</code>
-3. Read: <code>ages = rng.integers(18, 80, size=5000)</code>
-4. Read: <code>true_count = int((ages &gt;= 60).sum())                              #...</code>
+
+1. One person changes a count by at most 1, which sets the noise.
+2. On a count of 1,613, an error of 10 is still useful.
+3. Every question spends some of the budget: four at 0.25 use it up.
+4. The fifth is blocked, because averaging many answers would remove the noise.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -497,13 +512,16 @@ print("flagged for step-up verification or blocking:", flagged)
 print("legitimate batch users are high volume but clustered, which is why two features beat a single rate limit")
 ```
 
-**Predict first.** What is the goal of this example: Detect extraction-like behaviour from client features? <details><summary>Check your prediction</summary>Detect extraction-like behaviour from client features Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** <code>batch0</code> sends more requests than <code>suspect2</code>. Why is only <code>suspect2</code> flagged?
+
+<details><summary>Check your prediction</summary>The batch covers 60% of the space, and the suspects cover 70% and 100%, as if they were copying the model. The limit sits between them, so on real traffic it needs tuning. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>rng = np.random.default_rng(0)</code>
-3. Read: <code>GRID = 10                                                         #...</code>
-4. Read: <code>return np.stack(np.meshgrid(np.linspace(0, 1, 30), np.linspace(0, 1...</code>
+
+1. Two things are measured: speed, and how much of the space is covered.
+2. The space is cut into 100 squares.
+3. High speed alone gives "review", not an alarm.
+4. A clever attacker goes slowly, so look over days as well.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -555,13 +573,16 @@ print("\nimports requested by this pickle:", imports)
 print("outside the allow-list:", [i for i in imports if i not in ALLOWED] or "none", "-> reject or review before loading; prefer safetensors")
 ```
 
-**Predict first.** What is the goal of this example: An AI bill of materials with hash verification and a pickle import inspector? <details><summary>Check your prediction</summary>An AI bill of materials with hash verification and a pickle import inspector Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The harmless pickle needs <code>collections.OrderedDict</code>. Why is it still reported?
+
+<details><summary>Check your prediction</summary>It is not on the allow-list. The tool asks you to look before loading, because a pickle can run code. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import hashlib, json, os, pickle, pickletools, tempfile</code>
-2. Read: <code>from collections import OrderedDict</code>
-3. Read: <code>work = tempfile.mkdtemp()</code>
-4. Read: <code>p = os.path.join(work, name); open(p, &quot;wb&quot;).write(data); return p</code>
+
+1. The list records each part's source, licence, owner and hash.
+2. <code>verify</code> works out the hashes again and compares them.
+3. The inspector reads the pickle's instructions without running them.
+4. Safetensors avoids the problem, since it holds only numbers.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -598,13 +619,16 @@ jobs:
       - run: python tools/verify_aibom.py aibom.json        # recompute hashes and fail on any mismatch
 ```
 
-**Predict first.** What is the goal of this example: Scanning and signing artifacts in CI (not run here)? <details><summary>Check your prediction</summary>Written from the tools&#x27; documentation; install names, flags and workflow syntax change, so check current docs. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The hash matches. Why sign the file too?
+
+<details><summary>Check your prediction</summary>Anyone who can change the file can change the hash beside it. A signature also shows who made it. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>pip install safetensors modelscan</code>
-2. Read: <code>modelscan -p ./downloaded-model/                       # reports un...</code>
-3. Read: <code>sha256sum model.safetensors &gt; model.safetensors.sha256</code>
-4. Read: <code>sha256sum -c model.safetensors.sha256</code>
+
+1. <code>modelscan</code> looks for unsafe code in model files.
+2. <code>sign-blob</code> signs with the identity of the pipeline.
+3. <code>verify-blob</code> needs the expected identity and issuer.
+4. The workflow runs only when models, data or prompts change.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash

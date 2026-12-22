@@ -77,11 +77,13 @@ curl -sI http://localhost:8080/script | head -1   # expect 403 for anonymous use
 sudo ss -tlnp | grep 8080                         # bound to localhost or a private IP, not 0.0.0.0
 </code></pre>
 <p><strong>Predict first.</strong> The first command is <code>curl -sI http://localhost:8080/script | head -1</code>. What status do you expect as an anonymous user, and what should <code>ss -tlnp</code> show about the listening address? <details><summary>Check your prediction</summary>403 Forbidden, because the script console must not be reachable without login. The listener should be bound to localhost or a private IP, not <code>0.0.0.0</code>. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>curl -sI http://localhost:8080/script | head -1   # expect 403 for ...</code>
-2. Read: <code>sudo ss -tlnp | grep 8080                         # bound to localh...</code>
-3. Check: anonymous users get 403 on the script console.
-4. Check: the listener shows a private or loopback address, not 0.0.0.0.</p>
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>With no executors on the controller, build scripts cannot read Jenkins' own files.</li>
+<li>Access rules remove anonymous reading, and credentials live in folders so teams see only their own.</li>
+<li>The <code>curl</code> test should return 403 for the script console, which can run any code.</li>
+<li><code>ss -tlnp</code> shows which address Jenkins listens on.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">curl -sI http://localhost:8080/script | ___ -1   # expect 403 for anonymous users
 </code></pre>
@@ -96,11 +98,13 @@ sudo ss -tlnp | grep 8080                         # bound to localhost or a priv
       # Do NOT run curl -v here and do NOT upload raw debug logs with actions/upload-artifact
 </code></pre>
 <p><strong>Predict first.</strong> Why is <code>curl -v</code> banned here, and what does <code>::add-mask::</code> do for a derived value? <details><summary>Check your prediction</summary>Verbose output prints the Authorization header, which would leak the token into logs and artifacts. <code>::add-mask::</code> tells the runner to replace that value, even when derived, with asterisks in the log. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>- name: Call API (safe)</code>
-2. Read: <code>API_TOKEN: ${{ secrets.API_TOKEN }}     # scoped to the &quot;prod&quot; envi...</code>
-3. Read: <code>echo &quot;::add-mask::$API_TOKEN&quot;           # mask even derived values</code>
-4. Read: <code>curl --silent --show-error --fail -H &quot;Authorization: Bearer $API_TO...</code></p>
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The token arrives through <code>env</code>, not pasted into the script text.</li>
+<li><code>add-mask</code> tells GitHub to hide that value in every later log line.</li>
+<li><code>--silent --show-error --fail</code> prints only errors and fails on HTTP 4xx or 5xx.</li>
+<li><code>curl -v</code> is banned here because it prints the Authorization header.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">- name: Call API (___)
 </code></pre>

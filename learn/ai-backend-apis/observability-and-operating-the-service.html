@@ -80,12 +80,16 @@ print({t: round(v, 2) for t, v in spend.items()}, state)
 all_large = sum((tin / 1e6 * PRICES[&quot;large-model&quot;][0] + tout / 1e6 * PRICES[&quot;large-model&quot;][1]) for _, _, tin, tout, _ in ledger)
 print(f&quot;cascade cost ${sum(spend.values()):.2f} versus ${all_large:.2f} if every call used the large model&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A cost ledger with budgets and a model cascade? <details><summary>Check your prediction</summary>Prices are placeholders; read your provider&#x27;s price page. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>from collections import defaultdict</code>
-2. Read: <code>PRICES = {&quot;small-model&quot;: (0.20, 0.80), &quot;large-model&quot;: (3.00, 15.00)...</code>
-3. Read: <code>BUDGET = {&quot;tenant-a&quot;: 5.00, &quot;tenant-b&quot;: 0.50}</code>
-4. Read: <code>ledger, spend = &#91;&#93;, defaultdict(float)</code></p>
+<p><strong>Predict first.</strong> Half of tenant A's requests are easy. What does sending them to the small model save overall?</p>
+<details><summary>Check your prediction</summary>The bill is $1.35 and not $2.32, about 42% less. The prices are examples. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Every call is written to a ledger with its tokens and cost.</li>
+<li>Long or sensitive prompts go to the large model.</li>
+<li>At 80% of the budget there is a warning, and at 100% new requests stop.</li>
+<li>Check the quality of the small model's answers before you trust the saving.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">from ___ import defaultdict
 </code></pre>

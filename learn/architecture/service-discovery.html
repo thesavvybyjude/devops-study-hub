@@ -81,12 +81,15 @@ secrets:
   db_password:
     file: ./secrets/db_password.txt   # keep this file out of Git
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Run a multi-service app with Compose? <details><summary>Check your prediction</summary>Use Compose v2 (<code>docker compose</code>, no <code>version:</code> key) to define services, a private network and a volume in one file. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>build: ./web                  # uses ./web/Dockerfile</code>
-2. Read: <code>restart: unless-stopped</code>
-3. Read: <code>networks: &#91;appnet&#93;</code>
-4. Read: <code>build: ./api</code></p>
+<p><strong>Predict first.</strong> What stops the API starting before Postgres can accept connections?</p>
+<details><summary>Check your prediction</summary><code>depends&#95;on</code> with <code>condition: service&#95;healthy</code>. Compose waits for the <code>pg&#95;isready</code> health check to pass. Without the condition it only waits for the container to start. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>DB&#95;HOST: db</code> works because each service name is a DNS name on the shared network.</li>
+<li>The password comes from a mounted file at <code>/run/secrets/db&#95;password</code>, so it does not appear in the environment.</li>
+<li>The named volume <code>dbdata</code> keeps the data when the container is replaced.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">DB_HOST: db                 # the service ___ is the DNS name
 </code></pre>
@@ -100,12 +103,15 @@ docker compose restart caddy      # restart one service (e.g. after a config cha
 docker compose down               # stop and remove containers and networks
 docker compose down -v            # also delete named volumes (data loss!)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Everyday Compose commands? <details><summary>Check your prediction</summary>These cover build, run, inspect and clean up. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>docker compose up --build -d      # build images and start detached</code>
-2. Read: <code>docker compose ps                 # state and health of each service</code>
-3. Read: <code>docker compose logs -f api        # follow one service&#x27;s logs</code>
-4. Read: <code>docker compose exec api sh        # shell inside a running service</code></p>
+<p><strong>Predict first.</strong> Which of these commands can lose your database?</p>
+<details><summary>Check your prediction</summary><code>docker compose down -v</code>. The <code>-v</code> deletes named volumes. Plain <code>down</code> removes containers and networks but keeps the data. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>up --build -d</code> rebuilds images and starts everything in the background.</li>
+<li><code>ps</code>, <code>logs -f</code> and <code>exec</code> are for looking: state, output and a shell.</li>
+<li><code>restart caddy</code> restarts one service, for example after a configuration change.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">docker ___ up --build -d      # build images and start detached
 </code></pre>

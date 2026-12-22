@@ -78,12 +78,16 @@ spec:
 EOF
 kubectl apply -f good-pod.yaml                         # accepted
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Prove the policy works: audit, then enforce? <details><summary>Check your prediction</summary>Apply a bad Pod while in Audit (it is admitted but reported), then switch to Enforce (it is rejected). Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>kubectl apply -f pod-baseline.yaml</code>
-2. Read: <code>cat &gt; bad-pod.yaml &lt;&lt;&#x27;EOF&#x27;</code>
-3. Read: <code>apiVersion: v1</code>
-4. Read: <code>kind: Pod</code></p>
+<p><strong>Predict first.</strong> The same <code>bad-pod.yaml</code> is applied twice. What happens each time?</p>
+<details><summary>Check your prediction</summary>The first time it runs and is recorded in a report. After the switch to <code>Enforce</code>, it is rejected and the error names the rules. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The pod breaks all three rules: <code>latest</code>, privileged, and no non-root setting.</li>
+<li><code>policyreport</code> holds the results, and reports can take a few seconds to appear.</li>
+<li><code>sed</code> changes every rule to <code>Enforce</code>.</li>
+<li>The good pod uses an image built to run without root, so it passes.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">kubectl ___ -f pod-baseline.yaml
 </code></pre>
@@ -109,12 +113,15 @@ results:
     resources: [good]
     result: pass
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Test Kyverno policies in CI without a cluster? <details><summary>Check your prediction</summary>The Kyverno CLI evaluates policies against files, so the pipeline can prove a policy blocks the bad Pod before it ever reaches a cluster. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>kyverno apply pod-baseline.yaml --resource bad-pod.yaml --resource ...</code>
-2. Compare the result with what the lesson says to expect.
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> In the test file, the result for the pod <code>bad</code> is <code>fail</code>. If the policy rejects it, does the test pass?</p>
+<details><summary>Check your prediction</summary>Yes. <code>fail</code> is the expected result, so a rejection is a pass for the test. If someone weakens the policy, the test breaks. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>kyverno apply</code> checks files against the policy with no cluster.</li>
+<li>The test file names the policies, the resources and the result you expect for each.</li>
+<li>Having one bad and one good pod proves the rule works both ways.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">kyverno ___ pod-baseline.yaml --resource bad-pod.yaml --resource good-pod.yaml   # pass and fail counts per resource
 </code></pre>

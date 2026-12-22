@@ -82,12 +82,15 @@ checkov -d . --skip-check CKV_AWS_144                  # run all except one (cro
 checkov -d . -o sarif --output-file-path results/      # SARIF for GitHub code scanning
 checkov -d . --soft-fail                               # report but always exit 0 (use for a trial period only)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Scan Terraform with Checkov? <details><summary>Check your prediction</summary>Run it on a folder. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>cd ~/policy-lab</code>
-2. Read: <code>checkov -d . --framework terraform --quiet --compact   # show only ...</code>
-3. Read: <code>echo &quot;exit code: $?&quot;                                   # 1 when any...</code>
-4. Read: <code>checkov -d . --check CKV_AWS_24,CKV2_AWS_6 --compact   # only: SSH ...</code></p>
+<p><strong>Predict first.</strong> The first scan exits with 1. What does the last one, with <code>--soft-fail</code>, exit with?</p>
+<details><summary>Check your prediction</summary>0, with the same findings. It is useful while a team clears old problems, and dangerous if it stays forever. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>--quiet --compact</code> shows only failures, in short form.</li>
+<li><code>--check</code> runs just the named checks and <code>--skip-check</code> runs all but one.</li>
+<li><code>-o sarif</code> writes a file GitHub can show on the pull request.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">checkov -d . --framework ___ --quiet --compact   # show only failures, short form
 </code></pre>
@@ -99,12 +102,15 @@ trivy config --severity HIGH,CRITICAL --exit-code 1 .  # same, but exit 1 on any
 trivy config --format json --output trivy.json .       # machine readable, for dashboards or AI triage
 trivy config --format sarif --output trivy.sarif .     # SARIF for GitHub code scanning
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Scan Terraform with Trivy config? <details><summary>Check your prediction</summary>Trivy reads the same folder with its own rules. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>cd ~/policy-lab</code>
-2. Read: <code>trivy config --severity HIGH,CRITICAL .                # table of f...</code>
-3. Read: <code>trivy config --severity HIGH,CRITICAL --exit-code 1 .  # same, but ...</code>
-4. Read: <code>trivy config --format json --output trivy.json .       # machine re...</code></p>
+<p><strong>Predict first.</strong> Two of these commands print the same table. What is the difference?</p>
+<details><summary>Check your prediction</summary>The second has <code>--exit-code 1</code>, so it fails when something is found. The first always passes. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>--severity HIGH,CRITICAL</code> hides the smaller findings.</li>
+<li>JSON suits scripts and SARIF suits code scanning, and both are written to a file.</li>
+<li>Running Trivy and Checkov together finds more, with some overlap.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">trivy ___ --severity HIGH,CRITICAL .                # table of findings with AVD ids
 </code></pre>
@@ -136,12 +142,16 @@ resource &quot;aws_s3_bucket_public_access_block&quot; &quot;uploads&quot; {
   restrict_public_buckets = true
 }
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: The fixed Terraform? <details><summary>Check your prediction</summary>Fix the root cause, not the symptom: narrow the source and turn every public-access block on. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>resource &quot;aws_security_group&quot; &quot;web&quot; {</code>
-2. Read: <code>name        = &quot;web-sg&quot;</code>
-3. Read: <code>description = &quot;web server&quot;</code>
-4. Read: <code>ingress {</code></p>
+<p><strong>Predict first.</strong> How many addresses can reach port 22 now?</p>
+<details><summary>Check your prediction</summary>One. A <code>/32</code> is a single address, 203.0.113.10. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>cidr&#95;blocks</code> changed from the whole internet to the admin host.</li>
+<li>With no egress block, Terraform removes the default rule that allows all outgoing traffic, so add one if the server needs to download anything.</li>
+<li>All four bucket protections are now <code>true</code>.</li>
+<li>The <code>owner</code> tag is there for the policy in a later example.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">cidr_blocks = [&quot;203.0.113.10/32&quot;]   # one ___, not the internet
 </code></pre>

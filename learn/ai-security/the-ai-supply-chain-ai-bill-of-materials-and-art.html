@@ -94,12 +94,16 @@ imports = pickle_imports(benign)
 print(&quot;\nimports requested by this pickle:&quot;, imports)
 print(&quot;outside the allow-list:&quot;, [i for i in imports if i not in ALLOWED] or &quot;none&quot;, &quot;-&gt; reject or review before loading; prefer safetensors&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: An AI bill of materials with hash verification and a pickle import inspector? <details><summary>Check your prediction</summary>An AI bill of materials with hash verification and a pickle import inspector Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import hashlib, json, os, pickle, pickletools, tempfile</code>
-2. Read: <code>from collections import OrderedDict</code>
-3. Read: <code>work = tempfile.mkdtemp()</code>
-4. Read: <code>p = os.path.join(work, name); open(p, &quot;wb&quot;).write(data); return p</code></p>
+<p><strong>Predict first.</strong> The harmless pickle needs <code>collections.OrderedDict</code>. Why is it still reported?</p>
+<details><summary>Check your prediction</summary>It is not on the allow-list. The tool asks you to look before loading, because a pickle can run code. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The list records each part's source, licence, owner and hash.</li>
+<li><code>verify</code> works out the hashes again and compares them.</li>
+<li>The inspector reads the pickle's instructions without running them.</li>
+<li>Safetensors avoids the problem, since it holds only numbers.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___, json, os, pickle, pickletools, tempfile
 </code></pre>

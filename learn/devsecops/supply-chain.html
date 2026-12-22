@@ -63,11 +63,12 @@ updates:
     schedule: { interval: weekly }
 </code></pre>
 <p><strong>Predict first.</strong> Why does the config list <code>github-actions</code> as an ecosystem next to <code>npm</code> and <code>docker</code>, and what happens on the schedule? <details><summary>Check your prediction</summary>Workflow actions are dependencies too and can be compromised or go out of date. Dependabot opens pull requests on its schedule (daily for npm, weekly for docker) with updated versions, and the open-PR limit stops it flooding the repo. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>version: 2</code>
-2. Read: <code>- package-ecosystem: npm            # also: pip, docker, gomod, mav...</code>
-3. Read: <code>directory: &quot;/&quot;</code>
-4. Read: <code>schedule: { interval: daily }</code></p>
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Each block names an ecosystem, a directory and a schedule.</li>
+<li><code>open-pull-requests-limit: 10</code> stops updates flooding the review queue.</li>
+<li>The <code>github-actions</code> block keeps the pipeline's own dependencies patched, which is easy to forget.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">- package-ecosystem: npm            # also: pip, docker, ___, maven, terraform
 </code></pre>
@@ -78,11 +79,12 @@ trivy sbom --severity HIGH,CRITICAL sbom.cdx.json            # scan the SBOM lat
 # alternative: syft myapp:test -o spdx-json &gt; sbom.spdx.json
 </code></pre>
 <p><strong>Predict first.</strong> Why produce <code>sbom.cdx.json</code> first and scan it afterwards, instead of scanning the image once? <details><summary>Check your prediction</summary>The SBOM is a saved inventory of every component in the image. You can rescan it later against a newer vulnerability database without rebuilding or pulling the image, and hand it to customers or auditors. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>trivy image --format cyclonedx -o sbom.cdx.json myapp:test   # Cycl...</code>
-2. Read: <code>trivy sbom --severity HIGH,CRITICAL sbom.cdx.json            # scan...</code>
-3. Check: 'sbom.cdx.json' now lists every package in the image.
-4. Check: scanning the SBOM reports the same CVEs without pulling the image.</p>
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The first command lists every package in the image in CycloneDX format.</li>
+<li>The second scans that list, not the image, so you can check an old release against new vulnerabilities in seconds.</li>
+<li>Syft is another tool for the same job, here writing the SPDX format.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">trivy ___ --format cyclonedx -o sbom.cdx.json myapp:test   # CycloneDX SBOM
 </code></pre>

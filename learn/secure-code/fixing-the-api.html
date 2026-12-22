@@ -79,12 +79,16 @@ def ping():
     out = subprocess.run([&quot;ping&quot;, &quot;-c&quot;, &quot;1&quot;, host], capture_output=True, text=True, timeout=5)
     return out.stdout
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Fix 1 and 2: parameterize SQL and drop the shell? <details><summary>Check your prediction</summary>The two most important code fixes: let the database library handle values, and never hand user text to a shell. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import ipaddress, subprocess, sqlite3</code>
-2. Read: <code>from flask import Flask, request, jsonify, abort</code>
-3. Read: <code>@app.route(&quot;/user&quot;)</code>
-4. Read: <code>uid = request.args.get(&quot;id&quot;, &quot;&quot;)</code></p>
+<p><strong>Predict first.</strong> A visitor sends <code>id=1 OR 1=1</code>. What status comes back, and does the database see the text?</p>
+<details><summary>Check your prediction</summary>400. <code>isdigit()</code> fails on the spaces and letters, so the request stops before any query. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Input is checked first, and only digits pass.</li>
+<li>The <code>?</code> placeholder is a second defence: the value could never become SQL.</li>
+<li><code>ipaddress.ip&#95;address</code> accepts only a real address.</li>
+<li>Passing a list to <code>subprocess.run</code> without <code>shell=True</code> means nothing is interpreted, and <code>timeout=5</code> stops a hang.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___, subprocess, sqlite3
 </code></pre>
@@ -114,12 +118,16 @@ def verify(stored_hash, supplied):
 export APP_SECRET_KEY=&quot;$(python3 -c 'import secrets;print(secrets.token_urlsafe(32))')&quot;
 echo &quot;.env&quot; &gt;&gt; .gitignore
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Fix 3 and 4: secrets from the environment, passwords hashed? <details><summary>Check your prediction</summary>Move keys out of source and store only salted, slow hashes of passwords. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import os</code>
-2. Read: <code>from werkzeug.security import generate_password_hash, check_passwor...</code>
-3. Read: <code>app.config&#91;&quot;SECRET_KEY&quot;&#93; = os.environ&#91;&quot;APP_SECRET_KEY&quot;&#93;</code>
-4. Read: <code>@app.route(&quot;/register&quot;, methods=&#91;&quot;POST&quot;&#93;)</code></p>
+<p><strong>Predict first.</strong> You forget to set <code>APP&#95;SECRET&#95;KEY</code>. When do you find out?</p>
+<details><summary>Check your prediction</summary>At startup, with a <code>KeyError</code>. That is deliberate: a default value would let the app run with a key everyone can guess. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>os.environ&#91;...&#93;</code> fails if the variable is missing, while <code>.get()</code> would hide the problem.</li>
+<li>Requests with missing fields or a password under 12 characters get a 400.</li>
+<li><code>generate&#95;password&#95;hash</code> adds a salt and uses a slow hash.</li>
+<li>The key is made with <code>secrets</code>, and <code>.env</code> stays out of Git.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">from werkzeug.security ___ generate_password_hash, check_password_hash
 </code></pre>
@@ -127,9 +135,12 @@ echo &quot;.env&quot; &gt;&gt; .gitignore
 <h3>Fix 5 and 6: safe defaults and an ownership check</h3><p>Turn debug off, bind to localhost in development, and make sure callers can only read their own data.</p>
 <pre tabindex="0"><code class="language-python"># app_good.py (part 3)
 from flask import g
+from werkzeug.exceptions import HTTPException
 
 @app.errorhandler(Exception)
 def generic_error(e):
+    if isinstance(e, HTTPException):                # abort(400), abort(403), 404: keep the real status
+        return jsonify(error=e.name), e.code
     app.logger.exception(&quot;request failed&quot;)          # details go to logs only
     return jsonify(error=&quot;internal error&quot;), 500     # the client sees nothing sensitive
 
@@ -145,12 +156,16 @@ if __name__ == &quot;__main__&quot;:
     # debug is off; production runs behind gunicorn, not the dev server
     app.run(host=&quot;127.0.0.1&quot;, port=5000, debug=False)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Fix 5 and 6: safe defaults and an ownership check? <details><summary>Check your prediction</summary>Turn debug off, bind to localhost in development, and make sure callers can only read their own data. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>from flask import g</code>
-2. Read: <code>@app.errorhandler(Exception)</code>
-3. Read: <code>app.logger.exception(&quot;request failed&quot;)          # details go to log...</code>
-4. Read: <code>return jsonify(error=&quot;internal error&quot;), 500     # the client sees n...</code></p>
+<p><strong>Predict first.</strong> User 7 is logged in and asks for <code>/user/8</code>. What happens, and why is a login not enough?</p>
+<details><summary>Check your prediction</summary>A 403. A login proves who you are; the comparison checks whether this record is yours. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Expected errors such as 400 and 404 pass through the handler with their own status.</li>
+<li>Anything unexpected is written to the log, and the client sees only "internal error".</li>
+<li><code>if uid != g.current&#95;user&#95;id</code> is the ownership check.</li>
+<li>Debug is off, and the app listens on <code>127.0.0.1</code> only.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">from ___ import g
 </code></pre>
@@ -175,12 +190,15 @@ def test_no_stack_trace_in_errors(client):
     r = client.get(&quot;/does-not-exist&quot;)
     assert b&quot;Traceback&quot; not in r.data                        # generic errors only
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Prove each fix with tests? <details><summary>Check your prediction</summary>A test that failed before the fix is your proof the fix works, and it stops the bug returning. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import pytest</code>
-2. Read: <code>from app_good import app</code>
-3. Read: <code>@pytest.fixture</code>
-4. Read: <code>app.config&#91;&quot;TESTING&quot;&#93; = True</code></p>
+<p><strong>Predict first.</strong> Someone removes the <code>isdigit()</code> check next month. Which test fails?</p>
+<details><summary>Check your prediction</summary><code>test&#95;non&#95;numeric&#95;id&#95;rejected</code>. Without the check, <code>int(&quot;abc&quot;)</code> raises an error and the reply is a 500, not a 400. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The fixture makes a fake client, so no server has to run.</li>
+<li>Each test sends a bad request and checks the safe answer.</li>
+<li>The last test looks for the word <code>Traceback</code>, which would mean internals are leaking.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___
 </code></pre>

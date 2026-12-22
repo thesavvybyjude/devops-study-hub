@@ -120,12 +120,16 @@ all_down = build(primary, fallback(dead))
 try: all_down([&quot;hi&quot;])
 except ConnectionError: print(&quot;every model failed: the error reaches the caller&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Agent middleware: fallback, call limit and message trimming? <details><summary>Check your prediction</summary>Three small wrappers stacked around a flaky primary model, tested offline with stand-in models. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>&quot;&quot;&quot;Agent middleware: small wrappers around a model call that add a ...</code>
-2. Read: <code>without touching the agent loop. The &#x27;models&#x27; are stand-ins so the ...</code>
-3. Read: <code>class CallLimitExceeded(Exception): pass</code>
-4. Read: <code>return call(messages)</code></p>
+<p><strong>Predict first.</strong> The agent loops for ever. What stops it?</p>
+<details><summary>Check your prediction</summary>The call limit. The fourth call raises an error: "more than 3 model calls". Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Each wrapper takes a call and returns a new one with something added.</li>
+<li>The fallback tries another model when the first is down.</li>
+<li>Trimming keeps the message list short.</li>
+<li>If every model fails, the error reaches the caller and is not hidden.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">&quot;&quot;&quot;Agent middleware: ___ wrappers around a model call that add a fallback, a call limit and message trimming
 </code></pre>

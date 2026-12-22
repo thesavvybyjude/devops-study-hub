@@ -128,13 +128,16 @@ git add . && git commit -m "chore: scaffold repo"
 git tag project-00-scaffold            # first save point
 ```
 
-**Predict first.** What is the goal of this example: Scaffold the repository? <details><summary>Check your prediction</summary>One monorepo keeps the whole story together. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why commit <code>.env.example</code> and not <code>.env</code>?
+
+<details><summary>Check your prediction</summary>The example shows which settings are needed, with false values. The real file holds passwords and stays out of Git. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>mkdir -p statusboard/{app/{server,web},ops/{compose,k8s,terraform,a...</code>
-2. Read: <code>cd statusboard</code>
-3. Read: <code>git init -b main                       # modern default branch name</code>
-4. Read: <code>printf &#x27;node_modules/\n.env\n*.tfstate*\n.terraform/\n*.pem\n&#x27; &gt; .g...</code>
+
+1. The braces create the whole folder tree in one command.
+2. <code>.gitignore</code> is written before the first commit.
+3. The first commit holds only the structure.
+4. The tag marks a point you can return to.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -163,13 +166,16 @@ One-line purpose. Live demo: https://status.example.duckdns.org
 - Honest list.
 ```
 
-**Predict first.** What is the goal of this example: README skeleton with a proof section? <details><summary>Check your prediction</summary>Fill this in as you go, not at the end. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Which section would make a reviewer trust the project most?
+
+<details><summary>Check your prediction</summary>"Proof it works". They can run one command and see the result. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>One-line purpose. Live demo: https://status.example.duckdns.org</code>
-2. Read: <code>(mermaid diagram here)</code>
-3. Read: <code>docker compose up --build</code>
-4. Read: <code>curl -fsS localhost:8080/api/health   # expect {&quot;status&quot;:&quot;ok&quot;}</code>
+
+1. One line says what it is for, with a link.
+2. "Run it" is one command.
+3. "What broke" shows how you solve problems.
+4. Costs and gaps are stated openly.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -215,13 +221,16 @@ volumes:
   dbdata:
 ```
 
-**Predict first.** What is the goal of this example: Project 1: Compose stack with healthchecks? <details><summary>Check your prediction</summary>Start order matters: the API must wait until the database is healthy, not just started. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Can you connect to Postgres from your laptop on port 5432?
+
+<details><summary>Check your prediction</summary>No. Only <code>web</code> publishes a port. The database is reachable only from the other containers. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>image: postgres:16-alpine</code>
-2. Read: <code>POSTGRES_PASSWORD_FILE: /run/secrets/db_pw   # secret from a file, ...</code>
-3. Read: <code>POSTGRES_DB: status</code>
-4. Read: <code>secrets: &#91;db_pw&#93;</code>
+
+1. The password comes from a file, not from plain text.
+2. The API waits for the database's health check.
+3. <code>DB&#95;HOST: db</code> uses the service name as the address.
+4. The named volume keeps the data when containers are replaced.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -251,13 +260,16 @@ EXPOSE 5000
 CMD ["node", "server.js"]
 ```
 
-**Predict first.** What is the goal of this example: Multi-stage, non-root Dockerfile? <details><summary>Check your prediction</summary>Build tools stay in the first stage; only the artifact and a non-root user ship. Not run here: needs a live system I do not have here.</details>
+**Predict first.** You change one line of code and rebuild. Does <code>npm ci</code> run again?
+
+<details><summary>Check your prediction</summary>No. The package files are copied first and have not changed, so Docker reuses that layer. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>FROM node:22-alpine AS build</code>
-2. Read: <code>WORKDIR /app</code>
-3. Read: <code>COPY package*.json ./</code>
-4. Read: <code>RUN npm ci                         # exact versions from the lockfile</code>
+
+1. The first stage installs and builds.
+2. The second stage copies the result, owned by the user <code>node</code>.
+3. <code>npm prune</code> removes development packages.
+4. <code>USER node</code> makes the app run without root.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -297,13 +309,16 @@ jobs:
 ```
 Then make `test` and `secrets` required checks under **Settings > Branches > Branch protection** so a red PR shows "Merging is blocked".
 
-**Predict first.** What is the goal of this example: Project 2: A CI workflow that gates the merge? <details><summary>Check your prediction</summary>Runs on every pull request. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The tests fail. Can the pull request still be merged?
+
+<details><summary>Check your prediction</summary>Yes, unless branch protection makes this check required. The workflow reports; the rule blocks. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>push: { branches: &#91;main&#93; }</code>
-2. Read: <code>contents: read                  # least privilege for the default t...</code>
-3. Read: <code>runs-on: ubuntu-latest</code>
-4. Read: <code>- uses: actions/checkout@v4</code>
+
+1. It runs on pull requests and on main.
+2. Lint and tests share a line with <code>&amp;&amp;</code>, so the first failure stops it.
+3. <code>npm audit</code> fails on high or critical problems.
+4. The secret scan is its own job with the full history.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -340,13 +355,16 @@ jobs:
       - run: docker push ghcr.io/${{ github.repository }}/api:${{ github.sha }}   # tag with the commit, never only latest
 ```
 
-**Predict first.** What is the goal of this example: Project 3: Build, scan and push an image with a real gate? <details><summary>Check your prediction</summary>`exit-code: "1"` is what turns the scanner from a report into a control. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Trivy finds a critical problem with a fix. Is the image in the registry?
+
+<details><summary>Check your prediction</summary>No. It was only loaded locally. The scan fails, so the push step never runs. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>name: image</code>
-2. Read: <code>on: { push: { branches: &#91;main&#93; } }</code>
-3. Read: <code>permissions: { contents: read, packages: write }   # packages:write...</code>
-4. Read: <code>runs-on: ubuntu-latest</code>
+
+1. <code>load: true</code> keeps the built image on the runner.
+2. The tag is the commit's SHA, so every image can be traced.
+3. <code>exit-code: &quot;1&quot;</code> makes the scan a gate.
+4. Login and push come last on purpose.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -375,13 +393,16 @@ A first CD step before GitOps. The key lives in GitHub secrets and is allowed to
             "cd /opt/statusboard && TAG=${{ github.sha }} docker compose pull && TAG=${{ github.sha }} docker compose up -d"
 ```
 
-**Predict first.** What is the goal of this example: Project 4: Deploy over SSH with a restricted key? <details><summary>Check your prediction</summary>A first CD step before GitOps. Not run here: needs a live system I do not have here.</details>
+**Predict first.** <code>ssh-keyscan</code> runs at deploy time. Does it really pin the server's key?
+
+<details><summary>Check your prediction</summary>Not fully. It trusts whichever server answers at that moment. For real pinning, save the key once in a secret and write that. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>needs: build</code>
-2. Read: <code>runs-on: ubuntu-latest</code>
-3. Read: <code>environment: production                       # lets you require a ...</code>
-4. Read: <code>- name: Prepare key</code>
+
+1. <code>needs: build</code> waits for the image job.
+2. <code>environment: production</code> can pause for approval.
+3. The key file is set to mode 600, or SSH refuses it.
+4. <code>TAG</code> tells Compose which image to run, so a rollback is the same command with an older SHA.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -406,13 +427,16 @@ pipeline {
 }
 ```
 
-**Predict first.** What is the goal of this example: Project 4b: A Jenkinsfile with the same stages? <details><summary>Check your prediction</summary>Do this once to see the same ideas in a second tool (lesson 10). Not run here: needs a live system I do not have here.</details>
+**Predict first.** The secret scan fails. Does the image get built?
+
+<details><summary>Check your prediction</summary>No. Stages run in order and a failure stops the rest. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>agent any</code>
-2. Read: <code>options { buildDiscarder(logRotator(numToKeepStr: &#x27;5&#x27;)) }   // keep...</code>
-3. Read: <code>stage(&#x27;Checkout&#x27;) { steps { checkout scm } }</code>
-4. Read: <code>stage(&#x27;Test&#x27;)     { steps { dir(&#x27;app/server&#x27;) { sh &#x27;npm ci &amp;&amp; npm t...</code>
+
+1. <code>buildDiscarder</code> keeps five builds, which saves disk space.
+2. <code>dir(&#x27;app/server&#x27;)</code> runs the step in that folder.
+3. <code>sh</code> fails the stage when the command's exit code is not 0.
+4. <code>post { failure }</code> runs only when something went wrong.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -454,13 +478,16 @@ terraform apply tfplan
 terraform destroy                    # teardown, always
 ```
 
-**Predict first.** What is the goal of this example: Project 5: Terraform with the Docker provider (free) or a VPS? <details><summary>Check your prediction</summary>Practise the workflow locally before paying for a cloud (lesson 15). Not run here: needs a live system I do not have here.</details>
+**Predict first.** What will this Terraform cost to run?
+
+<details><summary>Check your prediction</summary>Nothing. It manages Docker on your own machine, so you can practise plan, apply and destroy for free. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>docker = { source = &quot;kreuzwerker/docker&quot;, version = &quot;~&gt; 3.0&quot; }</code>
-2. Read: <code>provider &quot;docker&quot; {}</code>
-3. Read: <code>type    = string</code>
-4. Read: <code>default = &quot;dev&quot;</code>
+
+1. The version <code>~&gt; 3.0</code> allows updates within version 3.
+2. The variable chooses the image tag.
+3. <code>plan -out</code> saves the plan, and <code>apply tfplan</code> does exactly that.
+4. The output is a value you can show as proof.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -494,13 +521,16 @@ The second run must show zero changes. That is the idempotency proof (lesson 16)
 ```
 Copy your public key to the `deploy` user **before** disabling password login, or you lock yourself out.
 
-**Predict first.** What is the goal of this example: Project 5b: Ansible bootstrap that is safe to re-run? <details><summary>Check your prediction</summary>The second run must show zero changes. Not run here: needs a live system I do not have here.</details>
+**Predict first.** You run the playbook twice. What should the second run report?
+
+<details><summary>Check your prediction</summary><code>changed=0</code>. Each task checks first and acts only when something differs. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>- hosts: prod</code>
-2. Read: <code>become: true</code>
-3. Read: <code>- name: Create deploy user</code>
-4. Read: <code>ansible.builtin.user: { name: deploy, shell: /bin/bash, groups: doc...</code>
+
+1. The deploy user is created and added to the docker group, which is almost as powerful as root.
+2. <code>validate</code> tests the SSH file before saving it.
+3. <code>notify</code> restarts SSH only if the file changed.
+4. The firewall task adds allow rules only; turning the firewall on with a default deny needs one more task.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -536,13 +566,16 @@ kubectl apply -f ops/k8s/
 kubectl -n statusboard get pods,svc
 ```
 
-**Predict first.** What is the goal of this example: Project 6: Kubernetes with config split out and a default-deny policy? <details><summary>Check your prediction</summary>Run on minikube or kind (lessons 17 and 18). Not run here: needs a live system I do not have here.</details>
+**Predict first.** After both policies are applied, can the API reach the database?
+
+<details><summary>Check your prediction</summary>Not yet. The second policy lets the database receive, but the first blocks the API from sending. It also needs an egress rule, plus DNS. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>apiVersion: networking.k8s.io/v1</code>
-2. Read: <code>kind: NetworkPolicy</code>
-3. Read: <code>metadata: { name: default-deny, namespace: statusboard }</code>
-4. Read: <code>podSelector: {}                        # every pod in the namespace</code>
+
+1. The empty selector covers every pod in the namespace.
+2. Listing both types with no rules denies both directions.
+3. The database accepts traffic only from pods labelled <code>api</code> on 5432.
+4. <code>--cni=calico</code> matters, because without it policies are ignored.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -567,13 +600,16 @@ spec:
     automated: { prune: true, selfHeal: true }    # remove deleted objects, undo manual drift
 ```
 
-**Predict first.** What is the goal of this example: Project 6b: Argo CD application (GitOps pull model)? <details><summary>Check your prediction</summary>Git holds the desired state and a controller in the cluster pulls it. Not run here: needs a live system I do not have here.</details>
+**Predict first.** You delete a Deployment by hand. What does Argo CD do?
+
+<details><summary>Check your prediction</summary>It creates it again, because <code>selfHeal</code> is on and Git still says it should exist. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>apiVersion: argoproj.io/v1alpha1</code>
-2. Read: <code>kind: Application</code>
-3. Read: <code>metadata: { name: statusboard, namespace: argocd }</code>
-4. Read: <code>project: default</code>
+
+1. <code>repoURL</code> and <code>path</code> say where the desired state is.
+2. <code>destination</code> says which cluster and namespace.
+3. <code>prune: true</code> removes objects that were deleted from Git.
+4. To change something, change Git.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -609,13 +645,16 @@ export default function () {
 }
 ```
 
-**Predict first.** What is the goal of this example: Project 7: Prometheus alert and a k6 load test? <details><summary>Check your prediction</summary>Know it is down before a user tells you, and know how much load it takes (lesson 19). Not run here: needs a live system I do not have here.</details>
+**Predict first.** The site is down for 90 seconds. Do you get paged?
+
+<details><summary>Check your prediction</summary>No. The alert waits for two full minutes, so short blips do not wake anyone. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>- name: statusboard</code>
-2. Read: <code>- alert: ApiDown</code>
-3. Read: <code>expr: probe_success{job=&quot;blackbox-api&quot;} == 0</code>
-4. Read: <code>for: 2m                              # avoid paging on a single blip</code>
+
+1. <code>probe&#95;success == 0</code> means the outside check failed.
+2. The severity label decides who is told.
+3. The load test rises to 15 users and back down.
+4. The thresholds make k6 fail if errors reach 1 percent or p95 reaches 500 ms.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -640,13 +679,16 @@ docker rm -f restore-test
 ```
 Copy backups off the server too (another machine or object storage). A backup on the same disk dies with the disk.
 
-**Predict first.** What is the goal of this example: Project 8: Backup and a real restore test? <details><summary>Check your prediction</summary>A backup you have never restored is a hope, not a backup. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Which line proves the backup is good?
+
+<details><summary>Check your prediction</summary>The <code>count(&#42;)</code> from the restored copy. A sensible number means the data came back. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>set -euo pipefail                                    # stop on erro...</code>
-2. Read: <code>STAMP=$(date +%F-%H%M)</code>
-3. Read: <code>docker compose exec -T db pg_dump -U postgres status | gzip &gt; &quot;/bac...</code>
-4. Read: <code>find /backups -name &#x27;status-*.sql.gz&#x27; -mtime +14 -delete       # ke...</code>
+
+1. <code>set -euo pipefail</code> makes the script stop if <code>pg&#95;dump</code> fails, even inside a pipe.
+2. The file name has the date and time, and files older than 14 days are deleted.
+3. A temporary Postgres container is the test target, so real data is safe.
+4. The container is removed at the end.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -661,22 +703,26 @@ One command that runs all the proofs. Run it after every change, and in CI again
 # ops/scripts/verify.sh  usage: BASE=https://status.example.org ./verify.sh
 set -u
 BASE="${BASE:-http://localhost:8080}"; fail=0
+HOST=$(echo "$BASE" | sed -E 's#^https?://##; s#[:/].*##')   # the name only: no scheme, port or path
 check() { if eval "$2" >/dev/null 2>&1; then echo "PASS  $1"; else echo "FAIL  $1"; fail=1; fi; }
 check "health endpoint returns ok"   "curl -fsS $BASE/api/health | grep -q ok"
 check "web page loads"               "curl -fsS $BASE/ | grep -qi '<html'"
-check "API port is not public"       "! curl -fsS --max-time 3 ${BASE%:*}:5000/api/health"
+check "API port is not public"       "! curl -fsS --max-time 3 http://$HOST:5000/api/health"
 check "security headers present"     "curl -sI $BASE/ | grep -qi 'x-content-type-options'"
 check "no env file tracked in git"   "[ -z \"\$(git ls-files | grep -E '(^|/)\\.env$')\" ]"
 exit $fail
 ```
 
-**Predict first.** What is the goal of this example: A single verify script for every proof line? <details><summary>Check your prediction</summary>One command that runs all the proofs. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Three checks pass and two fail. What does the script return?
+
+<details><summary>Check your prediction</summary>1. It runs all five, prints each result, and then exits with <code>fail</code>. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>BASE=&quot;${BASE:-http://localhost:8080}&quot;; fail=0</code>
-2. Read: <code>check() { if eval &quot;$2&quot; &gt;/dev/null 2&gt;&amp;1; then echo &quot;PASS  $1&quot;; else ...</code>
-3. Read: <code>check &quot;health endpoint returns ok&quot;   &quot;curl -fsS $BASE/api/health | ...</code>
-4. Read: <code>check &quot;web page loads&quot;               &quot;curl -fsS $BASE/ | grep -qi &#x27;...</code>
+
+1. <code>BASE</code> has a default, so the same script tests local and live sites.
+2. <code>check</code> takes a name and a command, and looks only at the exit code.
+3. The <code>!</code> turns "cannot connect" into a pass for the port that must be closed.
+4. The last check makes sure no <code>.env</code> file is in Git.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -695,13 +741,16 @@ aws resourcegroupstaggingapi get-resources --tag-filters Key=project,Values=stat
 aws ec2 describe-volumes --filters Name=status,Values=available --query 'Volumes[].VolumeId'   # orphaned disks that still bill
 ```
 
-**Predict first.** What is the goal of this example: Cost control and teardown on AWS? <details><summary>Check your prediction</summary>Run before you create resources, and again after you destroy them. Not run here: needs a live system I do not have here.</details>
+**Predict first.** <code>terraform destroy</code> succeeded. Why look for leftovers?
+
+<details><summary>Check your prediction</summary>Things made by hand or by other services are not in Terraform's state, and they keep costing money. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>aws budgets describe-budgets --account-id &quot;$(aws sts get-caller-ide...</code>
-2. Read: <code>terraform destroy -auto-approve                     # tear down wha...</code>
-3. Read: <code>aws resourcegroupstaggingapi get-resources --tag-filters Key=projec...</code>
-4. Read: <code>aws ec2 describe-volumes --filters Name=status,Values=available --q...</code>
+
+1. The first command shows whether a budget alarm exists.
+2. The tag search lists what still carries the project's tag. It can show recently deleted items for a while.
+3. <code>available</code> volumes are disks attached to nothing.
+4. <code>-auto-approve</code> skips the question, so check which account you are in first.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -719,13 +768,15 @@ Decision: Compose plus Caddy plus systemd, not Kubernetes.
 Consequences: simple to run; no autoscaling; revisit if traffic grows 10 times.
 ```
 
-**Predict first.** What is the goal of this example: An ADR in five lines? <details><summary>Check your prediction</summary>Keep decisions short and dated so you can defend them later. Not run here: needs a live system I do not have here.</details>
+**Predict first.** When should this decision be looked at again?
+
+<details><summary>Check your prediction</summary>When traffic grows ten times. The ADR says so, which makes it easy to know when it no longer fits. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>Date: 2026-12-05. Status: accepted.</code>
-2. Read: <code>Context: about 12 requests per second, one operator, a small budget.</code>
-3. Read: <code>Decision: Compose plus Caddy plus systemd, not Kubernetes.</code>
-4. Read: <code>Consequences: simple to run; no autoscaling; revisit if traffic gro...</code>
+
+1. The context gives numbers: 12 requests a second, one operator.
+2. The decision names what was chosen and what was not.
+3. The consequences admit the loss, no autoscaling.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -743,13 +794,16 @@ git switch --detach project-02-docker         # time travel to a known good stat
 git switch main                               # and back
 ```
 
-**Predict first.** What is the goal of this example: Tag, push, and view the timeline? <details><summary>Check your prediction</summary>Tags make your history demo-able. Not run here: needs a live system I do not have here.</details>
+**Predict first.** After <code>git switch --detach</code>, you make a commit and switch back. Where is it?
+
+<details><summary>Check your prediction</summary>On no branch. Git warns you, and it can be lost. Make a branch first if you want to keep work. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>git tag -a project-03-ci -m &quot;CI green, secret scan blocks, branch p...</code>
-2. Read: <code>git push origin project-03-ci</code>
-3. Read: <code>git log --oneline --decorate --graph -15      # shows the tags alon...</code>
-4. Read: <code>git switch --detach project-02-docker         # time travel to a kn...</code>
+
+1. <code>-a -m</code> creates a tag with a message, a date and an author.
+2. Tags are not sent by a normal push, so it is pushed by name.
+3. <code>--decorate --graph</code> shows tags along the history.
+4. <code>git switch main</code> brings you back.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -772,7 +826,7 @@ Goal: run the three tiers with Compose, and prove data survives a restart.
 Goal: a pull request cannot merge if tests fail, a secret is committed, or the image has HIGH vulnerabilities.
 1. Push the repo to GitHub. Add `ci.yml` and `image.yml` from the examples above.
 2. Turn on branch protection for `main` and mark `test` and `secrets` as required checks.
-3. Open a PR that adds `const key = "AKIAIOSFODNN7EXAMPLE";` (the AWS documentation example key) and watch the secrets job fail. Remove it and force-push the fix.
+3. Open a PR that adds a made-up key: `printf 'aws_access_key_id = AKIA%s\n' "$(LC_ALL=C tr -dc 'A-Z2-7' </dev/urandom | head -c 16)" > leak.txt`. Scanners skip AWS's own `...EXAMPLE` keys on purpose, so make a random fake one. Watch the secrets job fail. Remove it and force-push the fix.
 4. Open another PR that adds an unused variable plus a failing test. Watch `test` fail.
 5. Change the base image to `node:14` (old and vulnerable) and watch the Trivy step fail. Revert it.
 6. Remember a committed secret stays in history: for real keys, rotate them, do not just delete the line.

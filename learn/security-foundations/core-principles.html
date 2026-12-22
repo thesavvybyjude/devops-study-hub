@@ -107,12 +107,16 @@ spec:
 </code></pre>
 <pre tabindex="0"><code class="language-bash">kubectl auth can-i get secrets -n shop --as system:serviceaccount:shop:ci-deployer   # prove RBAC is least privilege: expect &quot;no&quot;
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Least-privilege container and Kubernetes settings? <details><summary>Check your prediction</summary>Quick reference; the Container Security and Kubernetes Security lessons go deeper. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>image: myorg/api:1.4.2@sha256:&lt;digest&gt;   # pinned version plus dige...</code>
-2. Read: <code>user: &quot;10001:10001&quot;                      # non-root</code>
-3. Read: <code>read_only: true                          # read-only root filesystem</code>
-4. Read: <code>tmpfs: &#91;/tmp&#93;</code></p>
+<p><strong>Predict first.</strong> An attacker gets code running in the <code>api</code> container. Can they write a tool to <code>/usr/bin</code> or call out to the internet?</p>
+<details><summary>Check your prediction</summary>Neither. The root filesystem is read-only, and the internal network has no route out. They could write to <code>/tmp</code>. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The image is pinned by version and digest, so it cannot change silently.</li>
+<li>A non-root user, no capabilities and <code>no-new-privileges</code> limit what a break-in can do.</li>
+<li>In Kubernetes, the first policy denies all incoming traffic, and the second allows only the frontend on 8080.</li>
+<li><code>auth can-i</code> checks that the deployer account cannot read secrets.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">image: myorg/api:1.4.2@sha256:&lt;digest&gt;   # pinned ___ plus digest, never :latest
 </code></pre>

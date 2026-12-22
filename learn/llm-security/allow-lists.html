@@ -80,12 +80,16 @@ def dispatch(call: dict, user: str, approved: bool = False):
         raise NeedsApproval(f&quot;{name} {args} for {user}&quot;)
     return _impl(name, args)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Tool allow-list with argument validation? <details><summary>Check your prediction</summary>Every tool call the model proposes goes through this one function. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import re</code>
-2. Read: <code>class Denied(Exception): ...</code>
-3. Read: <code>class NeedsApproval(Exception): ...</code>
-4. Read: <code>ORDER_RE = re.compile(r&quot;^ORD-\d{4,8}$&quot;)           # strict id format</code></p>
+<p><strong>Predict first.</strong> The model calls <code>issue&#95;refund</code> for <code>ORD-1234</code> with nobody's approval. What happens to the ledger?</p>
+<details><summary>Check your prediction</summary>Nothing is added. <code>NeedsApproval</code> is raised before the refund code runs. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>ALLOWED</code> is the full list of tools, so any other name is denied.</li>
+<li>Each argument is checked for its name and type, and order numbers must match a strict pattern.</li>
+<li>Risk is part of the tool's definition, so the model cannot change it.</li>
+<li><code>&#95;impl</code> runs only after every check has passed.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">class ___(Exception): ...
 </code></pre>
@@ -116,12 +120,16 @@ if __name__ == &quot;__main__&quot;:                            # run by a human
             p[&quot;status&quot;] = &quot;rejected&quot;
         f.write_text(json.dumps(p))
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Propose, approve, execute (human approval gate)? <details><summary>Check your prediction</summary>The model side can only create a proposal file. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import json, pathlib, time, uuid</code>
-2. Read: <code>QUEUE = pathlib.Path(&quot;proposals&quot;); QUEUE.mkdir(exist_ok=True)</code>
-3. Read: <code>pid = uuid.uuid4().hex&#91;:8&#93;</code>
-4. Read: <code>{&quot;id&quot;: pid, &quot;user&quot;: user, &quot;call&quot;: call, &quot;at&quot;: time.time(), &quot;status&quot;...</code></p>
+<p><strong>Predict first.</strong> The model produces <code>&quot;approved&quot;: true</code> in its call. Does the refund run?</p>
+<details><summary>Check your prediction</summary>No. The approved flag is a separate argument set only by the script a person runs. Nothing in the model's text can set it. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>propose</code> writes the call to a file and gives back only an ID.</li>
+<li>A person runs <code>python -m app.approval</code> in another terminal and sees each pending call.</li>
+<li>Only <code>y</code> approves, and pressing Enter means no.</li>
+<li>The file's status is updated, so the same request is not offered twice.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___, pathlib, time, uuid
 </code></pre>

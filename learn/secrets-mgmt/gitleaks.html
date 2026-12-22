@@ -54,12 +54,15 @@ gitleaks dir .               # scan files on disk, ignoring history
 gitleaks git --staged -v .   # scan only what is staged for the next commit
 # Older versions: gitleaks detect -v   and   gitleaks protect --staged
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Install Gitleaks and scan a repo? <details><summary>Check your prediction</summary>Run this when you want to check a project, including its whole history, for committed secrets. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>tar xzf gitleaks_*_linux_x64.tar.gz gitleaks</code>
-2. Read: <code>sudo install -m 0755 gitleaks /usr/local/bin/gitleaks</code>
-3. Read: <code>gitleaks version</code>
-4. Read: <code>cd ~/projects/myapp</code></p>
+<p><strong>Predict first.</strong> A key was committed last month and deleted the next day. Which scan finds it?</p>
+<details><summary>Check your prediction</summary><code>gitleaks git</code>, because it reads every commit. <code>gitleaks dir</code> sees only the files on disk now. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>tar</code> unpacks the binary, and <code>install -m 0755</code> puts it on the PATH.</li>
+<li><code>--staged</code> scans only what the next commit would contain, which is fast enough for a hook.</li>
+<li>Older releases used <code>detect</code> and <code>protect</code> for the same jobs.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">tar xzf ____*_linux_x64.tar.gz gitleaks
 </code></pre>
@@ -76,12 +79,15 @@ repos:
 pre-commit install                   # writes .git/hooks/pre-commit
 pre-commit run --all-files           # test it on the whole repo once
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Block secrets with a pre-commit hook? <details><summary>Check your prediction</summary>Use the pre-commit framework so the hook is installed the same way for everyone. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>- repo: https://github.com/gitleaks/gitleaks</code>
-2. Read: <code>rev: v8.24.2          # pin a release tag; refresh with: pre-commit...</code>
-3. Read: <code>- id: gitleaks</code>
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> The hook blocks your commit. Has the secret leaked?</p>
+<details><summary>Check your prediction</summary>No. The commit was never made, so nothing entered the history. Remove the secret and commit again. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The YAML names the tool and its version.</li>
+<li><code>pre-commit install</code> connects it to Git in this clone.</li>
+<li><code>run --all-files</code> checks the whole project once, because the hook sees only new changes.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">rev: v8.24.2          # pin a release tag; ___ with: pre-commit autoupdate
 </code></pre>
@@ -104,12 +110,15 @@ description = &quot;test fixtures that hold fake values&quot;
 paths = ['''tests/fixtures/.*''']
 regexes = ['''svc_FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE''']
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Tune Gitleaks with a config file? <details><summary>Check your prediction</summary>Put a <code>.gitleaks.toml</code> at the repo root to extend the default rules, add one of your own, and allow a documented false positive. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>title = &quot;team gitleaks config&quot;</code>
-2. Read: <code>useDefault = true            # keep all built-in rules</code>
-3. Read: <code>&#91;&#91;rules&#93;&#93;</code>
-4. Read: <code>id = &quot;internal-service-token&quot;</code></p>
+<p><strong>Predict first.</strong> What would be lost if you left out <code>useDefault = true</code>?</p>
+<details><summary>Check your prediction</summary>All the built-in rules. Only your one rule would run, and AWS or GitHub keys would pass. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The custom rule describes your token format: <code>svc&#95;</code> and 32 letters or digits.</li>
+<li><code>keywords</code> lets gitleaks skip text that does not contain <code>svc&#95;</code>, which is faster.</li>
+<li>The allowlist ignores test fixtures and one known fake value. Keep it narrow, because it is also a place for real leaks to hide.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">useDefault = ___            # keep all built-in rules
 </code></pre>
@@ -136,12 +145,16 @@ jobs:
 # No licence? Install the gitleaks binary in a step and run: gitleaks git -v --redact
 # Then mark this job as a required status check in branch protection.
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Scan secrets in GitHub Actions? <details><summary>Check your prediction</summary>A required CI check is the gate nobody can skip. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>name: secrets-scan</code>
-2. Read: <code>branches: &#91;main&#93;</code>
-3. Read: <code>contents: read             # least privilege for the built-in token</code>
-4. Read: <code>runs-on: ubuntu-latest</code></p>
+<p><strong>Predict first.</strong> Why <code>fetch-depth: 0</code>?</p>
+<details><summary>Check your prediction</summary>The default checkout has only the latest commit. A secret added and removed earlier in the branch would be missed. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>It runs on pull requests, before merging, and on pushes to main.</li>
+<li>The token can only read the code.</li>
+<li><code>--redact</code> hides the secret's value, so the log does not become a second leak.</li>
+<li>The job blocks merging only once it is a required check.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">contents: read             # ___ privilege for the built-in token
 </code></pre>

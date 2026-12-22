@@ -73,12 +73,16 @@ print(f&quot;recall@{k} old index: {recall(r_old):.2f}   new index: {recall(r_ne
 latency_ok = True                                              # measure p95 for the new index in a real system
 print(&quot;cutover:&quot;, &quot;YES, keep the old index for rollback&quot; if recall(r_new) &gt; recall(r_old) and latency_ok else &quot;NO, keep the old index&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Embedding-model migration: compare indexes before cutover? <details><summary>Check your prediction</summary>Embedding-model migration: compare indexes before cutover Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import numpy as np</code>
-2. Read: <code>rng = np.random.default_rng(1)</code>
-3. Read: <code>n, dz, d_old, d_new, nq, k = 4000, 24, 48, 64, 200, 10</code>
-4. Read: <code>Z = rng.normal(size=(n, dz))                                   # th...</code></p>
+<p><strong>Predict first.</strong> The new model finds more right answers, 0.49 against 0.34. Can you mix old and new vectors in one index?</p>
+<details><summary>Check your prediction</summary>No. They are different spaces, so the distances would mean nothing. Build a second index and switch. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The "true meaning" is known here, so both can be scored.</li>
+<li>Only 25% of results are the same, so users will notice the change.</li>
+<li>The switch happens only if quality rises and speed is fine.</li>
+<li>The old index stays for a quick return.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___ as np
 </code></pre>

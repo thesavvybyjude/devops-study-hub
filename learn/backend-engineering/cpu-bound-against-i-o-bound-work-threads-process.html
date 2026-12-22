@@ -95,12 +95,16 @@ assert r1 == r2 == r3                                  # same answers whichever 
 if gil:
     assert t2 &gt; t1 * 0.7                               # threads cannot run Python bytecode in parallel
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Threads, asyncio and processes on I/O-bound and CPU-bound work? <details><summary>Check your prediction</summary>Eight waiting tasks and four heavy computations, run serially, with threads, with asyncio and with processes. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>&quot;&quot;&quot;I/O-bound work gains from threads and asyncio; CPU-bound work do...</code>
-2. Read: <code>import asyncio, multiprocessing, sys, time</code>
-3. Read: <code>from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor</code>
-4. Read: <code>time.sleep(0.2)                                   # waiting for a n...</code></p>
+<p><strong>Predict first.</strong> Four heavy calculations run in threads. Are they faster than one after another?</p>
+<details><summary>Check your prediction</summary>No: 0.71 s against 0.68. Processes take 0.36 s. Waiting jobs do gain: 0.20 s and not 1.60. Your times will differ. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>While a thread waits for the network, others can run.</li>
+<li>The GIL lets only one thread run Python code at a time.</li>
+<li>Processes each have their own Python, so they really run together.</li>
+<li>Waiting: use threads or asyncio. Calculating: use processes.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___, multiprocessing, sys, time
 </code></pre>

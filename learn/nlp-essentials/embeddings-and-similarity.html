@@ -74,12 +74,16 @@ for q in [&quot;i need my money back&quot;, &quot;cannot log in&quot;]:
     best = np.argsort(-sims)[:2]
     print(q, &quot;-&gt;&quot;, [(docs[i], round(float(sims[i]), 2)) for i in best])
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Embeddings by LSA and cosine search? <details><summary>Check your prediction</summary>A small stand-in for neural embeddings that runs anywhere: TF-IDF followed by SVD. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import numpy as np</code>
-2. Read: <code>from sklearn.decomposition import TruncatedSVD</code>
-3. Read: <code>from sklearn.feature_extraction.text import TfidfVectorizer</code>
-4. Read: <code>from sklearn.preprocessing import normalize</code></p>
+<p><strong>Predict first.</strong> You search "i need my money back". Is the refund page the top result?</p>
+<details><summary>Check your prediction</summary>Not quite: a delivery page ties with it, both at 1.0. Three dimensions learned from six sentences are too few to separate the topics. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>TF-IDF counts words, and SVD squeezes them into 3 numbers.</li>
+<li>The vectors have length 1, so <code>D @ query</code> gives the cosine.</li>
+<li>"cannot log in" works well: both password pages come first.</li>
+<li>A model trained on lots of text would separate money from delivery.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___ as np
 </code></pre>

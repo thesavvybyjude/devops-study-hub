@@ -103,12 +103,16 @@ clock.sleep(4)
 print(handle(300, 200, 150))                                         # refilled
 print(handle(900, 200, 10))
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A token bucket that spends estimated tokens, with concurrency limits and reconciliation? <details><summary>Check your prediction</summary>A token bucket that spends estimated tokens, with concurrency limits and reconciliation Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>class Clock:                                        # a fake clock ...</code>
-2. Read: <code>def <strong>init</strong>(self): self.t = 0.0</code>
-3. Read: <code>def <strong>call</strong>(self): return self.t</code>
-4. Read: <code>def sleep(self, s): self.t += s</code></p>
+<p><strong>Predict first.</strong> A request is estimated at 400 tokens and uses 290. What happens to the other 110?</p>
+<details><summary>Check your prediction</summary>They go back into the bucket. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The bucket fills at a steady rate up to a maximum.</li>
+<li>When it is too low, the answer is 429 with the seconds to wait: 2.9.</li>
+<li>A request larger than the whole bucket can never fit, so it gets 413.</li>
+<li>The clock is fake, so the result is always the same.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">class Clock:                                        # a ___ clock so the demo is deterministic
 </code></pre>

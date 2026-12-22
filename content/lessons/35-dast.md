@@ -168,18 +168,20 @@ Run OWASP Juice Shop, an intentionally vulnerable app built for safe practice, b
 ```bash
 # -p 127.0.0.1:3000:3000 publishes the port on loopback only, not on your Wi-Fi
 docker run -d --name juice --rm -p 127.0.0.1:3000:3000 bkimminich/juice-shop
-# wait until it answers (prints 200)
+# wait until it answers (-q prints nothing; the loop ends on a 200)
 until curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3000 | grep -q 200; do sleep 2; done
 echo "target ready"
 ```
 
-**Predict first.** What is the goal of this example: Start a practice target on localhost? <details><summary>Check your prediction</summary>Run OWASP Juice Shop, an intentionally vulnerable app built for safe practice, bound to your own machine only. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Can someone on your Wi-Fi open this vulnerable app?
+
+<details><summary>Check your prediction</summary>No. <code>127.0.0.1:3000:3000</code> publishes the port to your machine only. Plain <code>-p 3000:3000</code> would open it to the network. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>docker run -d --name juice --rm -p 127.0.0.1:3000:3000 bkimminich/j...</code>
-2. Read: <code>until curl -s -o /dev/null -w &quot;%{http_code}\n&quot; http://127.0.0.1:300...</code>
-3. Read: <code>echo &quot;target ready&quot;</code>
-4. Compare the result with what the lesson says to expect.
+
+1. <code>--rm</code> deletes the container when it stops.
+2. <code>until ... grep -q 200</code> checks every two seconds until the app answers.
+3. <code>target ready</code> prints only after that, so later scans do not hit a half-started app.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -200,13 +202,15 @@ echo "exit code: $?"                            # 0 clean, 1 FAIL, 2 WARN, 3 sca
 xdg-open zap-out/report.html                    # open the report in your browser
 ```
 
-**Predict first.** What is the goal of this example: Run a ZAP baseline scan? <details><summary>Check your prediction</summary>The fast passive scan: spider for about a minute, report what the responses reveal. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The scan ends with exit code 2. Did it fail to run?
+
+<details><summary>Check your prediction</summary>No. 2 means it ran and found warnings but no failures. 3 would mean the scan itself had a problem. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>mkdir -p zap-out &amp;&amp; chmod 777 zap-out        # the container user m...</code>
-2. Read: <code>docker run --rm --network host</code>
-3. Read: <code>-v &quot;$PWD/zap-out:/zap/wrk:rw&quot;</code>
-4. Read: <code>ghcr.io/zaproxy/zaproxy:stable</code>
+
+1. The folder must be writable, because ZAP runs as another user in the container.
+2. <code>--network host</code> lets the container reach <code>127.0.0.1:3000</code>.
+3. <code>-r</code>, <code>-J</code> and <code>-w</code> write the same results as HTML, JSON and Markdown.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -224,13 +228,15 @@ docker run --rm --network host -v "$PWD/zap-out:/zap/wrk:rw" \
 # -j adds the AJAX spider (headless browser); -m 3 spiders up to 3 minutes instead of 1
 ```
 
-**Predict first.** What is the goal of this example: Add the AJAX spider and a longer crawl? <details><summary>Check your prediction</summary>Single-page apps build links in JavaScript; the AJAX spider finds them. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Juice Shop builds its pages with JavaScript. What would the ordinary spider miss?
+
+<details><summary>Check your prediction</summary>Most of the app. It reads links in the HTML and does not run scripts. The AJAX spider uses a real browser. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot;</code>
-2. Read: <code>ghcr.io/zaproxy/zaproxy:stable</code>
-3. Read: <code>zap-baseline.py -t http://127.0.0.1:3000</code>
-4. Read: <code>-j -m 3 -r report-ajax.html</code>
+
+1. <code>-j</code> adds that browser-based spider.
+2. <code>-m 3</code> allows three minutes instead of one.
+3. The longer crawl gives a bigger report and a slower scan, so many teams run it nightly.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -249,13 +255,15 @@ docker run --rm --network host -v "$PWD/zap-out:/zap/wrk:rw" \
 # active scans send many odd requests: only on your own throwaway copy
 ```
 
-**Predict first.** What is the goal of this example: Run a time-limited full scan? <details><summary>Check your prediction</summary>Spider plus active scan against a disposable copy. Not run here: needs a live system I do not have here.</details>
+**Predict first.** How is this different from the baseline scan, and where may you run it?
+
+<details><summary>Check your prediction</summary>It sends attack-like requests and may change or break data. Run it only against a throwaway copy you own. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot;</code>
-2. Read: <code>ghcr.io/zaproxy/zaproxy:stable</code>
-3. Read: <code>zap-full-scan.py -t http://127.0.0.1:3000</code>
-4. Read: <code>-m 5 -T 30 -r full.html -J full.json</code>
+
+1. <code>zap-full-scan.py</code> crawls first and then attacks what it found.
+2. <code>-m 5</code> limits the crawl and <code>-T 30</code> limits the whole run.
+3. The JSON report lets a script compare this run with the last.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -274,13 +282,15 @@ docker run --rm --network host -v "$PWD/zap-out:/zap/wrk:rw" \
 # drop -S only against a disposable test copy
 ```
 
-**Predict first.** What is the goal of this example: Scan an API from its OpenAPI definition? <details><summary>Check your prediction</summary>APIs are scanned from the spec, not by crawling. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why give ZAP the OpenAPI file and not just the address?
+
+<details><summary>Check your prediction</summary>An API has no links to follow. The file lists every path and parameter, so ZAP knows what to test. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot;</code>
-2. Read: <code>ghcr.io/zaproxy/zaproxy:stable</code>
-3. Read: <code>zap-api-scan.py -t http://127.0.0.1:8000/openapi.json</code>
-4. Read: <code>-f openapi -S -r api.html -J api.json</code>
+
+1. <code>-t</code> points to the definition and <code>-f openapi</code> gives its format.
+2. <code>-S</code> is safe mode, which skips the active attacks.
+3. If a path is missing from the file, it is not tested.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -350,13 +360,16 @@ def read(oid: int, user: str = Depends(current_user)):
     return {"id": oid, "item": o["item"]}
 ```
 
-**Predict first.** What is the goal of this example: A small API you own to practise on? <details><summary>Check your prediction</summary>A FastAPI app with login, per-user orders, an ownership check, a CORS allowlist and API headers. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Bob asks for Alice's order. Why does he get 404 and not 403?
+
+<details><summary>Check your prediction</summary>404 does not reveal that the order exists. A 403 would confirm that he guessed a real number. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import os, secrets</code>
-2. Read: <code>from fastapi import FastAPI, Depends, HTTPException, Header, Request</code>
-3. Read: <code>from fastapi.middleware.cors import CORSMiddleware</code>
-4. Read: <code>from pydantic import BaseModel</code>
+
+1. CORS allows one named origin and no wildcard.
+2. The middleware adds safe headers to every response.
+3. <code>current&#95;user</code> turns the token into a user before any order is read.
+4. <code>o&#91;&quot;owner&quot;&#93; != user</code> is the ownership check, the defence against the most common API flaw.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -379,13 +392,15 @@ printf '%s\t%s\t%s\n' \
 # use it with:  zap-baseline.py -t URL -c zap-rules.conf
 ```
 
-**Predict first.** What is the goal of this example: Generate and edit a rules config file? <details><summary>Check your prediction</summary>Decide which rules fail the build, which warn and which are ignored, with a reason in the file. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Which of the four rules would stop a pipeline, and which will never be shown?
+
+<details><summary>Check your prediction</summary>The three marked FAIL stop it. 10096 is IGNORE, so it is hidden, and the reason is written beside it. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>docker run --rm -v &quot;$PWD/zap-out:/zap/wrk:rw&quot; ghcr.io/zaproxy/zapro...</code>
-2. Read: <code>zap-baseline.py -t http://127.0.0.1:3000 -g gen.conf</code>
-3. Read: <code>printf &#x27;%s\t%s\t%s\n&#x27;</code>
-4. Read: <code>10038 FAIL &quot;Content Security Policy Header Not Set&quot;</code>
+
+1. <code>-g gen.conf</code> writes a list of every rule at its default level.
+2. <code>printf &#x27;%s\t%s\t%s\n&#x27;</code> repeats for each group of three values, putting real tabs between them.
+3. ZAP needs tabs, because spaces would break the file.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -408,13 +423,16 @@ case $code in
 esac
 ```
 
-**Predict first.** What is the goal of this example: Turn the exit code into a gate in a shell script? <details><summary>Check your prediction</summary>The same logic a CI job uses, runnable locally. Not run here: needs a live system I do not have here.</details>
+**Predict first.** ZAP crashes with code 3. What does the script do, and why not pass?
+
+<details><summary>Check your prediction</summary>It prints "scan error" and exits 1. A scan that did not run says nothing about safety. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>set -uo pipefail</code>
-2. Read: <code>docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot; ghcr.i...</code>
-3. Read: <code>zap-baseline.py -t &quot;${TARGET:-http://127.0.0.1:3000}&quot; -c zap-rules....</code>
-4. Read: <code>code=$?                       # -I makes WARN alone exit 0, FAIL ru...</code>
+
+1. <code>-e</code> is left out of <code>set</code>, so the script can read the exit code itself.
+2. <code>code=$?</code> is saved straight away.
+3. <code>-I</code> lets warnings pass while FAIL rules still return 1.
+4. <code>case</code> handles passed, failed and unknown separately.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -431,13 +449,15 @@ jq -r '.site[].alerts[] | [.riskdesc, .pluginid, .name, (.instances|length)] | @
 jq -r '.site[].alerts[].riskdesc' zap-out/report.json | sed 's/ (.*//' | sort | uniq -c
 ```
 
-**Predict first.** What is the goal of this example: Summarise findings from the JSON report? <details><summary>Check your prediction</summary>Count alerts by risk and list rule IDs so you can triage quickly. Not run here: needs a live system I do not have here.</details>
+**Predict first.** What does the second command print for a report with 3 medium and 5 low alerts?
+
+<details><summary>Check your prediction</summary>Two lines, <code>5 Low</code> and <code>3 Medium</code>. <code>sed</code> removes the confidence in brackets, and <code>uniq -c</code> counts. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>jq -r &#x27;.site&#91;&#93;.alerts&#91;&#93; | &#91;.riskdesc, .pluginid, .name, (.instances...</code>
-2. Read: <code>jq -r &#x27;.site&#91;&#93;.alerts&#91;&#93;.riskdesc&#x27; zap-out/report.json | sed &#x27;s/ (.*...</code>
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.
+
+1. The first <code>jq</code> prints one row per alert: risk, rule, name and number of places.
+2. <code>@tsv</code> puts tabs between the values, ready for a spreadsheet.
+3. <code>sort</code> groups equal lines, which <code>uniq</code> needs.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -466,13 +486,16 @@ jobs:
     parameters: { template: traditional-html, reportDir: /zap/wrk, reportFile: plan-report.html }
 ```
 
-**Predict first.** What is the goal of this example: Run a scan plan with the Automation Framework? <details><summary>Check your prediction</summary>A YAML plan describes the whole scan so it can live in Git and be reviewed. Not run here: needs a live system I do not have here.</details>
+**Predict first.** What stops the spider following a link to another website?
+
+<details><summary>Check your prediction</summary><code>includePaths</code>. Only addresses that match the pattern belong to the context. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>- name: juice</code>
-2. Read: <code>urls: &#91;&quot;http://127.0.0.1:3000&quot;&#93;</code>
-3. Read: <code>includePaths: &#91;&quot;http://127.0.0.1:3000.*&quot;&#93;      # stay inside your o...</code>
-4. Read: <code>failOnError: true</code>
+
+1. <code>env</code> sets the target and says to stop on errors.
+2. Jobs run in order: crawl, wait for the passive checks, then report.
+3. <code>passiveScan-wait</code> matters, because without it the report could be written too early.
+4. The plan is a file in Git, so everyone runs the same scan.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -496,13 +519,15 @@ docker run --rm --network host -v "$PWD/zap-out:/zap/wrk:rw" ghcr.io/zaproxy/zap
       -config replacer.full_list(0).replacement='Bearer $TOKEN'"   # replaces the header on every request
 ```
 
-**Predict first.** What is the goal of this example: Authenticated scan with a bearer token header? <details><summary>Check your prediction</summary>The simplest way to scan an API behind login: obtain a token from your own test account and have ZAP send it on every request. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Without the token, what would the scan of <code>/orders</code> mostly find?
+
+<details><summary>Check your prediction</summary>401 responses. The scanner would test the login wall and never reach the code behind it. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>TOKEN=$(curl -s -X POST http://127.0.0.1:8000/login -H &#x27;Content-Typ...</code>
-2. Read: <code>-d &quot;{\&quot;username\&quot;:\&quot;alice\&quot;,\&quot;password\&quot;:\&quot;$ALICE_PW\&quot;}&quot; | jq -r .t...</code>
-3. Read: <code>docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot; ghcr.i...</code>
-4. Read: <code>zap-api-scan.py -t http://127.0.0.1:8000/openapi.json -f openapi -S...</code>
+
+1. <code>curl | jq -r .token</code> logs in as a test user and keeps the token.
+2. The <code>replacer</code> settings add an <code>Authorization</code> header to every request.
+3. The password comes from the environment. Use a test account with little access.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -541,13 +566,16 @@ jobs:
     parameters: { template: traditional-html, reportDir: /zap/wrk, reportFile: auth-report.html }
 ```
 
-**Predict first.** What is the goal of this example: Authenticated scan with a context, user and indicators? <details><summary>Check your prediction</summary>For a web app with a login form: define the login, the user, what logged-in looks like, and what to leave alone. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why is <code>/logout</code> excluded?
+
+<details><summary>Check your prediction</summary>The spider clicks every link. If it logged itself out, the rest of the scan would test only public pages. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>- name: shop</code>
-2. Read: <code>urls: &#91;&quot;http://127.0.0.1:8080&quot;&#93;</code>
-3. Read: <code>includePaths: &#91;&quot;http://127.0.0.1:8080.*&quot;&#93;</code>
-4. Read: <code>excludePaths: &#91;&quot;http://127.0.0.1:8080/logout.*&quot;&#93;   # never let the ...</code>
+
+1. <code>authentication</code> tells ZAP where and how to log in.
+2. <code>loggedInRegex</code> and <code>loggedOutRegex</code> let ZAP see whether it is still signed in, and log in again if not.
+3. <code>${SCAN&#95;PASSWORD}</code> is filled from the environment.
+4. The spider runs as <code>scan-user</code>, so it sees what that user sees.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -576,13 +604,16 @@ server {
 }
 ```
 
-**Predict first.** What is the goal of this example: Add security headers and hide the banner in nginx? <details><summary>Check your prediction</summary>One reverse-proxy change fixes the header findings for every route behind it. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The app returns a 500 page. Does it still carry the security headers?
+
+<details><summary>Check your prediction</summary>Yes, because of <code>always</code>. Without that word, Nginx adds headers only to successful and redirect responses. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>listen 8080;</code>
-2. Read: <code>server_tokens off;                                           # hide...</code>
-3. Read: <code>proxy_hide_header X-Powered-By;                              # drop...</code>
-4. Read: <code>add_header X-Content-Type-Options &quot;nosniff&quot; always;          # &quot;alw...</code>
+
+1. <code>server&#95;tokens off</code> hides the version, and <code>proxy&#95;hide&#95;header</code> removes the app's own banner.
+2. Each <code>add&#95;header</code> sets one protection.
+3. The HSTS line stays commented until HTTPS really works.
+4. An <code>add&#95;header</code> inside a <code>location</code> would replace all of these, so keep them together.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -610,13 +641,15 @@ app.get('/login-demo', (req, res) => {
 app.listen(3001, '127.0.0.1');
 ```
 
-**Predict first.** What is the goal of this example: Add helmet, a CORS allowlist and safe cookies in Express? <details><summary>Check your prediction</summary>The same fixes at framework level for a Node app. Not run here: needs a live system I do not have here.</details>
+**Predict first.** A request comes from <code>https://evil.example</code>. What does the CORS setting do?
+
+<details><summary>Check your prediction</summary>It leaves out the permission header, so that site's scripts cannot read the reply. The request still reaches the server, so CORS is not a login check. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>const express = require(&#x27;express&#x27;), helmet = require(&#x27;helmet&#x27;), cor...</code>
-2. Read: <code>const app = express();</code>
-3. Read: <code>app.disable(&#x27;x-powered-by&#x27;);                       // no framework ...</code>
-4. Read: <code>app.use(helmet());                                 // sensible defa...</code>
+
+1. <code>helmet()</code> sets a group of safe headers in one line.
+2. The origin function allows only names in the list, and requests with no origin.
+3. <code>httpOnly</code> hides the cookie from scripts, <code>secure</code> limits it to HTTPS, and <code>sameSite</code> limits cross-site use.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -635,13 +668,15 @@ curl -sI http://127.0.0.1:8000/orders/1 -H 'Origin: https://not-allowed.example'
 curl -sI http://127.0.0.1:3001/login-demo | grep -i set-cookie
 ```
 
-**Predict first.** What is the goal of this example: Verify the fixes with curl? <details><summary>Check your prediction</summary>Before you re-run the scanner, prove the headers and CORS behaviour by hand. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The second command prints "no CORS header: good". Why is nothing the right answer?
+
+<details><summary>Check your prediction</summary>The origin was not on the list, so the server should not mention it. If it echoed the origin back, any website could read the replies. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>curl -sI http://127.0.0.1:8080 | grep -i -E &#x27;content-security|x-con...</code>
-2. Read: <code>curl -sI http://127.0.0.1:8000/orders/1 -H &#x27;Origin: https://not-all...</code>
-3. Read: <code>curl -sI http://127.0.0.1:3001/login-demo | grep -i set-cookie</code>
-4. Compare the result with what the lesson says to expect.
+
+1. <code>curl -sI</code> fetches headers only.
+2. <code>grep -i -E</code> keeps the ones you added, plus the banners that should be gone.
+3. The last command checks the three cookie flags.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -671,13 +706,16 @@ def test_no_token_is_rejected():
     assert requests.get(f"{BASE}/orders/1", timeout=5).status_code == 401
 ```
 
-**Predict first.** What is the goal of this example: Test authorization yourself with pytest? <details><summary>Check your prediction</summary>Scanners cannot know whose object is whose, so write the ownership test once and run it on every build. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Would a scanner find that Bob can read Alice's order?
+
+<details><summary>Check your prediction</summary>Usually not. It cannot know whose order is whose. That rule belongs to your app, so you test it yourself. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import os, requests</code>
-2. Read: <code>BASE = os.getenv(&quot;BASE&quot;, &quot;http://127.0.0.1:8000&quot;)</code>
-3. Read: <code>r = requests.post(f&quot;{BASE}/login&quot;, json={&quot;username&quot;: user, &quot;passwor...</code>
-4. Read: <code>r.raise_for_status()</code>
+
+1. <code>token()</code> logs in and returns the header for one user.
+2. Alice creates an order and reads it, which proves the normal case works.
+3. Bob asks for the same order and must get 403 or 404.
+4. The second test checks that no token gives 401.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -705,13 +743,15 @@ services:
     command: zap-baseline.py -t http://app:3000 -I -r report.html -J report.json
 ```
 
-**Predict first.** What is the goal of this example: Run app and scan together with Docker Compose? <details><summary>Check your prediction</summary>One command starts the app, waits for health, then runs the scan; the scan container reaches the app by service name. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why can ZAP use <code>http://app:3000</code> here and not <code>localhost</code>?
+
+<details><summary>Check your prediction</summary>Both containers share a Compose network, where the service name is the address. <code>localhost</code> inside the ZAP container is ZAP itself. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>image: bkimminich/juice-shop</code>
-2. Read: <code>test: &#91;&quot;CMD&quot;, &quot;node&quot;, &quot;-e&quot;, &quot;fetch(&#x27;http://localhost:3000&#x27;).then(r=...</code>
-3. Read: <code>interval: 5s</code>
-4. Read: <code>retries: 20</code>
+
+1. The health check runs a small Node script, because the image may not have curl.
+2. <code>condition: service&#95;healthy</code> holds the scan back until the app answers.
+3. <code>--exit-code-from zap</code> makes the whole command return ZAP's result.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -749,13 +789,16 @@ jobs:
         with: { name: zap-report, path: zap-out/ }
 ```
 
-**Predict first.** What is the goal of this example: GitHub Actions workflow with a DAST gate? <details><summary>Check your prediction</summary>Baseline scan on every pull request, deeper scan on a schedule, report always uploaded. Not run here: needs a live system I do not have here.</details>
+**Predict first.** A developer opens a pull request on a Tuesday. Which scan runs?
+
+<details><summary>Check your prediction</summary>The baseline. The full scan runs only on the schedule, Mondays at 02:00 UTC. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>name: dast</code>
-2. Read: <code>schedule: &#91;{ cron: &quot;0 2 * * 1&quot; }&#93;            # weekly, Monday 02:00...</code>
-3. Read: <code>contents: read                                # least privilege for...</code>
-4. Read: <code>runs-on: ubuntu-latest</code>
+
+1. The app is started, and the loop waits up to a minute for it.
+2. <code>MODE</code> picks the script from the event name.
+3. <code>-c zap-rules.conf</code> applies your rules. The file must be in <code>zap-out</code>, the folder mounted into ZAP.
+4. <code>if: always()</code> saves the report even when the gate fails, which is when you need it.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -775,13 +818,16 @@ grep -i -E 'authorization|bearer|set-cookie|password|token' zap-out/for-triage.j
 # Propose the smallest fix as a diff and the test that proves it. Do not suggest anything outside our own app."
 ```
 
-**Predict first.** What is the goal of this example: Prepare a report for AI triage without leaking secrets? <details><summary>Check your prediction</summary>Strip risky fields, then hand only the alert summaries to a model. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why remove the evidence and the request bodies before asking an AI?
+
+<details><summary>Check your prediction</summary>They can hold tokens, cookies or personal data. The rule, the risk and the address are enough to group findings. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>jq &#x27;&#91;.site&#91;&#93;.alerts&#91;&#93; | {pluginid, name, riskdesc, solution, urls: ...</code>
-2. Read: <code>zap-out/report.json &gt; zap-out/for-triage.json</code>
-3. Read: <code>grep -i -E &#x27;authorization|bearer|set-cookie|password|token&#x27; zap-out...</code>
-4. Compare the result with what the lesson says to expect.
+
+1. <code>jq</code> builds a new list with only the named fields.
+2. <code>unique</code> removes repeated addresses.
+3. <code>grep</code> then looks for words that suggest a secret and prints a warning if it finds one.
+4. Read the file yourself too, because addresses can also contain tokens.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash

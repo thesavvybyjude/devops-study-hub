@@ -88,12 +88,16 @@ def get_json(url, tries=4):
 print(get_json(&quot;http://127.0.0.1:8799/data&quot;), &quot;after&quot;, calls[&quot;n&quot;], &quot;calls&quot;)
 server.shutdown()
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Calling an API safely with requests? <details><summary>Check your prediction</summary>This example starts a tiny local server so it runs offline. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import json</code>
-2. Read: <code>import threading</code>
-3. Read: <code>import time</code>
-4. Read: <code>from http.server import BaseHTTPRequestHandler, HTTPServer</code></p>
+<p><strong>Predict first.</strong> The server fails the first call. How many calls does it take?</p>
+<details><summary>Check your prediction</summary>2. The first gets a 503, the code waits 0.1 seconds and tries again. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>A tiny local server pretends to be busy once.</li>
+<li><code>timeout=5</code> stops a call waiting for ever.</li>
+<li>Only temporary errors are retried, and the wait doubles each time.</li>
+<li>Other errors stop at once through <code>raise&#95;for&#95;status</code>.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___
 </code></pre>

@@ -53,12 +53,16 @@ chmod a-w * ../hashes.sha256                            # make the copies read-o
 sha256sum -c ../hashes.sha256                           # later: prints OK for each file if unchanged
 printf '%s collected debug-logs.zip from GitHub UI by Amina\n' &quot;$(date -u +%FT%TZ)&quot; &gt;&gt; ../custody.txt
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Create an evidence folder with hashes? <details><summary>Check your prediction</summary>Copy, never alter the original, and hash everything the moment you collect it. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>INC=INC-2026-001</code>
-2. Read: <code>mkdir -p ~/ir/$INC/evidence &amp;&amp; cd ~/ir/$INC/evidence    # one folde...</code>
-3. Read: <code>cp ~/Downloads/debug-logs.zip .                         # work on a...</code>
-4. Read: <code>sha256sum * &gt; ../hashes.sha256                          # record th...</code></p>
+<p><strong>Predict first.</strong> Next week someone asks whether the log was changed. Which command answers?</p>
+<details><summary>Check your prediction</summary><code>sha256sum -c ../hashes.sha256</code>. <code>OK</code> means the file is the same as on the day it was collected. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>One folder per incident keeps evidence apart.</li>
+<li><code>cp</code> works on a copy, and <code>sha256sum &#42;</code> records its fingerprint.</li>
+<li><code>chmod a-w</code> prevents accidental edits.</li>
+<li><code>custody.txt</code> records who collected what, from where and when.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">mkdir -p ~/ir/$INC/evidence &amp;&amp; cd ~/ir/$INC/evidence    # one ___ per incident
 </code></pre>
@@ -69,12 +73,16 @@ printf '%s collected debug-logs.zip from GitHub UI by Amina\n' &quot;$(date -u +
   | sort &gt; timeline-ci.tsv          # ISO timestamps are in UTC, so sorting as text works
 column -t -s$'\t' timeline-ci.tsv | head   # quick look; merge with other sources into timeline.md
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Build a timeline from workflow runs? <details><summary>Check your prediction</summary>Collect UTC facts from the CI system into a sortable file. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>gh api &quot;repos/OWNER/REPO/actions/runs?per_page=50&quot;</code>
-2. Read: <code>column -t -s$&#x27;\t&#x27; timeline-ci.tsv | head   # quick look; merge with...</code>
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> Why does plain <code>sort</code> put these lines in time order?</p>
+<details><summary>Check your prediction</summary>Each line starts with a UTC time written year first, so alphabetical order is also time order. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>gh api</code> asks for the last 50 runs.</li>
+<li><code>--jq</code> keeps six fields and joins them with tabs.</li>
+<li><code>.head&#95;sha&#91;0:8&#93;</code> shortens the commit so the table stays readable.</li>
+<li>Add lines from other sources in the same format, then sort again.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">column -t -s$'\t' timeline-ci.tsv | ___   # quick look; merge with other sources into timeline.md
 </code></pre>

@@ -814,7 +814,7 @@ Goal: build an image, fail on a known-bad base image, then pass and push.
 Goal: add secret scanning and a quality gate, then lock the server down.
 1. Run SonarQube: `docker run -d --name sonar -p 9000:9000 sonarqube:lts-community`. Log in at http://localhost:9000 (admin/admin, change it), generate a token, and store it in Jenkins as Secret text `sonar-token`.
 2. Install the SonarQube Scanner plugin, then configure the server `sonar` (Manage Jenkins > System, use `http://<host-ip>:9000`, not `localhost`, because Jenkins runs in a container) and the tool `sonar-scanner` (Manage Jenkins > Tools). Add a Sonar webhook to `http://<host-ip>:8080/sonarqube-webhook/`.
-3. Add the Gitleaks, Sonar analysis and Quality gate stages from the examples. Test Gitleaks by committing a fake key such as `AWS_SECRET=AKIAFAKEFAKEFAKEFAKE` in a scratch branch and confirm the pipeline stops; delete the branch afterwards.
+3. Add the Gitleaks, Sonar analysis and Quality gate stages from the examples. Test Gitleaks by committing a random fake key (`printf 'aws_access_key_id = AKIA%s\n' "$(LC_ALL=C tr -dc 'A-Z2-7' </dev/urandom | head -c 16)" > fake.env`) in a scratch branch and confirm the pipeline stops; delete the branch afterwards.
 4. Hardening: set the built-in node to 0 executors, disable "Allow anonymous read access", and disable sign-up.
 5. Add the `post` Slack webhook block using a free Slack workspace (or any webhook receiver such as a Discord webhook with a matching JSON body).
 

@@ -99,12 +99,16 @@ for bad in ({**good, &quot;tenant_id&quot;: &quot;other&quot;}, {**good, &quot;m
     try: parse_request(bad)
     except ValidationError as e: print(problem(e)[&quot;field&quot;], &quot;-&gt;&quot;, e.detail)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Validate a chat request: allowlists, ceilings and problem-style errors? <details><summary>Check your prediction</summary>Validate a chat request: allowlists, ceilings and problem-style errors Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>from dataclasses import dataclass</code>
-2. Read: <code>ALLOWED_MODELS = {&quot;small-model&quot;, &quot;large-model&quot;}       # your own al...</code>
-3. Read: <code>MAX_MESSAGES, MAX_CHARS, MAX_OUTPUT_TOKENS = 20, 8000, 1024</code>
-4. Read: <code>ROLES = {&quot;system&quot;, &quot;user&quot;, &quot;assistant&quot;}</code></p>
+<p><strong>Predict first.</strong> A client sends <code>&quot;tenant&#95;id&quot;: &quot;other&quot;</code>. Is it ignored?</p>
+<details><summary>Check your prediction</summary>No, it is rejected as an unknown field. Ignoring it could hide an attack. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Allowed fields and models are listed.</li>
+<li>The model names are your own, so you can change provider without telling clients.</li>
+<li>Limits on messages, length and output protect your bill.</li>
+<li>Each error names the field, so the client can fix it.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">from ___ import dataclass
 </code></pre>

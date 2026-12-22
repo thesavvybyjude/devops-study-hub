@@ -30,7 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">DevSecOps Pipeline</a></nav>
 <article><h1>The scanner families: SAST, SCA, secrets, IaC, container, DAST</h1>
 <p class="meta">intermediate · by Jude Thompson · updated 2026-12-15</p>
-<section class="glance"><p><b>At a glance</b> · about 10 min</p><p>SAST reads source, SCA checks dependencies, DAST attacks the running app. Each sees something the others miss, so none replaces another.</p><p><b>After this page you can:</b></p><ul><li>Say what SAST, SCA and DAST look at</li><li>Pick the right family for a given kind of flaw</li></ul></section>
+<section class="glance"><p><b>At a glance</b> · about 11 min</p><p>SAST reads source, SCA checks dependencies, DAST attacks the running app. Each sees something the others miss, so none replaces another.</p><p><b>After this page you can:</b></p><ul><li>Say what SAST, SCA and DAST look at</li><li>Pick the right family for a given kind of flaw</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Each scanner looks at something different. None replaces the others.</p></div>
 <div class="lead"><p>Each family looks at a different thing; none replaces another.
 - <strong>SAST</strong> reads your source without running it (white box): Semgrep, CodeQL, SonarQube. Finds injection patterns, unsafe functions, hardcoded keys.
@@ -102,11 +102,13 @@ semgrep scan --config p/owasp-top-ten --sarif -o semgrep.sarif .   # report for 
       - run: semgrep scan --config p/ci --error
 </code></pre>
 <p><strong>Predict first.</strong> What does the <code>--error</code> flag change, and why does the second command write a <code>.sarif</code> file? <details><summary>Check your prediction</summary><code>--error</code> makes semgrep exit with 1 when it finds anything, so the CI job fails. SARIF is a standard report format that code-scanning dashboards can read, so findings show up in the pull request. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>semgrep scan --config p/ci --error .          # --error: exit 1 whe...</code>
-2. Read: <code>semgrep scan --config p/owasp-top-ten --sarif -o semgrep.sarif .   ...</code>
-3. Check: with '--error', any finding gives exit code 1 and fails the CI job.
-4. Check: the SARIF file is what a code-scanning dashboard reads.</p>
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>--config p/ci</code> picks a rule set tuned for pipelines.</li>
+<li><code>--error</code> turns findings into exit code 1. Without it the scan reports and passes.</li>
+<li><code>--sarif -o</code> writes a report GitHub can show beside the code.</li>
+<li>The job runs inside the official image, so nothing needs installing.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">semgrep ___ --config p/ci --error .          # --error: exit 1 when findings exist
 </code></pre>
@@ -121,11 +123,14 @@ pip install --require-hashes -r requirements.txt   # only hash-pinned packages i
 trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 .   # any language
 </code></pre>
 <p><strong>Predict first.</strong> <code>npm audit --audit-level=high</code> finds only a medium issue. What exit code do you get, and what does <code>npm ci --ignore-scripts</code> add? <details><summary>Check your prediction</summary>Exit code 0, because only high and critical findings make it fail. <code>npm ci --ignore-scripts</code> installs exactly the lockfile versions and skips install hooks, which blocks a common route for malicious packages. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>npm audit --audit-level=high          # exits non-zero on high or c...</code>
-2. Read: <code>npm ci --ignore-scripts               # exact lockfile install, no ...</code>
-3. Read: <code>python3 -m venv .venv &amp;&amp; source .venv/bin/activate</code>
-4. Read: <code>pip install pip-audit</code></p>
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>npm audit --audit-level=high</code> fails only for high or critical findings.</li>
+<li><code>npm ci --ignore-scripts</code> installs exactly what the lockfile says and blocks install scripts, a common malware route.</li>
+<li><code>pip-audit</code> checks Python packages against known vulnerabilities.</li>
+<li><code>--require-hashes</code> refuses any package whose hash is not listed.</li>
+<li><code>trivy fs --exit-code 1</code> covers other languages with one command.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">npm audit --audit-level=high          # ___ non-zero on high or critical
 </code></pre>
@@ -148,11 +153,13 @@ resource &quot;aws_security_group_rule&quot; &quot;ssh_bad&quot; {
 #   cidr_blocks = [&quot;203.0.113.10/32&quot;]   # documentation range, replace with yours
 </code></pre>
 <p><strong>Predict first.</strong> The Terraform rule opens port 22 to <code>0.0.0.0/0</code>. How do the scanners react, and what is the fix? <details><summary>Check your prediction</summary>They flag it as critical and exit non-zero. The fix is to restrict <code>cidr_blocks</code> to a known admin range or use a bastion or session manager instead of exposing SSH to the internet. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>checkov -d terraform/ --quiet --compact          # exit code 1 if c...</code>
-2. Read: <code>trivy config --severity HIGH,CRITICAL --exit-code 1 .   # Terraform...</code>
-3. Read: <code>checkov -d k8s/ --framework kubernetes</code>
-4. Check: the open-SSH rule is reported as critical and the scan exits 1.</p>
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>checkov -d</code> reads every file in the folder and exits 1 when a check fails.</li>
+<li><code>trivy config</code> covers Terraform, Kubernetes files and Dockerfiles in one run.</li>
+<li>In the bad rule, <code>0.0.0.0/0</code> on port 22 means SSH from anywhere.</li>
+<li>The fix is one line: replace it with a <code>/32</code>, a single address.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">checkov -d terraform/ --quiet --compact          # ___ code 1 if checks fail
 </code></pre>
@@ -167,11 +174,13 @@ docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot; \
 xdg-open zap-out/report.html
 </code></pre>
 <p><strong>Predict first.</strong> Why scan Juice Shop and not a site you do not own, and what is the difference between <code>zap-baseline.py</code> and <code>zap-full-scan.py</code>? <details><summary>Check your prediction</summary>Juice Shop is built to be vulnerable and is safe to attack in practice. Scanning systems without permission is not allowed. The baseline scan is passive and fast, so it suits every pipeline run. The full scan is active and slow, so it runs periodically. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>docker run -d --name juice -p 3000:3000 bkimminich/juice-shop   # i...</code>
-2. Read: <code>mkdir -p zap-out &amp;&amp; chmod 777 zap-out</code>
-3. Read: <code>docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot;</code>
-4. Read: <code>ghcr.io/zaproxy/zaproxy:stable</code></p>
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Juice Shop is a deliberately broken app, so scanning it is allowed.</li>
+<li>The writable folder is where the report will land.</li>
+<li><code>--network host</code> lets the ZAP container reach <code>localhost:3000</code>.</li>
+<li>The baseline scan is passive. The full scan attacks, so keep it for your own test systems.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">docker run -d --name ___ -p 3000:3000 bkimminich/juice-shop   # intentionally vulnerable practice app
 </code></pre>

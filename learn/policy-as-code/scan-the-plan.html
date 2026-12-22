@@ -53,12 +53,16 @@ jq '.resource_changes[] | {address, type, actions: .change.actions}' plan.json  
 checkov -f plan.json --framework terraform_plan --quiet --compact               # scan the plan itself
 echo &quot;tfplan&quot; &gt;&gt; .gitignore; echo &quot;plan.json&quot; &gt;&gt; .gitignore                     # plans can hold secrets
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Produce a plan JSON without a cloud account? <details><summary>Check your prediction</summary>Policies on the plan see resolved values. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>cd ~/policy-lab</code>
-2. Read: <code>terraform init -input=false                       # downloads the A...</code>
-3. Read: <code>terraform plan -input=false -out=tfplan           # writes the bina...</code>
-4. Read: <code>terraform show -json tfplan &gt; plan.json           # JSON form that ...</code></p>
+<p><strong>Predict first.</strong> Why scan the plan as well as the <code>.tf</code> files?</p>
+<details><summary>Check your prediction</summary>The plan has the final values, after variables and modules are worked out. A file scan may only see <code>var.cidr</code>. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>init</code> downloads the provider and <code>plan -out</code> saves the plan in binary form.</li>
+<li><code>show -json</code> turns it into text that tools can read.</li>
+<li><code>jq</code> lists each resource and what will happen to it.</li>
+<li>Both files go in <code>.gitignore</code>, because plans can hold secrets.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">terraform ___ -input=false                       # downloads the AWS provider plugin
 </code></pre>

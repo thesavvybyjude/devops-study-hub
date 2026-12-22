@@ -48,12 +48,16 @@ note &quot;ran: kubectl rollout undo deployment/web -n prod&quot;
 note &quot;verified: error ratio back below 1%&quot;
 cat incident.log
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Keep a timestamped incident log? <details><summary>Check your prediction</summary>A tiny function that appends a timestamped line, so the postmortem timeline writes itself. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>note() { printf &#x27;%s  %s\n&#x27; &quot;$(date -u +%H:%M:%SZ)&quot; &quot;$*&quot; | tee -a in...</code>
-2. Read: <code>note &quot;paged: HighErrorRatio on web, 12% 5xx&quot;</code>
-3. Read: <code>note &quot;checked deploy history: web v42 deployed 14:02&quot;</code>
-4. Read: <code>note &quot;decision: roll back web to v41&quot;</code></p>
+<p><strong>Predict first.</strong> Why does <code>note</code> use <code>tee -a</code> instead of <code>&gt;</code>?</p>
+<details><summary>Check your prediction</summary><code>tee -a</code> shows the line on screen and appends it to the file. A single <code>&gt;</code> would overwrite the log on every call and leave only the last note. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>note()</code> defines a shell function, and <code>$&#42;</code> joins all the words you pass into one message.</li>
+<li><code>date -u +%H:%M:%SZ</code> stamps each line, so the timeline writes itself.</li>
+<li>The notes record what was seen, decided, run and verified, in that order.</li>
+<li><code>cat incident.log</code> prints the timeline you will paste into the postmortem.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">cat ___.log
 </code></pre>

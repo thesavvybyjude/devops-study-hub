@@ -30,7 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Threat Modeling &amp; Security Requirements</a></nav>
 <article><h1>Threat modeling AI systems: LLM apps, agents and MCP tools</h1>
 <p class="meta">intermediate · by Jude Thompson · updated 2026-12-15</p>
-<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>A model is a process in the DFD with new trust boundaries for prompts, tools and data.</p><p><b>After this page you can:</b></p><ul><li>Add the model to the DFD</li><li>Mark new boundaries</li></ul></section>
+<section class="glance"><p><b>At a glance</b> · about 10 min</p><p>A model is a process in the DFD with new trust boundaries for prompts, tools and data.</p><p><b>After this page you can:</b></p><ul><li>Add the model to the DFD</li><li>Mark new boundaries</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Models add new parts: prompts, tools and memory, each with new boundaries.</p></div>
 <div class="lead"><p>When your product contains a model, the DFD gains new elements and new trust boundaries. Draw the <strong>model</strong> as a process whose inputs are partly untrusted (user text, web pages, documents, tool output), and draw the <strong>tools</strong> it can call, the <strong>vector store</strong> it reads, and the <strong>system prompt</strong>. The key insight: for an LLM, instructions and data share one channel, so any text it reads may try to steer it (prompt injection, including <em>indirect</em> injection hidden in retrieved content). Defence is architectural: treat model output as untrusted input to the next step, give the model and each tool the <strong>least privilege</strong> needed, keep secrets out of prompts, require <strong>human approval</strong> for side effects (sending, paying, deleting, deploying), limit egress, log every tool call, and test with an evaluation set. Map your list to the <strong>OWASP Top 10 for LLM Applications</strong> (2025: prompt injection, sensitive information disclosure, supply chain, data and model poisoning, improper output handling, excessive agency, system prompt leakage, vector and embedding weaknesses, misinformation, unbounded consumption). For agents, ask per tool: what is the worst thing this tool can do if the model is fooled? An MCP server is a third-party process with your agent's authority, so pin versions, review what it exposes, and run it with a narrow token.</p>
 <!-- simple: Models add new parts: prompts, tools and memory, each with new boundaries. -->
@@ -92,12 +92,16 @@ def run_tool(name, args, tools, audit):
     audit.append((&quot;ran&quot;, name, args))               # log every call for later review
     return tools[name](**args)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Gate an agent's tools by risk? <details><summary>Check your prediction</summary>For any LLM agent, decide in code what it may do alone and what needs a person. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>READ_ONLY = {&quot;search_docs&quot;, &quot;read_ticket&quot;}          # safe to run a...</code>
-2. Read: <code>NEEDS_APPROVAL = {&quot;send_email&quot;, &quot;create_refund&quot;}    # side effects:...</code>
-3. Read: <code>ok = input(f&quot;Approve {name} {args}? &#91;y/N&#93; &quot;).strip().lower() == &quot;y&quot;</code>
-4. Read: <code>audit.append((&quot;denied&quot;, name, args))</code></p>
+<p><strong>Predict first.</strong> The agent calls a tool named <code>delete&#95;user</code>, which is in neither set. What happens?</p>
+<details><summary>Check your prediction</summary>It is refused with "tool not allowed" and logged as <code>blocked</code>. Unknown tools are denied by default. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Read-only tools run at once.</li>
+<li>Tools with side effects wait for a person, and anything other than <code>y</code> means no.</li>
+<li>Every path adds to <code>audit</code>, so refusals are recorded as well as actions.</li>
+<li><code>tools&#91;name&#93;(&#42;&#42;args)</code> runs only after one of the two checks has passed.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">audit.append((&quot;denied&quot;, name, ___))
 </code></pre>
@@ -123,12 +127,16 @@ mcp_servers:
     reviewed_by: security
 evals: threat-model/evals/            # regression prompts that must keep failing safely
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Threat-model checklist for an LLM or MCP feature? <details><summary>Check your prediction</summary>Keep it in the repo and answer it for every new tool or data source the model can reach. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>feature: support-assistant</code>
-2. Read: <code>untrusted_inputs: &#91;user_message, retrieved_documents, tool_output&#93; ...</code>
-3. Read: <code>- name: read_ticket</code>
-4. Read: <code>worst_case_if_model_is_fooled: reads another customer&#x27;s ticket</code></p>
+<p><strong>Predict first.</strong> Why does the file ask for the "worst case if the model is fooled" and not for its likelihood?</p>
+<details><summary>Check your prediction</summary>Assume the model can be fooled by text it reads. The useful question is how much damage follows, because that is what your controls can limit. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>untrusted&#95;inputs</code> lists everything the model reads, including tool output.</li>
+<li>Each tool has its worst case beside the controls that limit it. Refunds need a person, a limit and an idempotency key.</li>
+<li><code>treat&#95;as&#95;untrusted</code> means model output is checked before it reaches a shell, SQL or a page.</li>
+<li><code>evals</code> points to tests that keep these protections working.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">untrusted_inputs: [user_message, ___, tool_output]   # anything the model reads
 </code></pre>

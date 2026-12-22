@@ -195,13 +195,15 @@ curl -s http://localhost:9000/api/system/status   # {"status":"UP",...}
 # Open http://localhost:9000  login admin / admin, then change the password
 ```
 
-**Predict first.** What is the goal of this example: Run SonarQube locally in Docker? <details><summary>Check your prediction</summary>Start the free Community Build on your machine; it needs a kernel setting and about 2 to 4 GB of RAM. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The container starts, but the page does not load for a minute. Is it broken?
+
+<details><summary>Check your prediction</summary>Probably not. SonarQube starts a search engine and a database first. Wait until the status call returns <code>&quot;status&quot;:&quot;UP&quot;</code>. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>sudo sysctl -w vm.max_map_count=524288</code>
-2. Read: <code>docker run -d --name sonarqube -p 9000:9000</code>
-3. Read: <code>-v sonar_data:/opt/sonarqube/data</code>
-4. Read: <code>-v sonar_logs:/opt/sonarqube/logs</code>
+
+1. <code>sysctl -w vm.max&#95;map&#95;count</code> raises a kernel limit the search engine needs. It resets at reboot.
+2. Two named volumes keep projects and logs when the container is replaced.
+3. Change the default <code>admin</code> password at first login.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -248,13 +250,16 @@ if __name__ == "__main__":
     app.run(host="0.0.0.0", debug=True)              # flaw 5: debug on, open to the network
 ```
 
-**Predict first.** What is the goal of this example: A deliberately vulnerable Flask API? <details><summary>Check your prediction</summary>This is the training target for the lab. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Which flaw lets someone read every user, and which lets them run commands on the server?
+
+<details><summary>Check your prediction</summary>Flaw 2, SQL built by joining strings, exposes the data. Flaw 3, user input passed to a shell, runs commands. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import sqlite3, subprocess</code>
-2. Read: <code>from flask import Flask, request, jsonify</code>
-3. Read: <code>app = Flask(__name__)</code>
-4. Read: <code>app.config&#91;&quot;SECRET_KEY&quot;&#93; = &quot;super-secret-123&quot;        # flaw 1: secr...</code>
+
+1. <code>&quot;... WHERE id = &quot; + uid</code> puts whatever the visitor typed into the SQL.
+2. <code>shell=True</code> means the shell interprets characters such as <code>;</code> in the host value.
+3. The register route uses placeholders correctly but saves the password as plain text.
+4. <code>debug=True</code> on <code>0.0.0.0</code> shows error details to anyone on the network. Keep this file on your own machine.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -283,13 +288,16 @@ docker run --rm --network host \
 # Results appear at http://localhost:9000/dashboard?id=vuln-api
 ```
 
-**Predict first.** What is the goal of this example: Scan a project with SonarQube? <details><summary>Check your prediction</summary>Create a project and a token in the UI (My Account, Security), keep the token in an env var, then scan with the official scanner image. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why is it <code>-e SONAR&#95;TOKEN</code> with no value after it?
+
+<details><summary>Check your prediction</summary>Docker copies the value from your shell, so the token does not appear in the command. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>sonar.projectKey=vuln-api</code>
-2. Read: <code>sonar.projectName=Vulnerable API</code>
-3. Read: <code>sonar.sources=.</code>
-4. Read: <code>sonar.exclusions=.venv/**,tests/**</code>
+
+1. <code>sonar.projectKey</code> is the project's ID on the server, and the file must have exactly this name.
+2. <code>sonar.exclusions</code> skips the virtual environment and the tests, so findings are about your code.
+3. <code>--network host</code> lets the scanner reach <code>localhost:9000</code> on Linux.
+4. The current folder is mounted at <code>/usr/src</code>, where the scanner looks.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -308,13 +316,15 @@ code --install-extension snyk-security.snyk-vulnerability-scanner
 # paste the server URL and a user token so the editor uses your team's rules.
 ```
 
-**Predict first.** What is the goal of this example: Install SonarLint and Snyk in VS Code? <details><summary>Check your prediction</summary>Get feedback while typing. Not run here: needs a live system I do not have here.</details>
+**Predict first.** When does an editor plugin warn you, compared with a pipeline?
+
+<details><summary>Check your prediction</summary>While you type, minutes or hours earlier. The pipeline is still needed, because not everyone has the plugin. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>code --install-extension SonarSource.sonarlint-vscode</code>
-2. Read: <code>code --install-extension snyk-security.snyk-vulnerability-scanner</code>
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.
+
+1. <code>code --install-extension</code> installs from the terminal.
+2. Open the vulnerable file and the SQL and shell lines should be underlined.
+3. Connected mode makes the editor use the same rules as the server, so the two do not disagree.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -335,13 +345,15 @@ semgrep scan --config p/python --config p/flask --json -o semgrep.json .
 python3 -c "import json,collections;d=json.load(open('semgrep.json'));print(collections.Counter(r['check_id'] for r in d['results']))"
 ```
 
-**Predict first.** What is the goal of this example: Scan code with Semgrep? <details><summary>Check your prediction</summary>Semgrep installs with pip and runs without a server. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why does the first scan have <code>--error</code> and the second does not?
+
+<details><summary>Check your prediction</summary>The first is a gate, so findings must fail it. The second only collects results in a file for triage. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>python3 -m venv .venv &amp;&amp; source .venv/bin/activate</code>
-2. Read: <code>pip install semgrep</code>
-3. Read: <code>semgrep scan --config p/ci --error .</code>
-4. Read: <code>semgrep scan --config p/python --config p/flask --json -o semgrep.j...</code>
+
+1. <code>p/ci</code> is a small, low-noise rule set.
+2. <code>p/python</code> and <code>p/flask</code> add rules for this stack.
+3. The last line counts findings per rule, which shows the pattern to fix first.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -366,13 +378,15 @@ semgrep scan --config rules/no-sql-concat.yml app_bad.py   # flags the vulnerabl
 semgrep scan --config rules/no-sql-concat.yml app_good.py  # after the fix: 0 findings
 ```
 
-**Predict first.** What is the goal of this example: Write a custom Semgrep rule? <details><summary>Check your prediction</summary>When your team repeats a mistake, encode it once. Not run here: needs a live system I do not have here.</details>
+**Predict first.** <code>app&#95;good.py</code> still calls <code>execute</code>. Why is it not flagged?
+
+<details><summary>Check your prediction</summary>The rule matches only <code>execute</code> with a joined string inside. The fixed code passes a plain string and a separate value. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>- id: team.no-sql-concat</code>
-2. Read: <code>languages: &#91;python&#93;</code>
-3. Read: <code>severity: ERROR</code>
-4. Read: <code>message: Build SQL with placeholders (?), never by joining strings.</code>
+
+1. <code>id</code>, <code>severity</code> and <code>message</code> are what the developer sees, so the message says what to do.
+2. <code>$DB</code> and <code>$Q</code> are wildcards, and <code>...</code> matches anything.
+3. Testing on a bad file and a good file proves the rule catches the problem and stays quiet otherwise.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -395,13 +409,16 @@ pip-audit -r requirements.txt           # CVE ids and fixed versions
 osv-scanner scan --lockfile requirements.txt   # install from github.com/google/osv-scanner
 ```
 
-**Predict first.** What is the goal of this example: Check dependencies with Snyk, pip-audit and OSV? <details><summary>Check your prediction</summary>Run at least one SCA tool before every push. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Your own code is perfect. Can these tools still find problems?
+
+<details><summary>Check your prediction</summary>Yes. <code>snyk test</code>, <code>pip-audit</code> and <code>osv-scanner</code> check the libraries you depend on, not your code. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>npm install -g snyk</code>
-2. Read: <code>snyk auth                     # opens a browser to link your account</code>
-3. Read: <code>snyk test                     # dependency vulnerabilities (SCA)</code>
-4. Read: <code>snyk code test                # Snyk&#x27;s own SAST on your source</code>
+
+1. <code>snyk auth</code> links an account, and the free tier has monthly limits.
+2. <code>snyk code test</code> is the exception: it checks your own source.
+3. <code>pip-audit</code> needs no account and prints the version that fixes each problem.
+4. <code>osv-scanner</code> reads lock files from many languages.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -438,13 +455,16 @@ def ping():
     return out.stdout
 ```
 
-**Predict first.** What is the goal of this example: Fix 1 and 2: parameterize SQL and drop the shell? <details><summary>Check your prediction</summary>The two most important code fixes: let the database library handle values, and never hand user text to a shell. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** A visitor sends <code>id=1 OR 1=1</code>. What status comes back, and does the database see the text?
+
+<details><summary>Check your prediction</summary>400. <code>isdigit()</code> fails on the spaces and letters, so the request stops before any query. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import ipaddress, subprocess, sqlite3</code>
-2. Read: <code>from flask import Flask, request, jsonify, abort</code>
-3. Read: <code>@app.route(&quot;/user&quot;)</code>
-4. Read: <code>uid = request.args.get(&quot;id&quot;, &quot;&quot;)</code>
+
+1. Input is checked first, and only digits pass.
+2. The <code>?</code> placeholder is a second defence: the value could never become SQL.
+3. <code>ipaddress.ip&#95;address</code> accepts only a real address.
+4. Passing a list to <code>subprocess.run</code> without <code>shell=True</code> means nothing is interpreted, and <code>timeout=5</code> stops a hang.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -481,13 +501,16 @@ export APP_SECRET_KEY="$(python3 -c 'import secrets;print(secrets.token_urlsafe(
 echo ".env" >> .gitignore
 ```
 
-**Predict first.** What is the goal of this example: Fix 3 and 4: secrets from the environment, passwords hashed? <details><summary>Check your prediction</summary>Move keys out of source and store only salted, slow hashes of passwords. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** You forget to set <code>APP&#95;SECRET&#95;KEY</code>. When do you find out?
+
+<details><summary>Check your prediction</summary>At startup, with a <code>KeyError</code>. That is deliberate: a default value would let the app run with a key everyone can guess. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import os</code>
-2. Read: <code>from werkzeug.security import generate_password_hash, check_passwor...</code>
-3. Read: <code>app.config&#91;&quot;SECRET_KEY&quot;&#93; = os.environ&#91;&quot;APP_SECRET_KEY&quot;&#93;</code>
-4. Read: <code>@app.route(&quot;/register&quot;, methods=&#91;&quot;POST&quot;&#93;)</code>
+
+1. <code>os.environ&#91;...&#93;</code> fails if the variable is missing, while <code>.get()</code> would hide the problem.
+2. Requests with missing fields or a password under 12 characters get a 400.
+3. <code>generate&#95;password&#95;hash</code> adds a salt and uses a slow hash.
+4. The key is made with <code>secrets</code>, and <code>.env</code> stays out of Git.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -500,9 +523,12 @@ Turn debug off, bind to localhost in development, and make sure callers can only
 ```python
 # app_good.py (part 3)
 from flask import g
+from werkzeug.exceptions import HTTPException
 
 @app.errorhandler(Exception)
 def generic_error(e):
+    if isinstance(e, HTTPException):                # abort(400), abort(403), 404: keep the real status
+        return jsonify(error=e.name), e.code
     app.logger.exception("request failed")          # details go to logs only
     return jsonify(error="internal error"), 500     # the client sees nothing sensitive
 
@@ -519,13 +545,16 @@ if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000, debug=False)
 ```
 
-**Predict first.** What is the goal of this example: Fix 5 and 6: safe defaults and an ownership check? <details><summary>Check your prediction</summary>Turn debug off, bind to localhost in development, and make sure callers can only read their own data. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** User 7 is logged in and asks for <code>/user/8</code>. What happens, and why is a login not enough?
+
+<details><summary>Check your prediction</summary>A 403. A login proves who you are; the comparison checks whether this record is yours. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>from flask import g</code>
-2. Read: <code>@app.errorhandler(Exception)</code>
-3. Read: <code>app.logger.exception(&quot;request failed&quot;)          # details go to log...</code>
-4. Read: <code>return jsonify(error=&quot;internal error&quot;), 500     # the client sees n...</code>
+
+1. Expected errors such as 400 and 404 pass through the handler with their own status.
+2. Anything unexpected is written to the log, and the client sees only "internal error".
+3. <code>if uid != g.current&#95;user&#95;id</code> is the ownership check.
+4. Debug is off, and the app listens on <code>127.0.0.1</code> only.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -556,13 +585,15 @@ def test_no_stack_trace_in_errors(client):
     assert b"Traceback" not in r.data                        # generic errors only
 ```
 
-**Predict first.** What is the goal of this example: Prove each fix with tests? <details><summary>Check your prediction</summary>A test that failed before the fix is your proof the fix works, and it stops the bug returning. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Someone removes the <code>isdigit()</code> check next month. Which test fails?
+
+<details><summary>Check your prediction</summary><code>test&#95;non&#95;numeric&#95;id&#95;rejected</code>. Without the check, <code>int(&quot;abc&quot;)</code> raises an error and the reply is a 500, not a 400. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import pytest</code>
-2. Read: <code>from app_good import app</code>
-3. Read: <code>@pytest.fixture</code>
-4. Read: <code>app.config&#91;&quot;TESTING&quot;&#93; = True</code>
+
+1. The fixture makes a fake client, so no server has to run.
+2. Each test sends a bad request and checks the safe answer.
+3. The last test looks for the word <code>Traceback</code>, which would mean internals are leaking.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -602,13 +633,16 @@ jobs:
           args: -Dsonar.qualitygate.wait=true      # fail this job if the gate fails
 ```
 
-**Predict first.** What is the goal of this example: Gate the pipeline: SonarQube and Semgrep in GitHub Actions? <details><summary>Check your prediction</summary>Two required checks on every pull request. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The SonarQube gate fails but the scan itself worked. Does the job go red?
+
+<details><summary>Check your prediction</summary>Yes, because of <code>sonar.qualitygate.wait=true</code>. Without it the job uploads results and passes. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>name: code-security</code>
-2. Read: <code>branches: &#91;main&#93;</code>
-3. Read: <code>contents: read</code>
-4. Read: <code>runs-on: ubuntu-latest</code>
+
+1. The two scanners run as separate jobs, so one failing does not hide the other.
+2. <code>self-hosted</code> is used because GitHub's machines cannot reach a server on your network.
+3. <code>fetch-depth: 0</code> helps SonarQube tell new code from old.
+4. The token is a secret; the address is an ordinary variable.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -629,13 +663,15 @@ curl -s -u "$SONAR_TOKEN:" \
   | python3 -c "import sys,json;s=json.load(sys.stdin)['projectStatus']['status'];print(s);sys.exit(s!='OK')"
 ```
 
-**Predict first.** What is the goal of this example: Read the quality gate result from the API? <details><summary>Check your prediction</summary>Use this to see why a gate failed, or to script your own check. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The gate status is <code>ERROR</code>. What does the last command print and return?
+
+<details><summary>Check your prediction</summary>It prints <code>ERROR</code> and exits with code 1, because <code>s!=&#x27;OK&#x27;</code> is true. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>curl -s -u &quot;$SONAR_TOKEN:&quot;</code>
-2. Read: <code>&quot;http://localhost:9000/api/qualitygates/project_status?projectKey=v...</code>
-3. Read: <code>| python3 -m json.tool</code>
-4. Read: <code>curl -s -u &quot;$SONAR_TOKEN:&quot;</code>
+
+1. <code>-u &quot;$SONAR&#95;TOKEN:&quot;</code> sends the token as the user name with an empty password.
+2. The first call prints the whole answer, including which conditions failed.
+3. The second picks out one field and turns it into an exit code a script can use.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -659,13 +695,16 @@ repos:
       - id: gitleaks
 ```
 
-**Predict first.** What is the goal of this example: Block bad code before the commit? <details><summary>Check your prediction</summary>A local pre-commit hook gives the fastest feedback and costs nothing. Not run here: needs a live system I do not have here.</details>
+**Predict first.** A teammate commits with <code>--no-verify</code>. Do these hooks still protect the repository?
+
+<details><summary>Check your prediction</summary>No, that flag skips them. Hooks give fast feedback; the same scans in CI are the real gate. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>- repo: https://github.com/semgrep/pre-commit</code>
-2. Read: <code>rev: v1.100.0                  # pin a real release tag; check the ...</code>
-3. Read: <code>- id: semgrep</code>
-4. Read: <code>args: &#91;&quot;--config&quot;, &quot;p/ci&quot;, &quot;--error&quot;, &quot;--skip-unknown-certs&quot;&#93;</code>
+
+1. <code>rev</code> pins each tool to a release.
+2. <code>args</code> passes options to Semgrep, and <code>--error</code> is what blocks the commit.
+3. Gitleaks runs second and looks for secrets.
+4. Each developer must run <code>pre-commit install</code> once per clone.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -688,13 +727,16 @@ pip index versions requests         # shows available versions
 npm view express time.modified maintainers
 ```
 
-**Predict first.** What is the goal of this example: Keep dependency installs safe? <details><summary>Check your prediction</summary>Cheap habits that close the typosquatting and confusion gaps. Not run here: needs a live system I do not have here.</details>
+**Predict first.** A package on the index is replaced by a changed file with the same version. Does the install succeed?
+
+<details><summary>Check your prediction</summary>No. With <code>--require-hashes</code> the new file's hash does not match, so pip refuses it. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>pip install pip-tools</code>
-2. Read: <code>pip-compile --generate-hashes -o requirements.txt requirements.in</code>
-3. Read: <code>pip install --require-hashes -r requirements.txt</code>
-4. Read: <code>npm ci --ignore-scripts</code>
+
+1. <code>pip-compile</code> turns your short list into a full one with exact versions and hashes.
+2. <code>--extra-index-url</code> is avoided because pip may take a public package with the same name as your private one.
+3. <code>npm ci --ignore-scripts</code> follows the lockfile and runs no install scripts.
+4. The last lines check a package's versions and maintainers before you trust it.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -722,13 +764,15 @@ EOF
 semgrep scan --config p/ci --error . && pytest -q   # scanner AND tests must pass
 ```
 
-**Predict first.** What is the goal of this example: AI-assisted triage with a human decision? <details><summary>Check your prediction</summary>Export findings, hand an approved assistant only the findings and code snippets (no secrets), and ask for a ranked, explained list. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The AI says a finding is a false positive. Can you close it?
+
+<details><summary>Check your prediction</summary>Not on its word. Read the code, decide, and rerun the scanner and the tests. The AI sorts the list; you own the decision. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>python3 - &lt;&lt;&#x27;PY&#x27; &gt; triage_input.txt</code>
-2. Read: <code>import json</code>
-3. Read: <code>print(f&quot;{r&#91;&#x27;check_id&#x27;&#93;} {r&#91;&#x27;path&#x27;&#93;}:{r&#91;&#x27;start&#x27;&#93;&#91;&#x27;line&#x27;&#93;} {r&#91;&#x27;extra&#x27;...</code>
-4. Read: <code>cat &gt; triage_prompt.md &lt;&lt;&#x27;EOF&#x27;</code>
+
+1. The script shortens the JSON to one line per finding: rule, place and message.
+2. The prompt asks for a reason and the smallest safe fix, and tells the model to mark what it is unsure of.
+3. <code>semgrep ... &amp;&amp; pytest</code> needs both to pass, so a fix that breaks the app does not count.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash

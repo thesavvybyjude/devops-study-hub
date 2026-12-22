@@ -86,12 +86,16 @@ def check_request(user: str, text: str, est_tokens: int) -&gt; None:
 
 # when calling a model, also cap the output:  max_tokens=500, timeout=30
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Budget and rate limits (unbounded consumption)? <details><summary>Check your prediction</summary>Stop runaway loops and denial of wallet in code, not by hope. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import time</code>
-2. Read: <code>from collections import defaultdict</code>
-3. Read: <code>MAX_INPUT_CHARS = 8000</code>
-4. Read: <code>MAX_STEPS = 6                       # agent loop iterations per req...</code></p>
+<p><strong>Predict first.</strong> A user has spent 49,000 of 50,000 tokens and asks for about 2,000 more. What happens?</p>
+<details><summary>Check your prediction</summary>"daily budget exceeded". The check runs before the model is called, so nothing is spent. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Text that is too long is refused first.</li>
+<li>The counter resets once 24 hours have passed.</li>
+<li><code>MAX&#95;STEPS</code> is for the agent's loop, which must check it itself.</li>
+<li>The numbers are kept in memory, so with several servers use a shared store.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___
 </code></pre>

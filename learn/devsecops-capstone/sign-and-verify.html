@@ -55,12 +55,16 @@ cosign generate-key-pair             # writes cosign.key (keep secret, ignored b
 cosign sign --yes --key cosign.key --tlog-upload=false &quot;$DIGEST&quot;      # check the docs for flags in your version
 cosign verify --key cosign.pub --insecure-ignore-tlog=true &quot;$DIGEST&quot;  # prints JSON and exits 0
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Sign and verify with a local key pair? <details><summary>Check your prediction</summary>Learn the flow offline. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>docker run -d --name reg -p 5000:5000 registry:2</code>
-2. Read: <code>docker tag notes-api:ci localhost:5000/notes-api:ci</code>
-3. Read: <code>docker push localhost:5000/notes-api:ci</code>
-4. Read: <code>DIGEST=$(docker inspect --format &#x27;{{index .RepoDigests 0}}&#x27; localho...</code></p>
+<p><strong>Predict first.</strong> Why start a registry just to sign an image?</p>
+<details><summary>Check your prediction</summary>Cosign stores the signature in a registry beside the image, and the digest it signs exists only after a push. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The image is tagged for the local registry and pushed.</li>
+<li><code>RepoDigests</code> gives the digest.</li>
+<li>The private key signs and the public key verifies.</li>
+<li><code>verify</code> prints JSON and exits 0. Flags change between versions, so check the help.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">docker ___ localhost:5000/notes-api:ci
 </code></pre>

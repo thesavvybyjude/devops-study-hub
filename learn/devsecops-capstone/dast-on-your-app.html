@@ -56,12 +56,16 @@ docker run --rm --network host -v &quot;$PWD/evidence:/zap/wrk:rw&quot; \
 echo &quot;zap exit: $?&quot;                                   # 0 clean, 1 failures, 2 warnings
 docker rm -f notes
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Run a ZAP baseline against your own container? <details><summary>Check your prediction</summary>Start your own app on localhost, scan it passively, then stop it. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>export NOTES_API_KEY=&quot;$(openssl rand -hex 16)&quot;       # random, loca...</code>
-2. Read: <code>docker run -d --name notes -p 8000:8000 -e NOTES_API_KEY notes-api:ci</code>
-3. Read: <code>sleep 3 &amp;&amp; curl -s localhost:8000/health              # {&quot;status&quot;:&quot;...</code>
-4. Read: <code>mkdir -p evidence &amp;&amp; chmod 777 evidence               # the ZAP con...</code></p>
+<p><strong>Predict first.</strong> ZAP finds two warnings. What does <code>zap exit:</code> print, given <code>-I</code>?</p>
+<details><summary>Check your prediction</summary>0. <code>-I</code> ignores warnings for the exit code; the report still lists them. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The API key is random and lives only in your shell.</li>
+<li>The health check proves the app is up before the scan.</li>
+<li>The evidence folder must be writable by ZAP's user.</li>
+<li>The last line removes the container.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">docker run -d --name ___ -p 8000:8000 -e NOTES_API_KEY notes-api:ci
 </code></pre>

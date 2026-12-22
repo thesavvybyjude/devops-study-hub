@@ -58,12 +58,15 @@ echo &quot;exit code: $?&quot;                          # 0 = pass, non-zero = b
 # Only show issues that already have a fix, so the list is actionable
 grype sbom:sbom.cdx.json --only-fixed -o table
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Scan an image or SBOM with Grype and fail the build? <details><summary>Check your prediction</summary>Use this as the gate. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>grype myapp:test                              # scan the image dire...</code>
-2. Read: <code>grype sbom:sbom.cdx.json                      # scan the saved SBOM...</code>
-3. Read: <code>grype sbom:sbom.cdx.json --fail-on high</code>
-4. Read: <code>echo &quot;exit code: $?&quot;                          # 0 = pass, non-zero ...</code></p>
+<p><strong>Predict first.</strong> The only finding is Medium. What is the exit code of the <code>--fail-on high</code> scan?</p>
+<details><summary>Check your prediction</summary>0. The gate counts High and Critical only. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The image and the saved SBOM can both be scanned.</li>
+<li><code>$?</code> must be read straight after the command, before anything else changes it.</li>
+<li><code>--only-fixed</code> shows only problems that have an update.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">grype myapp:___                              # scan the image directly
 </code></pre>
@@ -77,12 +80,15 @@ ignore:
     package:
       name: example-lib
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Record a justified exception in .grype.yaml? <details><summary>Check your prediction</summary>Use this sparingly. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>- vulnerability: CVE-2099-0001</code>
-2. Read: <code>name: example-lib</code>
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> The review date passes. Does Grype start reporting the issue again by itself?</p>
+<details><summary>Check your prediction</summary>No. The date is only a comment. Someone must remove the line, so add a reminder or a check. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The comments record why it is safe, who agreed and until when.</li>
+<li>Naming the package as well as the CVE keeps the exception narrow.</li>
+<li>The file sits in Git, so adding an exception goes through review.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">- ___: CVE-2099-0001
 </code></pre>

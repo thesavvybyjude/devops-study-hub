@@ -532,7 +532,7 @@ repos:
       - id: gitleaks      # scans staged changes for keys and tokens
 EOT
 pre-commit install                 # writes .git/hooks/pre-commit (first run is slow: it builds an environment)
-echo 'AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY' > secrets.env   # fake example key
+printf 'aws_access_key_id = AKIA%s\n' "$(LC_ALL=C tr -dc 'A-Z2-7' </dev/urandom | head -c 16)" > secrets.env   # a random fake key; scanners skip AWS's ...EXAMPLE keys
 git add secrets.env && git commit -m "test"   # expect: gitleaks reports a leak and the commit is blocked
 rm secrets.env                     # remove the test file
 ```
@@ -753,7 +753,7 @@ Goal: see the shape difference between merge and rebase and resolve a real confl
 ### Lab 3: Layered secret protection
 Goal: stop a fake secret at every layer, from `.gitignore` to CI.
 1. Add the `.gitignore` from the examples (it must include `.env` and `secrets.env`) and commit it. Run `git add .env` and read the "paths are ignored" message.
-2. Create `config.txt` with a fake key (`AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY`); this file is not ignored.
+2. Create `config.txt` with a random fake key: `printf 'aws_access_key_id = AKIA%s\n' "$(LC_ALL=C tr -dc 'A-Z2-7' </dev/urandom | head -c 16)" > config.txt`. Scanners skip AWS's own `...EXAMPLE` keys on purpose, so make a random fake one. This file is not ignored.
 3. Install `pre-commit`, add the Gitleaks config and run `pre-commit install`. Try to commit `config.txt` and watch it fail.
 4. Bypass locally on purpose with `git commit --no-verify` on a branch called `leak-test` to prove local hooks can be skipped, then push the branch to a GitHub repo that contains the Gitleaks workflow and open a pull request.
 5. Observe the failed check, then delete the file, run `gitleaks detect -v` to see the commit still sits in history, and rewrite or recreate the branch.

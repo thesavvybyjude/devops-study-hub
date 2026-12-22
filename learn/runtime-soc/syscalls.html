@@ -47,12 +47,15 @@
 ls /sys/kernel/btf/vmlinux        # file exists means BTF is available
 docker version --format '{{.Server.Version}}'   # Docker must be running for kind
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Check that your kernel can run Falco? <details><summary>Check your prediction</summary>Falco&#x27;s modern eBPF probe needs BTF data in the kernel. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>uname -r                          # kernel version, 5.8 or newer is...</code>
-2. Read: <code>ls /sys/kernel/btf/vmlinux        # file exists means BTF is available</code>
-3. Read: <code>docker version --format &#x27;{{.Server.Version}}&#x27;   # Docker must be ru...</code>
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> <code>/sys/kernel/btf/vmlinux</code> does not exist. What does that mean for the lab?</p>
+<details><summary>Check your prediction</summary>Falco's modern eBPF driver has no kernel type information to work with, so it probably will not start. Use a newer kernel. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>uname -r</code> prints the kernel version.</li>
+<li>The BTF file describes the kernel's data structures.</li>
+<li>The Docker command fails if Docker is not running, which kind needs.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">uname -r                          # ___ version, 5.8 or newer is needed
 </code></pre>
@@ -66,12 +69,16 @@ helm install falco falcosecurity/falco \
   --set tty=true                        # flush alerts to logs immediately
 kubectl -n falco get pods -w            # wait until the falco pod is Running
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Install Falco with Helm? <details><summary>Check your prediction</summary>Use the official chart. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>helm repo add falcosecurity https://falcosecurity.github.io/charts</code>
-2. Read: <code>helm repo update                        # always refresh before ins...</code>
-3. Read: <code>helm install falco falcosecurity/falco</code>
-4. Read: <code>kubectl -n falco get pods -w            # wait until the falco pod ...</code></p>
+<p><strong>Predict first.</strong> Falco runs as a DaemonSet. How many Falco pods will a one-node cluster have?</p>
+<details><summary>Check your prediction</summary>One. A DaemonSet runs one pod on every node, because each kernel needs its own watcher. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>helm repo update</code> fetches the newest chart list.</li>
+<li><code>driver.kind=modern&#95;ebpf</code> picks the driver that needs no kernel module.</li>
+<li><code>tty=true</code> writes alerts straight away instead of in batches.</li>
+<li><code>get pods -w</code> keeps watching until you press Ctrl+C.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">helm ___ add falcosecurity https://falcosecurity.github.io/charts
 </code></pre>

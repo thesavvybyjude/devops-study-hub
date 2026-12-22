@@ -76,12 +76,16 @@
   evidence: evidence/cloudtrail-validation.txt
   frequency: weekly
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Control map as code? <details><summary>Check your prediction</summary>Link each real technical check to the control IDs it supports, in a file you keep in Git. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>- id: CHG-01</code>
-2. Read: <code>title: Production changes are reviewed before merge</code>
-3. Read: <code>soc2: &#91;CC8.1&#93;</code>
-4. Read: <code>iso27001: &#91;A.8.32&#93;</code></p>
+<p><strong>Predict first.</strong> An auditor asks how you know production changes are reviewed. What do you show?</p>
+<details><summary>Check your prediction</summary>The <code>CHG-01</code> entry: the command that checks it, the evidence file it makes and how often it runs. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Each control has your own ID and maps to SOC 2 and ISO 27001 numbers.</li>
+<li>One control can answer several standards.</li>
+<li><code>check</code> is a command and not a promise.</li>
+<li>Confirm the mapped numbers against your own audit scope.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">title: Production ___ are reviewed before merge
 </code></pre>
@@ -115,12 +119,16 @@ checkov -d infra/ --framework terraform \
   --output json --output-file-path evidence/    # checks: S3 access logging, versioning, KMS encryption
 echo &quot;exit: $?&quot;                                  # non-zero fails the pipeline step
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Policy checks with Conftest and Checkov? <details><summary>Check your prediction</summary>Fail CI when a Kubernetes Deployment breaks a rule your control map promises. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>mkdir -p policy &amp;&amp; cat &gt; policy/k8s.rego &lt;&lt;&#x27;EOF&#x27;</code>
-2. Read: <code>package main</code>
-3. Read: <code>import rego.v1</code>
-4. Read: <code>input.kind == &quot;Deployment&quot;</code></p>
+<p><strong>Predict first.</strong> A Deployment has no <code>owner</code> label and is not privileged. How many messages appear?</p>
+<details><summary>Check your prediction</summary>One, <code>Deployment &lt;name&gt; has no owner label</code>, and the exit code is 1. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Each <code>deny</code> rule fires only when all its lines are true.</li>
+<li><code>not input.metadata.labels.owner</code> is true when the label is missing.</li>
+<li><code>some c in</code> checks every container.</li>
+<li>Checkov then checks three settings on Terraform buckets: logging, versioning and encryption.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">package ___
 </code></pre>
@@ -146,12 +154,15 @@ spec:
               owner: &quot;?*&quot;               # any non-empty value
 # Review results with: kubectl get policyreport -A
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Kyverno policy in audit mode? <details><summary>Check your prediction</summary>Watch what would be blocked in the cluster before you turn enforcement on. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>apiVersion: kyverno.io/v1</code>
-2. Read: <code>kind: ClusterPolicy</code>
-3. Read: <code>name: require-owner-label</code>
-4. Read: <code>- name: check-owner</code></p>
+<p><strong>Predict first.</strong> A Deployment has the label <code>owner: &quot;&quot;</code>. Does it pass?</p>
+<details><summary>Check your prediction</summary>No. <code>?&#42;</code> needs at least one character, so an empty value is a violation. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>match</code> picks Deployments only.</li>
+<li><code>Audit</code> records the problem and lets the Deployment through.</li>
+<li><code>policyreport</code> lists what would be blocked, so you can fix those before changing to <code>Enforce</code>.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">failureAction: Audit            # ___ only; change to Enforce when the report is clean (Kyverno 1.13+)
 </code></pre>
@@ -165,12 +176,16 @@ aws cloudtrail validate-logs --trail-arn arn:aws:cloudtrail:us-east-1:1111222233
   --start-time 2026-11-01T00:00:00Z
 # Keep the bucket in a separate account, with versioning and S3 Object Lock, and no delete permission for engineers
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Tamper-evident audit trail with CloudTrail? <details><summary>Check your prediction</summary>Create a multi-region trail with log file validation, then prove the logs were not edited. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>aws cloudtrail create-trail --name org-trail --s3-bucket-name my-au...</code>
-2. Read: <code>aws cloudtrail start-logging --name org-trail</code>
-3. Read: <code>aws cloudtrail validate-logs --trail-arn arn:aws:cloudtrail:us-east...</code>
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> An attacker with bucket access edits an old log file. How would you find out?</p>
+<details><summary>Check your prediction</summary><code>validate-logs</code> compares the files with signed digests and reports the one that does not match. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>--is-multi-region-trail</code> covers every region, including ones you never use.</li>
+<li><code>--enable-log-file-validation</code> makes AWS write signed digests.</li>
+<li>The trail records nothing until <code>start-logging</code>.</li>
+<li>Validation shows tampering but does not prevent it, so keep the bucket in another account with Object Lock.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">aws cloudtrail create-trail --name org-trail --s3-___-name my-audit-logs-bucket
 </code></pre>

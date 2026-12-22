@@ -63,12 +63,16 @@ kubectl describe ingress web -n demo                     # host, path and backen
 kubectl exec -n demo deploy/api -- wget -qO- localhost:8080/health   # test from inside the pod (if the image has wget)
 kubectl get networkpolicy -n demo                        # a policy may be blocking ingress traffic to the pod
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Trace a 503 through Kubernetes? <details><summary>Check your prediction</summary>Use this when a pod is Running but users see errors. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>kubectl get pods,svc,ingress -n demo                     # is every...</code>
-2. Read: <code>kubectl get endpointslices -n demo -l kubernetes.io/service-name=ap...</code>
-3. Read: <code>kubectl describe svc api -n demo                         # check se...</code>
-4. Read: <code>kubectl get pod -n demo -l app=api --show-labels         # do the l...</code></p>
+<p><strong>Predict first.</strong> The pod is Running but <code>0/1</code> ready. What do the EndpointSlices show?</p>
+<details><summary>Check your prediction</summary>No ready address, so the Service has nowhere to send traffic, and the visitor gets a 503. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Start wide: do the pod, Service and Ingress exist?</li>
+<li>Then compare the Service's selector and port with the pod's.</li>
+<li>Logs and a test from inside the pod show whether the app itself works.</li>
+<li>Policies come last, because they block silently.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">kubectl get ___,svc,ingress -n demo                     # is everything present, and is the pod READY (1/1)?
 </code></pre>
@@ -80,12 +84,16 @@ kubectl get pod api-7d9f -n demo -o jsonpath='{.spec.containers[0].resources}'  
 kubectl top pod -n demo                                         # needs metrics-server; shows actual usage
 docker inspect --format '{{.State.OOMKilled}} {{.State.ExitCode}}' myapp   # same check for a plain Docker container
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Debug CrashLoopBackOff and exit code 137? <details><summary>Check your prediction</summary>Exit code 137 means the process received SIGKILL, commonly from the out-of-memory killer. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>kubectl describe pod api-7d9f -n demo | grep -A6 &#x27;Last State&#x27;   # r...</code>
-2. Read: <code>kubectl logs api-7d9f -n demo --previous                        # l...</code>
-3. Read: <code>kubectl get pod api-7d9f -n demo -o jsonpath=&#x27;{.spec.containers&#91;0&#93;....</code>
-4. Read: <code>kubectl top pod -n demo                                         # n...</code></p>
+<p><strong>Predict first.</strong> The reason is <code>OOMKilled</code> with code 137. Is it a bug in the code?</p>
+<details><summary>Check your prediction</summary>Maybe, but first compare the limit with real use. The container used more memory than allowed: the limit is too low or the app leaks. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>Last State</code> shows how the previous container ended.</li>
+<li><code>--previous</code> reads the crashed container's log, not the new one's.</li>
+<li>137 is 128 plus 9, meaning the process was killed.</li>
+<li><code>kubectl top</code> shows current use, if metrics-server is installed.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">kubectl ___ pod api-7d9f -n demo | grep -A6 'Last State'   # reason (OOMKilled?) and exit code
 </code></pre>
@@ -98,12 +106,16 @@ sudo journalctl --vacuum-size=200M      # cap the journal size
 # fix a held-open log without a restart: truncate through the file descriptor
 # sudo truncate -s 0 /proc/&lt;pid&gt;/fd/&lt;fd&gt;
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Find what is eating the disk (including deleted-but-open files)? <details><summary>Check your prediction</summary>When <code>du</code> and <code>df</code> disagree, a process is usually holding a deleted file open. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>sudo du -xh --max-depth=1 / 2&gt;/dev/null | sort -h | tail -n 8   # b...</code>
-2. Read: <code>sudo lsof +L1 | head                    # files with link count 0: ...</code>
-3. Read: <code>docker system df                        # space used by images, con...</code>
-4. Read: <code>sudo journalctl --vacuum-size=200M      # cap the journal size</code></p>
+<p><strong>Predict first.</strong> You deleted a 20 GB log, but the disk is still full. Why?</p>
+<details><summary>Check your prediction</summary>A program still has the file open. The space is freed only when it closes the file or restarts. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>du -x</code> stays on one filesystem and shows the biggest folders.</li>
+<li><code>lsof +L1</code> lists files that are deleted but open.</li>
+<li>Docker and the journal are two other common causes.</li>
+<li>Truncating through <code>/proc/&lt;pid&gt;/fd/&lt;fd&gt;</code> empties the file without a restart.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">sudo du -xh --max-depth=1 / 2&gt;/dev/null | ___ -h | tail -n 8   # biggest top-level dirs on this filesystem only (-x)
 </code></pre>
@@ -114,12 +126,16 @@ end=$(echo | openssl s_client -servername example.com -connect example.com:443 2
   | openssl x509 -noout -enddate | cut -d= -f2)      # e.g. &quot;Mar  1 12:00:00 2027 GMT&quot;
 echo $(( ( $(date -d &quot;$end&quot; +%s) - $(date +%s) ) / 86400 )) days left
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Check certificate expiry (a classic "overnight outage" prevention)? <details><summary>Check your prediction</summary>Use this to show you monitor expiry instead of trusting renewal blindly. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>end=$(echo | openssl s_client -servername example.com -connect exam...</code>
-2. Read: <code>echo $(( ( $(date -d &quot;$end&quot; +%s) - $(date +%s) ) / 86400 )) days left</code>
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> The script prints <code>-3 days left</code>. What does that mean?</p>
+<details><summary>Check your prediction</summary>The certificate expired three days ago. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>echo |</code> closes the connection so the command ends.</li>
+<li><code>x509 -enddate</code> prints the last valid date, and <code>cut</code> keeps the part after <code>=</code>.</li>
+<li><code>date +%s</code> turns both dates into seconds, and 86400 seconds make a day.</li>
+<li>Run it daily and warn at 30 days.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">Write the first line of &quot;Check certificate expiry (a classic &quot;overnight outage&quot; prevention)&quot;: ___
 </code></pre>

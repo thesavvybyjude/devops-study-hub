@@ -82,12 +82,16 @@ openssl dgst -sha256 -verify pub.pem -signature release.sig release.txt
 echo &quot;tampered&quot; &gt;&gt; release.txt                        # change the file
 openssl dgst -sha256 -verify pub.pem -signature release.sig release.txt   # now &quot;Verification failure&quot;
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Sign a file and verify the signature? <details><summary>Check your prediction</summary>A digital signature gives integrity, authenticity and non-repudiation. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>openssl genrsa -out priv.pem 3072                     # private key...</code>
-2. Read: <code>openssl rsa -in priv.pem -pubout -out pub.pem         # public key:...</code>
-3. Read: <code>echo &quot;release v1.0&quot; &gt; release.txt</code>
-4. Read: <code>openssl dgst -sha256 -sign priv.pem -out release.sig release.txt</code></p>
+<p><strong>Predict first.</strong> Someone adds one word to <code>release.txt</code> after signing. What does the last command print, and could they make a new valid signature?</p>
+<details><summary>Check your prediction</summary><code>Verification failure</code>. They could not re-sign it, because that needs the private key. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The first two commands make a private key and derive its public key.</li>
+<li><code>dgst -sign</code> hashes the file and signs the hash with the private key.</li>
+<li><code>dgst -verify</code> needs only the public key, so anyone can check.</li>
+<li>Appending "tampered" changes the hash, so the old signature no longer fits.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">openssl ___ -out priv.pem 3072                     # private key: never share
 </code></pre>
@@ -99,12 +103,16 @@ cat ~/.ssh/id_lab.pub                                     # public half: safe to
 chmod 600 ~/.ssh/id_lab                                   # private key must not be group or world readable
 ssh-copy-id -i ~/.ssh/id_lab.pub user@server              # install the public key on a server you own
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Generate an SSH key pair (asymmetric crypto in daily use)? <details><summary>Check your prediction</summary>Ed25519 is the modern default. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>ssh-keygen -t ed25519 -C &quot;jude@laptop&quot; -f ~/.ssh/id_lab   # asks fo...</code>
-2. Read: <code>ssh-keygen -lf ~/.ssh/id_lab.pub                          # show th...</code>
-3. Read: <code>cat ~/.ssh/id_lab.pub                                     # public ...</code>
-4. Read: <code>chmod 600 ~/.ssh/id_lab                                   # private...</code></p>
+<p><strong>Predict first.</strong> You paste the <code>.pub</code> file into a chat by mistake. Do you need a new key?</p>
+<details><summary>Check your prediction</summary>No. The public half is meant to be shared. You would need a new pair only if the file without <code>.pub</code> leaked. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>-t ed25519</code> picks a modern, short key type, and the passphrase protects the file if the laptop is stolen.</li>
+<li><code>-lf</code> shows the fingerprint, a short way to compare keys.</li>
+<li><code>chmod 600</code> is required: SSH refuses a private key other users can read.</li>
+<li><code>ssh-copy-id</code> adds the public half to <code>authorized&#95;keys</code> on a server you own.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">ssh-keygen -t ed25519 -C &quot;jude@laptop&quot; -f ~/.ssh/id_lab   # ___ for a passphrase
 </code></pre>
@@ -118,12 +126,16 @@ openssl s_client -connect example.com:443 -servername example.com -showcerts &lt
 # confirm the server speaks TLS 1.3 (curl prints the negotiated version with -v)
 curl -sv --tlsv1.3 https://example.com -o /dev/null 2&gt;&amp;1 | grep -E 'SSL connection|TLSv1'
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Inspect a TLS certificate and its chain? <details><summary>Check your prediction</summary>Read issuer, validity dates and SAN names, the same fields the exam asks about. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>openssl s_client -connect example.com:443 -servername example.com &lt;...</code>
-2. Read: <code>| openssl x509 -noout -subject -issuer -dates -ext subjectAltName</code>
-3. Read: <code>openssl s_client -connect example.com:443 -servername example.com -...</code>
-4. Read: <code>curl -sv --tlsv1.3 https://example.com -o /dev/null 2&gt;&amp;1 | grep -E ...</code></p>
+<p><strong>Predict first.</strong> Which printed field must contain <code>example.com</code> for a browser to accept the certificate?</p>
+<details><summary>Check your prediction</summary>The subject alternative name. Browsers check <code>subjectAltName</code> and ignore the common name. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>s&#95;client</code> opens a TLS connection, and <code>-servername</code> tells the server which site you want.</li>
+<li><code>&lt;/dev/null</code> closes the input, so the command ends instead of waiting.</li>
+<li><code>x509 -noout</code> prints the chosen fields: owner, issuer, dates and names.</li>
+<li><code>-showcerts</code> lists what the server sent, usually the leaf and intermediates. The root normally comes from your own trust store.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">openssl ___ -connect example.com:443 -servername example.com &lt;/dev/null 2&gt;/dev/null
 </code></pre>
@@ -145,12 +157,16 @@ def verify_password(password: str, stored: str) -&gt; bool:
 h = hash_password(&quot;correct horse battery staple&quot;)
 print(verify_password(&quot;correct horse battery staple&quot;, h), verify_password(&quot;wrong&quot;, h))  # True False
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Store a password the right way (salt plus key stretching)? <details><summary>Check your prediction</summary>Never store plaintext or a bare hash. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import hashlib, hmac, os</code>
-2. Read: <code>salt = os.urandom(16)                              # unique random ...</code>
-3. Read: <code>dk = hashlib.scrypt(password.encode(), salt=salt, n=2**14, r=8, p=1...</code>
-4. Read: <code>return salt.hex() + &quot;:&quot; + dk.hex()</code></p>
+<p><strong>Predict first.</strong> What two values does the last line print, and would hashing the same password twice give the same stored string?</p>
+<details><summary>Check your prediction</summary><code>True False</code>. The stored strings would differ, because each call makes a new random salt. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>os.urandom(16)</code> creates the salt, so equal passwords do not share a hash.</li>
+<li><code>scrypt</code> is slow and uses a lot of memory on purpose, which makes guessing expensive.</li>
+<li>The salt is stored beside the hash because it is needed again to check; it is not a secret.</li>
+<li><code>compare&#95;digest</code> takes the same time for any mismatch, so timing gives no hints.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___, hmac, os
 </code></pre>

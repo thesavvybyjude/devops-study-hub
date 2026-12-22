@@ -85,12 +85,15 @@ spec:
         - { name: orders,    port: 8080, weight: 8 }   # stable version
         - { name: orders-v2, port: 8080, weight: 2 }   # canary version
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Gateway API with a weighted split? <details><summary>Check your prediction</summary>Install a Gateway API controller such as Envoy Gateway first (its docs give the Helm command). Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>apiVersion: gateway.networking.k8s.io/v1</code>
-2. Read: <code>kind: HTTPRoute</code>
-3. Read: <code>metadata: { name: orders-route }</code>
-4. Read: <code>- name: eg                          # the Gateway object, owned by ...</code></p>
+<p><strong>Predict first.</strong> What share of requests reaches <code>orders-v2</code>?</p>
+<details><summary>Check your prediction</summary>20 percent. Weights are relative: 2 out of 8 plus 2. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>parentRefs</code> attaches the route to a Gateway that the platform team owns.</li>
+<li><code>hostnames</code> and <code>matches</code> choose which requests the rule covers.</li>
+<li>Changing the two weights moves traffic gradually, with no need to change the number of pods.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">- name: eg                          # the Gateway ___, owned by the platform team
 </code></pre>
@@ -101,12 +104,15 @@ kubectl scale deploy orders --replicas=3          # ... plus 3 stable = about 25
 kubectl rollout status deploy/orders-canary
 kubectl scale deploy orders-canary --replicas=0   # instant rollback if errors rise
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Canary with shared labels? <details><summary>Check your prediction</summary>Two Deployments with the same pod label put both behind one Service; replica counts set the traffic share. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>kubectl scale deploy orders-canary --replicas=1   # 1 canary pod ...</code>
-2. Read: <code>kubectl scale deploy orders --replicas=3          # ... plus 3 stab...</code>
-3. Read: <code>kubectl rollout status deploy/orders-canary</code>
-4. Read: <code>kubectl scale deploy orders-canary --replicas=0   # instant rollbac...</code></p>
+<p><strong>Predict first.</strong> Why does this method give about 25% and not exactly 25%?</p>
+<details><summary>Check your prediction</summary>The Service spreads connections over four pods, one of them the canary. The split follows pod count and connection reuse, not a fixed rule. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Both Deployments share the label the Service selects, so their pods sit in one pool.</li>
+<li>One canary pod and three stable pods make four.</li>
+<li>Scaling the canary to 0 removes it from the pool, which is a quick rollback. For exact shares use weights.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">kubectl ___ deploy orders-canary --replicas=1   # 1 canary pod ...
 </code></pre>
@@ -116,7 +122,7 @@ kubectl scale deploy orders-canary --replicas=0   # instant rollback if errors r
 <section class="cyu"><h2>Check your understanding</h2><p>What problem did Ingress annotations cause?</p><ul><li>Vendor-specific, non-portable configuration<details><summary>Why?</summary><p>Correct. Because Ingress had a thin spec, features were added by controller-specific annotations that do not move between vendors.</p></details></li><li>Slow DNS<details><summary>Why?</summary><p>Not this one. Annotations do not affect DNS speed.</p></details></li><li>Missing TLS<details><summary>Why?</summary><p>Not this one. Ingress supports TLS. The issue was inconsistent extension through annotations.</p></details></li></ul></section>
 <section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#gateway-api">Gateway API</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#architecture/gateway-api">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="service-and-ingress.html">❮ Service and Ingress · 9 min</a><a rel="next" href="api-gateway.html">API gateway · 8 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="service-and-ingress.html">❮ Service and Ingress · 10 min</a><a rel="next" href="api-gateway.html">API gateway · 8 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

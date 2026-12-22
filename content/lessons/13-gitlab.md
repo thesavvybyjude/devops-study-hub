@@ -757,7 +757,7 @@ Goal: take one app (your portfolio site or the bakery demo) through the whole pi
 4. Free, local deploy target: add a `deploy staging` job on your tagged Ubuntu runner that pulls the image and runs `docker run -d --name site-staging -p 8081:80 $CI_REGISTRY_IMAGE:$CI_PIPELINE_IID` after removing the old container (`docker rm -f site-staging || true`). Create a `staging` environment with url `http://localhost:8081`.
 5. Add `deploy production` with `when: manual` on port 8082 and `environment: production`.
 6. In Settings > CI/CD > Variables add a masked variable `FAKE_API_KEY` scoped to `production` only; in the staging job, print `echo "key length: ${#FAKE_API_KEY}"` and confirm it is empty there.
-7. Deliberately commit a fake secret such as `AKIAIOSFODNN7EXAMPLE` in a file on a branch and confirm secret detection flags it, then remove it and rotate (treat it as leaked).
+7. Deliberately commit a random fake key on a branch (`printf 'aws_access_key_id = AKIA%s\n' "$(LC_ALL=C tr -dc 'A-Z2-7' </dev/urandom | head -c 16)" > fake.env`) and confirm secret detection flags it, then remove it and rotate (treat it as leaked).
 8. If you use a real cloud target, use free tiers only and delete everything at the end to avoid a bill.
 
 **Verify:** `curl -s http://localhost:8081/version.html` prints the current pipeline number (for example `7`), Deploy > Environments lists `staging` and `production`, production waited for a click, and the secret-detection job failed or reported a finding on the branch with the fake key.

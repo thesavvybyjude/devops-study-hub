@@ -78,12 +78,16 @@ jobs:
       - run: modelscan -p models/
       - run: python tools/verify_aibom.py aibom.json        # recompute hashes and fail on any mismatch
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Scanning and signing artifacts in CI (not run here)? <details><summary>Check your prediction</summary>Written from the tools&#x27; documentation; install names, flags and workflow syntax change, so check current docs. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>pip install safetensors modelscan</code>
-2. Read: <code>modelscan -p ./downloaded-model/                       # reports un...</code>
-3. Read: <code>sha256sum model.safetensors &gt; model.safetensors.sha256</code>
-4. Read: <code>sha256sum -c model.safetensors.sha256</code></p>
+<p><strong>Predict first.</strong> The hash matches. Why sign the file too?</p>
+<details><summary>Check your prediction</summary>Anyone who can change the file can change the hash beside it. A signature also shows who made it. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>modelscan</code> looks for unsafe code in model files.</li>
+<li><code>sign-blob</code> signs with the identity of the pipeline.</li>
+<li><code>verify-blob</code> needs the expected identity and issuer.</li>
+<li>The workflow runs only when models, data or prompts change.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">pip install ___ modelscan
 </code></pre>

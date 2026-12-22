@@ -100,12 +100,16 @@ ignoreip = 127.0.0.1/8 # add your own trusted IP so you never ban yourself
 <pre tabindex="0"><code class="language-bash">sudo systemctl restart fail2ban
 sudo fail2ban-client status sshd      # shows currently banned IPs
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Baseline-harden an Ubuntu server (firewall and SSH)? <details><summary>Check your prediction</summary>Default deny, open only what you serve, key-only SSH. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>sudo apt update &amp;&amp; sudo apt install -y ufw fail2ban unattended-upgr...</code>
-2. Read: <code>sudo ufw default deny incoming        # implicit deny: the firewall...</code>
-3. Read: <code>sudo ufw default allow outgoing</code>
-4. Read: <code>sudo ufw allow 22/tcp                 # SSH (restrict by source IP ...</code></p>
+<p><strong>Predict first.</strong> You enable <code>ufw</code> before allowing port 22 on a remote server. What happens?</p>
+<details><summary>Check your prediction</summary>You can lock yourself out, because incoming traffic is denied by default. That is why the allow rule comes before <code>ufw enable</code>. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>default deny incoming</code> closes everything, and the next rules open only SSH and web.</li>
+<li>The SSH file turns off passwords and root login. Test your key login first.</li>
+<li><code>sshd -t</code> checks the syntax before the reload, and your open session is the safety net.</li>
+<li>Fail2ban bans an address for an hour after five failures in ten minutes.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">sudo apt ___ &amp;&amp; sudo apt install -y ufw fail2ban unattended-upgrades
 </code></pre>
@@ -125,12 +129,16 @@ app.example.com {
     reverse_proxy api:8080     # the app port stays internal, never published
 }
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Security headers and HTTPS in Caddy? <details><summary>Check your prediction</summary>Caddy obtains and renews certificates automatically through ACME. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>app.example.com {</code>
-2. Read: <code>encode gzip</code>
-3. Read: <code>Strict-Transport-Security &quot;max-age=300&quot;          # raise slowly; av...</code>
-4. Read: <code>X-Content-Type-Options &quot;nosniff&quot;</code></p>
+<p><strong>Predict first.</strong> Why start <code>Strict-Transport-Security</code> at 300 seconds and not a year?</p>
+<details><summary>Check your prediction</summary>Browsers remember it. If HTTPS breaks, visitors are locked out until it expires: five minutes is a small mistake, a year is not. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>nosniff</code> stops browsers guessing file types, and <code>DENY</code> stops other sites framing yours.</li>
+<li>The content security policy allows only your own files, so it may block fonts or scripts from elsewhere until you list them.</li>
+<li>The minus in <code>-Server</code> removes that header.</li>
+<li><code>reverse&#95;proxy</code> reaches the app on an internal port that is never published.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">encode ___
 </code></pre>
@@ -140,7 +148,7 @@ app.example.com {
 <section class="cyu"><h2>Check your understanding</h2><p>Why is segmentation so effective?</p><ul><li>An intruder who gets one machine cannot freely reach the rest<details><summary>Why?</summary><p>Correct. It limits lateral movement.</p></details></li><li>It speeds up the network<details><summary>Why?</summary><p>Not this one. It adds hops, so it does not speed anything up.</p></details></li><li>It replaces encryption<details><summary>Why?</summary><p>Not this one. They do different jobs and work together.</p></details></li></ul></section>
 <section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#segmentation">segmentation</a></li><li><a href="../glossary/#firewall">firewall</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#security-foundations/network-security">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="app-vulnerabilities.html">❮ App vulnerabilities · 10 min</a><a rel="next" href="cloud-and-iac.html">Cloud and IaC · 10 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="app-vulnerabilities.html">❮ App vulnerabilities · 11 min</a><a rel="next" href="cloud-and-iac.html">Cloud and IaC · 10 min ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

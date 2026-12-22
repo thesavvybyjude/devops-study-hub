@@ -68,12 +68,16 @@ EOF
 python3 tm.py --dfd | dot -Tpng -o threat-model/dfd-pytm.png   # diagram from code
 python3 tm.py --list                              # list the threat rules pytm knows
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Model with pytm and generate the diagram? <details><summary>Check your prediction</summary>pytm lets you describe the system in Python and regenerate the diagram on each commit. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>sudo apt install -y graphviz                      # provides the do...</code>
-2. Read: <code>python3 -m venv .venv &amp;&amp; source .venv/bin/activate</code>
-3. Read: <code>pip install pytm                                  # OWASP pytm</code>
-4. Read: <code>cat &gt; tm.py &lt;&lt;&#x27;EOF&#x27;</code></p>
+<p><strong>Predict first.</strong> What do you gain by writing the model in Python and not drawing it?</p>
+<details><summary>Check your prediction</summary>The model can be reviewed line by line, compared between versions and rebuilt by a pipeline, and pytm can suggest threats from it. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Graphviz supplies <code>dot</code>, which draws the picture.</li>
+<li>Boundaries, actors, servers and stores are objects, and <code>Dataflow</code> joins them.</li>
+<li><code>--dfd</code> prints the graph as text, which <code>dot -Tpng</code> turns into an image.</li>
+<li><code>--list</code> shows the threat rules pytm can apply.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">sudo apt ___ -y graphviz                      # provides the dot command
 </code></pre>
@@ -107,12 +111,16 @@ jobs:
             exit 1
           fi
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Require the model to change with risky code? <details><summary>Check your prediction</summary>A pull request check that fails when auth, payment or infrastructure paths change without a model update or a reviewed waiver label. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>name: threat-model-gate</code>
-2. Read: <code>contents: read                              # least privilege token</code>
-3. Read: <code>runs-on: ubuntu-latest</code>
-4. Read: <code>- uses: actions/checkout@v4</code></p>
+<p><strong>Predict first.</strong> A pull request changes <code>src/payments/pay.py</code> and nothing else. What are the two ways to get it through?</p>
+<details><summary>Check your prediction</summary>Update a file in <code>threat-model/</code> in the same pull request, or have a reviewer add the <code>threat-model-reviewed</code> label. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>fetch-depth: 0</code> is needed so Git can compare with the base branch.</li>
+<li>The three-dot <code>git diff</code> lists files changed on this branch only.</li>
+<li><code>|| true</code> keeps the script alive when <code>grep</code> finds nothing.</li>
+<li>The <code>if</code> fails only when risky files changed, the model did not, and the label is missing. Add <code>labeled</code> to the trigger types if the label should rerun the check.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">contents: read                              # ___ privilege token
 </code></pre>
@@ -127,12 +135,16 @@ jobs:
 EOF
 git add .github/pull_request_template.md
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Add a threat-model checklist to every pull request? <details><summary>Check your prediction</summary>A template makes the four questions a habit instead of a meeting. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>cat &gt; .github/pull_request_template.md &lt;&lt;&#x27;EOF&#x27;</code>
-2. Read: <code>- &#91; &#93; Does this change add or alter a data flow, store, role or ext...</code>
-3. Read: <code>- &#91; &#93; New threats have IDs in threats.csv and a response (mitigate,...</code>
-4. Read: <code>- &#91; &#93; Each mitigation has a requirement ID and a test</code></p>
+<p><strong>Predict first.</strong> A checkbox can be ticked without thinking. What makes this list still worth having?</p>
+<details><summary>Check your prediction</summary>It asks the question at the right moment, and the reviewer can see a claim to check. The automated gate backs it up. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>GitHub fills every new pull request with this file.</li>
+<li>The first box asks about data flows, stores, roles and services, the changes that create new threats.</li>
+<li>The third box links each fix to a requirement and a test.</li>
+<li>The template works once it is on the default branch.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">- [ ] Does ___ change add or alter a data flow, store, role or external service? If yes, threat-model/ is updated
 </code></pre>

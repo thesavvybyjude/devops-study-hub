@@ -412,13 +412,16 @@ assert flight.state == before and len(flight.done) == 2
 print("retry of o1 changed nothing:", True)
 ```
 
-**Predict first.** What is the goal of this example: A booking saga with compensations and idempotency keys? <details><summary>Check your prediction</summary>Three steps (flight, hotel, payment) run as local transactions. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Payment fails for order o2 after the flight and hotel are held. What is the final state?
+
+<details><summary>Check your prediction</summary>Both are released. The hotel is undone first and then the flight, in reverse order. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;A booking saga across three services, with compensations and ide...</code>
-2. Read: <code>self.name, self.fail_on, self.state, self.done = name, fail_on, {}, {}</code>
-3. Read: <code>def do(self, key, order):                      # idempotent: same k...</code>
-4. Read: <code>return self.done&#91;key&#93;</code>
+
+1. Each service remembers what it did under a key.
+2. Running o1 again gives the same answer and books nothing new.
+3. The list <code>completed</code> says what must be undone.
+4. Undoing is a new action, not a rollback of the past.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -453,13 +456,16 @@ print("after heal:", [[v for _, v in n.log] for n in nodes])
 assert all(n.log == nodes[0].log for n in nodes)
 ```
 
-**Predict first.** What is the goal of this example: A five-node cluster split by a partition? <details><summary>Check your prediction</summary>The side with three nodes keeps committing, the side with two cannot, and a stale leader from an old term is fenced. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Five nodes split into 3 and 2. Which side can still write?
+
+<details><summary>Check your prediction</summary>The side with 3. The other gets <code>REJECT: only 2/5 reachable</code>. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;Majority quorum writes: a 3/2 partition, and a stale leader fenc...</code>
-2. Read: <code>def __init__(self, i): self.id, self.log, self.term, self.up = i, &#91;...</code>
-3. Read: <code>nodes = &#91;Node(i) for i in range(5)&#93;</code>
-4. Read: <code>partition = {0, 1, 2}                      # nodes 0-2 can talk to ...</code>
+
+1. A write needs more than half of all nodes, not of those it can see.
+2. Two groups can never both have more than half.
+3. After the split, the new leader has a higher term, so the old one is refused.
+4. When the network heals, the two nodes copy the missing entry.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -508,13 +514,16 @@ print(f"LSM: wrote {lsm.user} user keys, {lsm.disk} key-writes to disk -> write 
 print("B-tree note: changing one 100-byte row rewrites a whole 8192-byte page: ~82x at the page level, plus a WAL copy")
 ```
 
-**Predict first.** What is the goal of this example: Reading query plans and measuring LSM write amplification? <details><summary>Check your prediction</summary>Real SQLite query plans show a table scan, an index search and then a covering index. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** What does the plan say without an index, and with one that holds every column asked for?
+
+<details><summary>Check your prediction</summary><code>SCAN orders</code>, then <code>COVERING INDEX</code>. The first reads all 20,000 rows; the last never touches the table. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;Query plans with a real SQLite, plus a toy LSM tree that counts ...</code>
-2. Read: <code>import sqlite3, random</code>
-3. Read: <code>db = sqlite3.connect(&quot;:memory:&quot;)</code>
-4. Read: <code>db.execute(&quot;create table orders(id integer primary key, customer in...</code>
+
+1. The plain index finds the rows but still fetches them from the table.
+2. <code>explain query plan</code> shows this before you run the query.
+3. The LSM tree writes each key about 9.5 times as it merges files.
+4. Indexes make reading faster and writing slower.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -553,13 +562,16 @@ print("after replaying the WAL    :", s.read("balance", s.clock))
 assert s.read("balance", snap) == 100 and s.read("balance", s.clock) == 50
 ```
 
-**Predict first.** What is the goal of this example: Write-ahead log recovery and snapshot reads? <details><summary>Check your prediction</summary>A commit is written to the log first. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The power fails after the log is written but before the data. Is the payment lost?
+
+<details><summary>Check your prediction</summary>No. The data says 80, and replaying the log gives the right 50. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;Write-ahead log recovery and MVCC snapshots in about 50 lines.&quot;&quot;&quot;</code>
-2. Read: <code>def __init__(self): self.log, self.versions, self.clock = &#91;&#93;, {}, 0</code>
-3. Read: <code>self.clock += 1; txid = self.clock</code>
-4. Read: <code>self.log.append((&quot;COMMIT&quot;, txid, writes))          # 1. log first (...</code>
+
+1. The log is written first, and that is the moment it counts.
+2. Every change keeps the old version with a number.
+3. A report started earlier still sees 100, so its numbers agree with each other.
+4. <code>recover</code> rebuilds everything from the log.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -601,13 +613,16 @@ assert rebuilt == view_backup
 print("rebuilt from the log equals the live view:", True, "| dead letters:", len(dead))
 ```
 
-**Predict first.** What is the goal of this example: An event-sourced order with ordering, duplicates and a dead-letter list? <details><summary>Check your prediction</summary>Events carry a sequence number per order. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Event 3 arrives before event 2. What happens?
+
+<details><summary>Check your prediction</summary>It is held until 2 arrives, and then both are applied. The total is right: 30. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;Event-sourced orders: an append-only log, a rebuildable read mod...</code>
-2. Read: <code>import json</code>
-3. Read: <code>log, seen, view, dead, pending, nxt = &#91;&#93;, set(), {}, &#91;&#93;, {}, {}</code>
-4. Read: <code>o = view.setdefault(e&#91;&quot;order&quot;&#93;, {&quot;status&quot;: &quot;none&quot;, &quot;total&quot;: 0})</code>
+
+1. The number <code>seq</code> gives the order inside one order.
+2. An ID that was seen before is ignored.
+3. An unknown type goes to a list for a person to look at.
+4. Playing the log again gives the same view, so the view can be thrown away.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -641,13 +656,16 @@ print(f"same crash, idempotent : {len(safe)} effects for 12 messages (duplicates
 assert len(safe) == 12 and len(plain) == 13
 ```
 
-**Predict first.** What is the goal of this example: A consumer group, a crash before commit and an idempotent sink? <details><summary>Check your prediction</summary>Two consumers share three partitions and one dies, so the survivor takes over. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** A worker does the job and crashes before saving its place. What happens to that message?
+
+<details><summary>Check your prediction</summary>It is done twice: 13 effects for 12 messages. With a memory of what was done, it stays 12. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;A consumer group: partitions, committed offsets, a crash between...</code>
-2. Read: <code>partitions = {p: &#91;f&quot;p{p}-m{i}&quot; for i in range(4)&#93; for p in range(3)...</code>
-3. Read: <code>def assign(consumers): return {p: consumers&#91;p % len(consumers)&#93; for...</code>
-4. Read: <code>print(&quot;2 consumers      :&quot;, assign(&#91;&quot;A&quot;, &quot;B&quot;&#93;))</code>
+
+1. Each part of the topic belongs to one worker.
+2. When B dies, A takes over from the saved place.
+3. The work comes first and the saving second, so nothing is lost but something may repeat.
+4. The fix is in the receiver, not in the queue.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -693,13 +711,17 @@ print("old client reads:", decode(msg, old_reader))
 assert decode(msg, old_reader) == {"id": 150, "city": b"lagos"}
 ```
 
-**Predict first.** What is the goal of this example: Protobuf wire format written by hand? <details><summary>Check your prediction</summary>Tags, varints, ZigZag numbers and length-delimited fields are encoded with a few lines of Python, compared with JSON size, and an old reader skips fields it does not know. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** An old program meets field 9, which it has never heard of. Does it crash?
+
+<details><summary>Check your prediction</summary>No. It skips the field and reads the ones it knows: <code>id</code> and <code>city</code>. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;Protobuf&#x27;s wire format by hand: varints, field tags, ZigZag, and...</code>
-2. Read: <code>import json</code>
-3. Read: <code>out = bytearray()</code>
-4. Read: <code>b = n &amp; 0x7F; n &gt;&gt;= 7</code>
+
+1. Each field starts with a number and a type, not a name.
+2. The type tells the reader how many bytes to skip.
+3. Small numbers take one byte, and larger ones take more.
+4. ZigZag turns small negative numbers into small positive ones.
+5. The message is 14 bytes, against 46 as JSON.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -738,13 +760,16 @@ ttls = [3600 + rnd.randint(-360, 360) for _ in range(5)]
 print("TTL with +/-10% jitter so entries do not all expire together:", ttls)
 ```
 
-**Predict first.** What is the goal of this example: A cache stampede, single-flight and TTL jitter? <details><summary>Check your prediction</summary>Forty threads ask for one expired key. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** 40 threads ask for the same missing key at once. How many calls reach the database?
+
+<details><summary>Check your prediction</summary>40 without protection and 1 with it. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;A cache stampede: 40 threads miss on the same slow key. Single-f...</code>
-2. Read: <code>import threading, time, random</code>
-3. Read: <code>cache, calls, lock, inflight = {}, &#91;0&#93;, threading.Lock(), {}</code>
-4. Read: <code>calls&#91;0&#93; += 1; time.sleep(0.05); return f&quot;value-of-{key}&quot;</code>
+
+1. The first thread becomes the leader and does the work.
+2. The others wait for its signal and then read the cache.
+3. The lock is held only to choose the leader, not during the slow call.
+4. Random expiry times stop many keys from ending together.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -787,13 +812,16 @@ async def main():
 asyncio.run(main())
 ```
 
-**Predict first.** What is the goal of this example: Ten thousand requests through a pool of twenty? <details><summary>Check your prediction</summary>A semaphore limits concurrent work and a bounded queue rejects overflow, so peak connections stay at twenty. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** 10,000 requests share 20 connections. How many are open at the busiest moment?
+
+<details><summary>Check your prediction</summary>20. The rest wait. The queue was full hundreds of times, which is the signal to slow down. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;10,000 requests, 20 database connections: a semaphore pool and a...</code>
-2. Read: <code>import asyncio, time</code>
-3. Read: <code>POOL, REQUESTS = 20, 10000</code>
-4. Read: <code>sem, live, peak, done, rejected = asyncio.Semaphore(POOL), &#91;0&#93;, &#91;0&#93;...</code>
+
+1. The semaphore lets 20 in at once.
+2. The queue holds at most 200, so memory cannot grow for ever.
+3. Without limits, all 10,000 start together.
+4. The most you can do is 20 connections divided by the time of one query.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -836,13 +864,16 @@ db.execute("alter table users drop column name")
 print("   columns now:", [r[1] for r in db.execute("pragma table_info(users)")])
 ```
 
-**Predict first.** What is the goal of this example: Expand, backfill and contract on a live table? <details><summary>Check your prediction</summary>A column is split in two without ever breaking the old application version: add, dual write, backfill in batches, switch reads and finally drop the old column. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The old version still inserts rows after the new columns are added. What is in <code>first&#95;name</code> for them?
+
+<details><summary>Check your prediction</summary>NULL. That is why the backfill runs after the new version writes both forms. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;Expand / migrate / contract on a live table, with the OLD app ve...</code>
-2. Read: <code>import sqlite3</code>
-3. Read: <code>db = sqlite3.connect(&quot;:memory:&quot;)</code>
-4. Read: <code>db.execute(&quot;create table users(id integer primary key, name text no...</code>
+
+1. Expand: add columns that may be empty and remove nothing.
+2. Both versions work at the same time.
+3. Backfill fills the old rows, and then reading moves to the new columns.
+4. The old column goes last, when nothing reads it.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -877,13 +908,16 @@ for k, n in rows.items(): per[r5.node(k)] = per.get(r5.node(k), 0) + n
 print("rows per node with one 50,000-row tenant:", sorted(per.values()), "-> sharding by tenant cannot split a hot tenant")
 ```
 
-**Predict first.** What is the goal of this example: Moving keys when a node is added, and a hot tenant? <details><summary>Check your prediction</summary>Mod-N placement moves about four fifths of the keys when going from four to five nodes; a consistent-hash ring with virtual nodes moves about one fifth. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** You add a fifth server. How many keys move with <code>hash % N</code>, and with a ring?
+
+<details><summary>Check your prediction</summary>80% and 21%. The ring moves only what the new server takes. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;Adding a node: how many keys move with mod-N hashing versus a co...</code>
-2. Read: <code>import hashlib, bisect</code>
-3. Read: <code>h = lambda s: int(hashlib.md5(str(s).encode()).hexdigest(), 16)</code>
-4. Read: <code>keys = &#91;f&quot;tenant-{i}&quot; for i in range(20000)&#93;</code>
+
+1. With <code>% N</code>, changing N changes the answer for most keys.
+2. On the ring, each key goes to the next server clockwise.
+3. Each server has 100 points, so the load is spread fairly evenly.
+4. One customer with 50,000 rows still lands on one server, and no hash fixes that.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -915,13 +949,16 @@ print(f"p99 of fast host {p99(fast):.0f} ms, slow host {p99(slow):.0f} ms; avera
 print(f"true p99 of all requests together = {p99(fast+slow):.0f} ms  (merge the samples or histograms, never average percentiles)")
 ```
 
-**Predict first.** What is the goal of this example: Error budgets, burn-rate alerts and why percentiles cannot be averaged? <details><summary>Check your prediction</summary>The budget for 99.9% over thirty days is about 43 minutes. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** One server has a p99 of 62 ms and another 461 ms. Is the total p99 their average, 261?
+
+<details><summary>Check your prediction</summary>No, it is 68 ms. The slow server had only 1% of the requests. Combine the raw data, never the percentiles. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;Error budgets, burn-rate paging, and why you cannot average p99s...</code>
-2. Read: <code>import random</code>
-3. Read: <code>slo, days = 0.999, 30</code>
-4. Read: <code>budget_min = (1 - slo) * days * 24 * 60</code>
+
+1. 99.9% over 30 days allows 43 minutes of failure.
+2. A burn rate says how much faster than allowed you are using them.
+3. The alert needs a long and a short window, so it is sure and also stops quickly.
+4. 2% of the budget in one hour is 14.4 times too fast.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -957,13 +994,16 @@ for s in sorted(spans, key=lambda s: -s["self"]): print(f"  {s['name']:8} total 
 assert len({s["trace"] for s in spans}) == 1
 ```
 
-**Predict first.** What is the goal of this example: Propagating a trace context and finding the bottleneck? <details><summary>Check your prediction</summary>Three services pass a traceparent-style header so five spans share one trace id; ranking by self time points at the database, not the gateway. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** <code>catalog</code> takes 133 ms. Is it the problem?
+
+<details><summary>Check your prediction</summary>No. Its own work is 10 ms; it waits for the database, which takes 120. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;Trace-context propagation across three services, then finding th...</code>
-2. Read: <code>import secrets, time</code>
-3. Read: <code>spans = &#91;&#93;</code>
-4. Read: <code>def new_span(trace, parent, name): return {&quot;trace&quot;: trace, &quot;id&quot;: se...</code>
+
+1. Each service passes on the trace ID in a header.
+2. So all five parts can be joined into one picture.
+3. Own time is the total minus the time of the calls it made.
+4. Sort by own time to find what to fix.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -1000,13 +1040,16 @@ assert cum["slow_sum"] > 10 * cum["fast_sum"]
 print("fix the bounded-cache bug with an LRU (functools.lru_cache(maxsize=1000)) and re-run the snapshot diff")
 ```
 
-**Predict first.** What is the goal of this example: Finding a memory leak and a hot function? <details><summary>Check your prediction</summary>tracemalloc snapshot differences point at the unbounded cache line, and cProfile shows that the slow summation dominates while the closed form is negligible. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Memory grows by 5.4 MB. How do you find the line that does it?
+
+<details><summary>Check your prediction</summary>Compare two snapshots. The biggest difference points to line 4, where the cache is filled and never emptied. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;Finding a memory leak with tracemalloc snapshots, and the hot fu...</code>
-2. Read: <code>import tracemalloc, cProfile, pstats, io</code>
-3. Read: <code>_cache = {}                                   # the bug: entries ar...</code>
-4. Read: <code>def handle(i): _cache&#91;i&#93; = bytearray(1000); return len(_cache)</code>
+
+1. <code>tracemalloc</code> records where memory was asked for.
+2. One snapshot is taken before the load and one after.
+3. <code>cProfile</code> does the same for time: <code>slow&#95;sum</code> takes almost all of it.
+4. A cache with a maximum size fixes the leak.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -1044,13 +1087,16 @@ CREATE POLICY tenant_isolation ON docs
 """)
 ```
 
-**Predict first.** What is the goal of this example: Tenant isolation: scoped queries, a test and row-level security? <details><summary>Check your prediction</summary>A repository that always adds the tenant filter, a test that proves isolation in both directions, and the Postgres row-level security statements shown for reference (not run here). Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** A developer forgets the tenant filter. What comes back?
+
+<details><summary>Check your prediction</summary>All three rows, including another customer's "globex secrets". Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;Tenant isolation: a scoped repository, a test that catches a for...</code>
-2. Read: <code>import sqlite3</code>
-3. Read: <code>db = sqlite3.connect(&quot;:memory:&quot;)</code>
-4. Read: <code>db.execute(&quot;create table docs(id integer primary key, tenant_id int...</code>
+
+1. The class adds the filter to every query, so nobody has to remember it.
+2. A test checks both directions.
+3. Row-level security makes the database check too.
+4. Superusers skip those rules, so the app must use an ordinary role.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -1103,13 +1149,16 @@ if gil:
     assert t2 > t1 * 0.7                               # threads cannot run Python bytecode in parallel
 ```
 
-**Predict first.** What is the goal of this example: Threads, asyncio and processes on I/O-bound and CPU-bound work? <details><summary>Check your prediction</summary>Eight waiting tasks and four heavy computations, run serially, with threads, with asyncio and with processes. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Four heavy calculations run in threads. Are they faster than one after another?
+
+<details><summary>Check your prediction</summary>No: 0.71 s against 0.68. Processes take 0.36 s. Waiting jobs do gain: 0.20 s and not 1.60. Your times will differ. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;I/O-bound work gains from threads and asyncio; CPU-bound work do...</code>
-2. Read: <code>import asyncio, multiprocessing, sys, time</code>
-3. Read: <code>from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor</code>
-4. Read: <code>time.sleep(0.2)                                   # waiting for a n...</code>
+
+1. While a thread waits for the network, others can run.
+2. The GIL lets only one thread run Python code at a time.
+3. Processes each have their own Python, so they really run together.
+4. Waiting: use threads or asyncio. Calculating: use processes.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -1182,13 +1231,16 @@ print("after compaction:", len(db.segs), "segment,", len(db.segs[0].data), "live
 assert len(db.segs[0].data) == 399                          # 400 keys minus the deleted user3
 ```
 
-**Predict first.** What is the goal of this example: An LSM read path with Bloom filters, tombstones and compaction? <details><summary>Check your prediction</summary>Counts segment reads for absent keys with and without Bloom filters and shows compaction dropping deleted keys. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** 500 keys that do not exist are looked up in 8 files. How many files are read?
+
+<details><summary>Check your prediction</summary>29 with Bloom filters and 4,000 without. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;A tiny LSM store: a memtable, sorted immutable segments, tombsto...</code>
-2. Read: <code>and a Bloom filter that lets a read skip segments that cannot conta...</code>
-3. Read: <code>import hashlib, math</code>
-4. Read: <code>self.m = max(8, int(-n * math.log(fp) / math.log(2) ** 2))      # b...</code>
+
+1. The filter can say "certainly not here" or "maybe here".
+2. So a "no" is always safe, and a "maybe" is sometimes wrong.
+3. A delete writes a marker, because old files are never changed.
+4. Compaction joins the files and leaves 399 keys: 400 minus the deleted one.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -1242,13 +1294,16 @@ print("late write from the paused client accepted?", late, "-> value stays:", st
 assert late is False and store.value == "client 2 writes"
 ```
 
-**Predict first.** What is the goal of this example: Wall-clock last-write-wins, a Lamport clock and a fencing token? <details><summary>Check your prediction</summary>A fast clock wins with the older value, Lamport counters order events and a paused client is rejected. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** B writes after A, but B's clock is 3 seconds slow. Which write is kept?
+
+<details><summary>Check your prediction</summary>The older one, <code>v1</code>. The later write is lost without any error. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;Wall clocks disagree, so last-write-wins by timestamp can keep t...</code>
-2. Read: <code>A Lamport clock orders events by causality, and a fencing token sto...</code>
-3. Read: <code>def __init__(self, name, skew): self.name, self.skew, self.lamport ...</code>
-4. Read: <code>def wall(self, true_time): return true_time + self.skew           #...</code>
+
+1. Each computer's clock is a little different.
+2. A Lamport counter is raised above any number it receives, so what follows always has a higher number.
+3. The lock gives a higher number each time it is taken.
+4. The store refuses a lower number, so the client that woke up late cannot overwrite.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

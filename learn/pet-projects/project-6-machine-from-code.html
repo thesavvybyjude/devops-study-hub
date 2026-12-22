@@ -57,12 +57,16 @@ ansible-playbook -i inventory.ini site.yml
 ansible-playbook -i inventory.ini site.yml   # the second run should report changed=0
 terraform destroy
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Project 6: A tiny Terraform and Ansible pair? <details><summary>Check your prediction</summary>Terraform creates the machine and Ansible configures it. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>export TF_VAR_token=&quot;&lt;your provider token&gt;&quot;</code>
-2. Read: <code>terraform init</code>
-3. Read: <code>terraform plan -out=plan.out</code>
-4. Read: <code>terraform apply plan.out</code></p>
+<p><strong>Predict first.</strong> The second Ansible run says <code>changed=2</code>. What does that tell you?</p>
+<details><summary>Check your prediction</summary>Two tasks are not idempotent. They act every time, so find them and add a check. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The token goes in an environment variable, not in a file.</li>
+<li><code>plan -out</code> and <code>apply plan.out</code> do exactly what you reviewed.</li>
+<li><code>--check --diff</code> previews the changes.</li>
+<li><code>terraform destroy</code> stops the cost.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">terraform ___
 </code></pre>

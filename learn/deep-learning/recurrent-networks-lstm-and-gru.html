@@ -65,12 +65,16 @@ for scale in (0.5, 1.0, 1.5):
     print(f&quot;recurrent weight scale {scale}: gradient norm after 50 steps = {np.linalg.norm(g):.3g}&quot;)
 # scale below 1 vanishes, above 1 explodes; LSTM gates and clipping are the fixes.
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Why plain RNNs forget: the gradient across many steps? <details><summary>Check your prediction</summary>Why plain RNNs forget: the gradient across many steps Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import numpy as np</code>
-2. Read: <code>rng = np.random.default_rng(1)</code>
-3. Read: <code>W = rng.normal(0, 1, (H, H)); W *= scale / max(abs(np.linalg.eigval...</code>
-4. Read: <code>g = np.ones(H)</code></p>
+<p><strong>Predict first.</strong> The gradient passes back through 50 steps with a weight scale of 0.5. What is left?</p>
+<details><summary>Check your prediction</summary>About 10⁻¹⁵, almost nothing. With 1.5 it grows to about a billion. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Each step multiplies by the same matrix.</li>
+<li>A number under 1 multiplied 50 times disappears, and one over 1 explodes.</li>
+<li>At exactly 1.0 it stays near 1.</li>
+<li>LSTM gates help with the first problem and clipping with the second.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___ as np
 </code></pre>

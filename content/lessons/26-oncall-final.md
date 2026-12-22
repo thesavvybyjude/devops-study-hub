@@ -184,13 +184,16 @@ kubectl top nodes 2>/dev/null
 curl -s -o /dev/null -w 'site status %{http_code} in %{time_total}s\n' https://example.com/
 ```
 
-**Predict first.** What is the goal of this example: A first five minutes checklist? <details><summary>Check your prediction</summary>Run the same read-only commands every time you are paged, and write the results in the incident log. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Which command answers "did we change something?", and why run it so early?
+
+<details><summary>Check your prediction</summary><code>kubectl rollout history deployment/web -n prod</code>. Many incidents follow a recent change, and a rollback is often the fastest mitigation. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>kubectl get nodes</code>
-2. Read: <code>kubectl get pods -A --field-selector=status.phase!=Running,status.p...</code>
-3. Read: <code>kubectl get events -A --sort-by=.lastTimestamp | tail -20</code>
-4. Read: <code>kubectl rollout history deployment/web -n prod | tail -5</code>
+
+1. <code>date -u</code> gives the time for your log in UTC, so it matches server logs.
+2. The <code>--field-selector</code> hides Running and Succeeded pods, leaving only the unhealthy ones.
+3. Sorting events by <code>.lastTimestamp</code> puts the newest at the bottom, where <code>tail</code> shows them.
+4. <code>curl -w</code> checks the site from outside and prints only the status code and the time taken.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -211,13 +214,16 @@ note "verified: error ratio back below 1%"
 cat incident.log
 ```
 
-**Predict first.** What is the goal of this example: Keep a timestamped incident log? <details><summary>Check your prediction</summary>A tiny function that appends a timestamped line, so the postmortem timeline writes itself. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why does <code>note</code> use <code>tee -a</code> instead of <code>&gt;</code>?
+
+<details><summary>Check your prediction</summary><code>tee -a</code> shows the line on screen and appends it to the file. A single <code>&gt;</code> would overwrite the log on every call and leave only the last note. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>note() { printf &#x27;%s  %s\n&#x27; &quot;$(date -u +%H:%M:%SZ)&quot; &quot;$*&quot; | tee -a in...</code>
-2. Read: <code>note &quot;paged: HighErrorRatio on web, 12% 5xx&quot;</code>
-3. Read: <code>note &quot;checked deploy history: web v42 deployed 14:02&quot;</code>
-4. Read: <code>note &quot;decision: roll back web to v41&quot;</code>
+
+1. <code>note()</code> defines a shell function, and <code>$&#42;</code> joins all the words you pass into one message.
+2. <code>date -u +%H:%M:%SZ</code> stamps each line, so the timeline writes itself.
+3. The notes record what was seen, decided, run and verified, in that order.
+4. <code>cat incident.log</code> prints the timeline you will paste into the postmortem.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -236,13 +242,16 @@ kubectl rollout restart deployment/web -n prod
 kubectl get pods -n prod -l app=web -o wide
 ```
 
-**Predict first.** What is the goal of this example: Mitigate: roll back, scale, restart? <details><summary>Check your prediction</summary>Choose the least risky action that stops the harm. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The error started right after a deploy. Which of these commands do you run first, and why not scale to 6 replicas?
+
+<details><summary>Check your prediction</summary><code>kubectl rollout undo</code>. Scaling a broken version only gives you more broken pods; scaling helps when the version is healthy but overloaded. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>kubectl rollout undo deployment/web -n prod</code>
-2. Read: <code>kubectl rollout status deployment/web -n prod --timeout=120s</code>
-3. Read: <code>kubectl scale deployment/web -n prod --replicas=6</code>
-4. Read: <code>kubectl rollout restart deployment/web -n prod</code>
+
+1. <code>rollout undo</code> returns to the previous revision.
+2. <code>rollout status --timeout=120s</code> waits for it and fails if the rollback itself is stuck.
+3. <code>scale</code> and <code>rollout restart</code> are other mitigations, for overload and for a stuck process. Use one at a time.
+4. <code>get pods -o wide</code> confirms the pods are ready and shows which nodes they run on.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -260,13 +269,16 @@ kubectl exec -n prod deploy/web -- sh -c 'nc -vz db 5432; nc -vz cache 6379' 2>&
 kubectl get endpoints -n prod
 ```
 
-**Predict first.** What is the goal of this example: Find a failing dependency? <details><summary>Check your prediction</summary>Walk from the symptom to the broken part. Not run here: needs a live system I do not have here.</details>
+**Predict first.** <code>nc -vz db 5432</code> says "connection refused". Is DNS the problem?
+
+<details><summary>Check your prediction</summary>No. "Refused" means the name resolved and a host answered, but nothing is listening on that port. A DNS problem would say the name cannot be resolved. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>kubectl logs deployment/web -n prod --since=15m | grep -iE &#x27;error|t...</code>
-2. Read: <code>kubectl describe pod -n prod -l app=web | grep -A5 -iE &#x27;events|last...</code>
-3. Read: <code>kubectl exec -n prod deploy/web -- sh -c &#x27;nc -vz db 5432; nc -vz ca...</code>
-4. Read: <code>kubectl get endpoints -n prod</code>
+
+1. <code>logs --since=15m | grep -iE</code> narrows the log to recent lines that mention errors, timeouts or refusals.
+2. <code>describe</code> shows the last state and reason, such as <code>OOMKilled</code>, which application logs often miss.
+3. <code>exec</code> runs the port test from inside the pod, so it uses the same network path as the app. It needs <code>nc</code> in the image.
+4. <code>get endpoints</code> shows whether a Service has any healthy pods behind it.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -299,13 +311,16 @@ for symptom, sev, cause in incidents:
     print(f"- {symptom}: {cause}")
 ```
 
-**Predict first.** What is the goal of this example: Three overlapping incidents (a practice scenario)? <details><summary>Check your prediction</summary>A partner (or this script) breaks three things in a Compose or cluster lab. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The list prints in random order. Which incident should you take first, whatever the order?
+
+<details><summary>Check your prediction</summary>The 502 for all users. It is SEV1 and stops everyone, while slow checkout is SEV2 and the disk warning is SEV3 and still has 15% free. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import random, textwrap</code>
-2. Read: <code>(&quot;web returns 502 for all users&quot;, &quot;SEV1&quot;, &quot;app container crashed af...</code>
-3. Read: <code>(&quot;checkout is slow, p95 at 4s&quot;, &quot;SEV2&quot;, &quot;database connection pool e...</code>
-4. Read: <code>(&quot;disk 85% full on the logging node&quot;, &quot;SEV3&quot;, &quot;log rotation stopped...</code>
+
+1. Each tuple holds a symptom, a severity and a hidden cause.
+2. <code>random.shuffle</code> changes the order, so you must rank by impact and not by position.
+3. The loop prints symptoms only, using <code>&#95;</code> to ignore the cause.
+4. <code>input</code> pauses until you press Enter, then the causes appear so you can compare them with your diagnosis.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -327,13 +342,16 @@ EOF
 cat status-update.txt
 ```
 
-**Predict first.** What is the goal of this example: A status update template? <details><summary>Check your prediction</summary>Short, factual and regular. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Which line of the template stops people messaging you every five minutes for news?
+
+<details><summary>Check your prediction</summary><code>Next update: &lt;time&gt;</code>. When readers know when to expect news, they wait for it. Keep the promise even if nothing has changed. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>cat &gt; status-update.txt &lt;&lt;&#x27;EOF&#x27;</code>
-2. Read: <code>&#91;&lt;time&gt; UTC&#93; &lt;SEV&gt; &lt;service&gt; - &lt;investigating | mitigated | resolved&gt;</code>
-3. Read: <code>Impact: &lt;what users see, how many, since when&gt;</code>
-4. Read: <code>What we know: &lt;facts only&gt;</code>
+
+1. The first line gives time, severity, service and state, so it can be read alone.
+2. Impact describes what users see, not what the servers are doing.
+3. "Facts only" keeps guesses out of a message that will be quoted later.
+4. <code>&lt;&lt;&#x27;EOF&#x27;</code> is quoted, so the shell writes the text exactly as typed.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -373,13 +391,16 @@ cat > postmortem.md <<'EOF'
 EOF
 ```
 
-**Predict first.** What is the goal of this example: A postmortem skeleton? <details><summary>Check your prediction</summary>Fill it in within two working days, while memory is fresh. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The alert fired at 14:09 and errors were normal at 14:24. How long did detection and recovery take after the 14:02 deploy?
+
+<details><summary>Check your prediction</summary>Detection took 7 minutes and full recovery took 22. The action item about alerting at 1% for 3 minutes targets the first number. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>cat &gt; postmortem.md &lt;&lt;&#x27;EOF&#x27;</code>
-2. Read: <code>&lt;two sentences: what happened and how it ended&gt;</code>
-3. Read: <code>&lt;users affected, duration, data lost or not&gt;</code>
-4. Read: <code>- 14:02 deploy web v42</code>
+
+1. The summary and impact come first because most readers stop there.
+2. The timeline uses UTC and one event per line, copied from the incident log.
+3. "What let it reach users" asks about the system, which keeps the review blameless.
+4. Every action item has an owner and a due date, or it will not happen.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -396,13 +417,16 @@ docker exec db pg_dump -U app appdb > appdb-before-$(date +%Y%m%d-%H%M).sql
 ls -lh prod-before-* appdb-before-*
 ```
 
-**Predict first.** What is the goal of this example: Back up before a risky change? <details><summary>Check your prediction</summary>Never touch data without a copy, and test that the copy can be restored. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The backup files exist. Is that enough to go ahead with the risky change?
+
+<details><summary>Check your prediction</summary>Not quite. <code>ls -lh</code> shows they are not empty, but only a test restore proves they work. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>kubectl get deploy,svc,cm -n prod -o yaml &gt; prod-before-$(date +%Y%...</code>
-2. Read: <code>docker exec db pg_dump -U app appdb &gt; appdb-before-$(date +%Y%m%d-%...</code>
-3. Read: <code>ls -lh prod-before-* appdb-before-*</code>
-4. Compare the result with what the lesson says to expect.
+
+1. <code>kubectl get deploy,svc,cm -o yaml</code> saves the current objects to a file you can re-apply. It does not include Secrets or volumes.
+2. <code>pg&#95;dump</code> writes the database as SQL, taken from inside the <code>db</code> container.
+3. The <code>date</code> in each name keeps every backup instead of overwriting the last one.
+4. <code>ls -lh</code> checks the sizes, because a zero-byte file means the dump failed.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash

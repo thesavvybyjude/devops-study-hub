@@ -69,12 +69,16 @@ spec:
 <pre tabindex="0"><code class="language-bash">kubectl apply --dry-run=server -f disallow-latest.yaml   # syntax and schema check on a test cluster
 kyverno test ./policy-tests/                              # run pass and fail sample resources
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Draft a policy, then test it before trusting it? <details><summary>Check your prediction</summary>AI may write the first draft. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>apiVersion: kyverno.io/v1</code>
-2. Read: <code>kind: ClusterPolicy</code>
-3. Read: <code>name: disallow-latest-tag</code>
-4. Read: <code>validationFailureAction: Audit      # start in Audit; switch to Enf...</code></p>
+<p><strong>Predict first.</strong> The dry run accepts the policy. Is it correct?</p>
+<details><summary>Check your prediction</summary>It is only valid. The dry run checks the form. <code>kyverno test</code> with good and bad samples checks that it does the right thing. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The comment says an AI wrote the draft and a person reviewed it.</li>
+<li><code>Audit</code> means nothing is blocked yet.</li>
+<li><code>!&#42;:latest</code> refuses images ending in <code>:latest</code>.</li>
+<li>Also test an image with no tag, a gap AI drafts often leave.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">validationFailureAction: Audit      # ___ in Audit; switch to Enforce after review
 </code></pre>

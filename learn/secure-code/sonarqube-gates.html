@@ -57,12 +57,15 @@ docker run -d --name sonarqube -p 9000:9000 \
 curl -s http://localhost:9000/api/system/status   # {&quot;status&quot;:&quot;UP&quot;,...}
 # Open http://localhost:9000  login admin / admin, then change the password
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Run SonarQube locally in Docker? <details><summary>Check your prediction</summary>Start the free Community Build on your machine; it needs a kernel setting and about 2 to 4 GB of RAM. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>sudo sysctl -w vm.max_map_count=524288</code>
-2. Read: <code>docker run -d --name sonarqube -p 9000:9000</code>
-3. Read: <code>-v sonar_data:/opt/sonarqube/data</code>
-4. Read: <code>-v sonar_logs:/opt/sonarqube/logs</code></p>
+<p><strong>Predict first.</strong> The container starts, but the page does not load for a minute. Is it broken?</p>
+<details><summary>Check your prediction</summary>Probably not. SonarQube starts a search engine and a database first. Wait until the status call returns <code>&quot;status&quot;:&quot;UP&quot;</code>. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>sysctl -w vm.max&#95;map&#95;count</code> raises a kernel limit the search engine needs. It resets at reboot.</li>
+<li>Two named volumes keep projects and logs when the container is replaced.</li>
+<li>Change the default <code>admin</code> password at first login.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">sudo ___ -w vm.max_map_count=524288
 </code></pre>
@@ -84,12 +87,16 @@ docker run --rm --network host \
   sonarsource/sonar-scanner-cli
 # Results appear at http://localhost:9000/dashboard?id=vuln-api
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Scan a project with SonarQube? <details><summary>Check your prediction</summary>Create a project and a token in the UI (My Account, Security), keep the token in an env var, then scan with the official scanner image. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>sonar.projectKey=vuln-api</code>
-2. Read: <code>sonar.projectName=Vulnerable API</code>
-3. Read: <code>sonar.sources=.</code>
-4. Read: <code>sonar.exclusions=.venv/<strong>,tests/</strong></code></p>
+<p><strong>Predict first.</strong> Why is it <code>-e SONAR&#95;TOKEN</code> with no value after it?</p>
+<details><summary>Check your prediction</summary>Docker copies the value from your shell, so the token does not appear in the command. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>sonar.projectKey</code> is the project's ID on the server, and the file must have exactly this name.</li>
+<li><code>sonar.exclusions</code> skips the virtual environment and the tests, so findings are about your code.</li>
+<li><code>--network host</code> lets the scanner reach <code>localhost:9000</code> on Linux.</li>
+<li>The current folder is mounted at <code>/usr/src</code>, where the scanner looks.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">sonar.projectKey=___-api
 </code></pre>

@@ -78,12 +78,16 @@ for label, p_new, n in ((&quot;small canary (2% of traffic)&quot;, 0.065, 400), 
     verdict = &quot;promote&quot; if ci[1] &lt; 0 else &quot;rollback&quot; if ci[0] &gt; 0.01 else &quot;keep testing&quot;
     print(f&quot;{label:30s} old err {a / n:.3f}, new err {b / n:.3f}, diff {diff:+.3f}, 95% CI ({ci[0]:+.3f}, {ci[1]:+.3f}), p={p:.3f} -&gt; {verdict}&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Canary decision: a two-proportion test and the sample size you need? <details><summary>Check your prediction</summary>Canary decision: a two-proportion test and the sample size you need Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import math</code>
-2. Read: <code>import numpy as np</code>
-3. Read: <code>from scipy.stats import norm</code>
-4. Read: <code>def required_n(p_base, p_new, alpha=0.05, power=0.8):              ...</code></p>
+<p><strong>Predict first.</strong> The new model has 7.5% errors against 8.0%, on 400 requests each. Is it better?</p>
+<details><summary>Check your prediction</summary>You cannot tell. The interval goes from -4.2 to +3.2 points. Keep testing. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Finding a 1-point change needs about 10,890 requests on each side.</li>
+<li>A 4-point change needs only 553.</li>
+<li>With 6,000 each, the whole interval is below zero, so it is promoted.</li>
+<li>Decide the size before you start, not when you like the result.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___
 </code></pre>

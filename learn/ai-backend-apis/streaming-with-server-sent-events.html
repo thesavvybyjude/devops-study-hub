@@ -97,12 +97,16 @@ for e in parse(&quot;&quot;.join(stream_run(&quot;run-1&quot;, last_event_id=las
     if e[&quot;event&quot;] == &quot;done&quot;: print(&quot;done:&quot;, e[&quot;data&quot;])
 print(&quot;final text:&quot;, text)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Server-sent events: framing, errors after the start, heartbeats and resuming? <details><summary>Check your prediction</summary>Server-sent events: framing, errors after the start, heartbeats and resuming Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import json</code>
-2. Read: <code>RUNS = {&quot;run-1&quot;: &#91;&quot;Tuition &quot;, &quot;is &quot;, &quot;due &quot;, &quot;within &quot;, &quot;14 &quot;, &quot;day...</code>
-3. Read: <code>out += &quot;&quot;.join(f&quot;data: {line}\n&quot; for line in str(data).split(&quot;\n&quot;))</code>
-4. Read: <code>return out + &quot;\n&quot;</code></p>
+<p><strong>Predict first.</strong> The stream breaks after four words. How does the client get the rest?</p>
+<details><summary>Check your prediction</summary>It connects again and sends the last ID it saw, 4. The server continues with word 5. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Each event has lines for the ID, type and data, and ends with an empty line.</li>
+<li>The status 200 was already sent, so the error comes as an event.</li>
+<li>Lines starting with <code>:</code> are comments that keep the connection alive.</li>
+<li>Joining both parts gives the full sentence.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___
 </code></pre>

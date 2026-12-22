@@ -130,7 +130,7 @@ Requirements reach you through a chain: customer, business analyst, product mana
 ### Certifications: useful, but after the skill
 A certificate is a receipt, not a skill. Use it to get past a filter, to give your study a deadline, or because an employer asks for it. Order them by the skills you have just built.
 - **AWS Cloud Practitioner (foundational):** breadth of cloud vocabulary. The older code CLF-C01 is retired, check the current code on the AWS certification page before booking.
-- **CompTIA Security+ (SY0-701):** security vocabulary used across IT and a common requirement for security-flavoured roles. A newer version, SY0-801, launched in November 2026, and the English SY0-701 exam retires on 11 June 2027, so check which one fits your exam date. See [Security Foundations](#security-foundations).
+- **CompTIA Security+ (SY0-801, or SY0-701 until June 2027):** security vocabulary used across IT and a common requirement for security-flavoured roles. A newer version, SY0-801, launched in November 2026, and the English SY0-701 exam retires on 11 June 2027, so check which one fits your exam date. See [Security Foundations](#security-foundations).
 - **KCNA (Kubernetes and Cloud Native Associate):** a multiple-choice entry exam from CNCF (about 60 questions in 90 minutes when the notes were written), good after [Kubernetes](#kubernetes).
 - **CKA, CKAD, CKS:** hands-on Kubernetes exams (admin, developer, security). They are practical, cost more, and respected because you must solve real tasks on a terminal.
 - **Terraform Associate (HashiCorp):** matches [Terraform](#terraform).
@@ -560,13 +560,16 @@ Develop and test on kind. Create a cloud cluster with Terraform only for the dem
 Cheap and fast iteration. Cloud-only features (load balancers, IAM roles for service accounts) are tested late, so keep the demo checklist short.
 ```
 
-**Predict first.** What is the goal of this example: Record a decision with an ADR? <details><summary>Check your prediction</summary>An architecture decision record is a half-page note that shows you can weigh trade-offs. Not run here: needs a live system I do not have here.</details>
+**Predict first.** What does the project give up by choosing kind for daily work, and which section of the ADR says so?
+
+<details><summary>Check your prediction</summary>Cloud-only features such as load balancers and IAM roles for service accounts get tested late. The Consequences section says so, because a good ADR records the cost of a choice as well as the benefit. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>Accepted, 2027-01-10</code>
-2. Read: <code>Cloud clusters cost money by the hour. Most labs only need a workin...</code>
-3. Read: <code>Develop and test on kind. Create a cloud cluster with Terraform onl...</code>
-4. Read: <code>Cheap and fast iteration. Cloud-only features (load balancers, IAM ...</code>
+
+1. <code>Status</code> shows the decision is accepted and when, so a later ADR can replace it.
+2. <code>Context</code> gives the forces: cloud clusters cost money by the hour, and most labs need only an API server.
+3. <code>Decision</code> states one choice in the active voice, kind for development and EKS for the demo.
+4. <code>Consequences</code> lists what gets easier and what gets harder.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -584,13 +587,15 @@ Use the action, tool, result pattern. Always mark personal projects as personal.
 - Added a gitleaks pre-commit hook and a required status check, blocking 3 test secrets from reaching main.
 ```
 
-**Predict first.** What is the goal of this example: Write CV bullets that carry evidence? <details><summary>Check your prediction</summary>Use the action, tool, result pattern. Not run here: needs a live system I do not have here.</details>
+**Predict first.** What do all five bullets contain that "responsible for DevOps tasks" does not?
+
+<details><summary>Check your prediction</summary>A named tool and a result you can check: 410 MB to 48 MB, 7 manual steps to 0, under 3 USD, 99.5 percent, 3 secrets blocked. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>- Built a GitHub Actions pipeline (test, build, Trivy scan, push) f...</code>
-2. Read: <code>- Reduced the container image from 410 MB to 48 MB with a multi-sta...</code>
-3. Read: <code>- Provisioned a VPC, subnets and an EC2 host with Terraform and rem...</code>
-4. Read: <code>- Defined an availability SLO of 99.5 percent and two Prometheus al...</code>
+
+1. Each bullet opens with an action verb: built, reduced, provisioned, defined, added.
+2. The middle names the tools, so a recruiter's keyword search finds them.
+3. The end gives the evidence. If you have no number, name the artefact instead, and never invent one.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -609,13 +614,16 @@ Write it once, say it aloud, then trim it to about 250 words.
 5. Next: "I want a junior DevOps or SRE role where I can own a pipeline and learn on-call."
 ```
 
-**Predict first.** What is the goal of this example: Prepare a two-minute introduction? <details><summary>Check your prediction</summary>Write it once, say it aloud, then trim it to about 250 words. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Which of the five parts would an interviewer most likely ask about next, and why?
+
+<details><summary>Check your prediction</summary>The story about the failing health check. It shows how you think, so prepare the details: what you saw, what you tried and what fixed it. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>1. Background: &quot;I am a computer science graduate in Nigeria focusin...</code>
-2. Read: <code>2. Skills: &quot;I work with Linux, Git, Docker, GitHub Actions, Terrafo...</code>
-3. Read: <code>containerised, scanned in CI, deployed by a pipeline, with alerts a...</code>
-4. Read: <code>4. Story: &quot;The hardest bug was a failing health check caused by a w...</code>
+
+1. Background and skills take two sentences and set the scene.
+2. The project line follows one app from laptop to monitored cluster, which shows range.
+3. The story gives a problem, a cause and a method.
+4. The last line says what role you want, so the interviewer knows how to place you.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -634,13 +642,15 @@ echo $?                                       # 0 means no findings, 1 means lea
 # If it finds a real key: revoke it at the provider first, then clean the history.
 ```
 
-**Predict first.** What is the goal of this example: Scan your portfolio before making it public? <details><summary>Check your prediction</summary>A leaked key in Git history is the most common portfolio mistake. Not run here: needs a live system I do not have here.</details>
+**Predict first.** <code>echo $?</code> prints 1 after the scan. What does that mean, and what do you do first?
+
+<details><summary>Check your prediction</summary>Gitleaks found at least one secret. Revoke the key at the provider first, because deleting it from Git does not stop anyone who already copied it. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>cd ~/devops-hub/projects/statusboard</code>
-2. Read: <code>gitleaks detect --source . --verbose          # scans commit histor...</code>
-3. Read: <code>echo $?                                       # 0 means no findings...</code>
-4. Compare the result with what the lesson says to expect.
+
+1. <code>gitleaks detect --source .</code> reads the commit history as well as the current files.
+2. <code>--verbose</code> prints each finding with its file and commit.
+3. <code>$?</code> holds the exit code, 0 for clean and 1 for leaks, which is how a pipeline can use the same command as a gate.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -663,13 +673,16 @@ diff -u old.yaml new.yaml                     # compare two files
 exiftool photo.jpg                            # inspect image metadata before sharing
 ```
 
-**Predict first.** What is the goal of this example: Debug without pasting secrets into websites? <details><summary>Check your prediction</summary>Online helpers are handy for fake data, but real tokens must never leave your machine. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The JWT payload decodes with no key at all. What does that tell you about putting secrets in a JWT?
+
+<details><summary>Check your prediction</summary>Never do it. The payload is only base64url encoded, so anyone holding the token can read it. The signature stops changes, not reading. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>jwt=$(cat token.txt)</code>
-2. Read: <code>payload=$(echo &quot;$jwt&quot; | cut -d. -f2 | tr &#x27;_-&#x27; &#x27;/+&#x27;)</code>
-3. Read: <code>printf &#x27;%s&#x27; &quot;$payload$(printf &#x27;=%.0s&#x27; $(seq 1 $(( (4 - ${#payload} ...</code>
-4. Read: <code>echo -n &quot;hello&quot; | base64                      # encode</code>
+
+1. <code>cut -d. -f2</code> takes the middle of the three dot-separated parts, the payload.
+2. <code>tr &#x27;&#95;-&#x27; &#x27;/+&#x27;</code> converts the URL-safe alphabet back to normal base64.
+3. The <code>printf &#x27;=%.0s&#x27;</code> part adds the missing padding so <code>base64 -d</code> accepts it.
+4. The other commands encode, hash, compare and inspect files without sending anything to a website.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -690,13 +703,15 @@ saturday:  { block: "review", minutes: 60, goal: "update skills.yaml, log.sh ent
 sunday:    { block: "plan",   minutes: 30, goal: "choose next week's module and one deliverable" }
 ```
 
-**Predict first.** What is the goal of this example: A repeatable weekly rhythm? <details><summary>Check your prediction</summary>Plan the week on Sunday and review it on Saturday. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Which day is for applying the lesson to your own project, and why does Saturday have no new material?
+
+<details><summary>Check your prediction</summary>Thursday is the build block. Saturday is review: updating the tracker and teaching one idea aloud makes earlier study stick. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>monday:    { block: &quot;study&quot;,  minutes: 90, goal: &quot;read lesson secti...</code>
-2. Read: <code>tuesday:   { block: &quot;study&quot;,  minutes: 90, goal: &quot;do Lab 1 and Lab ...</code>
-3. Read: <code>wednesday: { block: &quot;rest&quot;,   minutes: 0 }</code>
-4. Read: <code>thursday:  { block: &quot;build&quot;,  minutes: 120, goal: &quot;apply the module...</code>
+
+1. Monday and Tuesday are study and labs, so new ideas are practised within a day.
+2. Wednesday has 0 minutes on purpose, because a planned rest is easier to keep than a skipped session.
+3. Sunday's 30 minutes choose next week's module and one deliverable, so Monday starts without deciding.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -974,7 +989,7 @@ Goal: create the tiny status-board app with a test, a Makefile, a README and an 
 | `jq` and `base64 -d` | Local replacements for online decoders |
 | `make test` | One-command test run for the project |
 | KCNA / CKA / CKAD / CKS | Kubernetes entry, admin, developer, security exams |
-| Security+ SY0-701 | Vendor-neutral security exam; SY0-801 is the newer version |
+| Security+ | Vendor-neutral security exam; SY0-801 is current, and SY0-701 in English ends on 11 June 2027 |
 | STAR / action-tool-result | Shapes for interview stories and CV bullets |
 
 ## Go deeper

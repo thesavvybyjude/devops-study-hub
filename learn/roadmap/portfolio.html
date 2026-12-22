@@ -30,7 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Roadmap &amp; Career Path</a></nav>
 <article><h1>Portfolio and evidence: how to prove skills</h1>
 <p class="meta">beginner · by Jude Thompson · updated 2026-12-15</p>
-<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>Hiring managers read your repositories first. Show one or two projects with a README, one-command run, pipeline and infrastructure code.</p><p><b>After this page you can:</b></p><ul><li>List what a strong project repo contains</li><li>Explain why a diagram opens the README</li></ul></section>
+<section class="glance"><p><b>At a glance</b> · about 10 min</p><p>Hiring managers read your repositories first. Show one or two projects with a README, one-command run, pipeline and infrastructure code.</p><p><b>After this page you can:</b></p><ul><li>List what a strong project repo contains</li><li>Explain why a diagram opens the README</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>A hiring manager reads your repositories before your CV. Make each repository easy to understand in ten seconds: a diagram, what problem it solves, one command to run it and a pipeline that shows green checks.</p></div>
 <div class="lead"><p>Hiring managers read your repositories before they read your CV. A strong portfolio has one or two projects, each with: a README that opens with a diagram and what problem it solves; a one-command way to run it (a Makefile or script); a pipeline with visible green runs; infrastructure as code; a short ADR (architecture decision record) explaining a trade-off; and a "what I would do next" section. Quality beats quantity: one end-to-end project is worth more than ten copied tutorials. Keep the repository history honest. Never put secrets, account numbers or real customer data in a public repository.</p>
 <!-- simple: A hiring manager reads your repositories before your CV. Make each repository easy to understand in ten seconds: a diagram, what problem it solves, one command to run it and a pipeline that shows green checks. -->
@@ -93,12 +93,16 @@ Develop and test on kind. Create a cloud cluster with Terraform only for the dem
 ## Consequences
 Cheap and fast iteration. Cloud-only features (load balancers, IAM roles for service accounts) are tested late, so keep the demo checklist short.
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Record a decision with an ADR? <details><summary>Check your prediction</summary>An architecture decision record is a half-page note that shows you can weigh trade-offs. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>Accepted, 2027-01-10</code>
-2. Read: <code>Cloud clusters cost money by the hour. Most labs only need a workin...</code>
-3. Read: <code>Develop and test on kind. Create a cloud cluster with Terraform onl...</code>
-4. Read: <code>Cheap and fast iteration. Cloud-only features (load balancers, IAM ...</code></p>
+<p><strong>Predict first.</strong> What does the project give up by choosing kind for daily work, and which section of the ADR says so?</p>
+<details><summary>Check your prediction</summary>Cloud-only features such as load balancers and IAM roles for service accounts get tested late. The Consequences section says so, because a good ADR records the cost of a choice as well as the benefit. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>Status</code> shows the decision is accepted and when, so a later ADR can replace it.</li>
+<li><code>Context</code> gives the forces: cloud clusters cost money by the hour, and most labs need only an API server.</li>
+<li><code>Decision</code> states one choice in the active voice, kind for development and EKS for the demo.</li>
+<li><code>Consequences</code> lists what gets easier and what gets harder.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">Cloud ___ cost money by the hour. Most labs only need a working API server.
 </code></pre>
@@ -111,12 +115,15 @@ gitleaks detect --source . --verbose          # scans commit history (older v8 s
 echo $?                                       # 0 means no findings, 1 means leaks were found
 # If it finds a real key: revoke it at the provider first, then clean the history.
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Scan your portfolio before making it public? <details><summary>Check your prediction</summary>A leaked key in Git history is the most common portfolio mistake. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>cd ~/devops-hub/projects/statusboard</code>
-2. Read: <code>gitleaks detect --source . --verbose          # scans commit histor...</code>
-3. Read: <code>echo $?                                       # 0 means no findings...</code>
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> <code>echo $?</code> prints 1 after the scan. What does that mean, and what do you do first?</p>
+<details><summary>Check your prediction</summary>Gitleaks found at least one secret. Revoke the key at the provider first, because deleting it from Git does not stop anyone who already copied it. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>gitleaks detect --source .</code> reads the commit history as well as the current files.</li>
+<li><code>--verbose</code> prints each finding with its file and commit.</li>
+<li><code>$?</code> holds the exit code, 0 for clean and 1 for leaks, which is how a pipeline can use the same command as a gate.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">gitleaks ___ --source . --verbose          # scans commit history (older v8 syntax)
 </code></pre>

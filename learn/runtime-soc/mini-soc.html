@@ -136,12 +136,16 @@ kubectl -n soc get pods                                   # both Running
 kubectl -n soc get secret grafana-admin -o jsonpath='{.data.password}' | base64 -d; echo
 kubectl -n soc port-forward svc/grafana 3000:3000         # open http://localhost:3000, user admin
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Deploy Loki and Grafana inside the cluster? <details><summary>Check your prediction</summary>A tiny single-instance Loki and Grafana for the lab. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>apiVersion: v1</code>
-2. Read: <code>kind: ConfigMap</code>
-3. Read: <code>metadata: { name: grafana-ds, namespace: soc }</code>
-4. Read: <code>datasources.yaml: |</code></p>
+<p><strong>Predict first.</strong> You delete the Loki pod. Are last week's alerts still there?</p>
+<details><summary>Check your prediction</summary>No. This lab gives Loki no permanent volume, so its data goes with the pod. A real setup needs storage. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The ConfigMap tells Grafana where Loki is, so you need not click through the setup.</li>
+<li>Each Service gives its Deployment a stable name inside the cluster.</li>
+<li>The Grafana password is random and kept in a Secret.</li>
+<li><code>port-forward</code> opens Grafana to your machine only.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">___: grafana/loki:3.3.2       # default image config uses local filesystem storage
 </code></pre>
@@ -151,12 +155,15 @@ kubectl -n soc port-forward svc/grafana 3000:3000         # open http://localhos
 sum(count_over_time({source=&quot;syscall&quot;} |= &quot;Canary read&quot; [5m]))
 sum by (priority) (count_over_time({source=&quot;syscall&quot;} [1h]))
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Query alerts in Grafana with LogQL? <details><summary>Check your prediction</summary>In Grafana, open Explore, choose the Loki data source, and run these. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>{source=&quot;syscall&quot;} |= &quot;Terminal shell in container&quot;</code>
-2. Read: <code>sum(count_over_time({source=&quot;syscall&quot;} |= &quot;Canary read&quot; &#91;5m&#93;))</code>
-3. Read: <code>sum by (priority) (count_over_time({source=&quot;syscall&quot;} &#91;1h&#93;))</code>
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> The second query returns 3. What does that tell you?</p>
+<details><summary>Check your prediction</summary>The canary file was read three times in the last five minutes. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>{source=&quot;syscall&quot;}</code> picks the stream, and <code>|=</code> keeps lines containing the text.</li>
+<li><code>count&#95;over&#95;time(... &#91;5m&#93;)</code> counts matching lines in a window.</li>
+<li><code>sum by (priority)</code> gives one number for each priority over the last hour.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">Write the first line of &quot;Query alerts in Grafana with LogQL&quot;: ___
 </code></pre>

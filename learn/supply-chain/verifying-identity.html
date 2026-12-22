@@ -84,12 +84,15 @@ cosign verify-attestation --type cyclonedx ghcr.io/ORG/REPO@sha256:DIGEST \
 # GitHub CLI can verify provenance made by actions/attest-build-provenance
 gh attestation verify oci://ghcr.io/ORG/REPO@sha256:DIGEST --owner ORG
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Attach the SBOM as a signed attestation? <details><summary>Check your prediction</summary>Use this to bind the SBOM to the exact image so deploy-time checks can read it. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>cosign attest --yes --type cyclonedx --predicate sbom.cdx.json ghcr...</code>
-2. Read: <code>cosign verify-attestation --type cyclonedx ghcr.io/ORG/REPO@sha256:...</code>
-3. Read: <code>gh attestation verify oci://ghcr.io/ORG/REPO@sha256:DIGEST --owner ORG</code>
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> What does a signed SBOM prove that a plain file beside the image does not?</p>
+<details><summary>Check your prediction</summary>That your workflow made it for this exact image. A plain file could be edited or belong to another build. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>attest --predicate</code> signs the SBOM and attaches it to the image digest.</li>
+<li><code>verify-attestation</code> checks the signer's identity as well as the signature.</li>
+<li><code>gh attestation verify</code> does the same for provenance made by GitHub's action.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">cosign ___ --yes --type cyclonedx --predicate sbom.cdx.json ghcr.io/ORG/REPO@sha256:DIGEST
 </code></pre>

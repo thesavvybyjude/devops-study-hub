@@ -62,12 +62,15 @@ jobs:
             exit 1
           fi
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Require a ticket ID in every pull request? <details><summary>Check your prediction</summary>Traceability: every change must point to a ticket (here an issue number such as <code>#42</code> or a Jira key such as <code>OPS-123</code>). Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>name: ticket-check</code>
-2. Read: <code>types: &#91;opened, edited, synchronize&#93;</code>
-3. Read: <code>runs-on: ubuntu-latest</code>
-4. Read: <code>- name: PR title must contain a ticket</code></p>
+<p><strong>Predict first.</strong> A pull request is titled "Fix login bug". Does the check pass? What about "OPS-123 fix login bug"?</p>
+<details><summary>Check your prediction</summary>The first fails and prints the hint. The second passes, because <code>&#91;A-Z&#93;+-&#91;0-9&#93;+</code> matches OPS-123. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>types</code> includes <code>edited</code>, so fixing the title runs the check again.</li>
+<li>The title is passed through <code>env</code>, so a title containing shell code is treated as text and not executed.</li>
+<li><code>grep -Eq</code> is silent and only sets the exit code; <code>!</code> flips it, so no match leads to <code>exit 1</code>.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">types: [opened, ___, synchronize]
 </code></pre>
@@ -80,12 +83,15 @@ jobs:
 /src/auth/              @my-org/security
 /db/migrations/         @my-org/dba
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: CODEOWNERS for high-risk paths? <details><summary>Check your prediction</summary>A named reviewer must approve changes to sensitive files. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>*                       @my-org/developers</code>
-2. Read: <code>/infra/                 @my-org/platform-team</code>
-3. Read: <code>/.github/workflows/     @my-org/platform-team @my-org/security</code>
-4. Read: <code>/src/auth/              @my-org/security</code></p>
+<p><strong>Predict first.</strong> A change touches <code>/.github/workflows/deploy.yml</code>. Which owners are asked: developers, platform, security, or all three?</p>
+<details><summary>Check your prediction</summary>Platform and security. The last matching pattern wins, so the later line replaces the <code>&#42;</code> line instead of adding to it. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>&#42;</code> gives every file a default owner.</li>
+<li>The more specific paths come after it so they can override it.</li>
+<li>The file only requests reviews. A branch rule must require code owner review for it to block a merge.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">*                       @my-org/___
 </code></pre>
@@ -105,12 +111,16 @@ jobs:
 JSON
 # note: on private repos this needs GitHub Team or Enterprise
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Protect main with the GitHub API? <details><summary>Check your prediction</summary>Branch protection forces reviews and passing checks. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>gh api -X PUT repos/OWNER/REPO/branches/main/protection --input - &lt;...</code>
-2. Read: <code>&quot;required_status_checks&quot;: {&quot;strict&quot;: true, &quot;contexts&quot;: &#91;&quot;build-test...</code>
-3. Read: <code>&quot;enforce_admins&quot;: true,</code>
-4. Read: <code>&quot;required_pull_request_reviews&quot;: {</code></p>
+<p><strong>Predict first.</strong> You are an admin and in a hurry. Can you push past a failing <code>build-test</code> check?</p>
+<details><summary>Check your prediction</summary>No. <code>enforce&#95;admins: true</code> applies the same rules to admins. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>strict: true</code> means the branch must be up to date with main before merging.</li>
+<li><code>contexts</code> must match the check names exactly, or the pull request waits for a check that never reports.</li>
+<li><code>dismiss&#95;stale&#95;reviews</code> cancels an approval when new commits arrive, so nobody approves one thing and merges another.</li>
+<li><code>--input -</code> reads the JSON from the heredoc.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">Write the first line of &quot;Protect main with the GitHub API&quot;: ___
 </code></pre>

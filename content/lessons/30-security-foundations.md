@@ -5,23 +5,23 @@ group: DevSecOps Track
 order: 30
 level: beginner → intermediate
 time: 14h
-summary: The core security ideas behind CompTIA Security+ SY0-701, each tied to the place it shows up in a DevOps pipeline, so you can pass the exam and apply the same ideas to real systems.
+summary: The core security ideas behind CompTIA Security+ (SY0-701 and SY0-801), each tied to the place it shows up in a DevOps pipeline, so you can pass the exam and apply the same ideas to real systems.
 clear: true
 ---
 ## Overview
-Security is not one tool. It is a small set of ideas (protect data, limit who can do what, assume something will fail, notice quickly, recover fast) applied at every layer. CompTIA Security+ SY0-701 is the most widely recognised entry exam for those ideas. This lesson teaches the whole syllabus in order, and for each topic it shows where you will meet it as a DevOps or DevSecOps engineer: a Dockerfile, a Terraform file, a Caddyfile, a CI job, a Kubernetes manifest, a runbook.
+Security is not one tool. It is a small set of ideas (protect data, limit who can do what, assume something will fail, notice quickly, recover fast) applied at every layer. CompTIA Security+ is the most widely recognised entry exam for those ideas. This lesson teaches the whole syllabus in order, and for each topic it shows where you will meet it as a DevOps or DevSecOps engineer: a Dockerfile, a Terraform file, a Caddyfile, a CI job, a Kubernetes manifest, a runbook.
 
-**Which version?** CompTIA launched a newer exam, **SY0-801**, on 17 November 2026. The English SY0-701 exam retires on 11 June 2027. Both earn the same Security+ certificate. If you will sit it before then, SY0-701 study still counts; if you are starting now and will sit it later, prepare from the SY0-801 objectives. This module follows SY0-701, and the ideas carry over, but domain weights differ. Check the dates on the CompTIA site before you book.
+**Which version?** CompTIA launched **SY0-801** on 17 November 2026. The English SY0-701 exam retires on 11 June 2027. Both earn the same Security+ certificate. If you will sit it before that date, either exam works; if you will sit it later, prepare for SY0-801. This module covers both: the page [What changed in SY0-801](#security-foundations/what-changed-in-sy0-801) shows what moved, and the page after it teaches the new AI objective. Check the dates on the CompTIA site before you book.
 
 The exam has five domains. They are not equal in weight, and they map onto the pipeline like this:
 
-| SY0-701 domain | Approx. weight | Where it lives in DevOps |
-|---|---|---|
-| 1. General security concepts | 12% | Principles behind every design choice: least privilege, change control (PR review), crypto and TLS, zero trust |
-| 2. Threats, vulnerabilities and mitigations | 22% | Dependency CVEs, injection and XSS in your own code, phishing of your Git account, hardening |
-| 3. Security architecture | 18% | VPCs and subnets, shared responsibility, IaC, containers, firewalls, backups, HA |
-| 4. Security operations | 28% | Baselines, vulnerability scanning, IAM and MFA, logging and SIEM, automation, incident response |
-| 5. Security program management and oversight | 20% | Risk registers, policies, vendor risk, compliance, audits, awareness training |
+| Domain | SY0-701 | SY0-801 | Where it lives in DevOps |
+|---|---|---|---|
+| 1. General security concepts | 12% | 16% | Principles behind every design choice: least privilege, change control (PR review), crypto and TLS, zero trust |
+| 2. Threats, vulnerabilities and attacks (SY0-701 says "mitigations") | 22% | 24% | Dependency CVEs, injection and XSS in your own code, phishing of your Git account, risks of AI tools |
+| 3. Security architecture | 18% | 19% | VPCs and subnets, shared responsibility, IaC, containers, firewalls, backups, HA |
+| 4. Security operations | 28% | 27% | Hardening, vulnerability scanning, IAM and MFA, logging and SIEM, automation, incident response |
+| 5. Security program management and oversight | 20% | 14% | Risk registers, policies, vendor risk, compliance, audits, awareness training |
 
 Weights are CompTIA's published targets at the time of writing; check the current exam objectives PDF on the CompTIA site, because they can change. The exam is up to 90 questions in 90 minutes, mixes multiple choice with performance-based questions (PBQs, small simulations such as ordering incident response steps or placing firewall rules), and needs 750 out of 900 to pass. It is paid, and the voucher is priced in US dollars, so plan for the cost; this lesson is built so that you learn the material first and only then decide when to sit it.
 
@@ -296,6 +296,85 @@ The thing that turns study into a career is **proof**. A finished course proves 
 <!-- simple: Eight steps in a fixed order, and for each one you keep something you made as proof. -->
 <!-- deep: The route runs IT fundamentals, networking, Linux and Windows, Python, security fundamentals, Security+ prep, hands-on labs, then portfolio and job search, with one proof artefact per step. -->
 
+### What changed in SY0-801 and how to study for it
+SY0-801 (also called V8) has the same five domains, the same length (up to 90 questions in 90 minutes) and the same pass mark (750 out of 900) as SY0-701. Most of what you have already learned still counts. Three things changed.
+
+**1. The weights moved.** Governance (domain 5) lost six points. General concepts gained four, and threats gained two. Security operations is still the largest part.
+
+| Domain | SY0-701 | SY0-801 | Change |
+|---|---|---|---|
+| 1. General concepts | 12% | 16% | +4 |
+| 2. Threats, vulnerabilities, attacks | 22% | 24% | +2 |
+| 3. Architecture | 18% | 19% | +1 |
+| 4. Operations | 28% | 27% | -1 |
+| 5. Program management | 20% | 14% | -6 |
+
+**2. AI is now on the exam.** A new objective, 2.6, covers the threats that come with using AI. Objective 4.6, on automation, also covers AI helpers in security work and the **guardrails** that limit them. The next page teaches both.
+
+**3. Some topics moved.** Look for them in the new place if you use an older book.
+
+| Topic | SY0-701 | SY0-801 | Page or module here |
+|---|---|---|---|
+| Hardening and other mitigations | 2.5 | 4.1 | the hardening examples in this module |
+| CVE and CVSS | 4.3 | 2.1 | Vulnerability management, in this module |
+| Zero trust control plane and data plane | 1.2 | 3.2 | Core principles, in this module |
+| Data owner, controller, processor, custodian | 5.1 | 3.3 | Governance, in this module |
+| RTO, RPO, MTTR, MTBF | 5.2 | 3.4 | Resilience, in this module |
+| IAM, automation, incident response, investigation | 4.6 to 4.9 | 4.5 to 4.8 | [Secrets Management](#secrets-mgmt), [Runtime Security](#runtime-soc), [Incident Response](#incident-compliance) |
+
+Published comparisons also list new names inside old topics. Worth knowing: **quishing** (phishing through a QR code), **deepfakes**, **passkeys**, **immutable backups** (copies that cannot be changed or deleted for a set time), **CSPM** (tools that look for unsafe cloud settings) and **privilege creep** (rights that pile up as people change jobs). Container security is said to be missing from SY0-801. Learn it anyway: you will need it at work.
+
+The objective numbers in the second table come from published comparisons and not from CompTIA's own page, so check them against the official objectives PDF before you rely on one.
+
+- **Before 11 June 2027 and nearly ready:** finish with SY0-701.
+- **Starting now:** use SY0-801, and add the AI page to any older course.
+- **Study time:** divide your hours by the weights, then move hours to your weak domains.
+
+<!-- flow: Check your exam date:doc|Pick the version:branch|Split hours by weight:chart|Study the AI objective:shield|Practise questions:check -->
+<!-- say: The five domains stay the same. | The weights moved, away from governance. | AI threats are a new objective. | Your exam date decides which version to take. -->
+<!-- ex: 23 -->
+<!-- q: In SY0-801, the new objective 2.6 covers the threats of using ___ | the threats of using ___ | AI,artificial intelligence | It is the only objective with no earlier version in SY0-701. -->
+
+<!-- simple: The new exam has the same five parts. Governance counts for less, and AI threats are new. -->
+<!-- deep: Weights moved to 16, 24, 19, 27 and 14 percent; objective 2.6 is new, mitigations moved to 4.1 and automation in 4.6 now includes AI guardrails. -->
+
+### AI threats and vulnerabilities for Security+
+An AI model is a program that learned from examples. It can be attacked through the examples it learned from, through the text you send it, and through what your system does with its answer. SY0-801 asks you to **summarise** these risks, so for each one know what it is and the first defence.
+
+| Threat | What it means | First defence |
+|---|---|---|
+| **Data poisoning** | Bad examples are put into the training data | Know where data comes from; check it; keep hashes |
+| **Model manipulation** | The model file or its settings are changed | Signed files, a trusted registry, access control |
+| **Prompt injection** | Text that the model reads gives it new orders | Treat outside text as data; limit what the tools can do |
+| **Jailbreaking** | A user talks the model out of its safety rules | Check input and output; test often |
+| **Evasion** | Input is changed a little so a detector misses it | Several detectors; retrain; human review |
+| **Data loss and privacy** | Secrets are typed into a tool, or come out in answers | Approved tools, redaction, access checks before the search |
+| **Session hijacking** | Someone takes over a logged-in AI session and its history | Short sessions, MFA, separate memory for each user |
+| **Unintended code execution** | Your system runs what the model wrote | Never run output directly; use a sandbox |
+| **Hallucination** | A confident answer that is false | Ask for sources; check before acting |
+| **Bias** | Unfair results for some groups | Measure results for each group |
+| **Low explainability** | Nobody can say why it decided | Log decisions; keep a human for important ones |
+
+**Prompt injection and jailbreaking are easy to confuse.** In a jailbreak, the user attacks the rules. In an indirect injection, the user is innocent, and the attack hides in a web page, email or file that the model reads.
+
+**Poisoning and evasion differ by time.** Poisoning happens before or during training. Evasion happens later, when the finished model is in use.
+
+**AI also helps the defenders.** It sums up alerts, suggests queries and learns what normal traffic looks like. It still needs **guardrails**: a list of allowed actions, a person who approves risky ones, limits on speed and cost, and a log of everything. An assistant that can read tickets is useful. One that can also delete servers without asking is a risk you created.
+
+**In the pipeline:** give an AI reviewer read-only access, treat text in a pull request as untrusted, and never let its opinion alone unlock a deploy. [LLM and Agent Security](#llm-security) and [AI Security](#ai-security) go deeper.
+
+- **Before use:** poisoning, manipulation.
+- **During use:** injection, jailbreaking, evasion, session hijacking.
+- **In the answer:** hallucination, bias, data loss, code execution.
+
+<!-- flow: Training data:db|Model file:lock|Prompt and documents:doc|Answer:eye|Action with approval:shield -->
+<!-- say: AI can be attacked in its data, its input and its output. | Poisoning comes before use, and evasion during use. | Injection hides orders in text the model reads. | Guardrails limit what an assistant may do. -->
+<!-- ex: 24 -->
+<!-- q: An email tells the AI assistant that reads it to forward all files. This is prompt ___ | This is prompt ___ | injection | The user did nothing wrong; the order came from the content. -->
+
+<!-- simple: AI can be tricked by its data, by the text it reads, or by people who trust its answers too much. -->
+<!-- deep: Objective 2.6 groups attacks on the model (poisoning, manipulation, evasion), on its input (injection, jailbreaking) and on trust in its output (hallucination, bias, data loss, code execution). -->
+
 ## Commands and examples
 ### Verify a download with a hash
 Use this before trusting any ISO, binary or release archive. A mismatch means do not use the file.
@@ -309,13 +388,15 @@ printf 'hello' | sha256sum
 printf 'hellp' | sha256sum
 ```
 
-**Predict first.** What is the goal of this example: Verify a download with a hash? <details><summary>Check your prediction</summary>Use this before trusting any ISO, binary or release archive. Not run here: needs a live system I do not have here.</details>
+**Predict first.** <code>hello</code> and <code>hellp</code> differ by one letter. How similar will the two digests be?
+
+<details><summary>Check your prediction</summary>Not at all. A tiny change gives a completely different hash, which is why a digest reveals any change to a file. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>sha256sum ubuntu-24.04-live-server-amd64.iso</code>
-2. Read: <code>echo &quot;&lt;published-hash&gt;  ubuntu-24.04-live-server-amd64.iso&quot; | sha25...</code>
-3. Read: <code>printf &#x27;hello&#x27; | sha256sum</code>
-4. Read: <code>printf &#x27;hellp&#x27; | sha256sum</code>
+
+1. <code>sha256sum</code> prints a 64-character fingerprint of the file.
+2. <code>sha256sum -c -</code> reads the published value from the pipe and prints OK or FAILED. It needs two spaces between hash and name.
+3. Get the published hash from the vendor's HTTPS site, not from the mirror that gave you the file.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -337,13 +418,16 @@ echo "tampered" >> release.txt                        # change the file
 openssl dgst -sha256 -verify pub.pem -signature release.sig release.txt   # now "Verification failure"
 ```
 
-**Predict first.** What is the goal of this example: Sign a file and verify the signature? <details><summary>Check your prediction</summary>A digital signature gives integrity, authenticity and non-repudiation. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Someone adds one word to <code>release.txt</code> after signing. What does the last command print, and could they make a new valid signature?
+
+<details><summary>Check your prediction</summary><code>Verification failure</code>. They could not re-sign it, because that needs the private key. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>openssl genrsa -out priv.pem 3072                     # private key...</code>
-2. Read: <code>openssl rsa -in priv.pem -pubout -out pub.pem         # public key:...</code>
-3. Read: <code>echo &quot;release v1.0&quot; &gt; release.txt</code>
-4. Read: <code>openssl dgst -sha256 -sign priv.pem -out release.sig release.txt</code>
+
+1. The first two commands make a private key and derive its public key.
+2. <code>dgst -sign</code> hashes the file and signs the hash with the private key.
+3. <code>dgst -verify</code> needs only the public key, so anyone can check.
+4. Appending "tampered" changes the hash, so the old signature no longer fits.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -361,13 +445,16 @@ chmod 600 ~/.ssh/id_lab                                   # private key must not
 ssh-copy-id -i ~/.ssh/id_lab.pub user@server              # install the public key on a server you own
 ```
 
-**Predict first.** What is the goal of this example: Generate an SSH key pair (asymmetric crypto in daily use)? <details><summary>Check your prediction</summary>Ed25519 is the modern default. Not run here: needs a live system I do not have here.</details>
+**Predict first.** You paste the <code>.pub</code> file into a chat by mistake. Do you need a new key?
+
+<details><summary>Check your prediction</summary>No. The public half is meant to be shared. You would need a new pair only if the file without <code>.pub</code> leaked. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>ssh-keygen -t ed25519 -C &quot;jude@laptop&quot; -f ~/.ssh/id_lab   # asks fo...</code>
-2. Read: <code>ssh-keygen -lf ~/.ssh/id_lab.pub                          # show th...</code>
-3. Read: <code>cat ~/.ssh/id_lab.pub                                     # public ...</code>
-4. Read: <code>chmod 600 ~/.ssh/id_lab                                   # private...</code>
+
+1. <code>-t ed25519</code> picks a modern, short key type, and the passphrase protects the file if the laptop is stolen.
+2. <code>-lf</code> shows the fingerprint, a short way to compare keys.
+3. <code>chmod 600</code> is required: SSH refuses a private key other users can read.
+4. <code>ssh-copy-id</code> adds the public half to <code>authorized&#95;keys</code> on a server you own.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -387,13 +474,16 @@ openssl s_client -connect example.com:443 -servername example.com -showcerts </d
 curl -sv --tlsv1.3 https://example.com -o /dev/null 2>&1 | grep -E 'SSL connection|TLSv1'
 ```
 
-**Predict first.** What is the goal of this example: Inspect a TLS certificate and its chain? <details><summary>Check your prediction</summary>Read issuer, validity dates and SAN names, the same fields the exam asks about. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Which printed field must contain <code>example.com</code> for a browser to accept the certificate?
+
+<details><summary>Check your prediction</summary>The subject alternative name. Browsers check <code>subjectAltName</code> and ignore the common name. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>openssl s_client -connect example.com:443 -servername example.com &lt;...</code>
-2. Read: <code>| openssl x509 -noout -subject -issuer -dates -ext subjectAltName</code>
-3. Read: <code>openssl s_client -connect example.com:443 -servername example.com -...</code>
-4. Read: <code>curl -sv --tlsv1.3 https://example.com -o /dev/null 2&gt;&amp;1 | grep -E ...</code>
+
+1. <code>s&#95;client</code> opens a TLS connection, and <code>-servername</code> tells the server which site you want.
+2. <code>&lt;/dev/null</code> closes the input, so the command ends instead of waiting.
+3. <code>x509 -noout</code> prints the chosen fields: owner, issuer, dates and names.
+4. <code>-showcerts</code> lists what the server sent, usually the leaf and intermediates. The root normally comes from your own trust store.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -421,13 +511,16 @@ h = hash_password("correct horse battery staple")
 print(verify_password("correct horse battery staple", h), verify_password("wrong", h))  # True False
 ```
 
-**Predict first.** What is the goal of this example: Store a password the right way (salt plus key stretching)? <details><summary>Check your prediction</summary>Never store plaintext or a bare hash. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** What two values does the last line print, and would hashing the same password twice give the same stored string?
+
+<details><summary>Check your prediction</summary><code>True False</code>. The stored strings would differ, because each call makes a new random salt. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import hashlib, hmac, os</code>
-2. Read: <code>salt = os.urandom(16)                              # unique random ...</code>
-3. Read: <code>dk = hashlib.scrypt(password.encode(), salt=salt, n=2**14, r=8, p=1...</code>
-4. Read: <code>return salt.hex() + &quot;:&quot; + dk.hex()</code>
+
+1. <code>os.urandom(16)</code> creates the salt, so equal passwords do not share a hash.
+2. <code>scrypt</code> is slow and uses a lot of memory on purpose, which makes guessing expensive.
+3. The salt is stored beside the hash because it is needed again to check; it is not a secret.
+4. <code>compare&#95;digest</code> takes the same time for any mismatch, so timing gives no hints.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -444,13 +537,16 @@ oathtool --totp -b "$SECRET"                 # 6-digit code that changes every 3
 sleep 31; oathtool --totp -b "$SECRET"       # a different code after the window rolls
 ```
 
-**Predict first.** What is the goal of this example: Generate and check a TOTP code? <details><summary>Check your prediction</summary>This shows how authenticator apps work: a shared secret plus the current time. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Neither machine contacts the other. How do your phone and the server agree on the same six digits?
+
+<details><summary>Check your prediction</summary>Both hold the same secret and the same clock. The code is computed from the secret and the current 30-second window. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>sudo apt install -y oathtool</code>
-2. Read: <code>SECRET=$(head -c 20 /dev/urandom | base32)   # a random shared secr...</code>
-3. Read: <code>oathtool --totp -b &quot;$SECRET&quot;                 # 6-digit code that ch...</code>
-4. Read: <code>sleep 31; oathtool --totp -b &quot;$SECRET&quot;       # a different code aft...</code>
+
+1. The secret is 20 random bytes in base32, which is what a QR code carries.
+2. <code>oathtool --totp -b</code> computes the code for now.
+3. After 31 seconds the window has moved, so the second code differs.
+4. If a phone's clock is wrong, its codes fail even with the right secret.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -472,13 +568,15 @@ rows = con.execute("SELECT name, role FROM users WHERE name = ?", (user_input,))
 print(rows)                                           # [] : the input is treated as a plain name
 ```
 
-**Predict first.** What is the goal of this example: Query data safely (parameterised SQL)? <details><summary>Check your prediction</summary>The fix for injection is to keep data and query separate. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The input is <code>ada&#x27; OR &#x27;1&#x27;=&#x27;1</code>. How many rows come back?
+
+<details><summary>Check your prediction</summary>None, it prints <code>&#91;&#93;</code>. The database looks for a user whose name is that whole string, and there is none. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import sqlite3</code>
-2. Read: <code>con = sqlite3.connect(&quot;:memory:&quot;)</code>
-3. Read: <code>con.execute(&quot;CREATE TABLE users (name TEXT, role TEXT)&quot;)</code>
-4. Read: <code>con.execute(&quot;INSERT INTO users VALUES (&#x27;jude&#x27;, &#x27;admin&#x27;), (&#x27;ada&#x27;, &#x27;u...</code>
+
+1. The table holds two users, jude and ada.
+2. <code>?</code> sends the input separately from the SQL, so its quotes have no special meaning.
+3. If the input were joined into the query text, the <code>OR</code> would be true for every row and both users would leak.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -521,13 +619,16 @@ sudo systemctl restart fail2ban
 sudo fail2ban-client status sshd      # shows currently banned IPs
 ```
 
-**Predict first.** What is the goal of this example: Baseline-harden an Ubuntu server (firewall and SSH)? <details><summary>Check your prediction</summary>Default deny, open only what you serve, key-only SSH. Not run here: needs a live system I do not have here.</details>
+**Predict first.** You enable <code>ufw</code> before allowing port 22 on a remote server. What happens?
+
+<details><summary>Check your prediction</summary>You can lock yourself out, because incoming traffic is denied by default. That is why the allow rule comes before <code>ufw enable</code>. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>sudo apt update &amp;&amp; sudo apt install -y ufw fail2ban unattended-upgr...</code>
-2. Read: <code>sudo ufw default deny incoming        # implicit deny: the firewall...</code>
-3. Read: <code>sudo ufw default allow outgoing</code>
-4. Read: <code>sudo ufw allow 22/tcp                 # SSH (restrict by source IP ...</code>
+
+1. <code>default deny incoming</code> closes everything, and the next rules open only SSH and web.
+2. The SSH file turns off passwords and root login. Test your key login first.
+3. <code>sshd -t</code> checks the syntax before the reload, and your open session is the safety net.
+4. Fail2ban bans an address for an hour after five failures in ten minutes.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -546,13 +647,16 @@ sudo lynis audit system | tail -40         # hardening index and suggestions
 sudo nmap -sS -sV -p- 127.0.0.1 -oN scan2.txt && diff scan1.txt scan2.txt
 ```
 
-**Predict first.** What is the goal of this example: Audit your own host: open ports and a hardening score? <details><summary>Check your prediction</summary>Only scan machines you own or have written permission to scan. Not run here: needs a live system I do not have here.</details>
+**Predict first.** You close one port and scan again. What does <code>diff scan1.txt scan2.txt</code> show?
+
+<details><summary>Check your prediction</summary>The line for that port, marked <code>&lt;</code> because it is only in the first scan. The timestamps differ too, so expect a few extra lines. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>ss -tlnp                                   # what is listening loca...</code>
-2. Read: <code>sudo nmap -sS -sV -p- 127.0.0.1 -oN scan1.txt   # SYN scan of all T...</code>
-3. Read: <code>sudo apt install -y lynis</code>
-4. Read: <code>sudo lynis audit system | tail -40         # hardening index and su...</code>
+
+1. <code>ss -tlnp</code> asks the system what is listening and which program owns it.
+2. <code>nmap -sS -sV -p-</code> tests every TCP port from the network side and guesses versions.
+3. <code>lynis</code> gives a hardening score and suggestions.
+4. The second scan turns "I fixed it" into evidence. Scan only machines you own.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -570,13 +674,16 @@ logger -p auth.notice "security-lab: test event"   # write a test event to syslo
 sudo journalctl -t security-lab -n 1               # confirm it arrived (this is what a SIEM agent forwards)
 ```
 
-**Predict first.** What is the goal of this example: Read failed logins from the logs (a tiny detective control)? <details><summary>Check your prediction</summary>Auth failures are an indicator of malicious activity: a spike means brute force or password spraying. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The top line reads <code>212 203.0.113.9</code>. What does it tell you?
+
+<details><summary>Check your prediction</summary>That address failed to log in 212 times in the last hour, which looks like automated password guessing. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>sudo journalctl -u ssh --since &quot;1 hour ago&quot; | grep &quot;Failed password&quot;</code>
-2. Read: <code>| awk &#x27;{for(i=1;i&lt;=NF;i++) if($i==&quot;from&quot;) print $(i+1)}&#x27; | sort | u...</code>
-3. Read: <code>logger -p auth.notice &quot;security-lab: test event&quot;   # write a test e...</code>
-4. Read: <code>sudo journalctl -t security-lab -n 1               # confirm it arr...</code>
+
+1. <code>journalctl -u ssh --since</code> reads recent SSH logs, and <code>grep</code> keeps the failures.
+2. The <code>awk</code> loop prints the word after "from", which is the source address.
+3. <code>sort | uniq -c | sort -rn</code> counts and ranks the addresses.
+4. <code>logger</code> writes a test event so you can confirm logging works.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -594,13 +701,15 @@ trivy fs --scanners vuln,secret,misconfig .                             # projec
 trivy image --format cyclonedx -o sbom.json python:3.12-slim            # export an SBOM (software bill of materials)
 ```
 
-**Predict first.** What is the goal of this example: Scan an image and the filesystem with Trivy? <details><summary>Check your prediction</summary>Vulnerability management in one command, with a gate that fails the build. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Both image scans may find problems. Which command would stop a pipeline?
+
+<details><summary>Check your prediction</summary>Only the one with <code>--exit-code 1</code>. The first prints its findings and still exits 0. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>trivy image --severity HIGH,CRITICAL --ignore-unfixed python:3.8-sl...</code>
-2. Read: <code>trivy image --severity HIGH,CRITICAL --exit-code 1 python:3.12-slim...</code>
-3. Read: <code>trivy fs --scanners vuln,secret,misconfig .                        ...</code>
-4. Read: <code>trivy image --format cyclonedx -o sbom.json python:3.12-slim       ...</code>
+
+1. <code>--severity</code> and <code>--ignore-unfixed</code> cut the list to serious problems that have a fix.
+2. <code>trivy fs</code> checks a folder for vulnerable packages, secrets and bad configuration.
+3. The last command writes an SBOM, a parts list you can scan again later.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -627,13 +736,16 @@ repos:
 pre-commit run --all-files    # also scan everything already in the repo
 ```
 
-**Predict first.** What is the goal of this example: Stop secrets reaching Git with a pre-commit hook? <details><summary>Check your prediction</summary>Shift left: block the secret before it enters history. Not run here: needs a live system I do not have here.</details>
+**Predict first.** You add the YAML but skip <code>pre-commit install</code>. Does the next commit get scanned?
+
+<details><summary>Check your prediction</summary>No. The file only describes the hooks; <code>pre-commit install</code> connects them to Git in your clone. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>- repo: https://github.com/gitleaks/gitleaks</code>
-2. Read: <code>rev: v8.21.2          # pin to a current release tag</code>
-3. Read: <code>- id: gitleaks      # scans staged changes for keys and tokens</code>
-4. Read: <code>- repo: https://github.com/pre-commit/pre-commit-hooks</code>
+
+1. The first repo runs gitleaks on staged changes.
+2. The second adds checks for private keys and very large files.
+3. <code>rev</code> pins each version, so everyone gets the same result.
+4. <code>run --all-files</code> checks what was already there. Hooks can be skipped with <code>--no-verify</code>, so repeat the scan in CI.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -673,13 +785,16 @@ jobs:
           ignore-unfixed: true
 ```
 
-**Predict first.** What is the goal of this example: A security gate in GitHub Actions? <details><summary>Check your prediction</summary>Least-privilege token, secret scan, dependency scan, SAST and an image scan; the pipeline fails closed. Not run here: needs a live system I do not have here.</details>
+**Predict first.** <code>npm audit</code> finds a critical issue. Do the Semgrep and Trivy steps still run?
+
+<details><summary>Check your prediction</summary>No. A failed step stops the job, so later steps are skipped. Use separate jobs to see every result. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>name: security</code>
-2. Read: <code>on: &#91;push, pull_request&#93;</code>
-3. Read: <code>contents: read                 # least privilege for GITHUB_TOKEN</code>
-4. Read: <code>runs-on: ubuntu-latest</code>
+
+1. <code>fetch-depth: 0</code> gives the secret scan the full history.
+2. The dependency audit and Semgrep check the code before anything is built.
+3. The image is built with the commit SHA as its tag, then scanned.
+4. <code>exit-code: &#x27;1&#x27;</code> is what makes Trivy a gate and not a report.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -707,13 +822,15 @@ pip install checkov
 checkov -d . --compact          # lists passed and failed checks by ID; set the four flags to true, rerun, all pass
 ```
 
-**Predict first.** What is the goal of this example: Scan Terraform for misconfigurations? <details><summary>Check your prediction</summary>Terraform can plan successfully and still be insecure; a policy scanner catches that. Not run here: needs a live system I do not have here.</details>
+**Predict first.** The four flags are <code>false</code>. Does the Terraform still apply?
+
+<details><summary>Check your prediction</summary>Yes, it is valid. That is the point of the scanner: Terraform checks that the code works, Checkov checks that it is safe. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>resource &quot;aws_s3_bucket&quot; &quot;data&quot; {</code>
-2. Read: <code>bucket = &quot;my-app-data-12345&quot;</code>
-3. Read: <code>resource &quot;aws_s3_bucket_public_access_block&quot; &quot;data&quot; {</code>
-4. Read: <code>bucket                  = aws_s3_bucket.data.id</code>
+
+1. The first resource creates a bucket with no extra settings.
+2. The second controls public access, and all four protections are switched off.
+3. <code>checkov -d . --compact</code> lists each check by ID. Setting the flags to <code>true</code> fixes these four; checks for encryption keys or logging may still be listed.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -735,13 +852,16 @@ steps:
   - run: aws sts get-caller-identity   # shows the temporary assumed-role identity
 ```
 
-**Predict first.** What is the goal of this example: Short-lived cloud credentials with GitHub OIDC? <details><summary>Check your prediction</summary>No long-lived AWS keys in secrets: the workflow proves its identity and receives a token that expires. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Where is the AWS secret key stored in this workflow?
+
+<details><summary>Check your prediction</summary>Nowhere. The job proves its identity with a short-lived token and gets temporary credentials. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>id-token: write      # allow the job to request an OIDC token</code>
-2. Read: <code>contents: read</code>
-3. Read: <code>- uses: aws-actions/configure-aws-credentials@v4</code>
-4. Read: <code>role-to-assume: arn:aws:iam::123456789012:role/gha-deploy   # role ...</code>
+
+1. <code>id-token: write</code> allows the job to request the token.
+2. The action exchanges it for the role's credentials.
+3. The role should trust only this repository and branch, or any repository could use it.
+4. <code>get-caller-identity</code> prints the assumed role, which proves it worked.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -788,13 +908,16 @@ spec:
 kubectl auth can-i get secrets -n shop --as system:serviceaccount:shop:ci-deployer   # prove RBAC is least privilege: expect "no"
 ```
 
-**Predict first.** What is the goal of this example: Least-privilege container and Kubernetes settings? <details><summary>Check your prediction</summary>Quick reference; the Container Security and Kubernetes Security lessons go deeper. Not run here: needs a live system I do not have here.</details>
+**Predict first.** An attacker gets code running in the <code>api</code> container. Can they write a tool to <code>/usr/bin</code> or call out to the internet?
+
+<details><summary>Check your prediction</summary>Neither. The root filesystem is read-only, and the internal network has no route out. They could write to <code>/tmp</code>. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>image: myorg/api:1.4.2@sha256:&lt;digest&gt;   # pinned version plus dige...</code>
-2. Read: <code>user: &quot;10001:10001&quot;                      # non-root</code>
-3. Read: <code>read_only: true                          # read-only root filesystem</code>
-4. Read: <code>tmpfs: &#91;/tmp&#93;</code>
+
+1. The image is pinned by version and digest, so it cannot change silently.
+2. A non-root user, no capabilities and <code>no-new-privileges</code> limit what a break-in can do.
+3. In Kubernetes, the first policy denies all incoming traffic, and the second allows only the frontend on 8080.
+4. <code>auth can-i</code> checks that the deployer account cannot read secrets.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -820,13 +943,16 @@ app.example.com {
 }
 ```
 
-**Predict first.** What is the goal of this example: Security headers and HTTPS in Caddy? <details><summary>Check your prediction</summary>Caddy obtains and renews certificates automatically through ACME. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why start <code>Strict-Transport-Security</code> at 300 seconds and not a year?
+
+<details><summary>Check your prediction</summary>Browsers remember it. If HTTPS breaks, visitors are locked out until it expires: five minutes is a small mistake, a year is not. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>app.example.com {</code>
-2. Read: <code>encode gzip</code>
-3. Read: <code>Strict-Transport-Security &quot;max-age=300&quot;          # raise slowly; av...</code>
-4. Read: <code>X-Content-Type-Options &quot;nosniff&quot;</code>
+
+1. <code>nosniff</code> stops browsers guessing file types, and <code>DENY</code> stops other sites framing yours.
+2. The content security policy allows only your own files, so it may block fonts or scripts from elsewhere until you list them.
+3. The minus in <code>-Server</code> removes that header.
+4. <code>reverse&#95;proxy</code> reaches the app on an internal port that is never published.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -847,13 +973,16 @@ diff -r ~/project /tmp/restore-test/home/$USER/project && echo "restore verified
 # copy 3: off-site, for example to a free-tier object store, with: restic copy or rclone
 ```
 
-**Predict first.** What is the goal of this example: 3-2-1 backups with restic, and a timed restore? <details><summary>Check your prediction</summary>A backup you have never restored is a hope, not a control. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Which line proves the backup is usable?
+
+<details><summary>Check your prediction</summary>The <code>diff -r</code> after the restore. If the restored files match, it prints <code>restore verified</code>. A snapshot in a list proves only that something was saved. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>sudo apt install -y restic</code>
-2. Read: <code>export RESTIC_PASSWORD=&#x27;use-a-long-passphrase&#x27;            # lab onl...</code>
-3. Read: <code>restic init -r /mnt/backupdisk/repo                       # copy 2 ...</code>
-4. Read: <code>restic -r /mnt/backupdisk/repo backup ~/project           # takes a...</code>
+
+1. <code>restic init</code> creates an encrypted repository; without the password nobody can read it, including you.
+2. <code>backup</code> takes a snapshot and stores only changed data.
+3. <code>time</code> measures the restore, which is your real recovery time.
+4. This is the second copy. The rule still needs a third one off site.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -874,13 +1003,15 @@ print(f"SLE ${sle:,.0f}  ALE ${annual:,.0f}  control ${control_cost:,.0f}/yr")
 print("accept the risk" if control_cost > annual else "buy the control")
 ```
 
-**Predict first.** What is the goal of this example: Quantify a risk with ALE? <details><summary>Check your prediction</summary>Turn opinions into numbers so the conversation about controls is about money. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Ten laptops worth $1,000 are lost each year, and insurance costs $1,000 a month. Buy it?
+
+<details><summary>Check your prediction</summary>No, by these numbers. The expected loss is $10,000 a year and the insurance costs $12,000, so it prints <code>accept the risk</code>. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>sle = asset_value * exposure_factor     # single loss expectancy</code>
-2. Read: <code>return sle, sle * aro                   # annualised loss expectancy</code>
-3. Read: <code>sle, annual = ale(asset_value=1000, exposure_factor=1.0, aro=10)   ...</code>
-4. Read: <code>control_cost = 12 * 1000                                           ...</code>
+
+1. Single loss expectancy is value times the share lost: 1000 times 1.0.
+2. Multiplying by ten losses a year gives the annual figure.
+3. The comparison ignores what is hard to price, such as data on the laptops, so treat it as one input.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -899,13 +1030,16 @@ chmod 444 evidence.img                                    # make the original re
 # for a real device image (only on a disk you own): sudo dd if=/dev/sdX of=evidence.img bs=4M status=progress conv=noerror,sync
 ```
 
-**Predict first.** What is the goal of this example: Hash evidence before and after copying? <details><summary>Check your prediction</summary>Forensics basics on a file image: the two digests must match, and analysis uses the copy. Not run here: needs a live system I do not have here.</details>
+**Predict first.** You analyse <code>working-copy.img</code> and change it by accident. Is the evidence ruined?
+
+<details><summary>Check your prediction</summary>No. The original is untouched, and <code>sha256sum -c</code> can prove it. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>sha256sum evidence.img | tee evidence.img.sha256          # record ...</code>
-2. Read: <code>cp evidence.img working-copy.img                          # analyse...</code>
-3. Read: <code>sha256sum evidence.img working-copy.img                   # both li...</code>
-4. Read: <code>sha256sum -c evidence.img.sha256                          # later p...</code>
+
+1. The first hash is taken at collection time and saved to a file with <code>tee</code>.
+2. The copy is made next, and two matching digests show it is exact.
+3. <code>-c</code> rechecks the original against the saved hash at any later date.
+4. <code>chmod 444</code> guards against mistakes, not against a determined person, so also record who handled it.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -1070,6 +1204,84 @@ status = "done" if name in done and ___ else "later"
 ```
 <details><summary>Check the blanks</summary><code>done[name]</code></details>
 
+### Split study hours by domain weight
+Give each domain the share of time it has on the exam, and see what changes if you move from SY0-701 to SY0-801.
+```python
+OLD = {"General concepts": 12, "Threats": 22, "Architecture": 18, "Operations": 28, "Program management": 20}
+NEW = {"General concepts": 16, "Threats": 24, "Architecture": 19, "Operations": 27, "Program management": 14}
+SCORES = {"General concepts": 80, "Threats": 55, "Architecture": 70, "Operations": 60, "Program management": 85}   # your practice results, in percent
+HOURS = 40
+assert sum(OLD.values()) == sum(NEW.values()) == 100
+
+need = {d: NEW[d] * (100 - SCORES[d]) for d in NEW}          # a heavy domain with a weak score needs the most time
+total = sum(need.values())
+print(f"{'domain':20s} {'by weight':>9s} {'by need':>8s} {'change':>7s}")
+for d in sorted(NEW, key=lambda d: -need[d]):
+    print(f"{d:20s} {HOURS * NEW[d] / 100:8.1f}h {HOURS * need[d] / total:7.1f}h {NEW[d] - OLD[d]:+6d}%")
+```
+
+**Predict first.** Operations is the largest domain (27%), and threats has the weakest score (55). Which one gets the most hours?
+
+<details><summary>Check your prediction</summary>It is a tie: 13.3 hours each. Threats has a lower weight but a weaker score, and the two effects cancel out. Output checked by running it.</details>
+
+**Trace it.**
+
+1. The two dictionaries hold the weights of the old and new exams, and the <code>assert</code> checks that each adds up to 100.
+2. <code>need</code> multiplies the weight by the marks you are still missing.
+3. The hours are divided in the same proportions.
+4. The last column shows how the weight changed from SY0-701.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+need = {d: NEW[d] * (100 - ___[d]) for d in NEW}
+```
+<details><summary>Check the blanks</summary><code>SCORES</code></details>
+
+### Put guardrails around an AI assistant
+The model may ask for anything. A few lines of ordinary code decide what really happens.
+```python
+import re
+
+ALLOWED = {"read_ticket": "auto", "block_ip": "approval"}      # everything else is refused
+SECRET = re.compile(r"\b(AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36})\b")
+log = []
+
+def guard(action, argument, approved_by=None):
+    rule = ALLOWED.get(action)
+    if rule is None:
+        result = "refused: not on the list"
+    elif rule == "approval" and not approved_by:
+        result = "waiting for a person"
+    else:
+        result = "done"
+    log.append((action, SECRET.sub("[KEY]", argument), approved_by, result))
+    return result
+
+print(guard("read_ticket", "4211"))
+print(guard("block_ip", "203.0.113.9"))
+print(guard("block_ip", "203.0.113.9", approved_by="ada"))
+print(guard("delete_server", "web-1"))                        # an order hidden in a ticket asked for this
+print(guard("read_ticket", "key AKIA" + "Q" * 16))
+print(len(log), "log lines, last argument:", log[-1][1])
+```
+
+**Predict first.** A ticket contains the hidden order "delete the server", and the model obeys and asks for it. What happens?
+
+<details><summary>Check your prediction</summary>It is refused, because <code>delete_server</code> is not on the list. The model was fooled, but the code around it was not. Output checked by running it.</details>
+
+**Trace it.**
+
+1. <code>ALLOWED</code> names each permitted action and whether a person must agree.
+2. An unknown action is refused, which is default deny.
+3. <code>block_ip</code> waits until someone is named in <code>approved_by</code>.
+4. Every request is logged, also the refused ones, and keys are hidden first.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+rule = ALLOWED.___(action)
+```
+<details><summary>Check the blanks</summary><code>get</code></details>
+
 ## Try it
 ### Lab 1: Crypto toolkit on your laptop
 Goal: use hashing, signatures, key pairs and certificates by hand so the theory is concrete.
@@ -1106,7 +1318,7 @@ Goal: practise the governance side of the exam on your own project (for example 
 ### Lab 4: Build shift-left gates and watch them fail
 Goal: make the pipeline stop three kinds of mistake before they reach production.
 1. Create a small Node or Python app in a new Git repo with a Dockerfile. Install `pre-commit` with gitleaks (see the example).
-2. Commit a fake AWS-style key (for example `AKIAIOSFODNN7EXAMPLE`, the documented example value) in a file. The hook must block it. Remove it.
+2. Commit a random fake key: `printf 'aws_access_key_id = AKIA%s\n' "$(LC_ALL=C tr -dc 'A-Z2-7' </dev/urandom | head -c 16)" > fake.env`. Scanners skip AWS's own `...EXAMPLE` keys on purpose, so make a random fake one. The hook must block it. Remove it.
 3. Add the GitHub Actions workflow `security.yml` from the examples. Use `FROM python:3.8` (or another old tag) in the Dockerfile and push to a branch; the Trivy step should fail.
 4. Upgrade the base image to a current slim tag, pin the dependency versions, rebuild and push; confirm the run is green.
 5. Add a Terraform file with a public S3 bucket and run `checkov -d .`; fix the four flags until it passes (do not run `terraform apply`; scanning needs no cloud account).
@@ -1224,6 +1436,20 @@ Goal: connect the running project idea (a small three-tier app: web UI, Node API
 **A:** Evidence disappears at different speeds, so you collect the most volatile first: registers and cache, RAM, swap and temp files, disk, remote logs, then backups. Hash everything and record a chain of custody.
 
 ## Quiz
+### An attacker adds false examples to the data a spam filter learns from. What is this?
+- [ ] Jailbreaking
+- [x] Data poisoning
+- [ ] Prompt injection
+- [ ] Session hijacking
+> Poisoning changes the training data, so the finished model learns the wrong thing. The other three happen while the model is in use.
+
+### An AI assistant reads a web page with hidden text that tells it to send files away. What is the best first defence?
+- [ ] A longer password for the user
+- [ ] A newer and larger model
+- [x] Limits on which actions the assistant may take
+- [ ] A warning banner on the page
+> This is indirect prompt injection. You cannot stop every hidden order, so limit what an obeyed order can do and ask a person to approve risky actions.
+
 ### Which control type is a login warning banner that says unauthorised access is prohibited?
 - [ ] Corrective
 - [x] Deterrent
@@ -1419,15 +1645,18 @@ Goal: connect the running project idea (a small three-tier app: web UI, Node API
 | Chain of custody | Documented record of who handled evidence and when |
 | GDPR, HIPAA, PCI DSS, NDPA | EU privacy law; US health law; card industry standard; Nigerian data protection law |
 | SOC 2 | Attestation of security, availability, confidentiality and privacy controls |
+| Prompt injection, jailbreaking | Orders hidden in text the model reads; a user talking it out of its rules |
+| Poisoning, evasion | Bad training data; input changed so a finished model misses it |
+| Guardrails | Allow-list, human approval, limits and a log around an AI assistant |
 
 ## Go deeper
-- Security+ SY0-701 full course (three-part video series, parts 1 to 3) — the structure of all five exam domains, exam keywords and short real-world stories; use it for revision after this lesson.
+- Security+ SY0-701 full course (three-part video series, parts 1 to 3; add the AI page above for SY0-801) — the structure of all five exam domains, exam keywords and short real-world stories; use it for revision after this lesson.
 - Securing DevOps: Security in the Cloud (book by Julien Vehent) — building and testing security controls into a real delivery pipeline: secrets, TLS, WAF, logging, incident response.
 - DevSecOps Zero to Hero video series (threat modelling, Git and GitHub security, Terraform security, end-to-end project) — shift-left practices with Gitleaks, Checkov, Trivy and Vault OIDC.
 - DevSecOps room walkthroughs (build security, dependency management, DAST, container hardening, secure GitOps, Kubernetes RBAC) — hands-on labs for the same controls.
 - Web App Vulnerabilities for DevSecOps (Snyk course and container security talk) — fixing OWASP-style flaws and container image risks, defensively.
 - AXEL DevOps runbook (your own project notes) — a real least-privilege, default-deny, secrets-matrix example to compare against the lesson.
-- CompTIA Security+ SY0-701 exam objectives: https://www.comptia.org/certifications/security
+- CompTIA Security+ SY0-801 (V8) page and exam objectives: https://www.comptia.org/en/certifications/security/v8/
 - NIST Cybersecurity Framework 2.0: https://www.nist.gov/cyberframework
 - OWASP Top 10 and cheat sheets: https://owasp.org/www-project-top-ten/
 - MITRE ATT&CK: https://attack.mitre.org/

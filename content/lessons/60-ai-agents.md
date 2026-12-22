@@ -860,7 +860,7 @@ def agent(client, goal, tools, registry, gate, max_steps=8):
         messages.append({"role": "user", "content": results})
     return "Stopped: step limit reached"
 
-# A minimal MCP server (official Python SDK: pip install mcp). Check the SDK docs for current names.
+# A minimal MCP server (official Python SDK: pip install "mcp<2"; version 2 renamed FastMCP). Check the SDK docs for current names.
 # from mcp.server.fastmcp import FastMCP
 # mcp = FastMCP("shop-orders")
 # @mcp.tool()

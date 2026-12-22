@@ -66,12 +66,16 @@ for rx, repl in PATTERNS:
 print(text)   # review the output yourself; regex redaction is a safety net, not a guarantee
 # Use: python3 redact.py &lt; debug.log &gt; safe.log   then paste safe.log, and approve any action by hand
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Redact before asking an AI? <details><summary>Check your prediction</summary>Strip obvious secrets from a log before it goes into any model, then let a human decide. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import re, sys</code>
-2. Read: <code>(re.compile(r&quot;AKIA&#91;0-9A-Z&#93;{16}&quot;), &quot;&#91;AWS_KEY_ID&#93;&quot;),</code>
-3. Read: <code>(re.compile(r&quot;(?i)(authorization:\s*bearer\s+)\S+&quot;), r&quot;\1&#91;TOKEN&#93;&quot;),</code>
-4. Read: <code>(re.compile(r&quot;gh&#91;pousr&#93;_&#91;A-Za-z0-9&#93;{30,}&quot;), &quot;&#91;GITHUB_TOKEN&#93;&quot;),</code></p>
+<p><strong>Predict first.</strong> The log says <code>password=hunter2</code>. Does this script hide it?</p>
+<details><summary>Check your prediction</summary>No. The patterns cover AWS key IDs, bearer tokens, GitHub tokens and IP addresses. Add a pattern for passwords and read the result yourself. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Each pair is a pattern and its replacement.</li>
+<li><code>\1</code> keeps the header name and replaces only the token.</li>
+<li>The loop applies every pattern to the whole text.</li>
+<li>It reads from standard input, so it fits in a pipe. With no input it prints an empty line.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">text = rx.sub(___, text)
 </code></pre>

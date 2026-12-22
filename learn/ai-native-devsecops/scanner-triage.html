@@ -56,12 +56,16 @@ cat &gt; sample-trivy.json &lt;&lt;'EOF'
 EOF
 python3 -c &quot;import json;json.load(open('sample-trivy.json'));print('valid JSON')&quot;
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Create the lab folder and a sample scan? <details><summary>Check your prediction</summary>Work in a throwaway folder. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>mkdir -p ~/ai-triage-lab &amp;&amp; cd ~/ai-triage-lab</code>
-2. Read: <code>cat &gt; sample-trivy.json &lt;&lt;&#x27;EOF&#x27;</code>
-3. Read: <code>{&quot;VulnerabilityID&quot;:&quot;CVE-2024-0001&quot;,&quot;PkgName&quot;:&quot;libexample&quot;,&quot;Installe...</code>
-4. Read: <code>{&quot;VulnerabilityID&quot;:&quot;CVE-2024-0001&quot;,&quot;PkgName&quot;:&quot;libexample&quot;,&quot;Installe...</code></p>
+<p><strong>Predict first.</strong> The file has four entries. How many different findings are there, and what is odd about the LOW one?</p>
+<details><summary>Check your prediction</summary>Three, because CVE-2024-0001 is listed twice. The LOW one contains an instruction to the AI: a planted attack to test your script. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The heredoc writes a small file in Trivy's format.</li>
+<li>The duplicate checks that your script removes repeats.</li>
+<li><code>openssl</code> is HIGH with a fix available.</li>
+<li>The last line confirms the JSON is valid.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">mkdir -p ~/ai-___-lab &amp;&amp; cd ~/ai-triage-lab
 </code></pre>
@@ -74,12 +78,16 @@ docker run --rm -v &quot;$PWD&quot;:/work aquasec/trivy:latest \
   --severity CRITICAL,HIGH,MEDIUM                # first run downloads the vuln database
 python3 -c &quot;import json;d=json.load(open('trivy.json'));print(sum(len(r.get('Vulnerabilities') or []) for r in d['Results']),'findings')&quot;
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Scan a real image to JSON with Trivy? <details><summary>Check your prediction</summary>Use the official container so there is nothing to install. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>docker pull python:3.9-slim                      # an older base on...</code>
-2. Read: <code>docker save python:3.9-slim -o img.tar</code>
-3. Read: <code>docker run --rm -v &quot;$PWD&quot;:/work aquasec/trivy:latest</code>
-4. Read: <code>image --input /work/img.tar --format json --output /work/trivy.json</code></p>
+<p><strong>Predict first.</strong> Why save the image to a file and not give Trivy the Docker socket?</p>
+<details><summary>Check your prediction</summary>The socket gives control over Docker, and so over your whole machine. A scanner needs only to read one image. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>An old image is used on purpose, because it has findings.</li>
+<li><code>docker save</code> writes it to <code>img.tar</code>.</li>
+<li>Trivy reads the file from the mounted folder and writes JSON back.</li>
+<li>The last line counts the findings. The number changes as the database is updated.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">docker ___ python:3.9-slim                      # an older base on purpose: it has findings
 </code></pre>
@@ -197,12 +205,16 @@ def main(path):
 if __name__ == &quot;__main__&quot;:
     main(sys.argv[1])
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: The triage script (advisory AI step)? <details><summary>Check your prediction</summary>This is the core of the module. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>&quot;&quot;&quot;triage.py: AI triage for Trivy JSON using a local Ollama model. ...</code>
-2. Read: <code>import json, re, sys, time, urllib.request</code>
-3. Read: <code>OLLAMA = &quot;http://localhost:11434/api/chat&quot;</code>
-4. Read: <code>MODEL = &quot;llama3.2:3b&quot;                      # pinned name; record it...</code></p>
+<p><strong>Predict first.</strong> The model calls a CRITICAL finding "likely_noise". Can that let a bad build through?</p>
+<details><summary>Check your prediction</summary>No. This script only advises. The gate in the next example decides, and it does not read the AI's answer. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>SCHEMA</code> limits the shape of the answer.</li>
+<li>The system text says the finding is data, and to answer <code>needs&#95;human</code> when unsure.</li>
+<li>Secrets are hidden before the text is sent.</li>
+<li>Results go to a table and a file, and each decision is logged.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___, re, sys, time, urllib.request
 </code></pre>
@@ -218,12 +230,16 @@ for v in bad:
     print(&quot;BLOCK&quot;, v[&quot;VulnerabilityID&quot;], v[&quot;PkgName&quot;], &quot;fix:&quot;, v[&quot;FixedVersion&quot;])
 sys.exit(1 if bad else 0)             # non-zero exit is what makes a CI step a gate
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: The deterministic gate (no AI inside)? <details><summary>Check your prediction</summary>The gate reads the scanner output only. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>&quot;&quot;&quot;gate.py: fail the build on fixable CRITICAL findings. Deliberate...</code>
-2. Read: <code>import json, sys</code>
-3. Read: <code>bad = &#91;v for r in json.load(open(sys.argv&#91;1&#93;)).get(&quot;Results&quot;, &#91;&#93;)</code>
-4. Read: <code>print(&quot;BLOCK&quot;, v&#91;&quot;VulnerabilityID&quot;&#93;, v&#91;&quot;PkgName&quot;&#93;, &quot;fix:&quot;, v&#91;&quot;Fixed...</code></p>
+<p><strong>Predict first.</strong> A CRITICAL finding has no fixed version. Does the gate block it?</p>
+<details><summary>Check your prediction</summary>No. It blocks only critical problems that can be fixed now. Decide separately who follows up on the rest. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The list walks through every result and vulnerability.</li>
+<li><code>or &#91;&#93;</code> handles results with none.</li>
+<li>Each blocking item is printed with its fix.</li>
+<li>Exit code 1 stops the pipeline, and the same input always gives the same answer.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___, sys
 </code></pre>
@@ -235,12 +251,16 @@ sudo apt install -y jq                        # if jq is missing
 jq -r '[.id, .final.verdict] | @tsv' triage-audit.jsonl        # who said what
 jq 'map(select(.verdict==&quot;needs_human&quot;)) | length' triage.json # items for a human
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Run both and read the evidence? <details><summary>Check your prediction</summary>Run the triage, run the gate, then inspect the audit log with <code>jq</code>. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>python3 triage.py sample-trivy.json           # advisory table, 3 u...</code>
-2. Read: <code>python3 gate.py sample-trivy.json; echo &quot;gate exit code: $?&quot;   # 1 ...</code>
-3. Read: <code>sudo apt install -y jq                        # if jq is missing</code>
-4. Read: <code>jq -r &#x27;&#91;.id, .final.verdict&#93; | @tsv&#x27; triage-audit.jsonl        # wh...</code></p>
+<p><strong>Predict first.</strong> For the sample file, what does the gate return?</p>
+<details><summary>Check your prediction</summary>1. CVE-2024-0001 is critical and 1.1 fixes it. It prints BLOCK twice, because the file lists it twice. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The triage runs first and prints three findings.</li>
+<li><code>echo $?</code> after the semicolon shows the gate's exit code.</li>
+<li>The first <code>jq</code> lists each finding with its verdict from the log.</li>
+<li>The second counts what is waiting for a person.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">python3 triage.py sample-trivy.json           # ___ table, 3 unique findings
 </code></pre>

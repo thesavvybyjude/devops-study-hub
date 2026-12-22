@@ -208,13 +208,16 @@ EOF
 wc -w cv.md
 ```
 
-**Predict first.** What is the goal of this example: A one-page CV skeleton (plain text)? <details><summary>Check your prediction</summary>Start here and replace everything with your own facts. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why do Projects come before Education here?
+
+<details><summary>Check your prediction</summary>For a junior role, what you built is stronger proof than a course. The reader sees evidence first. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>cat &gt; cv.md &lt;&lt;&#x27;EOF&#x27;</code>
-2. Read: <code>email | github.com/you | linkedin.com/in/you | yoursite.dev | City,...</code>
-3. Read: <code>containers, CI/CD, monitoring and Linux. Looking for a junior DevOp...</code>
-4. Read: <code>**Pipeline for a Flask app** (github.com/you/flask-pipeline)</code>
+
+1. Contact details fit on one line.
+2. Each project has a link, what you built and a result.
+3. The skills are words from job adverts, and only true ones.
+4. <code>wc -w</code> counts the words; about 300 to 450 fits a page.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -233,13 +236,16 @@ EOF
 column -s, -t job-tracker.csv 2>/dev/null || cat job-tracker.csv
 ```
 
-**Predict first.** What is the goal of this example: A job-search tracker as a CSV? <details><summary>Check your prediction</summary>Open it in any spreadsheet, and add a row per application. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Which column stops applications being forgotten?
+
+<details><summary>Check your prediction</summary><code>next&#95;step</code>. A date and an action turn a list into a plan. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>cat &gt; job-tracker.csv &lt;&lt;&#x27;EOF&#x27;</code>
-2. Read: <code>company,role,link,applied,status,next_step,notes</code>
-3. Read: <code>ExampleCo,Junior DevOps Engineer,https://example.com/jobs/1,2026-12...</code>
-4. Read: <code>column -s, -t job-tracker.csv 2&gt;/dev/null || cat job-tracker.csv</code>
+
+1. The first line names the columns.
+2. Each application is one row, with its link and date.
+3. <code>column</code> shows it as a table, and <code>||</code> prints the plain file if that fails.
+4. Avoid commas inside a cell, because this simple view splits on them.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -266,13 +272,15 @@ Learned:
 EOF
 ```
 
-**Predict first.** What is the goal of this example: A STAR story bank? <details><summary>Check your prediction</summary>Write five stories now so you are not inventing them in the interview. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why write five stories before you see any questions?
+
+<details><summary>Check your prediction</summary>Most behaviour questions are versions of the same five. A prepared story can be adjusted; an invented one shows. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>cat &gt; star-stories.md &lt;&lt;&#x27;EOF&#x27;</code>
-2. Compare the result with what the lesson says to expect.
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.
+
+1. Each story has the same parts, so none is forgotten.
+2. "What I did" keeps the focus on you.
+3. The result needs a number or a clear outcome.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -305,13 +313,15 @@ for kind, q in QUESTIONS:
 print("\nDone. Write down the two answers you felt weakest about.")
 ```
 
-**Predict first.** What is the goal of this example: A practice question bank you can drill? <details><summary>Check your prediction</summary>This small script asks questions in random order and waits, so you can answer aloud and then read your own notes. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** You run it twice. Are the questions in the same order?
+
+<details><summary>Check your prediction</summary>Almost never. They are shuffled, so you practise the answer and not the order. Not run here: it needs a library, service or input that is not available here.</details>
 
 **Trace it.**
-1. Read: <code>import random</code>
-2. Read: <code>(&quot;tech&quot;, &quot;What happens when you type a URL and press Enter?&quot;),</code>
-3. Read: <code>(&quot;tech&quot;, &quot;What is the difference between a container and a virtual ...</code>
-4. Read: <code>(&quot;tech&quot;, &quot;How would you find why a Kubernetes pod is in CrashLoopBa...</code>
+
+1. Each question has a type: technical, behaviour or situation.
+2. The loop prints one and waits for Enter.
+3. The last line asks for your two weakest answers, which are tomorrow's practice.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -345,13 +355,15 @@ Short explanation of the parts.
 EOF
 ```
 
-**Predict first.** What is the goal of this example: A README template for a portfolio project? <details><summary>Check your prediction</summary>Recruiters often only read this. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Which section will most candidates leave out?
+
+<details><summary>Check your prediction</summary>What went wrong and how they fixed it. It is the part interviewers like to ask about. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>cat &gt; README-template.md &lt;&lt;&#x27;EOF&#x27;</code>
-2. Read: <code>One sentence: the problem this solves and for whom.</code>
-3. Read: <code>!&#91;diagram&#93;(docs/diagram.png)</code>
-4. Read: <code>Short explanation of the parts.</code>
+
+1. One sentence says what problem it solves.
+2. A diagram and a run command let people try it quickly.
+3. The security section covers secrets, scans, monitoring and backups.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -393,13 +405,16 @@ for name, p in (("weak", weak), ("strong", strong)):
 assert len(audit(weak)) >= 7 and audit(strong) == []
 ```
 
-**Predict first.** What is the goal of this example: A LinkedIn profile audit as a checklist function? <details><summary>Check your prediction</summary>Nine checks a recruiter makes in thirty seconds, run on a weak profile and a strong one. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The strong profile has no problems. How many does the weak one have?
+
+<details><summary>Check your prediction</summary>Nine, from a headline that does not name a role to a CV title that does not match. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;Audit a LinkedIn profile against the checks a recruiter makes in...</code>
-2. Read: <code>GENERIC = {&quot;hardworking&quot;, &quot;passionate&quot;, &quot;team player&quot;, &quot;looking for...</code>
-3. Read: <code>problems = &#91;&#93;</code>
-4. Read: <code>h = p&#91;&quot;headline&quot;&#93;.lower()</code>
+
+1. Each check looks at one thing a recruiter sees in seconds.
+2. Generic words are searched for in both the headline and the about text.
+3. <code>isdigit</code> looks for any number as a sign of evidence.
+4. The final <code>assert</code> proves both examples behave as expected.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -442,13 +457,16 @@ print(f"keyword match: {score:.0%}")
 assert 0.4 < score < 0.8
 ```
 
-**Predict first.** What is the goal of this example: Match a CV to a vacancy: keywords, gaps and consistency checks? <details><summary>Check your prediction</summary>Finds the vacancy terms your CV shows, the ones it lacks and whether contact details and dates are present. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The vacancy asks for Terraform and it is not in the CV. What should you do?
+
+<details><summary>Check your prediction</summary>Add it only if you have used it. The script finds the gap, but the answer must be true. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>&quot;&quot;&quot;Tailor a CV to a vacancy: find the vacancy keywords your CV alre...</code>
-2. Read: <code>and check that dates and contact details are present.&quot;&quot;&quot;</code>
-3. Read: <code>import re</code>
-4. Read: <code>STOP = {&quot;and&quot;, &quot;the&quot;, &quot;a&quot;, &quot;to&quot;, &quot;of&quot;, &quot;in&quot;, &quot;for&quot;, &quot;with&quot;, &quot;you&quot;, ...</code>
+
+1. <code>keywords</code> splits text into words and drops common ones.
+2. Words in both texts are matched; the rest are listed as gaps.
+3. Other checks look for a phone, an email, dated roles and a matching title.
+4. The match is 60%, or 6 of 10 required words.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

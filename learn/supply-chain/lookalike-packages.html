@@ -60,12 +60,15 @@ pip install --index-url https://pypi.internal.example/simple/ -r requirements.tx
 # never let a scoped package fall back to the public registry
 always-auth=true
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Stop dependency confusion in pip and npm? <details><summary>Check your prediction</summary>Use this so internal package names can never resolve from the public internet. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>pip install --index-url https://pypi.internal.example/simple/ -r re...</code>
-2. Compare the result with what the lesson says to expect.
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> Your private package <code>acme-utils</code> is version 1.2. Someone publishes a public <code>acme-utils</code> 99.0. With <code>--extra-index-url</code>, which one does pip install?</p>
+<details><summary>Check your prediction</summary>99.0, the attacker's. pip looks at both places and takes the highest version. With one <code>--index-url</code> it sees only yours. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>--index-url</code> replaces the public index. Your internal index can still pass on public packages safely.</li>
+<li>In npm, <code>@acme:registry</code> sends every <code>@acme</code> package to your own server.</li>
+<li>Registering the scope on the public registry closes the gap from the other side.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">pip install --index-url https://pypi.internal.example/simple/ -r ___.txt
 </code></pre>
@@ -76,12 +79,16 @@ pip download requests --no-deps -d /tmp/chk   # fetch without installing, inspec
 npm view express time.created maintainers repository.url dist-tags
 pip install pip-audit &amp;&amp; pip-audit -r requirements.txt   # known vulnerabilities in pinned deps
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Check a package before you add it? <details><summary>Check your prediction</summary>Use this 60-second habit before any new dependency. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>pip index versions requests                # versions and release h...</code>
-2. Read: <code>pip download requests --no-deps -d /tmp/chk   # fetch without insta...</code>
-3. Read: <code>npm view express time.created maintainers repository.url dist-tags</code>
-4. Read: <code>pip install pip-audit &amp;&amp; pip-audit -r requirements.txt   # known vu...</code></p>
+<p><strong>Predict first.</strong> A package was created last week, has one maintainer and a name close to a famous one. What does that suggest?</p>
+<details><summary>Check your prediction</summary>Possible typosquatting. Check the spelling and the repository link before you install. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>pip index versions</code> shows the release history.</li>
+<li><code>pip download --no-deps</code> fetches the file so you can look inside. For source packages, pip may still run build code.</li>
+<li><code>npm view</code> shows creation time, maintainers and repository.</li>
+<li><code>pip-audit</code> finds known flaws, not new malicious packages.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">pip index ___ requests                # versions and release history
 </code></pre>
@@ -95,12 +102,16 @@ openssl dgst -sha384 -binary app-helper.js | openssl base64 -A
         integrity=&quot;sha384-PASTE_HASH_HERE&quot;
         crossorigin=&quot;anonymous&quot;&gt;&lt;/script&gt;
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Add Subresource Integrity to a third-party script? <details><summary>Check your prediction</summary>Use this for any script loaded from a CDN. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>openssl dgst -sha384 -binary app-helper.js | openssl base64 -A</code>
-2. Compare the result with what the lesson says to expect.
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> The CDN changes the script by one character. What does the browser do?</p>
+<details><summary>Check your prediction</summary>It refuses to run it, because the hash no longer matches, and shows an error in the console. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>openssl dgst -sha384 -binary</code> makes the raw hash and <code>base64 -A</code> puts it on one line.</li>
+<li>The value goes in <code>integrity</code> with the prefix <code>sha384-</code>.</li>
+<li><code>crossorigin=&quot;anonymous&quot;</code> is needed for a file from another site.</li>
+<li>Point to a fixed version, because a "latest" link will break at the next release.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">openssl ___ -sha384 -binary app-helper.js | openssl base64 -A
 </code></pre>

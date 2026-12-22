@@ -60,12 +60,16 @@ def handle(user_msg: str, user: str, model, retrieve) -&gt; str:
     except Denied:
         return &quot;I cannot do that.&quot;                    # fail closed, reveal nothing
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: The request handler that ties it together? <details><summary>Check your prediction</summary>This is the agent step. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>from app.prompt import build_prompt</code>
-2. Read: <code>from app.tools import dispatch, Denied, NeedsApproval</code>
-3. Read: <code>from app.approval import propose</code>
-4. Read: <code>prompt = build_prompt(user_msg, retrieve(user_msg))</code></p>
+<p><strong>Predict first.</strong> The model asks for a tool that does not exist. What does the user see?</p>
+<details><summary>Check your prediction</summary>"I cannot do that." The reply gives no detail about which tools exist or why it was refused. Not run here: it needs a library, service or input that is not available here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The prompt is built from the user's message and the retrieved text.</li>
+<li><code>dispatch</code> decides whether the call may run.</li>
+<li><code>NeedsApproval</code> turns into a proposal and gives the user an ID.</li>
+<li><code>Denied</code> ends safely, and no branch runs a tool without the checks.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">from app.prompt ___ build_prompt
 </code></pre>
@@ -87,12 +91,16 @@ docker run --rm \
   -v &quot;$PWD/work:/work:ro&quot; \
   python:3.12-slim python -c &quot;print('sandboxed')&quot;
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Run agent tools in a locked-down container? <details><summary>Check your prediction</summary>If a tool must execute code or commands, give it a disposable box with no network, no write access and no extra rights. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>docker run --rm</code>
-2. Read: <code>-v &quot;$PWD/work:/work:ro&quot;</code>
-3. Read: <code>python:3.12-slim python -c &quot;print(&#x27;sandboxed&#x27;)&quot;</code>
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> Code in this container tries to send a file to the internet. What happens?</p>
+<details><summary>Check your prediction</summary>It fails. <code>--network none</code> leaves no way out at all. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The disk is read-only, and the work folder is mounted with <code>:ro</code>.</li>
+<li>Capabilities are dropped, and the user is not root.</li>
+<li>Limits on processes, memory and CPU stop a runaway loop.</li>
+<li>The container is deleted when it ends.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">___ run --rm
 </code></pre>

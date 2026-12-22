@@ -115,12 +115,16 @@ assert len(db.segs) == 1 and db.get(&quot;user3&quot;) is None and db.get(&quot;
 print(&quot;after compaction:&quot;, len(db.segs), &quot;segment,&quot;, len(db.segs[0].data), &quot;live keys&quot;)
 assert len(db.segs[0].data) == 399                          # 400 keys minus the deleted user3
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: An LSM read path with Bloom filters, tombstones and compaction? <details><summary>Check your prediction</summary>Counts segment reads for absent keys with and without Bloom filters and shows compaction dropping deleted keys. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>&quot;&quot;&quot;A tiny LSM store: a memtable, sorted immutable segments, tombsto...</code>
-2. Read: <code>and a Bloom filter that lets a read skip segments that cannot conta...</code>
-3. Read: <code>import hashlib, math</code>
-4. Read: <code>self.m = max(8, int(-n * math.log(fp) / math.log(2) ** 2))      # b...</code></p>
+<p><strong>Predict first.</strong> 500 keys that do not exist are looked up in 8 files. How many files are read?</p>
+<details><summary>Check your prediction</summary>29 with Bloom filters and 4,000 without. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The filter can say "certainly not here" or "maybe here".</li>
+<li>So a "no" is always safe, and a "maybe" is sometimes wrong.</li>
+<li>A delete writes a marker, because old files are never changed.</li>
+<li>Compaction joins the files and leaves 399 keys: 400 minus the deleted one.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">&quot;&quot;&quot;A tiny LSM store: a ___, sorted immutable segments, tombstones for deletes,
 </code></pre>

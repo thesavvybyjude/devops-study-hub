@@ -80,12 +80,16 @@ CREATE POLICY tenant_isolation ON docs
 -- per request, inside the transaction:  SET LOCAL app.tenant_id = '1';   (connect as a role that is not a superuser)
 &quot;&quot;&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Tenant isolation: scoped queries, a test and row-level security? <details><summary>Check your prediction</summary>A repository that always adds the tenant filter, a test that proves isolation in both directions, and the Postgres row-level security statements shown for reference (not run here). Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>&quot;&quot;&quot;Tenant isolation: a scoped repository, a test that catches a for...</code>
-2. Read: <code>import sqlite3</code>
-3. Read: <code>db = sqlite3.connect(&quot;:memory:&quot;)</code>
-4. Read: <code>db.execute(&quot;create table docs(id integer primary key, tenant_id int...</code></p>
+<p><strong>Predict first.</strong> A developer forgets the tenant filter. What comes back?</p>
+<details><summary>Check your prediction</summary>All three rows, including another customer's "globex secrets". Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The class adds the filter to every query, so nobody has to remember it.</li>
+<li>A test checks both directions.</li>
+<li>Row-level security makes the database check too.</li>
+<li>Superusers skip those rules, so the app must use an ordinary role.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___
 </code></pre>

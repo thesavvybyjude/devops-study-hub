@@ -88,12 +88,15 @@ docker --version &amp;&amp; git --version
 code --version                 # VS Code; install from the official .deb or snap if missing
 python3 --version              # 3.10 or newer; this lab uses only the standard library
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Check the lab machine? <details><summary>Check your prediction</summary>First confirm your Ubuntu box has the tools and enough memory for a small local model. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>lsb_release -d                 # Ubuntu version</code>
-2. Read: <code>free -h                        # a 3B to 8B model wants 4 to 8 GB f...</code>
-3. Read: <code>df -h ~                        # models are 2 to 5 GB each</code>
-4. Read: <code>docker --version &amp;&amp; git --version</code></p>
+<p><strong>Predict first.</strong> <code>free -h</code> shows 3 GB available. Should you pull an 8B model?</p>
+<details><summary>Check your prediction</summary>No. It would be very slow or fail. Use a 3B model or smaller. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>free</code> shows memory and <code>df</code> shows disk space.</li>
+<li><code>&amp;&amp;</code> stops if Docker is missing, so you know what to install.</li>
+<li>Python needs no extra packages in this lab.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">lsb_release -d                 # ___ version
 </code></pre>
@@ -105,12 +108,16 @@ ollama pull llama3.2:3b        # about 2 GB; fits easily in 16 GB RAM
 ollama list                    # confirms the model is stored locally
 ollama run llama3.2:3b &quot;Say OK in one word.&quot;   # quick smoke test, Ctrl-D to exit
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Install Ollama and pull a small model? <details><summary>Check your prediction</summary>Ollama runs open-weight models locally and serves an HTTP API on port 11434. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>curl -fsSL https://ollama.com/install.sh | sh</code>
-2. Read: <code>ollama pull llama3.2:3b        # about 2 GB; fits easily in 16 GB RAM</code>
-3. Read: <code>ollama list                    # confirms the model is stored locally</code>
-4. Read: <code>ollama run llama3.2:3b &quot;Say OK in one word.&quot;   # quick smoke test, ...</code></p>
+<p><strong>Predict first.</strong> Once the model is pulled, does the lab need the internet?</p>
+<details><summary>Check your prediction</summary>Not for the model. It runs from your disk, so your findings stay on your machine. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The script can be saved and read before you run it.</li>
+<li><code>ollama pull</code> downloads about 2 GB once.</li>
+<li><code>ollama list</code> confirms it is there.</li>
+<li>The one-word prompt is a quick test that it answers.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">ollama ___ llama3.2:3b        # about 2 GB; fits easily in 16 GB RAM
 </code></pre>
@@ -130,12 +137,16 @@ ollama run llama3.2:3b &quot;Say OK in one word.&quot;   # quick smoke test, Ctr
   ]
 }' | python3 -c &quot;import sys,json; print(json.load(sys.stdin)['message']['content'])&quot;
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Call the local model with a forced JSON shape? <details><summary>Check your prediction</summary>Structured output makes the answer parseable by code. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>&quot;model&quot;: &quot;llama3.2:3b&quot;,</code>
-2. Read: <code>&quot;stream&quot;: false,</code>
-3. Read: <code>&quot;options&quot;: {&quot;temperature&quot;: 0, &quot;seed&quot;: 7},</code>
-4. Read: <code>&quot;format&quot;: {&quot;type&quot;:&quot;object&quot;,</code></p>
+<p><strong>Predict first.</strong> Can the answer be <code>&quot;verdict&quot;: &quot;probably fine&quot;</code>?</p>
+<details><summary>Check your prediction</summary>No. The format allows only three words. The shape is guaranteed, but the choice can still be wrong. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>format</code> holds a JSON schema that limits what the model can write.</li>
+<li>Temperature 0 and a seed make the answer more repeatable.</li>
+<li>The system message says the finding is untrusted data.</li>
+<li>The last command picks out just the reply.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">Write the first line of &quot;Call the local model with a forced JSON shape&quot;: ___
 </code></pre>

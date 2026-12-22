@@ -88,12 +88,16 @@ for th in (0.0, 0.5, 0.6, 0.7, 0.8):
     print(f&quot;{th:9.1f} {auto.mean():13.2f} {acc_auto:17.3f} {overall:17.3f} {cost:14.2f}&quot;)
 print(&quot;choose the threshold from the table: more tickets to the LLM raises accuracy and cost; sensitive categories should always get human review&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Triage with a cheap classifier and an LLM for low-confidence cases? <details><summary>Check your prediction</summary>The LLM is a stub: the experiment is the routing trade-off between coverage, accuracy and cost. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import numpy as np</code>
-2. Read: <code>from sklearn.feature_extraction.text import TfidfVectorizer</code>
-3. Read: <code>from sklearn.linear_model import LogisticRegression</code>
-4. Read: <code>from sklearn.model_selection import train_test_split</code></p>
+<p><strong>Predict first.</strong> Tickets below 0.5 confidence go to an LLM. What share does the cheap model still handle?</p>
+<details><summary>Check your prediction</summary>84%, with 69.6% right on those. Overall accuracy rises from 0.652 to 0.733. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The cheap model gives a class and how sure it is.</li>
+<li>Unsure tickets go to the slower, more expensive model.</li>
+<li>The table shows accuracy against cost for each limit.</li>
+<li>Sensitive tickets should go to a person whatever the score.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___ as np
 </code></pre>

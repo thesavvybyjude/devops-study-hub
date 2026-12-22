@@ -30,7 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">AI Infrastructure: GPUs, Serving, Batching, Quantization, Distributed Training and Cost</a></nav>
 <article><h1>Batching: static, dynamic and continuous</h1>
 <p class="meta">advanced · by Jude Thompson · updated 2026-12-15</p>
-<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>Continuous batching adds requests as others finish.</p><p><b>After this page you can:</b></p><ul><li>Compare batching types</li><li>Pick one</li></ul></section>
+<section class="glance"><p><b>At a glance</b> · about 10 min</p><p>Continuous batching adds requests as others finish.</p><p><b>After this page you can:</b></p><ul><li>Compare batching types</li><li>Pick one</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Batching decides how busy the GPU stays.</p></div>
 <div class="lead"><p>With <strong>static batching</strong> the server collects N requests, runs them together and returns when the <strong>slowest</strong> finishes. Outputs vary widely in length, so short requests sit idle holding their slots (the "padding tax"). <strong>Dynamic batching</strong> waits a short window to group requests, which helps throughput but adds delay. <strong>Continuous batching</strong> (iteration-level scheduling, introduced by the Orca paper) works at the granularity of <strong>one decode step</strong>: after every token step, finished sequences leave and waiting ones join, so the batch stays full. This single idea is the largest throughput win in modern LLM serving and is standard in vLLM, TGI, TensorRT-LLM and similar engines.</p>
 <p>Scheduling policy matters too. A pure first-come-first-served queue can let one long prompt delay everyone, so engines apply <strong>chunked prefill</strong>, <strong>priorities</strong>, <strong>maximum batch tokens</strong> and <strong>fairness limits</strong>. Tune three knobs against your service goals: maximum concurrent sequences, maximum tokens per batch and maximum queue wait. There is a <strong>latency versus throughput trade-off</strong>: bigger batches raise tokens per second per GPU (lower cost) but increase per-token latency; define your target (for example time to first token under 2 seconds and 20 tokens per second per user at the 95th percentile) and tune to meet it at the lowest cost. Always <strong>load-test with a realistic mix</strong> of prompt and output lengths, not a single fixed prompt.</p>
@@ -80,12 +80,16 @@ s, c = static(out_len, SLOTS), continuous(out_len, SLOTS)
 print(f&quot;continuous batching finishes the same work in {100 * c / s:.0f}% of the steps ({s / c:.2f}x throughput)&quot;)
 print(f&quot;output lengths: median {int(np.median(out_len))}, 95th percentile {int(np.percentile(out_len, 95))}, max {out_len.max()}&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Static versus continuous batching? <details><summary>Check your prediction</summary>Static versus continuous batching Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import numpy as np</code>
-2. Read: <code>rng = np.random.default_rng(1)</code>
-3. Read: <code>N, SLOTS = 400, 16</code>
-4. Read: <code>out_len = np.clip(rng.lognormal(mean=4.2, sigma=0.9, size=N).astype...</code></p>
+<p><strong>Predict first.</strong> In a fixed batch of 16, one answer is 800 tokens and the rest are short. What do the others do?</p>
+<details><summary>Check your prediction</summary>They wait, and their places stay empty. Use is 27%, against 92% when places are refilled. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>A fixed batch ends when its longest answer ends.</li>
+<li>The other way adds a new request as soon as a place is free.</li>
+<li>The same work takes 2,355 steps and not 8,084: 3.4 times faster.</li>
+<li>The gain is large because answer lengths differ so much.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___ as np
 </code></pre>

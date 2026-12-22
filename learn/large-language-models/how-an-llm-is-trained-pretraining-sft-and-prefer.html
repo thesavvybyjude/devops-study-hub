@@ -30,7 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Large Language Models: Architecture, Prompting, Fine-Tuning and Quantization</a></nav>
 <article><h1>How an LLM is trained: pretraining, SFT and preference tuning</h1>
 <p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>Pretraining, supervised fine-tuning and preference tuning build a chat model.</p><p><b>After this page you can:</b></p><ul><li>Order the stages</li><li>Say what each adds</li></ul></section>
+<section class="glance"><p><b>At a glance</b> · about 10 min</p><p>Pretraining, supervised fine-tuning and preference tuning build a chat model.</p><p><b>After this page you can:</b></p><ul><li>Order the stages</li><li>Say what each adds</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>LLMs learn language by predicting the next token, then are taught to follow instructions.</p></div>
 <div class="lead"><p><strong>Pretraining</strong> feeds the model trillions of tokens and trains it to predict the next token; it learns grammar, facts, code and patterns of reasoning as a by-product. The result is a <strong>base model</strong>: fluent, but it simply continues text and does not reliably follow instructions. <strong>Supervised fine-tuning (SFT)</strong> trains on examples of instructions paired with good responses, turning it into an <strong>instruction-following</strong> or <strong>chat</strong> model. <strong>Preference tuning</strong> then pushes the model toward answers people prefer and away from harmful ones: <strong>RLHF</strong> (reinforcement learning from human feedback) trains a reward model from human rankings and optimises against it, while <strong>DPO</strong> and similar methods optimise directly on preference pairs without a separate reward model. Newer <strong>reasoning models</strong> are trained with reinforcement learning to produce long chains of thought before answering.</p>
 <p><strong>Scaling laws</strong> describe how loss falls predictably with more parameters, more data and more compute, and the compute-optimal recipe balances model size and data. Knowing the stages explains behaviour: hallucinations come from a model optimised to produce plausible text, refusals come from preference tuning, and a model's knowledge stops at its <strong>training cutoff</strong>, so it does not know recent events unless you give them in context or via tools. When you fine-tune a model yourself you are doing a small version of SFT or preference tuning on top of someone else's pretraining.</p>
@@ -77,12 +77,16 @@ for T in (0.0, 0.5, 1.0, 2.0):
     print(f&quot;T={T}: {counts}&quot;)
 print(&quot;probabilities at T=1:&quot;, {t: round(float(p), 3) for t, p in zip(tokens, softmax(logits))})
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Temperature and top-p sampling, seen directly? <details><summary>Check your prediction</summary>Temperature and top-p sampling, seen directly Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import numpy as np</code>
-2. Read: <code>tokens = &#91;&quot;Lagos&quot;, &quot;Abuja&quot;, &quot;Jos&quot;, &quot;Kano&quot;, &quot;banana&quot;&#93;</code>
-3. Read: <code>logits = np.array(&#91;3.0, 2.2, 1.8, 1.2, -1.0&#93;)</code>
-4. Read: <code>rng = np.random.default_rng(0)</code></p>
+<p><strong>Predict first.</strong> "banana" has a probability of 0.009. How often is it picked in 2000 tries at temperature 2 with top-p 0.95?</p>
+<details><summary>Check your prediction</summary>Never. Top-p removes the least likely words before choosing. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>At temperature 0 the top word always wins: 2000 of 2000.</li>
+<li>At 0.5 Lagos gets 1542, and at 2.0 only 751, because a higher value evens out the chances.</li>
+<li>The words are sorted and kept until they add up to 0.95.</li>
+<li>The rest are set to zero, and the others are scaled up to total 1.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___ as np
 </code></pre>

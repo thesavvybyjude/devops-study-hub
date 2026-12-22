@@ -80,12 +80,16 @@ for i in reranked[:2]:
 THRESHOLD = 0.35
 print(&quot;kept after threshold:&quot;, [i for i in reranked if pair_score(query, candidates[i]) &gt;= THRESHOLD])
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A reranking stage that rescues the right passage? <details><summary>Check your prediction</summary>A small hand-written scorer stands in for a cross-encoder to show the two-stage shape: retrieve wide, rescore pairs, keep a few. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import re</code>
-2. Read: <code>def toks(s): return re.findall(r&quot;&#91;a-z0-9&#93;+&quot;, s.lower())</code>
-3. Read: <code>q, p = toks(query), toks(passage)</code>
-4. Read: <code>coverage = sum(w in p for w in set(q)) / len(set(q))               ...</code></p>
+<p><strong>Predict first.</strong> The first search puts the right passage second. Where is it after reranking?</p>
+<details><summary>Check your prediction</summary>First, with a score of 1.00. The next best has 0.14. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The score counts how many question words appear and whether they stand together.</li>
+<li>A real reranker is a model that reads the question and passage together.</li>
+<li>It is slow, so it sees only a few candidates.</li>
+<li>The limit of 0.35 keeps one passage and drops the rest.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">def toks(s): ___ re.findall(r&quot;[a-z0-9]+&quot;, s.lower())
 </code></pre>

@@ -71,12 +71,16 @@ for bits, block in ((8, None), (8, 32), (4, None), (4, 32)):
     label = f&quot;{bits}-bit, {'scale per ' + str(block) + ' weights' if block else 'one scale for the tensor'}&quot;
     print(f&quot;{label:38s} RMS error {err:.5f}&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A quantization round trip you can inspect? <details><summary>Check your prediction</summary>A quantization round trip you can inspect Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import numpy as np</code>
-2. Read: <code>rng = np.random.default_rng(0)</code>
-3. Read: <code>w = rng.normal(0, 0.02, 4096 * 64).astype(np.float32)          # fa...</code>
-4. Read: <code>w&#91;::997&#93; *= 12                                                  # a...</code></p>
+<p><strong>Predict first.</strong> A few weights are 12 times larger than the rest. Which hurts more: 4 bits, or one scale for everything?</p>
+<details><summary>Check your prediction</summary>One scale. 4 bits with a scale per 32 weights has an error of 0.00255, close to 8 bits with a single scale (0.00175). Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The scale is set by the largest value in the block.</li>
+<li>One huge value makes the steps too coarse for all the small ones.</li>
+<li>Small blocks keep the damage in one place.</li>
+<li>The error is measured after turning the numbers back.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___ as np
 </code></pre>

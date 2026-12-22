@@ -77,12 +77,16 @@ per = {}
 for k, n in rows.items(): per[r5.node(k)] = per.get(r5.node(k), 0) + n
 print(&quot;rows per node with one 50,000-row tenant:&quot;, sorted(per.values()), &quot;-&gt; sharding by tenant cannot split a hot tenant&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Moving keys when a node is added, and a hot tenant? <details><summary>Check your prediction</summary>Mod-N placement moves about four fifths of the keys when going from four to five nodes; a consistent-hash ring with virtual nodes moves about one fifth. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>&quot;&quot;&quot;Adding a node: how many keys move with mod-N hashing versus a co...</code>
-2. Read: <code>import hashlib, bisect</code>
-3. Read: <code>h = lambda s: int(hashlib.md5(str(s).encode()).hexdigest(), 16)</code>
-4. Read: <code>keys = &#91;f&quot;tenant-{i}&quot; for i in range(20000)&#93;</code></p>
+<p><strong>Predict first.</strong> You add a fifth server. How many keys move with <code>hash % N</code>, and with a ring?</p>
+<details><summary>Check your prediction</summary>80% and 21%. The ring moves only what the new server takes. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>With <code>% N</code>, changing N changes the answer for most keys.</li>
+<li>On the ring, each key goes to the next server clockwise.</li>
+<li>Each server has 100 points, so the load is spread fairly evenly.</li>
+<li>One customer with 50,000 rows still lands on one server, and no hash fixes that.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___, bisect
 </code></pre>
@@ -113,12 +117,16 @@ print(&quot;cumulative seconds by function:&quot;, cum)
 assert cum[&quot;slow_sum&quot;] &gt; 10 * cum[&quot;fast_sum&quot;]
 print(&quot;fix the bounded-cache bug with an LRU (functools.lru_cache(maxsize=1000)) and re-run the snapshot diff&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Finding a memory leak and a hot function? <details><summary>Check your prediction</summary>tracemalloc snapshot differences point at the unbounded cache line, and cProfile shows that the slow summation dominates while the closed form is negligible. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>&quot;&quot;&quot;Finding a memory leak with tracemalloc snapshots, and the hot fu...</code>
-2. Read: <code>import tracemalloc, cProfile, pstats, io</code>
-3. Read: <code>_cache = {}                                   # the bug: entries ar...</code>
-4. Read: <code>def handle(i): _cache&#91;i&#93; = bytearray(1000); return len(_cache)</code></p>
+<p><strong>Predict first.</strong> Memory grows by 5.4 MB. How do you find the line that does it?</p>
+<details><summary>Check your prediction</summary>Compare two snapshots. The biggest difference points to line 4, where the cache is filled and never emptied. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>tracemalloc</code> records where memory was asked for.</li>
+<li>One snapshot is taken before the load and one after.</li>
+<li><code>cProfile</code> does the same for time: <code>slow&#95;sum</code> takes almost all of it.</li>
+<li>A cache with a maximum size fixes the leak.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___, cProfile, pstats, io
 </code></pre>

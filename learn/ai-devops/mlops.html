@@ -64,12 +64,16 @@ with mlflow.start_run():
     joblib.dump(model, &quot;model.joblib&quot;); mlflow.log_artifact(&quot;model.joblib&quot;)
     print(&quot;accuracy&quot;, acc)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Track an ML experiment with MLflow? <details><summary>Check your prediction</summary>Every run records parameters, metrics and the model file, so you can reproduce or roll back. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>mlflow server --backend-store-uri sqlite:///mlflow.db</code>
-2. Compare the result with what the lesson says to expect.
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> You change <code>n</code> to 200 and run again. What do you see in the web page?</p>
+<details><summary>Check your prediction</summary>Two runs side by side, each with its setting and its accuracy, so you can compare. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The server keeps its records in a small SQLite file.</li>
+<li><code>random&#95;state=42</code> fixes the split, so a difference comes from your change and not from luck.</li>
+<li><code>log&#95;param</code> stores the setting and <code>log&#95;metric</code> stores the result.</li>
+<li>The model file is saved with the run that made it.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">mlflow ___ --backend-store-uri sqlite:///mlflow.db
 </code></pre>
@@ -86,12 +90,16 @@ for i, name in enumerate(load_iris().feature_names):
     stat, p = ks_2samp(train[:, i], live[:, i])
     print(f&quot;{name:25s} KS={stat:.2f} p={p:.4f}&quot;, &quot;DRIFT -&gt; alert, consider retrain&quot; if p &lt; 0.01 else &quot;ok&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Detect data drift with a statistical test? <details><summary>Check your prediction</summary>Compare live inputs with the training data per feature; a tiny p-value means the distributions differ. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import numpy as np</code>
-2. Read: <code>from scipy.stats import ks_2samp</code>
-3. Read: <code>from sklearn.datasets import load_iris</code>
-4. Read: <code>train = load_iris().data</code></p>
+<p><strong>Predict first.</strong> The live data is the training data with about 0.8 added. How many of the four features are flagged?</p>
+<details><summary>Check your prediction</summary>All four. Every p-value prints as 0.0000, well below 0.01. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>rng.normal(0.8, 0.1, ...)</code> shifts every value to act as a changed world.</li>
+<li><code>ks&#95;2samp</code> compares two sets: KS is the largest gap between them, and p says how likely that is by chance.</li>
+<li>Sepal width moves most (0.69), because its normal spread is small beside the shift.</li>
+<li>With very large samples tiny changes also give small p-values, so look at KS too.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___ as np
 </code></pre>

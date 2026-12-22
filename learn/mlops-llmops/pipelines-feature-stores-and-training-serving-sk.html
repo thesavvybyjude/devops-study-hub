@@ -82,12 +82,16 @@ for name, (a, b) in {&quot;separate code paths&quot;: (train_features, serve_fea
     print(f&quot;{name:20s} rows that differ: {100 * frac:5.1f}%   largest difference: {worst:.3f}&quot;)
 print(&quot;log the features the service actually used and compare them with training on a schedule&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Training-serving skew: two code paths, then one shared function? <details><summary>Check your prediction</summary>Training-serving skew: two code paths, then one shared function Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import math</code>
-2. Read: <code>import numpy as np</code>
-3. Read: <code>MEDIAN_AMOUNT = 5200.0</code>
-4. Read: <code>def train_features(row):                                  # the bat...</code></p>
+<p><strong>Predict first.</strong> 8% of amounts are missing. Why do 100% of rows differ between training and serving?</p>
+<details><summary>Check your prediction</summary>Serving also rounds the number, so every row is slightly different, and the missing ones are very different. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Training fills a gap with the median, and serving fills it with zero.</li>
+<li>The worst difference is 8.557 on a log scale, which is huge.</li>
+<li>One shared function brings the difference to zero.</li>
+<li>Save the values serving really used, and compare them often.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___
 </code></pre>

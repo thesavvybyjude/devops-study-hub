@@ -50,12 +50,15 @@ sum(rate(http_requests_total{code!~&quot;5..&quot;}[30d])) / sum(rate(http_reque
 # error budget burn: how many times faster than allowed are we failing, for a 99.9% SLO
 (sum(rate(http_requests_total{code=~&quot;5..&quot;}[1h])) / sum(rate(http_requests_total[1h]))) / 0.001
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Availability and error budget with PromQL? <details><summary>Check your prediction</summary>SLO-style monitoring for a service exposing <code>http_requests_total</code> with a <code>code</code> label (assumed metric names; match your own). Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>sum(rate(http_requests_total{code!~&quot;5..&quot;}&#91;30d&#93;)) / sum(rate(http_re...</code>
-2. Read: <code>(sum(rate(http_requests_total{code=~&quot;5..&quot;}&#91;1h&#93;)) / sum(rate(http_re...</code>
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Predict first.</strong> The second query returns 10. Is that good or bad?</p>
+<details><summary>Check your prediction</summary>Bad. You are failing ten times faster than a 99.9% target allows, so a 30-day error budget would be gone in about three days. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>code!~&quot;5..&quot;</code> keeps responses that are not server errors, and dividing by all responses gives availability.</li>
+<li>The second query uses a 1-hour window, so it shows what is happening now.</li>
+<li>Dividing by 0.001 compares the error ratio with the allowed 0.1%. A result of 1 means exactly on budget.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">Write the first line of &quot;Availability and error budget with PromQL&quot;: ___
 </code></pre>

@@ -89,12 +89,15 @@ for step in range(3000):
 print(&quot;noisy input error: %.4f -&gt; after denoising: %.4f&quot; %
       (((noisy - Xc) ** 2).mean(), (((noisy @ W1d) @ W2d - Xc) ** 2).mean()))
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A linear autoencoder, denoising and anomaly flags in NumPy? <details><summary>Check your prediction</summary>A linear autoencoder, denoising and anomaly flags in NumPy Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import numpy as np</code>
-2. Read: <code>rng = np.random.default_rng(0)</code>
-3. Read: <code>basis = rng.normal(size=(2, 6))</code>
-4. Read: <code>Z = rng.normal(size=(200, 2))</code></p>
+<p><strong>Predict first.</strong> The network learned from normal points only. How does it treat the strange ones?</p>
+<details><summary>Check your prediction</summary>Badly, which is useful: an error of 4.59 against 0.0017. All 5 are flagged, along with 2 of 200 normal rows. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Six numbers are squeezed into two and then restored.</li>
+<li>The limit is the 99th percentile of normal errors, so about 1% false alarms are expected.</li>
+<li>Training on noisy input with clean targets teaches it to remove noise: 0.0899 falls to 0.0271.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___ as np
 </code></pre>

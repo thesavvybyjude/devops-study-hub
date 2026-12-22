@@ -62,12 +62,16 @@ eval &quot;${faults[$pick]}&quot; &gt; /dev/null 2&gt;&amp;1 || true
 echo &quot;$pick&quot; &gt; .gameday-answer
 echo &quot;Answer saved in .gameday-answer (do not read it until you have fixed the problem).&quot;
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Project 10: A game day script? <details><summary>Check your prediction</summary>This script chooses a random fault for you to find. Not run here: needs a live system I do not have here.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>set -euo pipefail</code>
-2. Read: <code>&quot;docker compose stop app&quot;</code>
-3. Read: <code>&quot;docker compose exec -T db psql -U postgres -c &#x27;ALTER SYSTEM SET ma...</code>
-4. Read: <code>&quot;docker network disconnect \$(docker network ls -q --filter name=de...</code></p>
+<p><strong>Predict first.</strong> Why does the script hide which fault it chose?</p>
+<details><summary>Check your prediction</summary>So you must find it from the evidence, as in a real incident. The answer is saved for checking afterwards. Not run here: needs a live system I do not have here.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>faults</code> holds three commands: stop the app, starve the database of connections, unplug the proxy.</li>
+<li><code>RANDOM % 3</code> picks one of them.</li>
+<li><code>eval</code> runs it and hides the output.</li>
+<li>Run it only on a lab machine, and write a short postmortem at the end.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">set -euo ___
 </code></pre>

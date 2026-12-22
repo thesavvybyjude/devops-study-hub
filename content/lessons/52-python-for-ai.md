@@ -212,13 +212,16 @@ print(standardised.round(2))
 print(X.shape, X.reshape(2, 3).shape, X.astype(np.float32).dtype)
 ```
 
-**Predict first.** What is the goal of this example: NumPy: vectorise and broadcast? <details><summary>Check your prediction</summary>NumPy: vectorise and broadcast Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** A million numbers are doubled and summed. How does the loop compare with NumPy?
+
+<details><summary>Check your prediction</summary>Here 0.109 s against 0.004 s, about 25 times slower. The answers match. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import time</code>
-2. Read: <code>import numpy as np</code>
-3. Read: <code>a = np.arange(1_000_000, dtype=np.float64)</code>
-4. Read: <code>t = time.perf_counter(); loop = sum(x * 2 + 1 for x in a); t_loop =...</code>
+
+1. <code>a &#42; 2 + 1</code> works on the whole array in fast compiled code.
+2. <code>mean(axis=0)</code> gives one mean for each column.
+3. Broadcasting repeats that row of 2 values down all 3 rows.
+4. <code>reshape</code> changes the shape and keeps the same six numbers.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -243,13 +246,17 @@ print(merged.groupby("city")["amount"].agg(["count", "sum", "mean"]).round(2))
 print(merged["city"].value_counts())
 ```
 
-**Predict first.** What is the goal of this example: Pandas: inspect, clean, merge and summarise? <details><summary>Check your prediction</summary>Pandas: inspect, clean, merge and summarise Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The cities are "Jos " and "lagos". Without cleaning, what goes wrong when grouping?
+
+<details><summary>Check your prediction</summary>Different spellings become different groups, so "lagos" and "Lagos" would be counted apart. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import pandas as pd</code>
-2. Read: <code>users = pd.DataFrame({&quot;id&quot;: &#91;1, 2, 3, 3&#93;, &quot;city&quot;: &#91;&quot;Jos &quot;, &quot;lagos&quot;,...</code>
-3. Read: <code>orders = pd.DataFrame({&quot;user_id&quot;: &#91;1, 1, 2, 3&#93;, &quot;amount&quot;: &#91;20.0, 35...</code>
-4. Read: <code>users = users.drop_duplicates()</code>
+
+1. <code>drop&#95;duplicates</code> removes the repeated Kaduna row, leaving 3 users.
+2. <code>strip</code> and <code>title</code> tidy the names.
+3. The missing age gets the median.
+4. <code>validate=&quot;m:1&quot;</code> stops with an error if a user appears twice.
+5. Jos has 2 orders worth 55.0.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -276,13 +283,16 @@ fig.savefig("hist.png", dpi=150, bbox_inches="tight")
 print("saved hist.png", round(float(data.mean()), 1), round(float(np.median(data)), 1))
 ```
 
-**Predict first.** What is the goal of this example: Matplotlib: a clear chart saved to a file? <details><summary>Check your prediction</summary>Matplotlib: a clear chart saved to a file Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The mean is 58.5 and the median is 52.7. What does the chart show that these hide?
+
+<details><summary>Check your prediction</summary>Two separate groups, near 50 and near 80. Almost no request takes 58.5 ms. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import matplotlib</code>
-2. Read: <code>matplotlib.use(&quot;Agg&quot;)                  # draw without a screen</code>
-3. Read: <code>import matplotlib.pyplot as plt</code>
-4. Read: <code>import numpy as np</code>
+
+1. <code>Agg</code> draws to a file with no screen.
+2. The data is two sets joined together.
+3. A title that states the finding helps the reader.
+4. <code>savefig</code> writes the picture, and both axes have labels.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -324,13 +334,16 @@ model.fit(X_train, y_train)
 print("test accuracy:", round(model.score(X_test, y_test), 3))
 ```
 
-**Predict first.** What is the goal of this example: Scikit-learn: preprocessing and a model in one pipeline? <details><summary>Check your prediction</summary>Scikit-learn: preprocessing and a model in one pipeline Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The baseline scores 0.544. Is a model with 0.627 good?
+
+<details><summary>Check your prediction</summary>It is better than guessing the common answer, but only by 8 points. The test score, 0.617, agrees. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import numpy as np</code>
-2. Read: <code>import pandas as pd</code>
-3. Read: <code>from sklearn.compose import ColumnTransformer</code>
-4. Read: <code>from sklearn.dummy import DummyClassifier</code>
+
+1. The data is made up, so the truth is known: tenure, price and plan all matter.
+2. Numbers are scaled, and words become columns.
+3. Putting this in a pipeline means it is learned from the training part only.
+4. The test set is used once, at the end.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -348,13 +361,15 @@ jupyter lab                               # opens the browser; stop with Ctrl-C
 jupyter nbconvert --to script analysis.ipynb
 ```
 
-**Predict first.** What is the goal of this example: A notebook workflow in the terminal? <details><summary>Check your prediction</summary>Commands for a fresh machine. Not run here: needs a live system I do not have here.</details>
+**Predict first.** Why remove notebook outputs before a commit?
+
+<details><summary>Check your prediction</summary>Outputs make changes hard to read and can contain private data. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>python3 -m venv .venv &amp;&amp; source .venv/bin/activate</code>
-2. Read: <code>pip install jupyterlab pandas numpy matplotlib scikit-learn nbstripout</code>
-3. Read: <code>nbstripout --install                      # strip notebook outputs ...</code>
-4. Read: <code>jupyter lab                               # opens the browser; stop...</code>
+
+1. The environment comes first, then the tools.
+2. <code>nbstripout --install</code> adds the cleaning step to this repository.
+3. <code>nbconvert --to script</code> turns a notebook into a normal Python file.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -400,13 +415,16 @@ print(get_json("http://127.0.0.1:8799/data"), "after", calls["n"], "calls")
 server.shutdown()
 ```
 
-**Predict first.** What is the goal of this example: Calling an API safely with requests? <details><summary>Check your prediction</summary>This example starts a tiny local server so it runs offline. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** The server fails the first call. How many calls does it take?
+
+<details><summary>Check your prediction</summary>2. The first gets a 503, the code waits 0.1 seconds and tries again. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import json</code>
-2. Read: <code>import threading</code>
-3. Read: <code>import time</code>
-4. Read: <code>from http.server import BaseHTTPRequestHandler, HTTPServer</code>
+
+1. A tiny local server pretends to be busy once.
+2. <code>timeout=5</code> stops a call waiting for ever.
+3. Only temporary errors are retried, and the wait doubles each time.
+4. Other errors stop at once through <code>raise&#95;for&#95;status</code>.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -438,13 +456,16 @@ pattern = re.compile(r"ORD-(?P<num>\d{4})")
 print("order numbers mentioned:", [m.group("num") for r in loaded for m in pattern.finditer(r["note"])])
 ```
 
-**Predict first.** What is the goal of this example: Files, dates and text with the standard library? <details><summary>Check your prediction</summary>Write a small file, read it back with pathlib, parse dates with an explicit format and pull ids out of text. Not executed for this prediction: check it yourself by running it.</details>
+**Predict first.** Which order numbers does the pattern find in the notes?
+
+<details><summary>Check your prediction</summary>Only 0999. The other numbers are in the <code>id</code> field, and only the notes are searched. Output checked by running it.</details>
 
 **Trace it.**
-1. Read: <code>import json, re, tempfile</code>
-2. Read: <code>from datetime import datetime, timezone</code>
-3. Read: <code>from pathlib import Path</code>
-4. Read: <code>path = Path(d) / &quot;orders.json&quot;</code>
+
+1. The temporary folder deletes itself at the end.
+2. The rows go out as JSON and come back the same.
+3. <code>strptime</code> turns text into a time, so subtraction works: 18.6 hours.
+4. <code>(?P&lt;num&gt;...)</code> gives the matched part a name.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

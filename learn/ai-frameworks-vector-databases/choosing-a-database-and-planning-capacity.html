@@ -69,12 +69,16 @@ rescore = 100_000_000 * 1024 * 4 / GIB
 print(f&quot;\nkeeping full float32 vectors on disk for re-scoring the 100M case: {rescore:.0f} GiB of disk&quot;)
 print(&quot;these are estimates: load test your own data before buying hardware&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Capacity planning: memory by vector count, dimension and quantization? <details><summary>Check your prediction</summary>Capacity planning: memory by vector count, dimension and quantization Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>GIB = 1024 ** 3</code>
-2. Read: <code>raw = n * d * bytes_per_value</code>
-3. Read: <code>links = n * (2 * M * 4 + 16) if graph else 0              # layer-0...</code>
-4. Read: <code>return (raw + links) * overhead * replicas / GIB</code></p>
+<p><strong>Predict first.</strong> A million vectors with 768 numbers each: how much memory, and how much with int8?</p>
+<details><summary>Check your prediction</summary>3.9 GiB, or 1.1 GiB with int8. The links between points do not shrink, so it is not a full quarter. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>The raw size is count times length times bytes.</li>
+<li>The index adds links for each point.</li>
+<li>30% is added as spare, and each copy multiplies the total.</li>
+<li>Compressed search keeps the full vectors on disk to check the best results: 381 GiB for 100 million.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">links = n * (2 * M * 4 + 16) if ___ else 0              # layer-0 neighbour ids plus a small header per node
 </code></pre>

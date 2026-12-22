@@ -83,12 +83,16 @@ print(&quot;ramp to 50%:&quot;, f&quot;{100 * sum(choose('support', u)[0] == 'v2
 ROLLOUT[&quot;support&quot;][&quot;percent&quot;] = 0                              # rollback is a configuration change
 print(&quot;after rollback:&quot;, f&quot;{100 * sum(choose('support', u)[0] == 'v2' for u in users) / len(users):.1f}% on v2&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: A prompt registry with hashes, stable gradual rollout and rollback? <details><summary>Check your prediction</summary>A prompt registry with hashes, stable gradual rollout and rollback Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import hashlib</code>
-2. Read: <code>&quot;v1&quot;: {&quot;text&quot;: &quot;You are a helpful support assistant. Answer from th...</code>
-3. Read: <code>&quot;v2&quot;: {&quot;text&quot;: &quot;You are a support assistant for a Nigerian online s...</code>
-4. Read: <code>ROLLOUT = {&quot;support&quot;: {&quot;stable&quot;: &quot;v1&quot;, &quot;candidate&quot;: &quot;v2&quot;, &quot;percent&quot;...</code></p>
+<p><strong>Predict first.</strong> 10% of users get the new prompt. Does one user switch between versions?</p>
+<details><summary>Check your prediction</summary>No. The hash of their ID is fixed, so they stay in the same group. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li>Each prompt version has a score and a hash of its text.</li>
+<li>The bucket is a number from 0 to 99.</li>
+<li>The trace saves which version was used, so a bad answer can be explained.</li>
+<li>Going back means setting the percentage to 0, with no new release.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import ___
 </code></pre>

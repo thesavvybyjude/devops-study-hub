@@ -94,12 +94,16 @@ for e in range(len(val_loss)):
     gap = val_loss[e] - train_loss[e]
     print(f&quot;epoch {e + 1}: train {train_loss[e]:.2f}  val {val_loss[e]:.2f}  gap {gap:.2f}&quot;, &quot;&lt;- overfitting&quot; if e &gt; best else &quot;&quot;)
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Prepare a fine-tuning set: dedupe, redact, split by source and spot the overfit epoch? <details><summary>Check your prediction</summary>Everything below is small and deterministic. Not executed for this prediction: check it yourself by running it.</details></p>
-<p><strong>Trace it.</strong>
-1. Read: <code>import re, hashlib</code>
-2. Read: <code>{&quot;src&quot;: &quot;chat-1&quot;, &quot;q&quot;: &quot;How do I reset my password?&quot;, &quot;a&quot;: &quot;Open Se...</code>
-3. Read: <code>{&quot;src&quot;: &quot;chat-1&quot;, &quot;q&quot;: &quot;how do i reset my password??&quot;, &quot;a&quot;: &quot;Open S...</code>
-4. Read: <code>{&quot;src&quot;: &quot;chat-2&quot;, &quot;q&quot;: &quot;Email me at ada@example.com about my refund...</code></p>
+<p><strong>Predict first.</strong> Six examples go in and four come out. Which two are dropped?</p>
+<details><summary>Check your prediction</summary>The second password question, which is the same after cleaning, and "Hi", which is too short to teach anything. Output checked by running it.</details>
+
+<p><strong>Trace it.</strong></p>
+<ol>
+<li><code>norm</code> removes capitals and punctuation, so near copies match.</li>
+<li>Email addresses are replaced before training.</li>
+<li>Rows from one chat stay on the same side of the split.</li>
+<li>Validation loss is lowest at epoch 4 (1.18), so stop there: later epochs only memorise.</li>
+</ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-text">import re, ___
 </code></pre>
