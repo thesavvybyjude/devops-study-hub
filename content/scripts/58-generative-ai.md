@@ -21,7 +21,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** Generative AI of the Study Hub: AI Stage 9: Generative AI (Diffusion, Multimodal, Speech, Evaluation, Provenance).
+**Caption:** From the Digital Study Hub: AI Stage 9: Generative AI (Diffusion, Multimodal, Speech, Evaluation, Provenance).
 **On-screen terms:** the families of generative models, diffusion: the forward and reverse process, latent diffusion and classifier-free guidance, controlling image generation, vision-language models: reading images, speech and audio: recognition and synthesis
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

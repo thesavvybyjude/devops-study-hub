@@ -21,7 +21,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** Switching and VLANs of the Study Hub: Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless.
+**Caption:** From the Digital Study Hub: Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless.
 **On-screen terms:** switch forwarding in practice, vlans: many logical lans on one switch, trunks, 802.1q tags and inter-vlan routing, spanning tree: loops, the root bridge and rstp, link aggregation and redundancy, layer 2 security: port security and the common attacks
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

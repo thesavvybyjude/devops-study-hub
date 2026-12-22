@@ -27,7 +27,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** On-Call Shift and Final Practical of the Study Hub: On-Call Shift and Final Practical.
+**Caption:** From the Digital Study Hub: On-Call Shift and Final Practical.
 **On-screen terms:** what on-call means, the handover, the system map, triage and severity, mitigate first, first questions
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

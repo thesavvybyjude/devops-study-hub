@@ -27,7 +27,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** Kubernetes by Hand of the Study Hub: Kubernetes by Hand: kubeadm, etcd and Upgrades.
+**Caption:** From the Digital Study Hub: Kubernetes by Hand: kubeadm, etcd and Upgrades.
 **On-screen terms:** layers of a cluster, reconcile loop, scheduler and kubelet, static pods, certificates and pki, bootstrapping with kubeadm
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

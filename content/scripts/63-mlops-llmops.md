@@ -24,7 +24,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** MLOps and LLMOps of the Study Hub: AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability).
+**Caption:** From the Digital Study Hub: AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability).
 **On-screen terms:** from devops to mlops, and the maturity levels, reproducibility: version everything and track every run, pipelines, feature stores and training-serving skew, the model registry, promotion gates and governance, releasing models safely: shadow, canary, a/b and rollback, monitoring: drift, performance and the retraining loop
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

@@ -21,7 +21,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** TCP and Reliable Delivery of the Study Hub: Network Engineering 5: Error Detection, Flow Control, Media Access and TCP.
+**Caption:** From the Digital Study Hub: Network Engineering 5: Error Detection, Flow Control, Media Access and TCP.
 **On-screen terms:** error detection: parity, 2d parity and the checksum, crc: the cyclic redundancy check, error correction: hamming codes and arq versus fec, flow control and arq: stop-and-wait and sliding windows, media access: sharing one channel, udp, tcp and the three-way handshake
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

@@ -30,7 +30,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** Career of the Study Hub: Career: Interviews, CV and the Job Hunt.
+**Caption:** From the Digital Study Hub: Career: Interviews, CV and the Job Hunt.
 **On-screen terms:** what employers look for, projects as proof, the cv, achievement lines, public profiles, three question kinds
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

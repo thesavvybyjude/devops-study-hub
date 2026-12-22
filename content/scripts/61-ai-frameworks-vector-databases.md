@@ -24,7 +24,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** AI Frameworks and Vector Databases of the Study Hub: AI Stage 12-13: AI Frameworks and Vector Databases (Choose, Wrap, Operate, Benchmark).
+**Caption:** From the Digital Study Hub: AI Stage 12-13: AI Frameworks and Vector Databases (Choose, Wrap, Operate, Benchmark).
 **On-screen terms:** what ai frameworks give you, and what they cost, the framework landscape and how to choose, using frameworks without being trapped, the vector database landscape, choosing a database and planning capacity, filtered search, hybrid search and multi-tenancy
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

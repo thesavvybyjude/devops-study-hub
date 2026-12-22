@@ -21,7 +21,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** Programming Basics for AI of the Study Hub: AI Stage 2: Programming Basics for AI Engineers.
+**Caption:** From the Digital Study Hub: AI Stage 2: Programming Basics for AI Engineers.
 **On-screen terms:** python you will use every day, types, tests and project layout, sql for relational data, data structures and big-o, algorithms you will meet, object-oriented programming and clean design
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

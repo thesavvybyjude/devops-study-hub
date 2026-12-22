@@ -25,7 +25,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** A Cluster with Terraform and Ansible of the Study Hub: Project: A Cluster with Terraform and Ansible.
+**Caption:** From the Digital Study Hub: Project: A Cluster with Terraform and Ansible.
 **On-screen terms:** providers, resources, plan, state and drift, variables, outputs, modules, replace, move, import, ansible inventory and playbooks, idempotence and creates
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.
