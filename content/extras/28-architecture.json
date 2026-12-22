@@ -1511,6 +1511,122 @@
         "hint": "It is two letters and means the target is alive."
       },
       "activity": "Run Prometheus in Docker with the lesson's scrape config, open http://localhost:9090 and type `up` in the query box. It worked if each target shows a value of 1."
+    },
+    {
+      "concept": "Message brokers: RabbitMQ and Kafka",
+      "title": "Message brokers: RabbitMQ and Kafka",
+      "body": "",
+      "examples": [
+        "A queue with ack, retry and dead letters"
+      ],
+      "motion": {
+        "title": "Message brokers: RabbitMQ and Kafka",
+        "nodes": [
+          {
+            "id": "n0",
+            "label": "Shop",
+            "icon": "code",
+            "x": 0,
+            "y": 0.5
+          },
+          {
+            "id": "n1",
+            "label": "Broker",
+            "icon": "queue",
+            "x": 3,
+            "y": 3
+          },
+          {
+            "id": "n2",
+            "label": "Email worker",
+            "icon": "robot",
+            "x": 5,
+            "y": 0.5
+          },
+          {
+            "id": "n3",
+            "label": "Dead letters",
+            "icon": "bug",
+            "x": 7,
+            "y": 3
+          }
+        ],
+        "edges": [
+          {
+            "from": "n0",
+            "to": "n1"
+          },
+          {
+            "from": "n1",
+            "to": "n2"
+          },
+          {
+            "from": "n1",
+            "to": "n3"
+          }
+        ],
+        "steps": [
+          {
+            "say": "The shop has a new order. It does not wait for the email to be sent.",
+            "flow": [
+              [
+                "n0",
+                "n1"
+              ]
+            ],
+            "glow": [
+              "n1"
+            ]
+          },
+          {
+            "say": "It leaves a message with the broker, and answers the customer at once.",
+            "flow": [
+              [
+                "n1",
+                "n2"
+              ]
+            ],
+            "glow": [
+              "n2"
+            ]
+          },
+          {
+            "say": "A worker picks the message up, does the job, and says: done.",
+            "flow": [
+              [
+                "n2",
+                "n1"
+              ]
+            ],
+            "glow": [
+              "n1"
+            ]
+          },
+          {
+            "say": "If a message fails again and again, it goes to a separate box, so it cannot block the others.",
+            "flow": [
+              [
+                "n1",
+                "n3"
+              ]
+            ],
+            "glow": [
+              "n3"
+            ]
+          }
+        ]
+      },
+      "activity": "Pick one slow step in an app you know. Draw it once as a direct call and once with a queue. What does the user see in each when the slow step is down?",
+      "exercise": {
+        "q": "What does a consumer send after finishing the work?",
+        "code": "channel.basic____(delivery_tag)",
+        "answers": [
+          [
+            "ack"
+          ]
+        ],
+        "hint": "Short for acknowledge."
+      }
     }
   ]
 }

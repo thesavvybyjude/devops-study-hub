@@ -120,6 +120,21 @@ With ten services, "is it up" and "why is it slow" are different questions. Upti
 <!-- simple: With many services you need to see across them: uptime, metrics and traces. -->
 <!-- deep: Health checks, Prometheus metrics, traces and load tests. -->
 
+### Message brokers: RabbitMQ and Kafka
+When one service calls another directly, both must be up at the same moment. A **message broker** stands between them. The sender leaves a message and moves on, and the receiver takes it when it is ready.
+
+**RabbitMQ** is a post office. Producers send to an **exchange**, rules (**bindings**) copy the message into one or more **queues**, and a consumer takes it and sends an **ack** when the work is finished. After the ack the message is gone. If the consumer dies first, the message goes back to the queue.
+
+**Kafka** is a diary. Events are written to a **topic** in order and stay there for days. Each reader keeps its own bookmark (**offset**), so several teams can read the same events, and you can read last week's again.
+
+- **Jobs to do once**, such as emails, resizing images or reports: RabbitMQ, or a cloud queue such as SQS
+- **A stream of facts** that many systems read or replay: Kafka
+
+Three habits keep you safe. Make consumers **idempotent**, because a message can arrive twice. Send messages that keep failing to a **dead-letter queue**. And put an alert on the **length of the queue**, because it grows long before users complain.
+
+<!-- simple: RabbitMQ is a to-do list: you take a note, do it, and throw it away. Kafka is a diary: nobody tears out pages, and everyone has their own bookmark. -->
+<!-- deep: Exchange types are direct, topic, fanout and headers. Prefetch limits how many unacknowledged messages one consumer holds. For safety, RabbitMQ quorum queues replicate with Raft. Kafka orders events only within a partition, and one partition is read by one consumer of a group, so partitions set the limit for parallel work. -->
+
 ## Commands and examples
 ### Run a multi-service app with Compose
 Use Compose v2 (`docker compose`, no `version:` key) to define services, a private network and a volume in one file.
@@ -782,6 +797,46 @@ import ___ from 'k6/http';
 ```
 <details><summary>Check the blanks</summary><code>http</code></details>
 
+### A queue with ack, retry and dead letters
+```python
+from collections import deque
+queue, dead = deque([("order-1", 0), ("broken", 0), ("order-2", 0)]), []
+def send_email(msg):
+    if msg == "broken": raise ValueError("bad address")
+while queue:
+    msg, tries = queue.popleft()
+    try:
+        send_email(msg); print("ack ", msg)
+    except ValueError:
+        if tries + 1 < 3: queue.append((msg, tries + 1)); print("retry", msg)
+        else: dead.append(msg); print("dead-letter", msg)
+print("left for a human:", dead)
+```
+Output from a real run:
+```text
+ack  order-1
+retry broken
+ack  order-2
+retry broken
+dead-letter broken
+left for a human: ['broken']
+```
+
+**Predict first.** Does the broken message stop order-2 from being sent? <details><summary>Check your prediction</summary>No. It goes to the back of the queue, and after three tries it moves to the dead letters.</details>
+
+**Trace it.**
+1. popleft takes the oldest message.
+2. Success is an ack, and the message is gone.
+3. A failure puts it at the back with one more try counted.
+4. After three tries it is set aside, so it cannot loop for ever.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if tries + 1 < 3: queue.___((msg, tries + 1))
+else: ___.append(msg)
+```
+<details><summary>Check the blanks</summary><code>append</code>, <code>dead</code></details>
+
 ## Try it
 ### Lab 1: Two services behind Caddy on localhost
 Goal: run a frontend and an API behind one reverse proxy with no public backend ports.
@@ -1027,6 +1082,13 @@ Goal: take the running project app (a small three-part status board: web, API, d
 - [x] Traces
 - [ ] Dashboards
 > Traces follow requests.
+
+### Several teams need to read the same events, and one wants to replay last week. Which fits best?
+- [ ] A direct HTTP call
+- [x] A Kafka topic
+- [ ] A RabbitMQ queue with one consumer
+- [ ] An email
+> A topic keeps events for a set time, and each reader has its own offset. A classic queue removes a message once it is acknowledged.
 
 ## Cheat sheet
 | Command / term | What it does |

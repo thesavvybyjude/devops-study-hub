@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>PowerShell passes objects, not text · Windows Server and PowerShell · Digital Study Hub</title>
+<meta name="description" content="PowerShell is a shell and a scripting language. Two versions live side by side. Windows PowerShell 5.1 comes with Windows and runs as powershell.…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/powershell-passes-objects-not-text.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="PowerShell passes objects, not text · Windows Server and PowerShell · Digital Study Hub">
+<meta property="og:description" content="PowerShell is a shell and a scripting language. Two versions live side by side. Windows PowerShell 5.1 comes with Windows and runs as powershell.…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/powershell-passes-objects-not-text.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="PowerShell passes objects, not text · Windows Server and PowerShell · Digital Study Hub">
+<meta name="twitter:description" content="PowerShell is a shell and a scripting language. Two versions live side by side. Windows PowerShell 5.1 comes with Windows and runs as powershell.…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "PowerShell passes objects, not text", "description": "PowerShell is a shell and a scripting language. Two versions live side by side. Windows PowerShell 5.1 comes with Windows and runs as powershell.…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/powershell-passes-objects-not-text.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Windows Server and PowerShell", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Windows Server and PowerShell", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/"}, {"@type": "ListItem", "position": 4, "name": "PowerShell passes objects, not text", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/powershell-passes-objects-not-text.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Windows Server and PowerShell</a></nav>
+<article><h1>PowerShell passes objects, not text</h1>
+<p class="meta">beginner → intermediate · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>PowerShell commands hand over objects with named properties, so you filter by name instead of cutting up text.</p><p><b>After this page you can:</b></p><ul><li>Explain objects in the pipeline</li><li>Filter, sort and select</li><li>Say why Format-Table goes last</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>Bash passes notes, and you have to read the handwriting. PowerShell passes the actual box, with labels on every drawer. You just say which drawer.</p></div>
+<div class="lead"><p><strong>PowerShell</strong> is a shell and a scripting language. Two versions live side by side. <strong>Windows PowerShell 5.1</strong> comes with Windows and runs as <code>powershell</code>. <strong>PowerShell 7</strong> is newer, open source, runs on Windows, Linux and macOS, and starts with <code>pwsh</code>. Install 7 for new work, and expect some older Windows modules to need 5.1.</p>
+<p>The big idea is the pipeline. In Bash, <code>ps | grep</code> passes lines of text, so you cut out columns and hope the layout stays the same. In PowerShell each command passes <strong>objects</strong>. A process object knows its Name, Id, CPU and memory, and the next command asks for them by name.</p>
+<ul>
+<li><code>Where-Object</code> keeps the ones you want</li>
+<li><code>Sort-Object</code> puts them in order</li>
+<li><code>Select-Object</code> picks properties, or the first few</li>
+<li><code>ForEach-Object</code> does something to each one</li>
+</ul>
+<p>Do your formatting last. <code>Format-Table</code> turns objects into something to look at, and after that there is nothing left for another command to work with.</p>
+<!-- simple: Bash passes notes, and you have to read the handwriting. PowerShell passes the actual box, with labels on every drawer. You just say which drawer. -->
+<!-- deep: Cmdlets emit .NET objects. The pipeline binds them to the next command's parameters by value or by property name. `Export-Csv`, `ConvertTo-Json` and `Out-File` turn objects into text at the edge of the script. Comparison operators are words: -eq, -ne, -gt, -lt, -like, -match, and they ignore case by default. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>Cmdlets emit .NET objects. The pipeline binds them to the next command's parameters by value or by property name. <code>Export-Csv</code>, <code>ConvertTo-Json</code> and <code>Out-File</code> turn objects into text at the edge of the script. Comparison operators are words: -eq, -ne, -gt, -lt, -like, -match, and they ignore case by default.</p></div>
+<p class="flow"><b>The animation shows:</b> Get-Process → Where-Object → Sort-Object → Report. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Ask by name, not by column</h3><pre tabindex="0"><code class="language-powershell">Get-Process |
+    Sort-Object WorkingSet64 -Descending |
+    Select-Object -First 3 Name, @{ n = 'MB'; e = { [int]($_.WorkingSet64 / 1MB) -gt 0 } } |
+    ForEach-Object { &quot;$($_.Name) uses memory: $($_.MB)&quot; } | Measure-Object | Select-Object -ExpandProperty Count
+$one = Get-Process -Id $PID
+$one.GetType().Name
+$one | Get-Member -MemberType Property | Select-Object -First 4 -ExpandProperty Name
+</code></pre>
+<p>Output from a real run:</p>
+<pre tabindex="0"><code class="language-text">3
+Process
+BasePriority
+Container
+EnableRaisingEvents
+ExitCode
+</code></pre>
+<p><strong>Predict first.</strong> What type of thing does Get-Process return, text or objects? <details><summary>Check your prediction</summary>Objects. GetType prints Process, and Get-Member lists the properties you can ask for.</details></p>
+<p><strong>Trace it.</strong>
+1. Sort-Object orders by a named property.
+2. Select-Object keeps three and builds a new property called MB.
+3. Measure-Object counts what came out of the pipeline.
+4. Get-Member shows what else the object knows.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">Get-Process | ___-Object WorkingSet64 -Descending | ___-Object -First 3
+</code></pre>
+<details><summary>Check the blanks</summary><code>Sort</code>, <code>Select</code></details>
+<h2>Try it</h2><p>Start <code>pwsh</code> and run <code>Get-Process | Get-Member</code>. Pick a property you have never used and build one pipeline around it.</p>
+<h2>Exercise</h2><p>Keep only processes using more than 100 MB.</p><pre tabindex="0"><code>Get-Process | Where-Object WorkingSet64 -___ 100MB</code></pre><p class="hint">Hint: Two letters for &quot;greater than&quot;.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Why does `Get-Process | Format-Table | Where-Object CPU -gt 10` return nothing useful?</p><ul><li>Format-Table replaced the process objects with layout instructions<details><summary>Why?</summary><p>Correct. After formatting there is no CPU property left to test. Filter first and format last.</p></details></li><li>Where-Object cannot compare numbers<details><summary>Why?</summary><p>Not this one. It can. The number is simply no longer there.</p></details></li><li>Get-Process needs administrator rights<details><summary>Why?</summary><p>Not this one. It works for normal users. The order of the pipeline is the problem.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#powershell">PowerShell</a></li><li><a href="../glossary/#pipeline-powershell">Pipeline (PowerShell)</a></li><li><a href="../glossary/#cmdlet">Cmdlet</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#windows-server/powershell-passes-objects-not-text">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="windows-server-and-how-you-reach-it.html">❮ Windows Server and how you reach it · 8 min</a><a rel="next" href="find-any-command-without-memorising.html">Find any command without memorising · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

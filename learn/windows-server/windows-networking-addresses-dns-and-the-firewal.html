@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Windows networking: addresses, DNS and the firewall · Windows Server and PowerShell · Digital Study Hub</title>
+<meta name="description" content="The ideas are the same as on Linux. Only the commands change. | Question | PowerShell | |---|---| | What is my address? | Get-NetIPConfiguration | | Does…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/windows-networking-addresses-dns-and-the-firewal.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Windows networking: addresses, DNS and the firewall · Windows Server and PowerShell · Digital Study Hub">
+<meta property="og:description" content="The ideas are the same as on Linux. Only the commands change. | Question | PowerShell | |---|---| | What is my address? | Get-NetIPConfiguration | | Does…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/windows-networking-addresses-dns-and-the-firewal.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Windows networking: addresses, DNS and the firewall · Windows Server and PowerShell · Digital Study Hub">
+<meta name="twitter:description" content="The ideas are the same as on Linux. Only the commands change. | Question | PowerShell | |---|---| | What is my address? | Get-NetIPConfiguration | | Does…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Windows networking: addresses, DNS and the firewall", "description": "The ideas are the same as on Linux. Only the commands change. | Question | PowerShell | |---|---| | What is my address? | Get-NetIPConfiguration | | Does…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/windows-networking-addresses-dns-and-the-firewal.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Windows Server and PowerShell", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Windows Server and PowerShell", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/"}, {"@type": "ListItem", "position": 4, "name": "Windows networking: addresses, DNS and the firewall", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/windows-networking-addresses-dns-and-the-firewal.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Windows Server and PowerShell</a></nav>
+<article><h1>Windows networking: addresses, DNS and the firewall</h1>
+<p class="meta">beginner → intermediate · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>The network questions are the same as on Linux, and in a domain every machine must use the domain&#x27;s own DNS.</p><p><b>After this page you can:</b></p><ul><li>Test name, port and listener in order</li><li>Say why public DNS breaks a domain</li><li>Write one precise firewall rule</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>Same roads, different road signs. Ask for the name, then the road, then the door, in that order, exactly as you do on Linux.</p></div>
+<div class="lead"><p>The ideas are the same as on Linux. Only the commands change.</p>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>PowerShell</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What is my address?</td>
+<td><code>Get-NetIPConfiguration</code></td>
+</tr>
+<tr>
+<td>Does the name resolve?</td>
+<td><code>Resolve-DnsName app.lab.test</code></td>
+</tr>
+<tr>
+<td>Is the port open?</td>
+<td><code>Test-NetConnection app.lab.test -Port 443</code></td>
+</tr>
+<tr>
+<td>Who is listening here?</td>
+<td><code>Get-NetTCPConnection -State Listen</code></td>
+</tr>
+</tbody>
+</table>
+<p>The older <code>ipconfig /all</code>, <code>nslookup</code> and <code>ping</code> still work.</p>
+<p>Windows Server can also provide these services for a network. The <strong>DNS</strong> role is nearly always on the domain controllers. The <strong>DHCP</strong> role hands out addresses. In a domain, computers must use the <strong>domain's DNS servers</strong>, not a public one such as 8.8.8.8, or they will never find a domain controller.</p>
+<p><strong>Windows Defender Firewall</strong> has three profiles: Domain, Private and Public. A server that thinks it is on a Public network blocks more. Do not switch the firewall off to test something. Add one rule, for one port, from one place.</p>
+<!-- simple: Same roads, different road signs. Ask for the name, then the road, then the door, in that order, exactly as you do on Linux. -->
+<!-- deep: Name resolution on Windows checks the local cache and hosts file, then DNS. AD clients look up SRV records such as _ldap._tcp.dc._msdcs.<domain>. Test-NetConnection tries a real TCP connection when you give -Port, while plain ping uses ICMP, which firewalls often drop. Network Location Awareness picks the firewall profile. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>Name resolution on Windows checks the local cache and hosts file, then DNS. AD clients look up SRV records such as _ldap._tcp.dc._msdcs.<domain>. Test-NetConnection tries a real TCP connection when you give -Port, while plain ping uses ICMP, which firewalls often drop. Network Location Awareness picks the firewall profile.</p></div>
+<p class="flow"><b>The animation shows:</b> Name → Address → Port → App. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>One rule, not an open door</h3><pre tabindex="0"><code class="language-powershell"># allow HTTPS in, only from the load balancer's subnet
+New-NetFirewallRule -DisplayName 'HTTPS from LB' -Direction Inbound `
+    -Protocol TCP -LocalPort 443 -RemoteAddress 10.0.1.0/24 -Action Allow
+
+Get-NetFirewallRule -DisplayName 'HTTPS from LB' | Get-NetFirewallPortFilter
+Test-NetConnection web1.lab.test -Port 443 | Select-Object ComputerName, TcpTestSucceeded
+</code></pre>
+<p>Not run here: these cmdlets exist only on Windows.</p>
+<p><strong>Predict first.</strong> Can a laptop at 10.0.9.5 reach the site through this rule? <details><summary>Check your prediction</summary>No. Only addresses in 10.0.1.0/24 are allowed, so other connections stay blocked by default.</details></p>
+<p><strong>Trace it.</strong>
+1. The rule names one direction, one protocol, one port and one source.
+2. The second command reads the rule back, so you check what exists and not what you meant.
+3. The last command proves it from the outside.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">New-NetFirewallRule -Direction ___ -Protocol TCP -LocalPort 443 -Action ___ -DisplayName 'HTTPS'
+</code></pre>
+<details><summary>Check the blanks</summary><code>Inbound</code>, <code>Allow</code></details>
+<h2>Try it</h2><p>Run the four commands from the table on a Windows machine, or their Linux versions. Write the two lists side by side and learn them as pairs.</p>
+<h2>Exercise</h2><p>Test whether port 443 answers.</p><pre tabindex="0"><code>Test-NetConnection app.lab.test -___ 443</code></pre><p class="hint">Hint: The number you want to knock on.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Someone sets a domain PC&#x27;s DNS server to 8.8.8.8. What breaks?</p><ul><li>Finding the domain controller, so sign-ins and policy fail<details><summary>Why?</summary><p>Correct. Public DNS knows nothing about your internal records.</p></details></li><li>All websites<details><summary>Why?</summary><p>Not this one. Websites still resolve, which makes this problem confusing.</p></details></li><li>The network card<details><summary>Why?</summary><p>Not this one. The card is fine. Only the answers it gets are wrong.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#windows-defender-firewall">Windows Defender Firewall</a></li><li><a href="../glossary/#srv-record">SRV record</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#windows-server/windows-networking-addresses-dns-and-the-firewal">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="group-policy-settings-for-every-machine.html">❮ Group Policy: settings for every machine · 8 min</a><a rel="next" href="hosting-web-apps-with-iis.html">Hosting web apps with IIS · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

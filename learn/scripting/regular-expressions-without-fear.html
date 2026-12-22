@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Regular expressions without fear · Shell Scripting &amp; Automation · Digital Study Hub</title>
+<meta name="description" content="A regular expression (regex) is a pattern for text. grep, sed, log tools, firewalls and pipeline rules all use them, so a little goes a long way. Learn…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/regular-expressions-without-fear.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Regular expressions without fear · Shell Scripting &amp; Automation · Digital Study Hub">
+<meta property="og:description" content="A regular expression (regex) is a pattern for text. grep, sed, log tools, firewalls and pipeline rules all use them, so a little goes a long way. Learn…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/regular-expressions-without-fear.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Regular expressions without fear · Shell Scripting &amp; Automation · Digital Study Hub">
+<meta name="twitter:description" content="A regular expression (regex) is a pattern for text. grep, sed, log tools, firewalls and pipeline rules all use them, so a little goes a long way. Learn…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Regular expressions without fear", "description": "A regular expression (regex) is a pattern for text. grep, sed, log tools, firewalls and pipeline rules all use them, so a little goes a long way. Learn…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/regular-expressions-without-fear.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Shell Scripting & Automation", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Shell Scripting & Automation", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/"}, {"@type": "ListItem", "position": 4, "name": "Regular expressions without fear", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/regular-expressions-without-fear.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Shell Scripting &amp; Automation</a></nav>
+<article><h1>Regular expressions without fear</h1>
+<p class="meta">beginner → intermediate · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>A regex describes the shape of the text you want, built from a few pieces and tested one step at a time.</p><p><b>After this page you can:</b></p><ul><li>Read the common pieces</li><li>Build a pattern step by step</li><li>Know when to use a parser instead</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>A regex is a stencil. You hold it over the text and it shows only what fits the holes. Start with a small stencil and cut one more hole at a time.</p></div>
+<div class="lead"><p>A <strong>regular expression</strong> (regex) is a pattern for text. <code>grep</code>, <code>sed</code>, log tools, firewalls and pipeline rules all use them, so a little goes a long way.</p>
+<p>Learn these pieces and you can read most of them:</p>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Means</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.</code></td>
+<td>any one character</td>
+<td><code>h.t</code> finds hat, hot</td>
+</tr>
+<tr>
+<td><code>[0-9]</code></td>
+<td>one character from this set</td>
+<td>a digit</td>
+</tr>
+<tr>
+<td><code>+</code> <code>*</code> <code>?</code></td>
+<td>one or more, any number, maybe one</td>
+<td><code>[0-9]+</code> a whole number</td>
+</tr>
+<tr>
+<td><code>^</code> <code>$</code></td>
+<td>start and end of the line</td>
+<td><code>^ERROR</code></td>
+</tr>
+<tr>
+<td><code>( \| )</code></td>
+<td>either one</td>
+<td><code>(warn\|error)</code></td>
+</tr>
+<tr>
+<td><code>\.</code></td>
+<td>a real dot</td>
+<td><code>app\.log</code></td>
+</tr>
+</tbody>
+</table>
+<p>Use <code>grep -E</code> so that <code>+</code>, <code>?</code> and <code>|</code> work without backslashes. Always put the pattern in <strong>single quotes</strong>, so the shell leaves it alone.</p>
+<p>Two mistakes cause most of the trouble. A bare <code>.</code> matches anything, so <code>10.0.0.1</code> also matches <code>10a0b0c1</code>. And <code>.*</code> is greedy: it takes as much as it can. Build the pattern one piece at a time against a real line, and test it on a line that should <strong>not</strong> match.</p>
+<p>If the data has structure, use a parser. JSON belongs to <code>jq</code>, not to regex.</p>
+<!-- simple: A regex is a stencil. You hold it over the text and it shows only what fits the holes. Start with a small stencil and cut one more hole at a time. -->
+<!-- deep: grep uses basic syntax, grep -E extended, and grep -P Perl-style with \d and lookarounds. Backtracking engines can take exponential time on patterns with nested repeats, such as (a+)+, which is a real denial-of-service risk when strangers choose the input. [[ $x =~ pattern ]] works in Bash, with the match in BASH_REMATCH. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>grep uses basic syntax, grep -E extended, and grep -P Perl-style with \d and lookarounds. Backtracking engines can take exponential time on patterns with nested repeats, such as (a+)+, which is a real denial-of-service risk when strangers choose the input. [[ $x =~ pattern ]] works in Bash, with the match in BASH_REMATCH.</p></div>
+<p class="flow"><b>The animation shows:</b> Log line → Pattern → Matches → Real answer. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Build a pattern, one piece at a time</h3><pre tabindex="0"><code class="language-bash">cd &quot;$(mktemp -d)&quot;
+cat &gt; app.log &lt;&lt;'LOG'
+2026-12-01 10:00:01 INFO  10.0.0.5 GET /home 200
+2026-12-01 10:00:02 ERROR 10.0.0.7 GET /pay 500
+2026-12-01 10:00:03 ERROR 10.0.0.7 GET /pay 502
+2026-12-01 10:00:04 WARN  10.0.0.9 GET /old 301
+LOG
+grep -cE '^2026' app.log                                     # every line starts with the year
+grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' app.log | sort | uniq -c | sort -rn | head -1
+grep -E ' 5[0-9]{2}$' app.log | wc -l                        # status codes that start with 5
+sed -E 's/([0-9]+\.[0-9]+)\.[0-9]+\.[0-9]+/\1.x.x/' app.log | head -1
+</code></pre>
+<p>Output from a real run:</p>
+<pre tabindex="0"><code class="language-text">4
+      2 10.0.0.7
+2
+2026-12-01 10:00:01 INFO  10.0.x.x GET /home 200
+</code></pre>
+<p><strong>Predict first.</strong> How many lines end in a status that starts with 5? <details><summary>Check your prediction</summary>Two, the 500 and the 502. The dollar sign keeps the pattern at the end of the line.</details></p>
+<p><strong>Trace it.</strong>
+1. The caret ties the pattern to the start of the line.
+2. The IP pattern is four groups of digits with real dots between them.
+3. {2} means exactly two more digits.
+4. sed keeps the first half of the address in \1 and hides the rest.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">grep -oE '[0-9]___\.[0-9]+' app.log
+grep -E '^ERROR|500___' app.log
+</code></pre>
+<details><summary>Check the blanks</summary><code>+</code>, <code>$</code></details>
+<h2>Try it</h2><p>Take five lines from a real log. Write a pattern that finds the IP addresses. Then write a line that should not match and check that it does not.</p>
+<h2>Exercise</h2><p>Match one or more digits.</p><pre tabindex="0"><code>grep -oE &#x27;[0-9]___&#x27; app.log</code></pre><p class="hint">Hint: The sign for &quot;one or more&quot;.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>`grep -E &#x27;10.0.0.1&#x27; access.log` also returns lines with 10.0.041. Why?</p><ul><li>The dot matches any character<details><summary>Why?</summary><p>Correct. Write 10\.0\.0\.1 to ask for real dots.</p></details></li><li>grep ignores numbers<details><summary>Why?</summary><p>Not this one. It treats digits as ordinary characters and matches them exactly.</p></details></li><li>-E turns the search off<details><summary>Why?</summary><p>Not this one. It only changes which signs are special.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#regular-expression">Regular expression</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#scripting/regular-expressions-without-fear">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="quality-and-linting.html">❮ Quality and linting · 8 min</a><a rel="next" href="reading-javascript-as-a-devops-engineer.html">Reading JavaScript as a DevOps engineer · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

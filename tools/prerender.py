@@ -136,6 +136,8 @@ def main():
         if p.get('summary') or p.get('objectives'):
             parts.append(f'<section class="glance"><p><b>At a glance</b> · about {p.get("mins", 5)} min</p><p>{e(p.get("summary", ""))}</p>' +
                          (('<p><b>After this page you can:</b></p><ul>' + ''.join(f'<li>{e(o)}</li>' for o in p['objectives']) + '</ul>') if p.get('objectives') else '') + '</section>')
+        if p.get('video'):
+            parts.append(f'<p class="cta"><a class="btn" href="https://www.youtube.com/watch?v={p["video"]}" rel="noopener">▶ Watch this lesson</a></p>')
         if L.get('simple'):
             parts.append(f'<div class="layer l1"><b class="t">In plain words</b>{md(L["simple"])}</div>')
         if p.get('concept'):
@@ -176,6 +178,9 @@ def main():
                'author': {'@type': 'Person', 'name': AUTHOR}, 'license': 'https://creativecommons.org/licenses/by/4.0/',
                'isPartOf': {'@type': 'Course', 'name': m['title'], 'url': BASE + f'learn/{m["id"]}/'}},
               crumbs([(SITE, ''), ('Modules', 'learn/'), (m['title'], f'learn/{m["id"]}/'), (p['title'], path)])]
+        if p.get('video'):
+            ld.append({'@context': 'https://schema.org', '@type': 'VideoObject', 'name': p['title'], 'description': p.get('summary') or desc, 'uploadDate': M['videoDate'],
+                       'thumbnailUrl': f'https://i.ytimg.com/vi/{p["video"]}/hqdefault.jpg', 'embedUrl': f'https://www.youtube-nocookie.com/embed/{p["video"]}'})
         d = out / m['id']
         d.mkdir(exist_ok=True)
         (ROOT / path).write_text(head(title, desc, path, '../../', ''.join(jsonld(x) for x in ld)) + chrome('../../', '\n'.join(parts)), encoding='utf-8')

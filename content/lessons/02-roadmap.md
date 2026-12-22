@@ -52,11 +52,11 @@ flowchart LR
 
 ## Core concepts
 ### The big picture: eight phases and the module map
-Think of the hub as a ladder of eight phases. The table lists the 25 core modules in order. The hub has 74 modules in all; the rest (networking in depth, more security, AI engineering, system design and backend) branch off this core.
+Think of the hub as a ladder of eight phases. The table lists the 25 core modules in order. The hub has 76 modules in all; the rest (networking in depth, more security, AI engineering, system design and backend) branch off this core.
 
 | Phase | Modules | Hours (about) | You can do this afterwards |
 |---|---|---|---|
-| 0 Orient | DevOps Introduction & Culture, this lesson | 10 | explain DevOps, the lifecycle and the four delivery metrics |
+| 0 Orient | DevOps Introduction & Culture, this lesson, Computer Fundamentals if you are new to computers | 10 | explain DevOps, the lifecycle and the four delivery metrics |
 | 1 Foundations | Linux for DevOps, Networking Essentials, Shell Scripting & Automation, Git & GitHub | 38 | run a server from the shell, debug DNS and ports, script a chore, work through pull requests |
 | 2 Containers | Docker & Compose, Container Security | 18 | package an app, run several containers, scan and sign an image |
 | 3 Pipelines | CI/CD & GitHub Actions, Jenkins, GitLab CI & Other Pipelines, Release Strategies & GitOps | 39 | build, test, scan and ship on every push; roll out with blue-green or canary; use Argo CD |
@@ -169,6 +169,24 @@ Short, regular practice beats marathons. Use a weekly rhythm: three focused stud
 
 <!-- simple: Learning sticks when you practise little and often, and when you test yourself. Do short focused sessions, build something, and close each session by rebuilding the lab without notes. If you cannot explain it out loud, you have not got it yet. -->
 <!-- deep: A weekly rhythm of three study blocks, one build block and one review block uses spaced repetition and retrieval practice, both well supported by research. Rebuilding without notes and teaching aloud expose the gaps that re-reading hides. -->
+
+### Specialist roles, and how to grow into them
+"DevOps engineer" is often the first job. These are the ones people move into. The skills overlap, so read the tasks in the advert and not the title.
+
+| Role | Main question | Add this to your DevOps base |
+|---|---|---|
+| **Cloud Security Engineer** | Who can reach what, and would we notice? | IAM, network policy, detection, a cloud security certificate |
+| **Kubernetes Engineer** | Can teams run safely on the shared cluster? | Cluster internals, networking, upgrades, operators |
+| **Infrastructure Engineer** | Is the ground solid? | Servers, storage, networks, Terraform, sometimes real hardware |
+| **Automation Engineer** | Why is a person still doing this? | Python, Ansible, APIs, testing |
+| **Cloud Architect** | Which design fits the need and the budget? | Several years of building, cost, trade-offs, writing and explaining |
+
+An **architect** is rarely a first job. The work is choosing between good options and defending the choice, and that comes from having lived with a few bad ones.
+
+A simple plan: do the DevOps path first, notice which tickets you enjoy, then take one path deeper for six months and publish one project in it.
+
+<!-- simple: DevOps is general medicine. After some years you may choose hearts or children. You still use the general training every day, and you choose by what you like doing, not by the name on the door. -->
+<!-- deep: Many companies use the titles freely, and a small company folds all five into one person. Pay follows scope: how many teams or how much money your decisions affect. The T shape is the usual advice: broad knowledge of everything, deep knowledge of one thing you can prove. -->
 
 ## Commands and examples
 ### Check the toolchain on your Ubuntu laptop
@@ -719,6 +737,39 @@ Write the first line of "A repeatable weekly rhythm": ___
 ```
 <details><summary>Check the blanks</summary><code>key</code></details>
 
+### Which role fits the tasks you enjoy?
+```python
+roles = {
+    "Cloud Security": {"iam", "alerts", "policy"},
+    "Kubernetes":     {"clusters", "networking", "upgrades"},
+    "Infrastructure": {"servers", "storage", "networking"},
+    "Automation":     {"python", "apis", "testing"},
+}
+you_enjoy = {"python", "apis", "alerts"}
+for role, tasks in sorted(roles.items(), key=lambda r: -len(r[1] & you_enjoy)):
+    print(f"{role:<15}{len(tasks & you_enjoy)} of {len(tasks)}")
+```
+Output from a real run:
+```text
+Automation     2 of 3
+Cloud Security 1 of 3
+Kubernetes     0 of 3
+Infrastructure 0 of 3
+```
+
+**Predict first.** Which role comes out on top for this list? <details><summary>Check your prediction</summary>Automation, with two of three. Change you_enjoy to your own list and run it again.</details>
+
+**Trace it.**
+1. Each role is a set of tasks.
+2. The & sign keeps the tasks that appear in both sets.
+3. Sorting by the size of the overlap puts the best fit first.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+overlap = tasks ___ you_enjoy
+```
+<details><summary>Check the blanks</summary><code>&amp;</code></details>
+
 ## Try it
 ### Lab 1: Make your personal roadmap
 Goal: create a skills tracker covering all 25 modules and pick your path.
@@ -957,6 +1008,13 @@ Goal: create the tiny status-board app with a test, a Makefile, a README and an 
 - [x] Changes can be reviewed and tested before they reach the shared mainline
 - [ ] It removes the need for tests
 > A branch isolates work until review and CI have checked it.
+
+### Which role mainly decides between several good designs and defends the choice?
+- [ ] Automation engineer
+- [ ] Kubernetes engineer
+- [x] Cloud architect
+- [ ] Junior DevOps engineer
+> Architects weigh needs, cost and risk. That judgement grows from building and running systems first.
 
 ## Cheat sheet
 | Command / term | What it does |

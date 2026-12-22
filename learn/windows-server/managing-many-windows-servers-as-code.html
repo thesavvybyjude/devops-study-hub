@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Managing many Windows servers as code · Windows Server and PowerShell · Digital Study Hub</title>
+<meta name="description" content="One server you can fix by hand. For twenty you need the same habits you use on Linux: describe what you want in a file, keep it in Git, and let a tool…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/managing-many-windows-servers-as-code.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Managing many Windows servers as code · Windows Server and PowerShell · Digital Study Hub">
+<meta property="og:description" content="One server you can fix by hand. For twenty you need the same habits you use on Linux: describe what you want in a file, keep it in Git, and let a tool…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/managing-many-windows-servers-as-code.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Managing many Windows servers as code · Windows Server and PowerShell · Digital Study Hub">
+<meta name="twitter:description" content="One server you can fix by hand. For twenty you need the same habits you use on Linux: describe what you want in a file, keep it in Git, and let a tool…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Managing many Windows servers as code", "description": "One server you can fix by hand. For twenty you need the same habits you use on Linux: describe what you want in a file, keep it in Git, and let a tool…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/managing-many-windows-servers-as-code.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Windows Server and PowerShell", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Windows Server and PowerShell", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/"}, {"@type": "ListItem", "position": 4, "name": "Managing many Windows servers as code", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/managing-many-windows-servers-as-code.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Windows Server and PowerShell</a></nav>
+<article><h1>Managing many Windows servers as code</h1>
+<p class="meta">beginner → intermediate · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>The same infrastructure-as-code habits work on Windows, with Ansible, DSC, Terraform and update rings.</p><p><b>After this page you can:</b></p><ul><li>Run Ansible against Windows hosts</li><li>Plan updates in rings</li><li>Say when a Windows container makes sense</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>You already know this story. Write down how the server should look, keep the paper in Git, and let a machine compare and fix. The words change on Windows. The idea does not.</p></div>
+<div class="lead"><p>One server you can fix by hand. For twenty you need the same habits you use on Linux: describe what you want in a file, keep it in Git, and let a tool apply it.</p>
+<ul>
+<li><strong>Ansible</strong> manages Windows from a Linux control machine over WinRM or SSH. Modules start with <code>ansible.windows.win_</code>, such as <code>win_feature</code>, <code>win_service</code> and <code>win_updates</code></li>
+<li><strong>PowerShell DSC</strong> (Desired State Configuration) describes the wanted state in PowerShell terms. Microsoft's newer DSC version 3 is a separate cross-platform tool</li>
+<li><strong>Terraform</strong> creates the machines, just as it does for Linux</li>
+<li><strong>Packer</strong> builds a patched Windows image, so new servers start ready</li>
+<li><strong>Windows containers</strong> exist too. They need a Windows host, their images are measured in gigabytes, and Kubernetes can run them on Windows nodes</li>
+</ul>
+<p><strong>Updates</strong> come monthly. Release them in rings: test machines first, then a small group, then everything, with restarts in a time window that people know about. Windows Server Update Services still works, although Microsoft no longer adds features to it.</p>
+<p>Many teams keep Windows for what truly needs it and move new services to Linux containers.</p>
+<!-- simple: You already know this story. Write down how the server should look, keep the paper in Git, and let a machine compare and fix. The words change on Windows. The idea does not. -->
+<!-- deep: Ansible ships PowerShell to the target instead of Python, so ordinary modules do not work on Windows hosts; use the win_ ones. For double-hop problems with file shares, use CredSSP or a become plugin with care. Windows container base images must match the host's Windows version unless you use Hyper-V isolation. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>Ansible ships PowerShell to the target instead of Python, so ordinary modules do not work on Windows hosts; use the win_ ones. For double-hop problems with file shares, use CredSSP or a become plugin with care. Windows container base images must match the host's Windows version unless you use Hyper-V isolation.</p></div>
+<p class="flow"><b>The animation shows:</b> Git → Ansible → Server 1 → Server 2 → Report. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>One playbook for the Windows group</h3><pre tabindex="0"><code class="language-yaml">- name: Web servers on Windows
+  hosts: windows_web
+  tasks:
+    - name: IIS is installed
+      ansible.windows.win_feature:
+        name: Web-Server
+        state: present
+        include_management_tools: true
+    - name: The home page is ours
+      ansible.windows.win_copy:
+        src: index.html
+        dest: C:\inetpub\wwwroot\index.html
+    - name: The web service is running and starts with Windows
+      ansible.windows.win_service:
+        name: W3SVC
+        state: started
+        start_mode: auto
+</code></pre>
+<p>Not run here: it needs Windows hosts. The inventory group also needs <code>ansible_connection: winrm</code> (or <code>ssh</code>) and a login from Ansible Vault.</p>
+<p><strong>Predict first.</strong> What should the second run report if nobody touched the servers? <details><summary>Check your prediction</summary>changed=0 for every host. The tasks describe a state, and the state is already true.</details></p>
+<p><strong>Trace it.</strong>
+1. win_feature adds the role only when it is missing.
+2. win_copy compares the file first and copies only a different one.
+3. win_service checks two things: running now, and starting with Windows.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">ansible.windows.win____:
+  name: W3SVC
+  state: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>service</code>, <code>started</code></details>
+<h2>Try it</h2><p>Take one Windows change you know and write it as an Ansible task. Say what the second run should report.</p>
+<h2>Exercise</h2><p>Which Ansible module installs a Windows role such as IIS?</p><pre tabindex="0"><code>ansible.windows.win____</code></pre><p class="hint">Hint: Windows roles and features share one word here.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>You run a playbook with the normal `apt` and `copy` modules against a Windows host. What happens?</p><ul><li>They fail, because Windows needs the win_ modules<details><summary>Why?</summary><p>Correct. Ordinary modules are Python for Unix systems. Windows hosts get PowerShell modules instead.</p></details></li><li>They work if WinRM is on<details><summary>Why?</summary><p>Not this one. WinRM only carries the commands. The modules must still understand Windows.</p></details></li><li>They install Linux on the server<details><summary>Why?</summary><p>Not this one. Ansible changes settings. It never replaces the operating system.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#desired-state-configuration">Desired State Configuration</a></li><li><a href="../glossary/#update-ring">Update ring</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#windows-server/managing-many-windows-servers-as-code">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="hosting-web-apps-with-iis.html">❮ Hosting web apps with IIS · 8 min</a><a rel="next" href="../network-devices-media/the-layer-map-which-device-works-where.html">The layer map: which device works where · 9 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

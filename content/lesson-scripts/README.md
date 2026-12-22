@@ -1,16 +1,18 @@
 # Every video script
 
-933 lesson videos and 74 covers. How they work: [docs/VIDEO-SCRIPTS.md](../../docs/VIDEO-SCRIPTS.md).
+965 lesson videos and 76 covers. How they work: [docs/VIDEO-SCRIPTS.md](../../docs/VIDEO-SCRIPTS.md).
 
 | Module | Lessons | Cover | Lesson time |
 |---|---|---|---|
 | DevOps Introduction & Culture | [12 lessons](01-intro.md) | [cover](../scripts/01-intro.md) | 9 min |
-| Roadmap & Career Path | [14 lessons](02-roadmap.md) | [cover](../scripts/02-roadmap.md) | 10 min |
+| Roadmap & Career Path | [15 lessons](02-roadmap.md) | [cover](../scripts/02-roadmap.md) | 11 min |
+| Computer Fundamentals: How the Machine Works | [10 lessons](75-computer-fundamentals.md) | [cover](../scripts/75-computer-fundamentals.md) | 7 min |
 | Linux for DevOps | [14 lessons](03-linux.md) | [cover](../scripts/03-linux.md) | 11 min |
 | Networking Essentials | [12 lessons](04-networking.md) | [cover](../scripts/04-networking.md) | 9 min |
-| Shell Scripting & Automation | [13 lessons](05-scripting.md) | [cover](../scripts/05-scripting.md) | 10 min |
-| Git & GitHub | [14 lessons](06-git.md) | [cover](../scripts/06-git.md) | 10 min |
+| Shell Scripting & Automation | [15 lessons](05-scripting.md) | [cover](../scripts/05-scripting.md) | 11 min |
+| Git & GitHub | [15 lessons](06-git.md) | [cover](../scripts/06-git.md) | 11 min |
 | Network Troubleshooting: ARP, DHCP and the Path of a URL | [12 lessons](07-network-troubleshooting.md) | [cover](../scripts/07-network-troubleshooting.md) | 8 min |
+| Windows Server and PowerShell | [11 lessons](76-windows-server.md) | [cover](../scripts/76-windows-server.md) | 7 min |
 | Network Devices, Cabling, Topologies and Ethernet | [8 lessons](69-network-devices-media.md) | [cover](../scripts/69-network-devices-media.md) | 6 min |
 | Switching, VLANs, Spanning Tree and Wireless | [8 lessons](70-switching-vlans-wireless.md) | [cover](../scripts/70-switching-vlans-wireless.md) | 6 min |
 | IPv4 Subnetting by Hand, IPv6, DHCP and NAT | [8 lessons](71-ip-addressing-dhcp-nat.md) | [cover](../scripts/71-ip-addressing-dhcp-nat.md) | 5 min |
@@ -22,22 +24,22 @@
 | Containers from Scratch: Namespaces, cgroups and Layers | [9 lessons](10-containers-scratch.md) | [cover](../scripts/10-containers-scratch.md) | 6 min |
 | CI/CD & GitHub Actions | [13 lessons](11-cicd.md) | [cover](../scripts/11-cicd.md) | 10 min |
 | Jenkins | [12 lessons](12-jenkins.md) | [cover](../scripts/12-jenkins.md) | 9 min |
-| GitLab CI & Other Pipelines | [15 lessons](13-gitlab.md) | [cover](../scripts/13-gitlab.md) | 11 min |
+| GitLab CI & Other Pipelines | [17 lessons](13-gitlab.md) | [cover](../scripts/13-gitlab.md) | 13 min |
 | Release Strategies & GitOps | [12 lessons](14-releases-gitops.md) | [cover](../scripts/14-releases-gitops.md) | 9 min |
 | AWS for DevOps | [18 lessons](15-aws.md) | [cover](../scripts/15-aws.md) | 13 min |
-| Azure, GCP & Serverless | [13 lessons](16-cloud-other.md) | [cover](../scripts/16-cloud-other.md) | 9 min |
-| Terraform & Infrastructure as Code | [14 lessons](17-terraform.md) | [cover](../scripts/17-terraform.md) | 10 min |
+| Azure, GCP & Serverless | [14 lessons](16-cloud-other.md) | [cover](../scripts/16-cloud-other.md) | 10 min |
+| Terraform & Infrastructure as Code | [15 lessons](17-terraform.md) | [cover](../scripts/17-terraform.md) | 10 min |
 | Ansible & Configuration Management | [13 lessons](18-ansible.md) | [cover](../scripts/18-ansible.md) | 9 min |
 | Project: A Cluster with Terraform and Ansible | [12 lessons](19-iac-cluster.md) | [cover](../scripts/19-iac-cluster.md) | 8 min |
 | Kubernetes | [16 lessons](20-kubernetes.md) | [cover](../scripts/20-kubernetes.md) | 12 min |
 | Kubernetes Security | [13 lessons](21-k8s-security.md) | [cover](../scripts/21-k8s-security.md) | 10 min |
 | Kubernetes by Hand: kubeadm, etcd and Upgrades | [14 lessons](22-k8s-by-hand.md) | [cover](../scripts/22-k8s-by-hand.md) | 10 min |
-| Monitoring, Logging & Observability | [15 lessons](23-observability.md) | [cover](../scripts/23-observability.md) | 10 min |
+| Monitoring, Logging & Observability | [16 lessons](23-observability.md) | [cover](../scripts/23-observability.md) | 11 min |
 | SRE, Incidents & Troubleshooting | [19 lessons](24-sre.md) | [cover](../scripts/24-sre.md) | 14 min |
 | Monitoring Deep Dive: PromQL, Alertmanager, LogQL and Traces | [13 lessons](25-monitoring-deep.md) | [cover](../scripts/25-monitoring-deep.md) | 9 min |
 | On-Call Shift and Final Practical | [14 lessons](26-oncall-final.md) | [cover](../scripts/26-oncall-final.md) | 10 min |
-| Enterprise DevOps, ITIL & Metrics | [12 lessons](27-enterprise.md) | [cover](../scripts/27-enterprise.md) | 9 min |
-| Microservices, APIs & Edge | [12 lessons](28-architecture.md) | [cover](../scripts/28-architecture.md) | 9 min |
+| Enterprise DevOps, ITIL & Metrics | [13 lessons](27-enterprise.md) | [cover](../scripts/27-enterprise.md) | 10 min |
+| Microservices, APIs & Edge | [13 lessons](28-architecture.md) | [cover](../scripts/28-architecture.md) | 10 min |
 | DevSecOps Pipeline | [11 lessons](29-devsecops.md) | [cover](../scripts/29-devsecops.md) | 8 min |
 | Security Foundations (Security+) | [18 lessons](30-security-foundations.md) | [cover](../scripts/30-security-foundations.md) | 14 min |
 | Threat Modeling & Security Requirements | [12 lessons](31-threat-modeling.md) | [cover](../scripts/31-threat-modeling.md) | 9 min |

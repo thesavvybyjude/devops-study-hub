@@ -178,6 +178,48 @@ Bash is weak at error handling, data structures, testing and scale. When a scrip
 <!-- simple: ShellCheck is a spell-checker for scripts. Run it every time. A good script is also safe to run twice: it checks before creating things so the second run changes nothing. Know when a script has grown big enough to deserve a real language. -->
 <!-- deep: ShellCheck finds quoting mistakes, bad tests and portability traps. Idempotent commands (<code>mkdir -p</code>, <code>ln -sf</code>) give the same result when repeated. When a script needs data structures, heavy parsing or tests, move to Python or Go rather than stretching bash. -->
 
+### Regular expressions without fear
+A **regular expression** (regex) is a pattern for text. `grep`, `sed`, log tools, firewalls and pipeline rules all use them, so a little goes a long way.
+
+Learn these pieces and you can read most of them:
+
+| Piece | Means | Example |
+|---|---|---|
+| `.` | any one character | `h.t` finds hat, hot |
+| `[0-9]` | one character from this set | a digit |
+| `+` `*` `?` | one or more, any number, maybe one | `[0-9]+` a whole number |
+| `^` `$` | start and end of the line | `^ERROR` |
+| `( \| )` | either one | `(warn\|error)` |
+| `\.` | a real dot | `app\.log` |
+
+Use `grep -E` so that `+`, `?` and `|` work without backslashes. Always put the pattern in **single quotes**, so the shell leaves it alone.
+
+Two mistakes cause most of the trouble. A bare `.` matches anything, so `10.0.0.1` also matches `10a0b0c1`. And `.*` is greedy: it takes as much as it can. Build the pattern one piece at a time against a real line, and test it on a line that should **not** match.
+
+If the data has structure, use a parser. JSON belongs to `jq`, not to regex.
+
+<!-- simple: A regex is a stencil. You hold it over the text and it shows only what fits the holes. Start with a small stencil and cut one more hole at a time. -->
+<!-- deep: grep uses basic syntax, grep -E extended, and grep -P Perl-style with \d and lookarounds. Backtracking engines can take exponential time on patterns with nested repeats, such as (a+)+, which is a real denial-of-service risk when strangers choose the input. [[ $x =~ pattern ]] works in Bash, with the match in BASH_REMATCH. -->
+
+### Reading JavaScript as a DevOps engineer
+You may never write a web app, but you will build, scan and run them, and many are JavaScript. You need to read the shape of a project, not to be an expert.
+
+JavaScript runs in two places: the **browser**, and **Node.js** on a server or in a pipeline. **TypeScript** is JavaScript with types, turned into JavaScript by a build step.
+
+Start with **`package.json`**. It names the project, lists its dependencies, and holds the **scripts** the team uses. `npm run build` just runs the line called build. Next to it is **`package-lock.json`**, which records the exact version of everything.
+
+- `npm ci` installs exactly what the lock file says. Use it in pipelines
+- `npm install` may change the lock file. Use it on your laptop
+- `node_modules` is the result. Never commit it
+- `npm audit` checks for known vulnerabilities
+
+In the code, three things matter for operations: **`process.env.PORT`** reads an environment variable, **`async` and `await`** wait for slow work without blocking, and an error nobody catches ends the process.
+
+Install scripts of packages run on your machine. In pipelines, `npm ci --ignore-scripts` is safer when your build allows it.
+
+<!-- simple: package.json is the recipe card, the lock file is the exact shopping list with brands, and node_modules is the bag of shopping. You keep the card and the list, and you throw the bag away. -->
+<!-- deep: Node runs JavaScript on one main thread with an event loop, so one long calculation blocks every request, while waiting for the network does not. Handle SIGTERM and close the server, or Kubernetes will cut off requests in progress. Version ranges such as ^1.4.0 allow any 1.x from 1.4.0 up; the lock file removes that freedom. -->
+
 ## Commands and examples
 ### Your first script, step by step
 Create, make executable, run. Use `touch` or an editor; `touch` is the form safe inside automation because it never opens an editor.
@@ -672,6 +714,84 @@ ls -___ original.txt hard.txt soft.txt
 ```
 <details><summary>Check the blanks</summary><code>hard</code>, <code>s</code>, <code>li</code></details>
 
+### Build a pattern, one piece at a time
+```bash
+cd "$(mktemp -d)"
+cat > app.log <<'LOG'
+2026-12-01 10:00:01 INFO  10.0.0.5 GET /home 200
+2026-12-01 10:00:02 ERROR 10.0.0.7 GET /pay 500
+2026-12-01 10:00:03 ERROR 10.0.0.7 GET /pay 502
+2026-12-01 10:00:04 WARN  10.0.0.9 GET /old 301
+LOG
+grep -cE '^2026' app.log                                     # every line starts with the year
+grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' app.log | sort | uniq -c | sort -rn | head -1
+grep -E ' 5[0-9]{2}$' app.log | wc -l                        # status codes that start with 5
+sed -E 's/([0-9]+\.[0-9]+)\.[0-9]+\.[0-9]+/\1.x.x/' app.log | head -1
+```
+Output from a real run:
+```text
+4
+      2 10.0.0.7
+2
+2026-12-01 10:00:01 INFO  10.0.x.x GET /home 200
+```
+
+**Predict first.** How many lines end in a status that starts with 5? <details><summary>Check your prediction</summary>Two, the 500 and the 502. The dollar sign keeps the pattern at the end of the line.</details>
+
+**Trace it.**
+1. The caret ties the pattern to the start of the line.
+2. The IP pattern is four groups of digits with real dots between them.
+3. {2} means exactly two more digits.
+4. sed keeps the first half of the address in \1 and hides the rest.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+grep -oE '[0-9]___\.[0-9]+' app.log
+grep -E '^ERROR|500___' app.log
+```
+<details><summary>Check the blanks</summary><code>+</code>, <code>$</code></details>
+
+### Read a small app and feed it settings
+```bash
+cd "$(mktemp -d)"
+cat > package.json <<'JSON'
+{ "name": "hello", "version": "1.0.0", "scripts": { "start": "node app.js", "test": "node -e \"process.exit(0)\"" } }
+JSON
+cat > app.js <<'JS'
+const port = process.env.PORT || 3000;
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+async function main() {
+  await wait(10);
+  console.log(`would listen on ${port}`);
+}
+main().catch((e) => { console.error(e.message); process.exit(1); });
+JS
+npm start --silent
+PORT=8080 npm start --silent
+npm test --silent && echo "tests passed, exit code $?"
+```
+Output from a real run:
+```text
+would listen on 3000
+would listen on 8080
+tests passed, exit code 0
+```
+
+**Predict first.** What does the second run print, and why? <details><summary>Check your prediction</summary>would listen on 8080. The environment variable is set for that one command, so the app uses it instead of its default.</details>
+
+**Trace it.**
+1. npm start runs the line called start in package.json.
+2. process.env.PORT is empty the first time, so the default 3000 is used.
+3. await lets other work happen during the pause.
+4. The catch at the end turns a surprise into exit code 1.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+const port = process.___.PORT || 3000;
+main().___((e) => process.exit(1));
+```
+<details><summary>Check the blanks</summary><code>env</code>, <code>catch</code></details>
+
 ## Try it
 ### Lab 1: Hello script and the permission bit
 Goal: write, run and break a first script to understand shebang and permissions.
@@ -907,6 +1027,20 @@ Goal: attach one script to the pipeline of the running project (a small web app 
 - [x] dig
 - [ ] chmod
 > <code>dig</code> asks resolvers for records and shows TTLs and answers.
+
+### Which pattern matches a real dot in `grep -E`?
+- [ ] `.`
+- [x] `\.`
+- [ ] `*`
+- [ ] `^`
+> A bare dot matches any character. The backslash makes it a real one.
+
+### Which command should a pipeline use to install JavaScript dependencies?
+- [x] npm ci
+- [ ] npm install --force
+- [ ] npm update
+- [ ] npm publish
+> npm ci installs exactly what the lock file lists and fails if the two files disagree.
 
 ## Cheat sheet
 | Command / term | What it does |

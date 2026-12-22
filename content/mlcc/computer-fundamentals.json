@@ -1,0 +1,331 @@
+{
+ "what-a-computer-actually-does": {
+  "summary": "A computer takes input, keeps it in memory, works on it in the CPU one tiny step at a time, and writes what must last to storage.",
+  "objectives": [
+   "Name the four parts and the job of each",
+   "Describe the fetch, decode, execute loop",
+   "Say what is lost when the power goes"
+  ],
+  "terms": [
+   "CPU",
+   "RAM",
+   "Fetch-decode-execute cycle"
+  ],
+  "cyu": {
+   "q": "You are typing a document and the power cuts before you save. Where was the lost text?",
+   "options": [
+    {
+     "t": "In memory (RAM)",
+     "ok": true,
+     "why": "RAM is wiped the moment the power goes, and unsaved text only lived there."
+    },
+    {
+     "t": "In storage",
+     "ok": false,
+     "why": "Storage keeps its data without power, so saved text would still be there."
+    },
+    {
+     "t": "In the CPU",
+     "ok": false,
+     "why": "The CPU only holds a few values for a moment. A whole document never lives inside it."
+    }
+   ]
+  }
+ },
+ "bits-bytes-and-binary": {
+  "summary": "Bits are switches, eight make a byte, hex is a short way to write them, and GB and GiB are not the same size.",
+  "objectives": [
+   "Convert a byte between binary, hex and decimal",
+   "Say why a byte stops at 255",
+   "Tell GB from GiB"
+  ],
+  "terms": [
+   "Bit",
+   "Byte",
+   "Hexadecimal"
+  ],
+  "cyu": {
+   "q": "A new 500 GB disk shows up as 465 GiB. What happened?",
+   "options": [
+    {
+     "t": "Nothing is missing, the two units are different sizes",
+     "ok": true,
+     "why": "500 billion bytes divided by 2 to the power of 30 is about 465. The disk is complete."
+    },
+    {
+     "t": "The operating system uses 35 GB",
+     "ok": false,
+     "why": "The system does take space, but this gap appears on an empty disk too."
+    },
+    {
+     "t": "The disk is faulty",
+     "ok": false,
+     "why": "A faulty disk gives read errors. It does not shrink by exactly this ratio."
+    }
+   ]
+  }
+ },
+ "cores-threads-and-cpu-architecture": {
+  "summary": "Cores are real workers, hardware threads share a core, and the architecture decides which programs can run at all.",
+  "objectives": [
+   "Tell a core from a thread and a vCPU",
+   "Say when more cores help",
+   "Explain an exec format error"
+  ],
+  "terms": [
+   "Core",
+   "vCPU",
+   "arm64"
+  ],
+  "cyu": {
+   "q": "A task cannot be split into parts and takes one hour on one core. What will eight cores of the same speed do for it?",
+   "options": [
+    {
+     "t": "It still takes one hour",
+     "ok": true,
+     "why": "Only one core can work on a task that cannot be split. The other seven wait."
+    },
+    {
+     "t": "It takes about eight minutes",
+     "ok": false,
+     "why": "That needs work which divides into eight equal, independent parts."
+    },
+    {
+     "t": "It fails",
+     "ok": false,
+     "why": "Extra idle cores do no harm. The task simply runs at the same speed."
+    }
+   ]
+  }
+ },
+ "memory-ram-cache-and-swap": {
+  "summary": "RAM is fast and temporary, caches are faster and tiny, swap is slow, and the OOM killer steps in when all of it runs out.",
+  "objectives": [
+   "Order cache, RAM, disk and network by speed",
+   "Read free -h correctly",
+   "Explain exit code 137"
+  ],
+  "terms": [
+   "Cache",
+   "Swap",
+   "OOM killer"
+  ],
+  "cyu": {
+   "q": "`free -h` shows 200 MiB free and 6 GiB available. What should you do?",
+   "options": [
+    {
+     "t": "Nothing, the server is fine",
+     "ok": true,
+     "why": "Most of the used memory is file cache, which Linux hands back as soon as a program needs it."
+    },
+    {
+     "t": "Restart the server",
+     "ok": false,
+     "why": "A restart empties the cache and makes the machine slower for a while."
+    },
+    {
+     "t": "Buy more memory at once",
+     "ok": false,
+     "why": "Available is 6 GiB, so programs still have plenty of room."
+    }
+   ]
+  }
+ },
+ "disks-partitions-and-filesystems": {
+  "summary": "A disk becomes useful in three steps, partition, filesystem and mount, and it can run out of speed or labels as well as space.",
+  "objectives": [
+   "Compare HDD, SSD and NVMe",
+   "Put partition, filesystem and mount in order",
+   "Tell throughput from IOPS"
+  ],
+  "terms": [
+   "Filesystem",
+   "IOPS",
+   "Inode"
+  ],
+  "cyu": {
+   "q": "A database is slow. The disk moves only 20 MB per second but is at its limit of 3,000 IOPS. What will help?",
+   "options": [
+    {
+     "t": "A disk with more IOPS",
+     "ok": true,
+     "why": "The database makes many small reads, so the count per second is the limit, not the megabytes."
+    },
+    {
+     "t": "A disk with more throughput",
+     "ok": false,
+     "why": "It uses only 20 MB per second, so moving bigger amounts is not the problem."
+    },
+    {
+     "t": "A bigger disk with the same limits",
+     "ok": false,
+     "why": "Extra space does not help on its own. The number of operations stays the same."
+    }
+   ]
+  }
+ },
+ "from-the-power-button-to-the-login-screen": {
+  "summary": "Firmware, bootloader, kernel and first process hand over in a fixed order, so the place where it stops tells you where to look.",
+  "objectives": [
+   "Put the four boot steps in order",
+   "Match a boot failure to its step",
+   "Say what Secure Boot checks"
+  ],
+  "terms": [
+   "UEFI",
+   "Bootloader",
+   "Kernel"
+  ],
+  "cyu": {
+   "q": "A server stops at a `grub>` prompt after a disk change. Which step failed?",
+   "options": [
+    {
+     "t": "The bootloader could not find its files or kernel",
+     "ok": true,
+     "why": "GRUB is running, so the firmware did its job. It just cannot find what to load next."
+    },
+    {
+     "t": "The firmware",
+     "ok": false,
+     "why": "The firmware already found and started GRUB."
+    },
+    {
+     "t": "The web server service",
+     "ok": false,
+     "why": "Services start much later, long after the kernel is running."
+    }
+   ]
+  }
+ },
+ "what-an-operating-system-does": {
+  "summary": "The operating system shares the CPU, protects memory, offers files and network, and checks permissions on every request.",
+  "objectives": [
+   "Name the four jobs of an operating system",
+   "Explain a system call",
+   "Say why a bad driver can crash everything"
+  ],
+  "terms": [
+   "Operating system",
+   "System call",
+   "User mode"
+  ],
+  "cyu": {
+   "q": "One program crashes, and the rest of the machine carries on. Why?",
+   "options": [
+    {
+     "t": "The kernel gives each program its own protected memory",
+     "ok": true,
+     "why": "A crash damages only the memory of that program, and the kernel cleans it up."
+    },
+    {
+     "t": "The other programs are on another CPU core",
+     "ok": false,
+     "why": "Programs share cores all the time. Memory protection is what keeps them apart."
+    },
+    {
+     "t": "The hardware restarted the program",
+     "ok": false,
+     "why": "Hardware does not know about programs. Restarting is a job for a service manager."
+    }
+   ]
+  }
+ },
+ "text-files-encodings-and-line-endings": {
+  "summary": "Text is bytes plus an encoding, and Windows and Linux end lines differently, which breaks scripts in a way you cannot see.",
+  "objectives": [
+   "Say why UTF-8 is the safe choice",
+   "Recognise and fix CRLF problems",
+   "Prevent them with .gitattributes"
+  ],
+  "terms": [
+   "UTF-8",
+   "CRLF"
+  ],
+  "cyu": {
+   "q": "A script fails with `bad interpreter: /bin/bash^M`. What is wrong?",
+   "options": [
+    {
+     "t": "The file has Windows line endings",
+     "ok": true,
+     "why": "The carriage return became part of the interpreter's name, and no such program exists."
+    },
+    {
+     "t": "Bash is not installed",
+     "ok": false,
+     "why": "The message would name /bin/bash without the ^M at the end."
+    },
+    {
+     "t": "The script is not executable",
+     "ok": false,
+     "why": "That gives \"Permission denied\", not a bad interpreter."
+    }
+   ]
+  }
+ },
+ "virtual-machines-and-hypervisors": {
+  "summary": "A hypervisor cuts one real server into several separate computers, and a container is lighter because it shares the host's kernel.",
+  "objectives": [
+   "Tell type 1 from type 2",
+   "Compare a VM with a container",
+   "Say why a snapshot is not a backup"
+  ],
+  "terms": [
+   "Virtual machine",
+   "Hypervisor",
+   "Snapshot"
+  ],
+  "cyu": {
+   "q": "You need to run an app that only works on Windows, on a Linux host. Which choice works?",
+   "options": [
+    {
+     "t": "A Windows virtual machine",
+     "ok": true,
+     "why": "A VM brings its own kernel, so the host can be Linux."
+    },
+    {
+     "t": "A Windows container on the Linux host",
+     "ok": false,
+     "why": "Containers share the host's kernel, and a Linux kernel cannot run Windows programs."
+    },
+    {
+     "t": "A Linux container with the app copied in",
+     "ok": false,
+     "why": "The app still needs Windows. Copying the files does not change that."
+    }
+   ]
+  }
+ },
+ "servers-and-data-centres": {
+  "summary": "Servers are built to be left alone, data centres keep a spare of everything, and cloud zones are separate data centres you can rent.",
+  "objectives": [
+   "Say what makes a server different from a desktop",
+   "Explain N+1",
+   "Map region and zone to real buildings"
+  ],
+  "terms": [
+   "Data centre",
+   "Redundancy",
+   "Availability Zone"
+  ],
+  "cyu": {
+   "q": "Two copies of your app run on two servers in the same rack. What can still take both down?",
+   "options": [
+    {
+     "t": "The rack's switch or power strip failing",
+     "ok": true,
+     "why": "Both servers share it, so one fault removes both copies."
+    },
+    {
+     "t": "One failed disk",
+     "ok": false,
+     "why": "Each server has its own disks, so only one copy would be affected."
+    },
+    {
+     "t": "A crash of one operating system",
+     "ok": false,
+     "why": "Each server runs its own. The other copy keeps working."
+    }
+   ]
+  }
+ }
+}

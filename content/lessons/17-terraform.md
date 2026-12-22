@@ -155,6 +155,23 @@ Known Terraform weaknesses: state is a single point of failure, drift is not aut
 <!-- simple: Terraform describes what should exist, Ansible configures what runs on it, and tools like Pulumi, CloudFormation and CDK are alternatives with different trade-offs. -->
 <!-- deep: Terraform and OpenTofu are declarative and multi-cloud with state. Ansible is agentless and procedural for configuration. Pulumi and CDK use general-purpose languages. CloudFormation is AWS-native. -->
 
+### OpenTofu: the open fork, and when it matters
+In August 2023 HashiCorp changed Terraform's licence from open source to the **Business Source License**. Using it to manage your own infrastructure is still allowed. Building a competing product on it is not. Part of the community copied the last open version and continued it as **OpenTofu**, which now belongs to the Linux Foundation and is a CNCF project.
+
+For daily work they feel the same. OpenTofu reads the same `.tf` files, and the command is `tofu` in place of `terraform`: `tofu init`, `tofu plan`, `tofu apply`. Most providers work with both.
+
+They have grown apart since then, in small ways. OpenTofu added **state encryption** built in, for example, and Terraform has features of its own. The longer a project uses special features of one, the harder it is to move.
+
+- **New project, free choice:** either is fine. Pick one and write it down
+- **Company uses HCP Terraform or already has support:** stay with Terraform
+- **Licence rules demand open source, or you want built-in state encryption:** OpenTofu
+- **Never mix them** on the same state file
+
+Check the current versions and notes before you move. This area still changes quickly.
+
+<!-- simple: Two cooks learned from the same recipe book. One kitchen now has house rules about who may sell the food, and the other stayed open to all. The dishes are still nearly the same, but each cook has begun to add new ones. -->
+<!-- deep: Terraform is under BSL 1.1 since version 1.6 and OpenTofu is under MPL 2.0. State formats started out the same, but either tool may write a version that the other refuses, so back up the state before a move and test with a plan that shows no changes. OpenTofu uses its own registry at registry.opentofu.org. -->
+
 ## Commands and examples
 ### Install Terraform on Ubuntu (HashiCorp apt repo)
 Use the signed package repository; avoid manual downloads that break your PATH.
@@ -877,6 +894,42 @@ terraform output -___ vps_ip
 ```
 <details><summary>Check the blanks</summary><code>raw</code></details>
 
+### Plan and apply with OpenTofu, no cloud account
+`terraform_data` is built in, so nothing is downloaded and nothing is rented.
+```bash
+cd "$(mktemp -d)"
+cat > main.tf <<'TF'
+variable "env" { default = "lab" }
+resource "terraform_data" "site" { input = "site-${var.env}" }
+output "name" { value = terraform_data.site.output }
+TF
+tofu init -no-color | grep -i 'successfully'
+tofu apply -auto-approve -no-color | grep -E 'Apply complete|name ='
+tofu plan -no-color | grep 'No changes'
+```
+Output from a real run:
+```text
+OpenTofu has been successfully initialized!
+  + name = (known after apply)
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+name = "site-lab"
+No changes. Your infrastructure matches the configuration.
+```
+
+**Predict first.** What does the second plan say, after the apply? <details><summary>Check your prediction</summary>No changes. The real state already matches the files. I ran it with OpenTofu 1.10.6.</details>
+
+**Trace it.**
+1. The files are ordinary HCL and would work with Terraform too.
+2. init prepares the folder.
+3. apply creates the pretend resource and prints the output.
+4. The second plan proves that nothing is left to do.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+___ init && tofu ___
+```
+<details><summary>Check the blanks</summary><code>tofu</code>, <code>apply</code></details>
+
 ## Try it
 ### Lab 1: First apply, state and destroy (local, free)
 Goal: install Terraform, run the full workflow and read the state.
@@ -1107,6 +1160,13 @@ Goal: take one app (Express API plus React web, from the DevOps Advanced layout 
 - [ ] Never
 - [x] From CI with reviewed changes
 > CI gives a single accountable identity and an audit trail.
+
+### What is the safest rule for a team that likes both Terraform and OpenTofu?
+- [ ] Let everyone choose per run
+- [x] Choose one tool per project and enforce it in the pipeline
+- [ ] Use both on the same state so it stays in sync
+- [ ] Delete the state between runs
+> The state may become unreadable for the other tool. One project, one tool.
 
 ## Cheat sheet
 | Command / term | What it does |

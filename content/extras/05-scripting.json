@@ -12,27 +12,110 @@
       "motion": {
         "title": "How the shebang picks the interpreter",
         "nodes": [
-          {"id": "file", "label": "hello.sh", "icon": "doc", "x": 0, "y": 2},
-          {"id": "kernel", "label": "Kernel", "icon": "gear", "x": 3, "y": 2},
-          {"id": "bash", "label": "/bin/bash", "icon": "terminal", "x": 6, "y": 2},
-          {"id": "out", "label": "Output", "icon": "check", "x": 6, "y": 0}
+          {
+            "id": "file",
+            "label": "hello.sh",
+            "icon": "doc",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "kernel",
+            "label": "Kernel",
+            "icon": "gear",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "id": "bash",
+            "label": "/bin/bash",
+            "icon": "terminal",
+            "x": 6,
+            "y": 2
+          },
+          {
+            "id": "out",
+            "label": "Output",
+            "icon": "check",
+            "x": 6,
+            "y": 0
+          }
         ],
         "edges": [
-          {"from": "file", "to": "kernel"},
-          {"from": "kernel", "to": "bash"},
-          {"from": "bash", "to": "out", "dashed": true}
+          {
+            "from": "file",
+            "to": "kernel"
+          },
+          {
+            "from": "kernel",
+            "to": "bash"
+          },
+          {
+            "from": "bash",
+            "to": "out",
+            "dashed": true
+          }
         ],
         "steps": [
-          {"say": "You run ./hello.sh. The kernel opens the file and reads the very first line.", "flow": [["file", "kernel"]], "glow": ["file"]},
-          {"say": "The shebang names the interpreter that must run this file, here /bin/bash.", "badge": [{"node": "file", "text": "#!/bin/bash"}], "glow": ["kernel"]},
-          {"say": "The kernel starts bash and hands it the rest of the file.", "flow": [["kernel", "bash"]], "glow": ["bash"]},
-          {"say": "Bash runs each command in order and prints the greeting on your screen.", "flow": [["bash", "out"]], "glow": ["out"]}
+          {
+            "say": "You run ./hello.sh. The kernel opens the file and reads the very first line.",
+            "flow": [
+              [
+                "file",
+                "kernel"
+              ]
+            ],
+            "glow": [
+              "file"
+            ]
+          },
+          {
+            "say": "The shebang names the interpreter that must run this file, here /bin/bash.",
+            "badge": [
+              {
+                "node": "file",
+                "text": "#!/bin/bash"
+              }
+            ],
+            "glow": [
+              "kernel"
+            ]
+          },
+          {
+            "say": "The kernel starts bash and hands it the rest of the file.",
+            "flow": [
+              [
+                "kernel",
+                "bash"
+              ]
+            ],
+            "glow": [
+              "bash"
+            ]
+          },
+          {
+            "say": "Bash runs each command in order and prints the greeting on your screen.",
+            "flow": [
+              [
+                "bash",
+                "out"
+              ]
+            ],
+            "glow": [
+              "out"
+            ]
+          }
         ]
       },
       "exercise": {
         "q": "Complete the first line so the kernel runs the file with bash.",
         "code": "#!___",
-        "answers": [["/bin/bash", "/usr/bin/env bash"]],
+        "answers": [
+          [
+            "/bin/bash",
+            "/usr/bin/env bash"
+          ]
+        ],
         "hint": "It is the full path to the bash program."
       },
       "activity": "Create hello.sh containing a shebang line and `echo \"Hello from $(hostname)\"`, then run it with `bash hello.sh`. You should see your computer's name in the greeting."
@@ -47,7 +130,11 @@
       "exercise": {
         "q": "Give the owner full rights, the group read and run, and others nothing.",
         "code": "chmod ___ deploy.sh",
-        "answers": [["750"]],
+        "answers": [
+          [
+            "750"
+          ]
+        ],
         "hint": "Add 4, 2 and 1 for the owner, then 4 and 1 for the group."
       },
       "activity": "Make a file with `touch t.sh` and try `./t.sh`; you get Permission denied. Run `chmod u+x t.sh`, check `ls -l t.sh` for an x in the first group of letters, and try again."
@@ -62,26 +149,111 @@
       "motion": {
         "title": "An empty variable, and the guard that stops it",
         "nodes": [
-          {"id": "var", "label": "$dir (empty)", "icon": "box", "x": 0, "y": 2},
-          {"id": "shell", "label": "Shell expands", "icon": "gear", "x": 3, "y": 2},
-          {"id": "bad", "label": "rm -rf /", "icon": "fire", "x": 6, "y": 0},
-          {"id": "guard", "label": "set -u", "icon": "shield", "x": 6, "y": 4}
+          {
+            "id": "var",
+            "label": "$dir (empty)",
+            "icon": "box",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "shell",
+            "label": "Shell expands",
+            "icon": "gear",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "id": "bad",
+            "label": "rm -rf /",
+            "icon": "fire",
+            "x": 6,
+            "y": 0
+          },
+          {
+            "id": "guard",
+            "label": "set -u",
+            "icon": "shield",
+            "x": 6,
+            "y": 4
+          }
         ],
         "edges": [
-          {"from": "var", "to": "shell"},
-          {"from": "shell", "to": "bad", "dashed": true}
+          {
+            "from": "var",
+            "to": "shell"
+          },
+          {
+            "from": "shell",
+            "to": "bad",
+            "dashed": true
+          }
         ],
         "steps": [
-          {"say": "The variable dir is empty, perhaps because of a typo earlier in the script.", "glow": ["var"]},
-          {"say": "Unquoted, the shell expands dir to nothing, so the command turns into a dangerous one.", "flow": [["var", "shell"]], "show": ["bad"], "badge": [{"node": "bad", "text": "danger"}]},
-          {"say": "Now add set -u. The shell sees an unset variable and refuses to go on.", "show": ["guard"], "glow": ["guard"], "flow": [["var", "guard"]], "hide": ["bad"]},
-          {"say": "The script stops with a clear error before anything is deleted.", "badge": [{"node": "guard", "text": "stopped"}], "glow": ["guard"]}
+          {
+            "say": "The variable dir is empty, perhaps because of a typo earlier in the script.",
+            "glow": [
+              "var"
+            ]
+          },
+          {
+            "say": "Unquoted, the shell expands dir to nothing, so the command turns into a dangerous one.",
+            "flow": [
+              [
+                "var",
+                "shell"
+              ]
+            ],
+            "show": [
+              "bad"
+            ],
+            "badge": [
+              {
+                "node": "bad",
+                "text": "danger"
+              }
+            ]
+          },
+          {
+            "say": "Now add set -u. The shell sees an unset variable and refuses to go on.",
+            "show": [
+              "guard"
+            ],
+            "glow": [
+              "guard"
+            ],
+            "flow": [
+              [
+                "var",
+                "guard"
+              ]
+            ],
+            "hide": [
+              "bad"
+            ]
+          },
+          {
+            "say": "The script stops with a clear error before anything is deleted.",
+            "badge": [
+              {
+                "node": "guard",
+                "text": "stopped"
+              }
+            ],
+            "glow": [
+              "guard"
+            ]
+          }
         ]
       },
       "exercise": {
         "q": "Use the value of PORT, or 8080 when PORT is not set.",
         "code": "echo \"${PORT___8080}\"",
-        "answers": [[":-"]],
+        "answers": [
+          [
+            ":-"
+          ]
+        ],
         "hint": "A colon followed by a dash gives a default value."
       },
       "activity": "Run `today=$(date +%F); echo \"Today is $today\"` in your terminal. It prints today's date in year-month-day form."
@@ -96,27 +268,117 @@
       "motion": {
         "title": "A missing argument becomes a failed CI step",
         "nodes": [
-          {"id": "you", "label": "Terminal", "icon": "terminal", "x": 0, "y": 2},
-          {"id": "script", "label": "deploy.sh", "icon": "doc", "x": 3, "y": 2},
-          {"id": "ci", "label": "CI job", "icon": "robot", "x": 6, "y": 2},
-          {"id": "err", "label": "stderr", "icon": "bell", "x": 3, "y": 4}
+          {
+            "id": "you",
+            "label": "Terminal",
+            "icon": "terminal",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "script",
+            "label": "deploy.sh",
+            "icon": "doc",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "id": "ci",
+            "label": "CI job",
+            "icon": "robot",
+            "x": 6,
+            "y": 2
+          },
+          {
+            "id": "err",
+            "label": "stderr",
+            "icon": "bell",
+            "x": 3,
+            "y": 4
+          }
         ],
         "edges": [
-          {"from": "you", "to": "script"},
-          {"from": "script", "to": "ci", "dashed": true}
+          {
+            "from": "you",
+            "to": "script"
+          },
+          {
+            "from": "script",
+            "to": "ci",
+            "dashed": true
+          }
         ],
         "steps": [
-          {"say": "You run deploy.sh with only one argument, but the script needs two.", "flow": [["you", "script"]], "badge": [{"node": "script", "text": "$# = 1"}]},
-          {"say": "The script compares the count to two and finds a mismatch.", "glow": ["script"]},
-          {"say": "It prints a usage line to stderr, so standard output stays clean.", "show": ["err"], "flow": [["script", "err"]]},
-          {"say": "Then exit 1 hands a non-zero code back to whoever called the script.", "badge": [{"node": "script", "text": "exit 1"}], "flow": [["script", "ci"]]},
-          {"say": "The CI job reads that code and marks the step as failed.", "set": [{"node": "ci", "label": "CI: failed"}], "glow": ["ci"]}
+          {
+            "say": "You run deploy.sh with only one argument, but the script needs two.",
+            "flow": [
+              [
+                "you",
+                "script"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "script",
+                "text": "$# = 1"
+              }
+            ]
+          },
+          {
+            "say": "The script compares the count to two and finds a mismatch.",
+            "glow": [
+              "script"
+            ]
+          },
+          {
+            "say": "It prints a usage line to stderr, so standard output stays clean.",
+            "show": [
+              "err"
+            ],
+            "flow": [
+              [
+                "script",
+                "err"
+              ]
+            ]
+          },
+          {
+            "say": "Then exit 1 hands a non-zero code back to whoever called the script.",
+            "badge": [
+              {
+                "node": "script",
+                "text": "exit 1"
+              }
+            ],
+            "flow": [
+              [
+                "script",
+                "ci"
+              ]
+            ]
+          },
+          {
+            "say": "The CI job reads that code and marks the step as failed.",
+            "set": [
+              {
+                "node": "ci",
+                "label": "CI: failed"
+              }
+            ],
+            "glow": [
+              "ci"
+            ]
+          }
         ]
       },
       "exercise": {
         "q": "Print how many arguments the script received.",
         "code": "echo \"got ___ arguments\"",
-        "answers": [["$#"]],
+        "answers": [
+          [
+            "$#"
+          ]
+        ],
         "hint": "It is a dollar sign followed by a hash."
       },
       "activity": "Save `echo \"first: $1, count: $#\"; exit 3` as args.sh, run `bash args.sh a b`, then type `echo $?`. You see the count 2 and then the number 3."
@@ -129,7 +391,12 @@
       "exercise": {
         "q": "Test that notes.txt exists as a regular file.",
         "code": "if [[ ___ notes.txt ]]; then echo yes; fi",
-        "answers": [["-f", "-e"]],
+        "answers": [
+          [
+            "-f",
+            "-e"
+          ]
+        ],
         "hint": "Think f for file."
       },
       "activity": "Type `if [[ -d /etc ]]; then echo found; fi` and then the same with `/nope`. The first prints found, the second prints nothing."
@@ -144,27 +411,112 @@
       "motion": {
         "title": "A for loop filters numbers one at a time",
         "nodes": [
-          {"id": "list", "label": "{1..100}", "icon": "doc", "x": 0, "y": 2},
-          {"id": "loop", "label": "for i", "icon": "gear", "x": 3, "y": 2},
-          {"id": "test", "label": "3 or 5, not 15", "icon": "check", "x": 6, "y": 2},
-          {"id": "out", "label": "echo i", "icon": "terminal", "x": 6, "y": 0}
+          {
+            "id": "list",
+            "label": "{1..100}",
+            "icon": "doc",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "loop",
+            "label": "for i",
+            "icon": "gear",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "id": "test",
+            "label": "3 or 5, not 15",
+            "icon": "check",
+            "x": 6,
+            "y": 2
+          },
+          {
+            "id": "out",
+            "label": "echo i",
+            "icon": "terminal",
+            "x": 6,
+            "y": 0
+          }
         ],
         "edges": [
-          {"from": "list", "to": "loop"},
-          {"from": "loop", "to": "test"},
-          {"from": "test", "to": "out"}
+          {
+            "from": "list",
+            "to": "loop"
+          },
+          {
+            "from": "loop",
+            "to": "test"
+          },
+          {
+            "from": "test",
+            "to": "out"
+          }
         ],
         "steps": [
-          {"say": "The for loop takes the list one number at a time.", "flow": [["list", "loop"]], "glow": ["loop"]},
-          {"say": "Number 3 reaches the test. It divides by 3, so it passes.", "flow": [["loop", "test"]], "badge": [{"node": "test", "text": "3 passes"}]},
-          {"say": "Number 15 divides by both, so the not-15 rule rejects it and the loop moves on.", "badge": [{"node": "test", "text": "15 skipped"}], "glow": ["test"]},
-          {"say": "Passing numbers are printed, and the loop keeps going until the list ends.", "flow": [["test", "out"]], "glow": ["out"]}
+          {
+            "say": "The for loop takes the list one number at a time.",
+            "flow": [
+              [
+                "list",
+                "loop"
+              ]
+            ],
+            "glow": [
+              "loop"
+            ]
+          },
+          {
+            "say": "Number 3 reaches the test. It divides by 3, so it passes.",
+            "flow": [
+              [
+                "loop",
+                "test"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "test",
+                "text": "3 passes"
+              }
+            ]
+          },
+          {
+            "say": "Number 15 divides by both, so the not-15 rule rejects it and the loop moves on.",
+            "badge": [
+              {
+                "node": "test",
+                "text": "15 skipped"
+              }
+            ],
+            "glow": [
+              "test"
+            ]
+          },
+          {
+            "say": "Passing numbers are printed, and the loop keeps going until the list ends.",
+            "flow": [
+              [
+                "test",
+                "out"
+              ]
+            ],
+            "glow": [
+              "out"
+            ]
+          }
         ]
       },
       "exercise": {
         "q": "Make the loop variable i walk from 1 to 5.",
         "code": "for i in ___; do echo \"$i\"; done",
-        "answers": [["{1..5}", "1 2 3 4 5"]],
+        "answers": [
+          [
+            "{1..5}",
+            "1 2 3 4 5"
+          ]
+        ],
         "hint": "Use braces with two dots between the first and last number."
       },
       "activity": "Run `for f in /etc/*.conf; do echo \"$f\"; done`. It prints one configuration file path per line."
@@ -179,26 +531,106 @@
       "motion": {
         "title": "Calling a function and capturing its result",
         "nodes": [
-          {"id": "caller", "label": "Caller", "icon": "code", "x": 0, "y": 2},
-          {"id": "fn", "label": "log()", "icon": "gear", "x": 3, "y": 2},
-          {"id": "loc", "label": "local msg", "icon": "box", "x": 3, "y": 4},
-          {"id": "out", "label": "$(...) result", "icon": "terminal", "x": 6, "y": 2}
+          {
+            "id": "caller",
+            "label": "Caller",
+            "icon": "code",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "fn",
+            "label": "log()",
+            "icon": "gear",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "id": "loc",
+            "label": "local msg",
+            "icon": "box",
+            "x": 3,
+            "y": 4
+          },
+          {
+            "id": "out",
+            "label": "$(...) result",
+            "icon": "terminal",
+            "x": 6,
+            "y": 2
+          }
         ],
         "edges": [
-          {"from": "caller", "to": "fn"},
-          {"from": "fn", "to": "out", "dashed": true}
+          {
+            "from": "caller",
+            "to": "fn"
+          },
+          {
+            "from": "fn",
+            "to": "out",
+            "dashed": true
+          }
         ],
         "steps": [
-          {"say": "The caller invokes log and passes it the words starting backup.", "flow": [["caller", "fn"]], "badge": [{"node": "fn", "text": "args in"}]},
-          {"say": "Inside the function those words arrive as dollar one, dollar two, and so on.", "glow": ["fn"]},
-          {"say": "A local variable lives only inside the function and never leaks out.", "show": ["loc"], "glow": ["loc"]},
-          {"say": "The function echoes its answer, and the caller captures it with dollar parenthesis.", "flow": [["fn", "out"], ["out", "caller"]], "badge": [{"node": "fn", "text": "echo"}]}
+          {
+            "say": "The caller invokes log and passes it the words starting backup.",
+            "flow": [
+              [
+                "caller",
+                "fn"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "fn",
+                "text": "args in"
+              }
+            ]
+          },
+          {
+            "say": "Inside the function those words arrive as dollar one, dollar two, and so on.",
+            "glow": [
+              "fn"
+            ]
+          },
+          {
+            "say": "A local variable lives only inside the function and never leaks out.",
+            "show": [
+              "loc"
+            ],
+            "glow": [
+              "loc"
+            ]
+          },
+          {
+            "say": "The function echoes its answer, and the caller captures it with dollar parenthesis.",
+            "flow": [
+              [
+                "fn",
+                "out"
+              ],
+              [
+                "out",
+                "caller"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "fn",
+                "text": "echo"
+              }
+            ]
+          }
         ]
       },
       "exercise": {
         "q": "Declare name so it exists only inside the function.",
         "code": "greet() { ___ name=$1; echo \"hi $name\"; }",
-        "answers": [["local"]],
+        "answers": [
+          [
+            "local"
+          ]
+        ],
         "hint": "It is the keyword for function-private variables."
       },
       "activity": "Type `shout() { echo \"${1^^}\"; }` and then `shout hello`. The terminal prints HELLO."
@@ -213,30 +645,116 @@
       "motion": {
         "title": "Top client IPs: one small job per station",
         "nodes": [
-          {"id": "log", "label": "access.log", "icon": "doc", "x": 0, "y": 2},
-          {"id": "awk", "label": "awk $1", "icon": "terminal", "x": 2, "y": 2},
-          {"id": "sort", "label": "sort", "icon": "gear", "x": 4, "y": 2},
-          {"id": "uniq", "label": "uniq -c", "icon": "gear", "x": 6, "y": 2},
-          {"id": "head", "label": "sort -rn | head", "icon": "check", "x": 8, "y": 2}
+          {
+            "id": "log",
+            "label": "access.log",
+            "icon": "doc",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "awk",
+            "label": "awk $1",
+            "icon": "terminal",
+            "x": 2,
+            "y": 2
+          },
+          {
+            "id": "sort",
+            "label": "sort",
+            "icon": "gear",
+            "x": 4,
+            "y": 2
+          },
+          {
+            "id": "uniq",
+            "label": "uniq -c",
+            "icon": "gear",
+            "x": 6,
+            "y": 2
+          },
+          {
+            "id": "head",
+            "label": "sort -rn | head",
+            "icon": "check",
+            "x": 8,
+            "y": 2
+          }
         ],
         "edges": [
-          {"from": "log", "to": "awk"},
-          {"from": "awk", "to": "sort"},
-          {"from": "sort", "to": "uniq"},
-          {"from": "uniq", "to": "head"}
+          {
+            "from": "log",
+            "to": "awk"
+          },
+          {
+            "from": "awk",
+            "to": "sort"
+          },
+          {
+            "from": "sort",
+            "to": "uniq"
+          },
+          {
+            "from": "uniq",
+            "to": "head"
+          }
         ],
         "steps": [
-          {"say": "The access log starts as thousands of lines sitting on disk.", "glow": ["log"]},
-          {"say": "awk keeps only the first column, which is the client IP address.", "flow": [["log", "awk"]]},
-          {"say": "sort puts identical addresses next to each other.", "flow": [["awk", "sort"]]},
-          {"say": "uniq -c collapses each run into one line with a count.", "flow": [["sort", "uniq"]]},
-          {"say": "A last sort and head show the ten busiest clients.", "flow": [["uniq", "head"]], "glow": ["head"]}
+          {
+            "say": "The access log starts as thousands of lines sitting on disk.",
+            "glow": [
+              "log"
+            ]
+          },
+          {
+            "say": "awk keeps only the first column, which is the client IP address.",
+            "flow": [
+              [
+                "log",
+                "awk"
+              ]
+            ]
+          },
+          {
+            "say": "sort puts identical addresses next to each other.",
+            "flow": [
+              [
+                "awk",
+                "sort"
+              ]
+            ]
+          },
+          {
+            "say": "uniq -c collapses each run into one line with a count.",
+            "flow": [
+              [
+                "sort",
+                "uniq"
+              ]
+            ]
+          },
+          {
+            "say": "A last sort and head show the ten busiest clients.",
+            "flow": [
+              [
+                "uniq",
+                "head"
+              ]
+            ],
+            "glow": [
+              "head"
+            ]
+          }
         ]
       },
       "exercise": {
         "q": "Print only the PID column (column 2) of ps -ef.",
         "code": "ps -ef | ___ '{print $2}'",
-        "answers": [["awk"]],
+        "answers": [
+          [
+            "awk"
+          ]
+        ],
         "hint": "It is the column-picking tool named after three authors."
       },
       "activity": "Run `ps -ef | awk '{print $2}' | head -5`. You see the word PID and then four process numbers."
@@ -249,28 +767,130 @@
       "motion": {
         "title": "Why pipefail matters",
         "nodes": [
-          {"id": "bad", "label": "bad_cmd", "icon": "bug", "x": 0, "y": 2},
-          {"id": "sort", "label": "sort", "icon": "gear", "x": 3, "y": 2},
-          {"id": "script", "label": "Script", "icon": "terminal", "x": 6, "y": 2},
-          {"id": "guard", "label": "pipefail", "icon": "shield", "x": 3, "y": 0}
+          {
+            "id": "bad",
+            "label": "bad_cmd",
+            "icon": "bug",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "sort",
+            "label": "sort",
+            "icon": "gear",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "id": "script",
+            "label": "Script",
+            "icon": "terminal",
+            "x": 6,
+            "y": 2
+          },
+          {
+            "id": "guard",
+            "label": "pipefail",
+            "icon": "shield",
+            "x": 3,
+            "y": 0
+          }
         ],
         "edges": [
-          {"from": "bad", "to": "sort"},
-          {"from": "sort", "to": "script"},
-          {"from": "guard", "to": "sort", "dashed": true}
+          {
+            "from": "bad",
+            "to": "sort"
+          },
+          {
+            "from": "sort",
+            "to": "script"
+          },
+          {
+            "from": "guard",
+            "to": "sort",
+            "dashed": true
+          }
         ],
         "steps": [
-          {"say": "Without pipefail, bad_cmd fails, but its output still flows on into sort.", "badge": [{"node": "bad", "text": "exit 1"}], "flow": [["bad", "sort"]]},
-          {"say": "Sort succeeds, so the whole pipeline reports success.", "badge": [{"node": "sort", "text": "exit 0"}], "flow": [["sort", "script"]]},
-          {"say": "The script carries on as if nothing went wrong, leaving a half-built state.", "badge": [{"node": "script", "text": "keeps going"}]},
-          {"say": "Turn on set -o pipefail and the pipeline reports a failure from any stage.", "show": ["guard"], "glow": ["guard"], "badge": [{"node": "script", "text": ""}]},
-          {"say": "With set -e also on, the script now stops at once and exits loudly.", "set": [{"node": "script", "label": "Script stopped"}], "badge": [{"node": "guard", "text": "on"}]}
+          {
+            "say": "Without pipefail, bad_cmd fails, but its output still flows on into sort.",
+            "badge": [
+              {
+                "node": "bad",
+                "text": "exit 1"
+              }
+            ],
+            "flow": [
+              [
+                "bad",
+                "sort"
+              ]
+            ]
+          },
+          {
+            "say": "Sort succeeds, so the whole pipeline reports success.",
+            "badge": [
+              {
+                "node": "sort",
+                "text": "exit 0"
+              }
+            ],
+            "flow": [
+              [
+                "sort",
+                "script"
+              ]
+            ]
+          },
+          {
+            "say": "The script carries on as if nothing went wrong, leaving a half-built state.",
+            "badge": [
+              {
+                "node": "script",
+                "text": "keeps going"
+              }
+            ]
+          },
+          {
+            "say": "Turn on set -o pipefail and the pipeline reports a failure from any stage.",
+            "show": [
+              "guard"
+            ],
+            "glow": [
+              "guard"
+            ],
+            "badge": [
+              {
+                "node": "script",
+                "text": ""
+              }
+            ]
+          },
+          {
+            "say": "With set -e also on, the script now stops at once and exits loudly.",
+            "set": [
+              {
+                "node": "script",
+                "label": "Script stopped"
+              }
+            ],
+            "badge": [
+              {
+                "node": "guard",
+                "text": "on"
+              }
+            ]
+          }
         ]
       },
       "exercise": {
         "q": "Make a pipeline fail when any stage fails.",
         "code": "set -o ___",
-        "answers": [["pipefail"]],
+        "answers": [
+          [
+            "pipefail"
+          ]
+        ],
         "hint": "It is the option whose name mentions pipes and failure."
       },
       "activity": "Run `false | sort; echo $?`, then `set -o pipefail; false | sort; echo $?`. The first prints 0 and the second prints 1."
@@ -287,30 +907,132 @@
       "motion": {
         "title": "From script to clean lines with curl and jq",
         "nodes": [
-          {"id": "script", "label": "script.sh", "icon": "terminal", "x": 0, "y": 2},
-          {"id": "curl", "label": "curl -fsS", "icon": "gear", "x": 3, "y": 2},
-          {"id": "api", "label": "api.github.com", "icon": "cloud", "x": 3, "y": 0},
-          {"id": "jq", "label": "jq -r", "icon": "gear", "x": 6, "y": 2},
-          {"id": "out", "label": "Report", "icon": "doc", "x": 8, "y": 2}
+          {
+            "id": "script",
+            "label": "script.sh",
+            "icon": "terminal",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "curl",
+            "label": "curl -fsS",
+            "icon": "gear",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "id": "api",
+            "label": "api.github.com",
+            "icon": "cloud",
+            "x": 3,
+            "y": 0
+          },
+          {
+            "id": "jq",
+            "label": "jq -r",
+            "icon": "gear",
+            "x": 6,
+            "y": 2
+          },
+          {
+            "id": "out",
+            "label": "Report",
+            "icon": "doc",
+            "x": 8,
+            "y": 2
+          }
         ],
         "edges": [
-          {"from": "script", "to": "curl"},
-          {"from": "curl", "to": "api"},
-          {"from": "curl", "to": "jq"},
-          {"from": "jq", "to": "out"}
+          {
+            "from": "script",
+            "to": "curl"
+          },
+          {
+            "from": "curl",
+            "to": "api"
+          },
+          {
+            "from": "curl",
+            "to": "jq"
+          },
+          {
+            "from": "jq",
+            "to": "out"
+          }
         ],
         "steps": [
-          {"say": "Your script asks curl for the open pull requests of a repository.", "flow": [["script", "curl"]]},
-          {"say": "curl sends an HTTPS request with an Accept header to the GitHub API.", "flow": [["curl", "api"]], "glow": ["api"]},
-          {"say": "The API answers with JSON. The f flag turns any HTTP error into a failing exit code.", "flow": [["api", "curl"]], "badge": [{"node": "curl", "text": "JSON"}]},
-          {"say": "The pipe hands that JSON to jq, which picks the number, title and author.", "flow": [["curl", "jq"]], "glow": ["jq"]},
-          {"say": "Clean lines such as number, title and author land in your report.", "flow": [["jq", "out"]], "glow": ["out"]}
+          {
+            "say": "Your script asks curl for the open pull requests of a repository.",
+            "flow": [
+              [
+                "script",
+                "curl"
+              ]
+            ]
+          },
+          {
+            "say": "curl sends an HTTPS request with an Accept header to the GitHub API.",
+            "flow": [
+              [
+                "curl",
+                "api"
+              ]
+            ],
+            "glow": [
+              "api"
+            ]
+          },
+          {
+            "say": "The API answers with JSON. The f flag turns any HTTP error into a failing exit code.",
+            "flow": [
+              [
+                "api",
+                "curl"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "curl",
+                "text": "JSON"
+              }
+            ]
+          },
+          {
+            "say": "The pipe hands that JSON to jq, which picks the number, title and author.",
+            "flow": [
+              [
+                "curl",
+                "jq"
+              ]
+            ],
+            "glow": [
+              "jq"
+            ]
+          },
+          {
+            "say": "Clean lines such as number, title and author land in your report.",
+            "flow": [
+              [
+                "jq",
+                "out"
+              ]
+            ],
+            "glow": [
+              "out"
+            ]
+          }
         ]
       },
       "exercise": {
         "q": "Make curl fail on HTTP errors (the quiet flags are already there).",
         "code": "curl ___ -sS https://api.github.com/zen",
-        "answers": [["-f", "--fail"]],
+        "answers": [
+          [
+            "-f",
+            "--fail"
+          ]
+        ],
         "hint": "It is the single letter for fail."
       },
       "activity": "Run `curl -fsS https://api.github.com/zen`. GitHub replies with one short sentence of design wisdom."
@@ -325,27 +1047,117 @@
       "motion": {
         "title": "trap runs cleanup however the script ends",
         "nodes": [
-          {"id": "script", "label": "script.sh", "icon": "terminal", "x": 0, "y": 2},
-          {"id": "tmp", "label": "mktemp dir", "icon": "disk", "x": 3, "y": 0},
-          {"id": "sig", "label": "Ctrl+C / error", "icon": "bell", "x": 3, "y": 4},
-          {"id": "trap", "label": "trap EXIT", "icon": "shield", "x": 6, "y": 2}
+          {
+            "id": "script",
+            "label": "script.sh",
+            "icon": "terminal",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "tmp",
+            "label": "mktemp dir",
+            "icon": "disk",
+            "x": 3,
+            "y": 0
+          },
+          {
+            "id": "sig",
+            "label": "Ctrl+C / error",
+            "icon": "bell",
+            "x": 3,
+            "y": 4
+          },
+          {
+            "id": "trap",
+            "label": "trap EXIT",
+            "icon": "shield",
+            "x": 6,
+            "y": 2
+          }
         ],
         "edges": [
-          {"from": "script", "to": "tmp", "dashed": true},
-          {"from": "script", "to": "trap"}
+          {
+            "from": "script",
+            "to": "tmp",
+            "dashed": true
+          },
+          {
+            "from": "script",
+            "to": "trap"
+          }
         ],
         "steps": [
-          {"say": "The script calls mktemp, which creates a private directory only it will use.", "show": ["tmp"], "flow": [["script", "tmp"]]},
-          {"say": "It registers trap cleanup EXIT early, before any real work starts.", "glow": ["trap"], "badge": [{"node": "trap", "text": "armed"}]},
-          {"say": "Midway, the script fails or you press Ctrl+C.", "show": ["sig"], "flow": [["sig", "script"]]},
-          {"say": "Bash runs the EXIT handler, however the script ended.", "flow": [["script", "trap"]], "glow": ["trap"]},
-          {"say": "The handler removes only the temp directory it created, and nothing else.", "flow": [["trap", "tmp"]], "hide": ["tmp"]}
+          {
+            "say": "The script calls mktemp, which creates a private directory only it will use.",
+            "show": [
+              "tmp"
+            ],
+            "flow": [
+              [
+                "script",
+                "tmp"
+              ]
+            ]
+          },
+          {
+            "say": "It registers trap cleanup EXIT early, before any real work starts.",
+            "glow": [
+              "trap"
+            ],
+            "badge": [
+              {
+                "node": "trap",
+                "text": "armed"
+              }
+            ]
+          },
+          {
+            "say": "Midway, the script fails or you press Ctrl+C.",
+            "show": [
+              "sig"
+            ],
+            "flow": [
+              [
+                "sig",
+                "script"
+              ]
+            ]
+          },
+          {
+            "say": "Bash runs the EXIT handler, however the script ended.",
+            "flow": [
+              [
+                "script",
+                "trap"
+              ]
+            ],
+            "glow": [
+              "trap"
+            ]
+          },
+          {
+            "say": "The handler removes only the temp directory it created, and nothing else.",
+            "flow": [
+              [
+                "trap",
+                "tmp"
+              ]
+            ],
+            "hide": [
+              "tmp"
+            ]
+          }
         ]
       },
       "exercise": {
         "q": "Run the cleanup function whenever the script ends, however it ends.",
         "code": "trap cleanup ___",
-        "answers": [["EXIT"]],
+        "answers": [
+          [
+            "EXIT"
+          ]
+        ],
         "hint": "It is a special name, not a numbered signal."
       },
       "activity": "Save `trap 'echo bye' EXIT; echo working` as t.sh and run `bash t.sh`. You see working, then bye. Run it again and press Ctrl+C during a `sleep 5` to see bye still print."
@@ -362,28 +1174,120 @@
       "motion": {
         "title": "What cron does at 18:00",
         "nodes": [
-          {"id": "clock", "label": "Clock 18:00", "icon": "clock", "x": 0, "y": 2},
-          {"id": "cron", "label": "cron", "icon": "gear", "x": 2.5, "y": 2},
-          {"id": "script", "label": "node-health.sh", "icon": "terminal", "x": 5, "y": 2},
-          {"id": "log", "label": "health.log", "icon": "doc", "x": 7.5, "y": 2}
+          {
+            "id": "clock",
+            "label": "Clock 18:00",
+            "icon": "clock",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "cron",
+            "label": "cron",
+            "icon": "gear",
+            "x": 2.5,
+            "y": 2
+          },
+          {
+            "id": "script",
+            "label": "node-health.sh",
+            "icon": "terminal",
+            "x": 5,
+            "y": 2
+          },
+          {
+            "id": "log",
+            "label": "health.log",
+            "icon": "doc",
+            "x": 7.5,
+            "y": 2
+          }
         ],
         "edges": [
-          {"from": "clock", "to": "cron"},
-          {"from": "cron", "to": "script"},
-          {"from": "script", "to": "log"}
+          {
+            "from": "clock",
+            "to": "cron"
+          },
+          {
+            "from": "cron",
+            "to": "script"
+          },
+          {
+            "from": "script",
+            "to": "log"
+          }
         ],
         "steps": [
-          {"say": "Cron wakes every minute and reads the crontab lines you saved.", "glow": ["cron"]},
-          {"say": "At 18:00 the clock matches the fields zero, eighteen, star, star, star.", "flow": [["clock", "cron"]], "badge": [{"node": "cron", "text": "0 18 * * *"}]},
-          {"say": "Cron starts your script with a tiny PATH, so you use full paths.", "flow": [["cron", "script"]], "badge": [{"node": "script", "text": "short PATH"}]},
-          {"say": "The redirect on the line appends both output and errors to the log file.", "flow": [["script", "log"]], "glow": ["log"]},
-          {"say": "Next morning you read the log to confirm that the job ran.", "glow": ["log"], "badge": [{"node": "log", "text": "checked"}]}
+          {
+            "say": "Cron wakes every minute and reads the crontab lines you saved.",
+            "glow": [
+              "cron"
+            ]
+          },
+          {
+            "say": "At 18:00 the clock matches the fields zero, eighteen, star, star, star.",
+            "flow": [
+              [
+                "clock",
+                "cron"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "cron",
+                "text": "0 18 * * *"
+              }
+            ]
+          },
+          {
+            "say": "Cron starts your script with a tiny PATH, so you use full paths.",
+            "flow": [
+              [
+                "cron",
+                "script"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "script",
+                "text": "short PATH"
+              }
+            ]
+          },
+          {
+            "say": "The redirect on the line appends both output and errors to the log file.",
+            "flow": [
+              [
+                "script",
+                "log"
+              ]
+            ],
+            "glow": [
+              "log"
+            ]
+          },
+          {
+            "say": "Next morning you read the log to confirm that the job ran.",
+            "glow": [
+              "log"
+            ],
+            "badge": [
+              {
+                "node": "log",
+                "text": "checked"
+              }
+            ]
+          }
         ]
       },
       "exercise": {
         "q": "Write the five time fields that run a job every day at 18:00.",
         "code": "___ /home/jude/bin/node-health.sh",
-        "answers": [["0 18 * * *"]],
+        "answers": [
+          [
+            "0 18 * * *"
+          ]
+        ],
         "hint": "Minute first, then hour, then three stars."
       },
       "activity": "Run `crontab -e`, add `*/2 * * * * date >> /tmp/cron-test.txt`, save, and wait five minutes. Then `cat /tmp/cron-test.txt` shows two or three timestamps; remove the line afterwards."
@@ -398,31 +1302,345 @@
       "motion": {
         "title": "ShellCheck finds a bug before it runs",
         "nodes": [
-          {"id": "script", "label": "script.sh", "icon": "doc", "x": 0, "y": 2},
-          {"id": "sc", "label": "ShellCheck", "icon": "eye", "x": 3, "y": 2},
-          {"id": "warn", "label": "Warning", "icon": "bug", "x": 6, "y": 0},
-          {"id": "ci", "label": "CI merge gate", "icon": "robot", "x": 6, "y": 4}
+          {
+            "id": "script",
+            "label": "script.sh",
+            "icon": "doc",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "sc",
+            "label": "ShellCheck",
+            "icon": "eye",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "id": "warn",
+            "label": "Warning",
+            "icon": "bug",
+            "x": 6,
+            "y": 0
+          },
+          {
+            "id": "ci",
+            "label": "CI merge gate",
+            "icon": "robot",
+            "x": 6,
+            "y": 4
+          }
         ],
         "edges": [
-          {"from": "script", "to": "sc"},
-          {"from": "sc", "to": "warn", "dashed": true},
-          {"from": "sc", "to": "ci", "dashed": true}
+          {
+            "from": "script",
+            "to": "sc"
+          },
+          {
+            "from": "sc",
+            "to": "warn",
+            "dashed": true
+          },
+          {
+            "from": "sc",
+            "to": "ci",
+            "dashed": true
+          }
         ],
         "steps": [
-          {"say": "You save a script and run shellcheck on it before anything else.", "flow": [["script", "sc"]]},
-          {"say": "ShellCheck reads the code without running it and spots an unquoted variable.", "show": ["warn"], "flow": [["sc", "warn"]], "glow": ["sc"]},
-          {"say": "The warning gives an SC code and a line number, so the fix is quick.", "badge": [{"node": "warn", "text": "SC2086"}]},
-          {"say": "You add the quotes. The next run prints nothing, which means clean.", "hide": ["warn"], "badge": [{"node": "script", "text": "clean"}]},
-          {"say": "The same check runs in CI, so a bad script cannot be merged.", "show": ["ci"], "flow": [["sc", "ci"]], "glow": ["ci"]}
+          {
+            "say": "You save a script and run shellcheck on it before anything else.",
+            "flow": [
+              [
+                "script",
+                "sc"
+              ]
+            ]
+          },
+          {
+            "say": "ShellCheck reads the code without running it and spots an unquoted variable.",
+            "show": [
+              "warn"
+            ],
+            "flow": [
+              [
+                "sc",
+                "warn"
+              ]
+            ],
+            "glow": [
+              "sc"
+            ]
+          },
+          {
+            "say": "The warning gives an SC code and a line number, so the fix is quick.",
+            "badge": [
+              {
+                "node": "warn",
+                "text": "SC2086"
+              }
+            ]
+          },
+          {
+            "say": "You add the quotes. The next run prints nothing, which means clean.",
+            "hide": [
+              "warn"
+            ],
+            "badge": [
+              {
+                "node": "script",
+                "text": "clean"
+              }
+            ]
+          },
+          {
+            "say": "The same check runs in CI, so a bad script cannot be merged.",
+            "show": [
+              "ci"
+            ],
+            "flow": [
+              [
+                "sc",
+                "ci"
+              ]
+            ],
+            "glow": [
+              "ci"
+            ]
+          }
         ]
       },
       "exercise": {
         "q": "Check hello.sh for syntax errors without running it.",
         "code": "bash ___ hello.sh",
-        "answers": [["-n"]],
+        "answers": [
+          [
+            "-n"
+          ]
+        ],
         "hint": "Think n for no execution."
       },
       "activity": "Install it with `sudo apt install -y shellcheck`, then run `shellcheck hello.sh`. A clean script prints nothing; add an unquoted `$1` in an `echo` to see a warning appear."
+    },
+    {
+      "concept": "Regular expressions without fear",
+      "title": "Regular expressions without fear",
+      "body": "",
+      "examples": [
+        "Build a pattern, one piece at a time"
+      ],
+      "motion": {
+        "title": "Regular expressions without fear",
+        "nodes": [
+          {
+            "id": "n0",
+            "label": "Log line",
+            "icon": "doc",
+            "x": 0,
+            "y": 0.5
+          },
+          {
+            "id": "n1",
+            "label": "Pattern",
+            "icon": "eye",
+            "x": 3,
+            "y": 3
+          },
+          {
+            "id": "n2",
+            "label": "Matches",
+            "icon": "check",
+            "x": 5,
+            "y": 0.5
+          },
+          {
+            "id": "n3",
+            "label": "Real answer",
+            "icon": "chart",
+            "x": 7,
+            "y": 3
+          }
+        ],
+        "edges": [
+          {
+            "from": "n0",
+            "to": "n1"
+          },
+          {
+            "from": "n1",
+            "to": "n2"
+          },
+          {
+            "from": "n2",
+            "to": "n3"
+          }
+        ],
+        "steps": [
+          {
+            "say": "You have a long log and you want one thing from it.",
+            "glow": [
+              "n0"
+            ]
+          },
+          {
+            "say": "A pattern describes the shape of that thing, not the exact words.",
+            "flow": [
+              [
+                "n0",
+                "n1"
+              ]
+            ],
+            "glow": [
+              "n1"
+            ]
+          },
+          {
+            "say": "Every line that fits the shape is kept.",
+            "flow": [
+              [
+                "n1",
+                "n2"
+              ]
+            ],
+            "glow": [
+              "n2"
+            ]
+          },
+          {
+            "say": "Now you can count them, sort them, and get an answer.",
+            "flow": [
+              [
+                "n2",
+                "n3"
+              ]
+            ],
+            "glow": [
+              "n3"
+            ]
+          }
+        ]
+      },
+      "activity": "Take five lines from a real log. Write a pattern that finds the IP addresses. Then write a line that should not match and check that it does not.",
+      "exercise": {
+        "q": "Match one or more digits.",
+        "code": "grep -oE '[0-9]___' app.log",
+        "answers": [
+          [
+            "+"
+          ]
+        ],
+        "hint": "The sign for \"one or more\"."
+      }
+    },
+    {
+      "concept": "Reading JavaScript as a DevOps engineer",
+      "title": "Reading JavaScript as a DevOps engineer",
+      "body": "",
+      "examples": [
+        "Read a small app and feed it settings"
+      ],
+      "motion": {
+        "title": "Reading JavaScript as a DevOps engineer",
+        "nodes": [
+          {
+            "id": "n0",
+            "label": "package.json",
+            "icon": "doc",
+            "x": 0,
+            "y": 0.5
+          },
+          {
+            "id": "n1",
+            "label": "Lock file",
+            "icon": "lock",
+            "x": 3,
+            "y": 3
+          },
+          {
+            "id": "n2",
+            "label": "npm ci",
+            "icon": "gear",
+            "x": 5,
+            "y": 0.5
+          },
+          {
+            "id": "n3",
+            "label": "Running app",
+            "icon": "code",
+            "x": 7,
+            "y": 3
+          }
+        ],
+        "edges": [
+          {
+            "from": "n0",
+            "to": "n1"
+          },
+          {
+            "from": "n1",
+            "to": "n2"
+          },
+          {
+            "from": "n2",
+            "to": "n3"
+          }
+        ],
+        "steps": [
+          {
+            "say": "Open any JavaScript project, and start with one file.",
+            "glow": [
+              "n0"
+            ]
+          },
+          {
+            "say": "It says what the project needs, and which commands the team runs.",
+            "flow": [
+              [
+                "n0",
+                "n1"
+              ]
+            ],
+            "glow": [
+              "n1"
+            ]
+          },
+          {
+            "say": "The lock file next to it pins the exact versions.",
+            "flow": [
+              [
+                "n1",
+                "n2"
+              ]
+            ],
+            "glow": [
+              "n2"
+            ]
+          },
+          {
+            "say": "So the pipeline builds what you tested, and not something newer from last night.",
+            "flow": [
+              [
+                "n2",
+                "n3"
+              ]
+            ],
+            "glow": [
+              "n3"
+            ]
+          }
+        ]
+      },
+      "activity": "Open a JavaScript project on GitHub. In two minutes find how to build it, how to test it, and which port it uses.",
+      "exercise": {
+        "q": "Install exactly what the lock file says, in a pipeline.",
+        "code": "npm ___",
+        "answers": [
+          [
+            "ci"
+          ]
+        ],
+        "hint": "Two letters, short for clean install."
+      }
     }
   ]
 }

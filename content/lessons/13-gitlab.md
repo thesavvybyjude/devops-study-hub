@@ -157,6 +157,41 @@ All CI tools share the same ideas: trigger, agent, steps, artifacts, stages, sec
 <!-- simple: All CI tools share the same ideas under different names: a trigger, a worker, steps, artifacts, stages, secrets and approvals. -->
 <!-- deep: Jenkins uses a Jenkinsfile, Azure Pipelines uses <code>azure-pipelines.yml</code> and GitHub Actions uses workflows. Learn the shared concepts and you can switch tools. -->
 
+### CircleCI, Travis CI, Buildkite and Tekton
+Once you know one pipeline tool you can read them all. Each has a file in the repository, a **trigger**, **jobs**, **steps**, a place to run, secrets and stored results. Only the words change.
+
+| Tool | File | Where jobs run | You meet it when |
+|---|---|---|---|
+| **CircleCI** | `.circleci/config.yml` | Their cloud, or your runners | Product teams that want speed with little setup |
+| **Travis CI** | `.travis.yml` | Their cloud | Older open-source projects, often being moved away |
+| **Buildkite** | `.buildkite/pipeline.yml` | **Your** machines; they host only the control screen | Large teams with heavy builds or strict data rules |
+| **Tekton** | Kubernetes objects | Pods in your cluster | Platform teams building their own delivery system |
+
+CircleCI's shared pieces are called **orbs**, like actions on GitHub. Tekton has no single file: a **Task** has steps, a **Pipeline** orders the tasks, and a **PipelineRun** is one execution. Each task runs as a pod.
+
+To read a strange pipeline, ask five questions. What starts it? Where does it run? What are the jobs? Where are the secrets? What can stop it?
+
+<!-- simple: Every kitchen has a stove, a knife and a bin, but in different drawers. When you walk into a new one you do not learn to cook again. You open the drawers. -->
+<!-- deep: The real differences are who owns the compute, how secrets reach a job, and how jobs share data: workspaces and caches in CircleCI, artifacts in Buildkite, volumes in Tekton. Third-party orbs, actions and plugins all run with your secrets, so pin them to an exact version. Tekton's core resources are stable at tekton.dev/v1. -->
+
+### Artifact repositories: Nexus and Artifactory
+A pipeline builds something: a package, a JAR, an image. An **artifact repository** is the warehouse where it is kept, with a name, a version and a checksum. **Sonatype Nexus Repository** and **JFrog Artifactory** are the two you meet most. GitHub Packages, GitLab's registry and cloud registries such as Amazon ECR do part of the same job.
+
+They do three things.
+
+1. **Hosted:** store what you build. Release versions cannot be changed, so 1.4.2 today is 1.4.2 next year.
+2. **Proxy:** fetch a public package once, keep a copy, and serve it from inside. Builds become faster and keep working when the public registry is down.
+3. **Group:** give all of them one address, so every laptop and pipeline has a single setting.
+
+The second one is also a security tool. All packages enter through one door, so you can scan and block there. For your own package names, never let the public registry answer. That mistake is called **dependency confusion**.
+
+Build once, store it here, and promote the **same file** from test to production. Set a clean-up rule early, because the disk fills quietly.
+
+Nexus has a free Community Edition with usage limits, and Artifactory is mainly a paid product. Check the current terms before you plan around either.
+
+<!-- simple: It is the company's storeroom. You do not run to the market for every onion, and you do not cook from food with no label. One door, everything labelled, and somebody checks what comes in. -->
+<!-- deep: Repositories understand formats: Maven, npm, PyPI, NuGet, Docker, Helm and raw files. Clients verify checksums, and signatures and attestations can be stored next to the artifact. Snapshot versions may be overwritten, releases may not. Route internal scopes only to the hosted repository, so a public package with the same name can never win. -->
+
 ## Commands and examples
 ### Minimal first pipeline (assembly line)
 Use this to learn jobs, stages and artifacts without any real app. Commit it as `.gitlab-ci.yml`.
@@ -718,6 +753,92 @@ curl --header "PRIVATE-TOKEN: $TOKEN" "https://gitlab.com/api/v4/projects/$ID/ci
 ```
 <details><summary>Check the blanks</summary><code>lint</code></details>
 
+### The same job in two dialects
+```yaml
+# .circleci/config.yml
+version: 2.1
+jobs:
+  test:
+    docker:
+      - image: cimg/python:3.12
+    steps:
+      - checkout
+      - run: pip install -r requirements.txt
+      - run: pytest
+workflows:
+  main:
+    jobs: [test]
+```
+```yaml
+# a Tekton Task: the same work, as a Kubernetes object
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: test
+spec:
+  workspaces:
+    - name: source
+  steps:
+    - name: pytest
+      image: python:3.12-slim
+      workingDir: $(workspaces.source.path)
+      script: |
+        pip install -r requirements.txt
+        pytest
+```
+Not run here: the first needs a CircleCI project and the second a cluster with Tekton installed. Both files were checked as valid YAML.
+
+**Predict first.** Where does the test job run in each version? <details><summary>Check your prediction</summary>In a container on CircleCI's machine in the first, and as a pod in your own cluster in the second.</details>
+
+**Trace it.**
+1. Both name an image, because each job starts in a clean container.
+2. CircleCI has a built-in checkout step.
+3. Tekton gets the code through a workspace, a shared volume filled by an earlier task.
+4. Both turn red when pytest returns an exit code that is not zero.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+kind: ___
+spec:
+  ___:
+    - name: pytest
+```
+<details><summary>Check the blanks</summary><code>Task</code>, <code>steps</code></details>
+
+### See why one checksum beats a version number
+```python
+import hashlib
+def digest(data): return hashlib.sha256(data).hexdigest()[:12]
+store = {}
+def publish(name, version, data):
+    if (name, version) in store: return "refused: this version already exists"
+    store[(name, version)] = data; return "stored " + digest(data)
+print(publish("shop", "1.4.2", b"good build"))
+print(publish("shop", "1.4.2", b"sneaky second build"))
+tested = digest(store[("shop", "1.4.2")])
+print("production gets what was tested:", digest(store[("shop", "1.4.2")]) == tested)
+```
+Output from a real run:
+```text
+stored eed81220ec31
+refused: this version already exists
+production gets what was tested: True
+```
+
+**Predict first.** What does the second publish print? <details><summary>Check your prediction</summary>refused: this version already exists. If it were allowed, test and production could run different files under one name.</details>
+
+**Trace it.**
+1. The checksum is worked out from the content, so any change gives another value.
+2. publish looks for the name and version first.
+3. The last line compares what was tested with what production would fetch.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if (name, version) in store: return "___"
+store[(name, version)] = ___
+```
+<details><summary>Check the blanks</summary><code>refused</code>, <code>data</code></details>
+
 ## Try it
 ### Lab 1: Assembly-line pipeline
 Goal: see stages, jobs, artifacts and exit codes work on gitlab.com.
@@ -942,6 +1063,20 @@ Goal: take one app (your portfolio site or the bakery demo) through the whole pi
 - [ ] No branch
 - [ ] Only tags
 > Protection on main stops direct pushes and enforces review.
+
+### Where do the build jobs of a Buildkite pipeline run?
+- [ ] Always in Buildkite's cloud
+- [x] On agents that you own and run
+- [ ] In the browser
+- [ ] On GitHub's servers
+> Buildkite hosts the control screen. Your own agents fetch the code and do the work.
+
+### Why should a release version in an artifact repository never be overwritten?
+- [x] The file you tested must be the file you deploy
+- [ ] It saves disk space
+- [ ] Version numbers would run out
+- [ ] It makes downloads faster
+> If 1.4.2 can change, nobody can say what is running. A new build gets a new version.
 
 ## Cheat sheet
 | Command / term | What it does |

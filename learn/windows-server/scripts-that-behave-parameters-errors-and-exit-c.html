@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Scripts that behave: parameters, errors and exit codes · Windows Server and PowerShell · Digital Study Hub</title>
+<meta name="description" content="A PowerShell script is a .ps1 file. Good ones share five habits. 1. Parameters at the top, with types and checks, so a wrong value is refused before…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/scripts-that-behave-parameters-errors-and-exit-c.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Scripts that behave: parameters, errors and exit codes · Windows Server and PowerShell · Digital Study Hub">
+<meta property="og:description" content="A PowerShell script is a .ps1 file. Good ones share five habits. 1. Parameters at the top, with types and checks, so a wrong value is refused before…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/scripts-that-behave-parameters-errors-and-exit-c.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Scripts that behave: parameters, errors and exit codes · Windows Server and PowerShell · Digital Study Hub">
+<meta name="twitter:description" content="A PowerShell script is a .ps1 file. Good ones share five habits. 1. Parameters at the top, with types and checks, so a wrong value is refused before…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Scripts that behave: parameters, errors and exit codes", "description": "A PowerShell script is a .ps1 file. Good ones share five habits. 1. Parameters at the top, with types and checks, so a wrong value is refused before…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/scripts-that-behave-parameters-errors-and-exit-c.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Windows Server and PowerShell", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Windows Server and PowerShell", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/"}, {"@type": "ListItem", "position": 4, "name": "Scripts that behave: parameters, errors and exit codes", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/scripts-that-behave-parameters-errors-and-exit-c.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Windows Server and PowerShell</a></nav>
+<article><h1>Scripts that behave: parameters, errors and exit codes</h1>
+<p class="meta">beginner → intermediate · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>A safe script checks its input, stops on errors, returns objects and ends with an honest exit code.</p><p><b>After this page you can:</b></p><ul><li>Write a param block with checks</li><li>Turn errors into stops</li><li>Return the right exit code</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>A good script is like a good form: it refuses a wrong answer straight away, it tells you what went wrong, and it does not carry on as if nothing happened.</p></div>
+<div class="lead"><p>A PowerShell script is a <code>.ps1</code> file. Good ones share five habits.</p>
+<ol>
+<li><strong>Parameters at the top</strong>, with types and checks, so a wrong value is refused before anything happens.</li>
+<li><strong><code>$ErrorActionPreference = 'Stop'</code></strong>, because many errors are otherwise printed and then ignored.</li>
+<li><strong><code>try</code> and <code>catch</code></strong> around the part that can fail, with a message that helps.</li>
+<li><strong>An exit code.</strong> Pipelines read <code>exit 1</code> as failure. Programs that are not PowerShell report through <code>$LASTEXITCODE</code>.</li>
+<li><strong>Objects as output</strong>, so somebody else can sort or export them.</li>
+</ol>
+<p>Windows also has an <strong>execution policy</strong>. It decides which scripts may start: <code>RemoteSigned</code> lets your own scripts run and wants a signature on downloaded ones. It is a seat belt against accidents, not a security wall, so do not switch it off for everybody.</p>
+<p>Keep secrets out of the script. Use the SecretManagement module, a vault, or your pipeline's secret store.</p>
+<!-- simple: A good script is like a good form: it refuses a wrong answer straight away, it tells you what went wrong, and it does not carry on as if nothing happened. -->
+<!-- deep: PowerShell separates terminating errors, which catch can handle, from non-terminating ones, which it cannot unless you use -ErrorAction Stop. Since 7.4 you can set $PSNativeCommandUseErrorActionPreference so that failing external programs also raise errors. Set-StrictMode -Version Latest catches misspelled variables. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>PowerShell separates terminating errors, which catch can handle, from non-terminating ones, which it cannot unless you use -ErrorAction Stop. Since 7.4 you can set $PSNativeCommandUseErrorActionPreference so that failing external programs also raise errors. Set-StrictMode -Version Latest catches misspelled variables.</p></div>
+<p class="flow"><b>The animation shows:</b> Input → Check → Work → Exit code. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>The same mistake, ignored and then caught</h3><pre tabindex="0"><code class="language-powershell">&quot;--- default: the error is not a stop&quot;
+Get-Item ./nope.txt -ErrorAction SilentlyContinue
+&quot;carried on&quot;
+&quot;--- with Stop&quot;
+$ErrorActionPreference = 'Stop'
+try {
+    Get-Item ./nope.txt
+    &quot;you will not see this&quot;
+} catch {
+    &quot;stopped: $($_.CategoryInfo.Category)&quot;
+}
+</code></pre>
+<p>Output from a real run:</p>
+<pre tabindex="0"><code class="language-text">--- default: the error is not a stop
+carried on
+--- with Stop
+stopped: ObjectNotFound
+</code></pre>
+<p><strong>Predict first.</strong> Does the line after the second Get-Item run? <details><summary>Check your prediction</summary>No. With Stop the error jumps straight to catch, so you see the word stopped and the reason.</details></p>
+<p><strong>Trace it.</strong>
+1. The first Get-Item fails and the script goes on as if nothing happened.
+2. $ErrorActionPreference turns errors into stops.
+3. try holds the risky part.
+4. catch receives the error object and prints its category.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">___ { Copy-Item app.zip D:\site } ___ { Write-Error $_; exit 1 }
+</code></pre>
+<details><summary>Check the blanks</summary><code>try</code>, <code>catch</code></details>
+<h2>Try it</h2><p>Take one of your Bash scripts and write it again in PowerShell with a param block, Stop, and an exit code. Which one would you rather debug?</p>
+<h2>Exercise</h2><p>Make PowerShell stop at the first error.</p><pre tabindex="0"><code>$ErrorActionPreference = &#x27;___&#x27;</code></pre><p class="hint">Hint: Without it, many errors are printed and then ignored.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>A PowerShell step in your pipeline prints red errors, but the job is green. Why?</p><ul><li>The errors did not stop the script, and it ended with exit code 0<details><summary>Why?</summary><p>Correct. Printed errors are not failures for the pipeline. Use Stop, or exit 1.</p></details></li><li>The pipeline cannot read PowerShell<details><summary>Why?</summary><p>Not this one. It reads exit codes from any program, PowerShell included.</p></details></li><li>Red text is only a warning colour<details><summary>Why?</summary><p>Not this one. These are real errors. They were just not allowed to stop anything.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#execution-policy">Execution policy</a></li><li><a href="../glossary/#exit-code">Exit code</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#windows-server/scripts-that-behave-parameters-errors-and-exit-c">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="services-processes-and-event-logs.html">❮ Services, processes and event logs · 8 min</a><a rel="next" href="active-directory-who-is-who.html">Active Directory: who is who · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

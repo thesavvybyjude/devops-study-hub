@@ -178,6 +178,22 @@ Monitor your delivery process too: chat notifications from CI on success and fai
 <!-- simple: Monitor the delivery pipeline and the business too, not only servers. -->
 <!-- deep: CI notifications, deploy markers on dashboards and business metrics like orders per minute catch problems technical metrics miss. -->
 
+### APM platforms: Datadog, New Relic and Elastic
+Prometheus, Loki and Grafana are pieces you put together and run. An **observability platform** sells the finished house: you install one **agent**, and metrics, logs and traces arrive in one place, already joined.
+
+**Datadog** and **New Relic** are hosted services with hundreds of ready-made integrations. The **Elastic Stack** (Elasticsearch, Logstash, Kibana, often called **ELK**, with Beats or Elastic Agent to collect) began as log search and now does metrics and traces too. You can host it yourself or rent it. **OpenSearch** is a fork of Elasticsearch and Kibana that AWS started.
+
+Their centre is **APM**, application performance monitoring. A library inside your app follows each request, so you see that checkout is slow *because* one database query runs forty times. You go from a red number to a line of code.
+
+You pay for it: per host, per gigabyte, per user, or for custom metrics. The usual shock is a label with thousands of values, or debug logs left on over a weekend.
+
+- Send data with **OpenTelemetry**, so you can change the platform without touching the code
+- Set a daily limit and an alert on the bill in the first week
+- Drop what nobody reads, before it is sent
+
+<!-- simple: You can build your own dashboard from good parts, or buy a car with everything already wired. The car is quicker on day one. Just look at what it costs per kilometre. -->
+<!-- deep: An APM agent patches common libraries to create spans, and samples them to limit cost: head sampling decides at the start, tail sampling after seeing the whole trace. High-cardinality tags multiply the number of time series and the price. Remove personal data in the collector before it leaves your network, because the platform is a third party. -->
+
 ## Commands and examples
 ### Quick host health check before any tooling
 Use this first when a server feels slow. It shows load, memory, disk and the top consumers.
@@ -874,6 +890,39 @@ sar -___
 ```
 <details><summary>Check the blanks</summary><code>u</code> (CPU)</details>
 
+### Find the query that runs forty times
+A trace is a list of spans. This is what an APM tool does with one, in small.
+```python
+from collections import defaultdict
+spans = [("http GET /checkout", 0, 930)] + [("db SELECT price", 20 + i * 22, 20) for i in range(40)] + [("http payment", 905, 20)]
+total = defaultdict(lambda: [0, 0])
+for name, start, ms in spans[1:]:
+    total[name][0] += 1; total[name][1] += ms
+page = spans[0][2]
+for name, (count, ms) in sorted(total.items(), key=lambda x: -x[1][1]):
+    print(f"{name:<18}{count:>3} times {ms:>4} ms  {ms / page:.0%} of the page")
+```
+Output from a real run:
+```text
+db SELECT price    40 times  800 ms  86% of the page
+http payment        1 times   20 ms  2% of the page
+```
+
+**Predict first.** Which line would you fix first? <details><summary>Check your prediction</summary>The price query. It takes only 20 ms each time but runs 40 times, which is 86 percent of the page.</details>
+
+**Trace it.**
+1. The first span is the whole page.
+2. Each other span is grouped by its name.
+3. Counting and adding shows that a fast thing done often is the real problem.
+4. Loading all the prices in one query would fix it.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+total[name][0] += ___      # how many times
+total[name][1] += ___      # how long in all
+```
+<details><summary>Check the blanks</summary><code>1</code>, <code>ms</code></details>
+
 ## Try it
 ### Lab 1: Find out what is wrong with a slow box (no tools to install)
 Goal: practise the first-five-minutes checks so you can describe a host's health with evidence.
@@ -1113,6 +1162,13 @@ Goal: take the sample app (the Flask API from the lessons or your own, such as t
 - [ ] Built
 - [x] Not Ready
 > Running does not mean the readiness probe passes.
+
+### What does APM show that a simple error-rate graph does not?
+- [x] Where the time went inside one request
+- [ ] Whether the server has power
+- [ ] The price of the server
+- [ ] The number of developers
+> APM follows single requests through the code, queries and other services, so you see the slow part.
 
 ## Cheat sheet
 | Command / term | What it does |

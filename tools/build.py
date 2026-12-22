@@ -4,6 +4,7 @@ Source of truth (edit these):
   content/lessons/NN-id.md    one lesson per module (12 fixed ## sections)
   content/extras/NN-id.json   page breakdown, motion diagrams, exercises, activities
   content/scripts/NN-id.md    the module's video script
+  content/videos.json         YouTube IDs: {module: {"date": "YYYY-MM-DD", "cover": id, page slug: id}}
 Output (generated, do not edit):
   data/index.json             module list with page titles (sidebar + curriculum)
   data/<id>.json              everything one module needs to render
@@ -75,6 +76,7 @@ def build():
     gl_path = os.path.join(C, 'glossary.json')
     GLOSS = {g['term'].lower(): g for g in json.load(open(gl_path))} if os.path.exists(gl_path) else {}
     term_pages = {}
+    VID = json.load(open(os.path.join(C, 'videos.json')))
     for f in sorted(os.listdir(os.path.join(C, 'lessons'))):
         if not f.endswith('.md'):
             continue
@@ -131,6 +133,13 @@ def build():
                           'cyu': cy, 'terms': ml.get('terms', []), 'heading': h, 'concept': md, 'layers': layers,
                           'body': p.get('body', ''), 'motion': p.get('motion'), 'examples': exs,
                           'exercise': p.get('exercise'), 'activity': p.get('activity', '')})
+        vid = dict(VID.get(mid, {})); vdate = vid.pop('date', ''); cover = vid.pop('cover', '')
+        if (vid or cover) and not re.fullmatch(r'\d{4}-\d\d-\d\d', vdate): problems.append(f'videos.json: {mid} needs a date')
+        for k, y in [*vid.items(), *([('cover', cover)] if cover else [])]:
+            if k != 'cover' and k not in seen: problems.append(f'videos.json: {mid} has no page {k}')
+            if not re.fullmatch(r'[\w-]{11}', y): problems.append(f'videos.json: {mid}/{k}: "{y}" is not a YouTube ID')
+        for p in pages:
+            if vid.get(p['slug']): p['video'] = vid[p['slug']]
         rest = [{'h': h, 'md': md} for h, md in split(S['Commands and examples'], '### ')[1] if h not in used]
         dia = re.search(r'```mermaid\n([\s\S]*?)```', S['Diagram'])
         sc_path = os.path.join(C, 'scripts', nid + '.md')
@@ -148,6 +157,7 @@ def build():
             'mistakes': S['Common mistakes'], 'security': S['Security notes'],
             'qa': qa(S['Interview questions']), 'quiz': quiz(S['Quiz']),
             'cheat': S['Cheat sheet'], 'deeper': S['Go deeper'],
+            'cover': cover, 'videoDate': vdate,
             'script': open(sc_path).read() if os.path.exists(sc_path) else '',
         }
         for q in mod['quiz']:
@@ -160,7 +170,7 @@ def build():
                      {'pages': [[p['slug'], p['title'], p['mins']] for p in pages], 'labs': len(mod['labs']),
                       'qa': len(mod['qa']), 'quiz': len(mod['quiz']), 'more': bool(rest),
                       'motions': sum(1 for p in pages if p['motion']),
-                      'exercises': sum(1 for p in pages if p['exercise']), 'script': bool(mod['script'])})
+                      'exercises': sum(1 for p in pages if p['exercise']), 'videos': sum(1 for p in pages if p.get('video')) + bool(cover), 'script': bool(mod['script'])})
     # lab titles for the hour-by-hour curriculum (kept out of index.json so the first page load stays small)
     json.dump({e['id']: [re.sub(r'^Lab \d+( \([^)]*\))?:\s*', '', l['h']) for l in json.load(open(os.path.join(OUT, e['id'] + '.json')))['labs']] for e in index},
               open(os.path.join(OUT, 'labs.json'), 'w'), ensure_ascii=False, separators=(',', ':'))

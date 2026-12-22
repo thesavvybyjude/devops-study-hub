@@ -161,6 +161,23 @@ Native tools (Bicep for Azure, CloudFormation or CDK for AWS) support new servic
 <!-- simple: Native IaC tools know their own cloud best. A neutral tool lets one language cover several clouds, with extra care for each provider's differences. -->
 <!-- deep: Bicep, CloudFormation and CDK support new services first. Terraform or OpenTofu span clouds. Pick by team skills and how many clouds you really use. -->
 
+### Public, private and hybrid cloud
+"Cloud" is a way of renting computers: on demand, by the hour, through an API. *Where* those computers are is a separate choice.
+
+- **Public cloud:** AWS, Azure, Google Cloud. Hardware shared with other customers, almost no limit, and you pay for what you use
+- **Private cloud:** the same self-service idea on hardware used by one organisation, with OpenStack, VMware or Kubernetes. More control, and you buy and run it
+- **Hybrid cloud:** both, connected by a VPN or a private line, with work placed where it fits
+- **Multi-cloud:** two or more public providers
+
+A normal server room with virtual machines is not yet a private cloud. If you still send an email and wait two days for a server, the "cloud" part is missing.
+
+People choose private or hybrid for four honest reasons: the law says where data must stay, a machine needs an answer within milliseconds, the load is heavy and steady enough that owning is cheaper, or an old system cannot move.
+
+Multi-cloud sounds safe and costs a lot: two sets of skills, two security models, and fees for moving data between them. Have a clear reason before you do it.
+
+<!-- simple: Public cloud is a taxi, private cloud is your own car, and hybrid is owning a car and calling a taxi for the airport. None is best. It depends on the trip. -->
+<!-- deep: NIST describes cloud with five traits: on-demand self-service, broad network access, resource pooling, rapid elasticity and measured service. Links between sites use IPsec VPN or lines such as Direct Connect and ExpressRoute; plan address ranges that do not overlap. Data leaving a public cloud is usually charged, which decides many designs. -->
+
 ## Commands and examples
 ### Install Azure CLI and sign in
 Use this to start any Azure work on Ubuntu; the Microsoft script adds its apt repository.
@@ -665,6 +682,37 @@ gcloud run services logs ___ demo --region europe-west1
 ```
 <details><summary>Check the blanks</summary><code>read</code></details>
 
+### When does owning become cheaper?
+Invented prices, real method. Put your own numbers in.
+```python
+rent_per_hour, own_upfront, own_per_month = 0.40, 6000, 60
+for hours_a_day in (4, 12, 24):
+    rent_month = rent_per_hour * hours_a_day * 30
+    saving = rent_month - own_per_month
+    months = "never" if saving <= 0 else f"after {own_upfront / saving:.0f} months"
+    print(f"{hours_a_day:>2} h a day: rent {rent_month:.0f} a month, owning pays off {months}")
+```
+Output from a real run:
+```text
+ 4 h a day: rent 48 a month, owning pays off never
+12 h a day: rent 144 a month, owning pays off after 71 months
+24 h a day: rent 288 a month, owning pays off after 26 months
+```
+
+**Predict first.** Will owning ever pay off for a machine used four hours a day? <details><summary>Check your prediction</summary>No. Renting costs 48 a month, less than the 60 it costs just to keep your own machine running.</details>
+
+**Trace it.**
+1. Rent grows with the hours you use.
+2. Owning has a big first payment and a fixed monthly cost.
+3. The saving per month decides how long it takes to win the first payment back.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+rent_month = rent_per_hour * hours_a_day * ___
+months = own_upfront / ___
+```
+<details><summary>Check the blanks</summary><code>30</code>, <code>saving</code></details>
+
 ## Try it
 ### Lab 1: Compare clouds on paper and clean up a resource group
 Goal: learn the Azure structure and the cleanup habit without spending money.
@@ -896,6 +944,13 @@ Goal: take one small app through the whole pipeline: code, test, container, IaC,
 - [ ] No port
 - [ ] A random file
 > Platforms such as Cloud Run pass the port in an environment variable.
+
+### What does a private cloud have that an ordinary room of virtual machines does not?
+- [x] On-demand self-service through an API or portal
+- [ ] Hardware
+- [ ] An internet connection
+- [ ] Virtual machines
+> Self-service, pooling and measured use make it a cloud. Who owns the hardware makes it private.
 
 ## Cheat sheet
 | Command / term | What it does |

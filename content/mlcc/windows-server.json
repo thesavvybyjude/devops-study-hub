@@ -1,0 +1,358 @@
+{
+ "windows-server-and-how-you-reach-it": {
+  "summary": "Windows Server comes with or without a desktop, and you can reach it by RDP, WinRM, SSH or a web console.",
+  "objectives": [
+   "Choose between Server Core and Desktop Experience",
+   "Name the ports for RDP, WinRM and SSH",
+   "Say why commands beat clicks"
+  ],
+  "terms": [
+   "Windows Server",
+   "WinRM",
+   "RDP"
+  ],
+  "cyu": {
+   "q": "You must change one setting on thirty Windows servers. Which way in fits best?",
+   "options": [
+    {
+     "t": "PowerShell remoting or SSH from a script",
+     "ok": true,
+     "why": "One command goes to all thirty, and you can review it and run it again."
+    },
+    {
+     "t": "RDP to each one",
+     "ok": false,
+     "why": "Thirty rounds of clicking will take hours, and one will be done differently."
+    },
+    {
+     "t": "Walking to the data centre",
+     "ok": false,
+     "why": "Physical access is for broken hardware, not for settings."
+    }
+   ]
+  }
+ },
+ "powershell-passes-objects-not-text": {
+  "summary": "PowerShell commands hand over objects with named properties, so you filter by name instead of cutting up text.",
+  "objectives": [
+   "Explain objects in the pipeline",
+   "Filter, sort and select",
+   "Say why Format-Table goes last"
+  ],
+  "terms": [
+   "PowerShell",
+   "Pipeline (PowerShell)",
+   "Cmdlet"
+  ],
+  "cyu": {
+   "q": "Why does `Get-Process | Format-Table | Where-Object CPU -gt 10` return nothing useful?",
+   "options": [
+    {
+     "t": "Format-Table replaced the process objects with layout instructions",
+     "ok": true,
+     "why": "After formatting there is no CPU property left to test. Filter first and format last."
+    },
+    {
+     "t": "Where-Object cannot compare numbers",
+     "ok": false,
+     "why": "It can. The number is simply no longer there."
+    },
+    {
+     "t": "Get-Process needs administrator rights",
+     "ok": false,
+     "why": "It works for normal users. The order of the pipeline is the problem."
+    }
+   ]
+  }
+ },
+ "find-any-command-without-memorising": {
+  "summary": "Commands follow a verb and noun pattern, so you can search for them, read examples, and rehearse with -WhatIf.",
+  "objectives": [
+   "Find an unknown command",
+   "Read help quickly",
+   "Rehearse a change safely"
+  ],
+  "terms": [
+   "Cmdlet",
+   "WhatIf"
+  ],
+  "cyu": {
+   "q": "You are about to delete old log folders on a live server. What do you type first?",
+   "options": [
+    {
+     "t": "The same command with -WhatIf",
+     "ok": true,
+     "why": "It lists exactly what would be removed and touches nothing."
+    },
+    {
+     "t": "The command, quickly",
+     "ok": false,
+     "why": "A wrong path cannot be undone, and the server has no recycle bin for this."
+    },
+    {
+     "t": "The command with an alias",
+     "ok": false,
+     "why": "A shorter name does the same deletion, just with less thinking."
+    }
+   ]
+  }
+ },
+ "files-shares-and-ntfs-permissions": {
+  "summary": "Windows permissions are lists of who may do what, folders pass them down, and a network share adds a second list that must also agree.",
+  "objectives": [
+   "Read an ACL entry",
+   "Work out share plus NTFS access",
+   "Say why groups beat single users"
+  ],
+  "terms": [
+   "NTFS",
+   "ACL",
+   "SMB"
+  ],
+  "cyu": {
+   "q": "You add a user to the right group. They still cannot open the folder. What is the most likely reason?",
+   "options": [
+    {
+     "t": "They have not signed in again",
+     "ok": true,
+     "why": "The list of groups is fixed at sign-in, so the new membership is not in their token yet."
+    },
+    {
+     "t": "The folder must be shared again",
+     "ok": false,
+     "why": "The share already works for the rest of the group."
+    },
+    {
+     "t": "NTFS ignores groups",
+     "ok": false,
+     "why": "NTFS is built around groups. It just has not seen this one for this session."
+    }
+   ]
+  }
+ },
+ "services-processes-and-event-logs": {
+  "summary": "Services run in the background, and the System and Application event logs tell you why one of them stopped.",
+  "objectives": [
+   "Check and restart a service",
+   "Filter the event log by time and level",
+   "Find the first error, not the loudest"
+  ],
+  "terms": [
+   "Windows service",
+   "Event log"
+  ],
+  "cyu": {
+   "q": "A service is stopped and there are forty errors in the log. Which one do you investigate?",
+   "options": [
+    {
+     "t": "The earliest one around the time it failed",
+     "ok": true,
+     "why": "The first failure usually causes the rest, so fixing it clears the others too."
+    },
+    {
+     "t": "The newest one",
+     "ok": false,
+     "why": "The newest is often only another program complaining that the first one is missing."
+    },
+    {
+     "t": "The longest one",
+     "ok": false,
+     "why": "Length says nothing about cause."
+    }
+   ]
+  }
+ },
+ "scripts-that-behave-parameters-errors-and-exit-c": {
+  "summary": "A safe script checks its input, stops on errors, returns objects and ends with an honest exit code.",
+  "objectives": [
+   "Write a param block with checks",
+   "Turn errors into stops",
+   "Return the right exit code"
+  ],
+  "terms": [
+   "Execution policy",
+   "Exit code"
+  ],
+  "cyu": {
+   "q": "A PowerShell step in your pipeline prints red errors, but the job is green. Why?",
+   "options": [
+    {
+     "t": "The errors did not stop the script, and it ended with exit code 0",
+     "ok": true,
+     "why": "Printed errors are not failures for the pipeline. Use Stop, or exit 1."
+    },
+    {
+     "t": "The pipeline cannot read PowerShell",
+     "ok": false,
+     "why": "It reads exit codes from any program, PowerShell included."
+    },
+    {
+     "t": "Red text is only a warning colour",
+     "ok": false,
+     "why": "These are real errors. They were just not allowed to stop anything."
+    }
+   ]
+  }
+ },
+ "active-directory-who-is-who": {
+  "summary": "Active Directory is one shared list of people, groups and computers, kept by domain controllers and found through DNS.",
+  "objectives": [
+   "Tell a domain, an OU and a group apart",
+   "Describe a Kerberos sign-in",
+   "Say why DNS and clocks matter"
+  ],
+  "terms": [
+   "Active Directory",
+   "Domain controller",
+   "Kerberos",
+   "Organisational unit"
+  ],
+  "cyu": {
+   "q": "Suddenly nobody can sign in to the domain, but the domain controllers are running. What is a good first check?",
+   "options": [
+    {
+     "t": "DNS and the clocks",
+     "ok": true,
+     "why": "Computers find controllers through DNS, and Kerberos refuses tickets when clocks differ by more than about five minutes."
+    },
+    {
+     "t": "Everyone's password",
+     "ok": false,
+     "why": "Two hundred people do not forget their passwords in the same minute."
+    },
+    {
+     "t": "The Group Policy settings",
+     "ok": false,
+     "why": "Policy is applied after sign-in, so it cannot stop everybody at the door."
+    }
+   ]
+  }
+ },
+ "group-policy-settings-for-every-machine": {
+  "summary": "One policy object, linked at the right level, sets hundreds of machines, and the closest one normally wins.",
+  "objectives": [
+   "Link a policy to the right level",
+   "Work out which policy wins",
+   "Read gpresult instead of guessing"
+  ],
+  "terms": [
+   "Group Policy"
+  ],
+  "cyu": {
+   "q": "The domain policy says lock after 10 minutes. The Kiosks OU policy says never lock. What does a kiosk do, with default settings?",
+   "options": [
+    {
+     "t": "It never locks",
+     "ok": true,
+     "why": "The OU policy is applied after the domain policy, so its value stays."
+    },
+    {
+     "t": "It locks after 10 minutes",
+     "ok": false,
+     "why": "That would need the domain link to be Enforced."
+    },
+    {
+     "t": "It uses the average",
+     "ok": false,
+     "why": "Settings are not mixed. One value replaces the other."
+    }
+   ]
+  }
+ },
+ "windows-networking-addresses-dns-and-the-firewal": {
+  "summary": "The network questions are the same as on Linux, and in a domain every machine must use the domain's own DNS.",
+  "objectives": [
+   "Test name, port and listener in order",
+   "Say why public DNS breaks a domain",
+   "Write one precise firewall rule"
+  ],
+  "terms": [
+   "Windows Defender Firewall",
+   "SRV record"
+  ],
+  "cyu": {
+   "q": "Someone sets a domain PC's DNS server to 8.8.8.8. What breaks?",
+   "options": [
+    {
+     "t": "Finding the domain controller, so sign-ins and policy fail",
+     "ok": true,
+     "why": "Public DNS knows nothing about your internal records."
+    },
+    {
+     "t": "All websites",
+     "ok": false,
+     "why": "Websites still resolve, which makes this problem confusing."
+    },
+    {
+     "t": "The network card",
+     "ok": false,
+     "why": "The card is fine. Only the answers it gets are wrong."
+    }
+   ]
+  }
+ },
+ "hosting-web-apps-with-iis": {
+  "summary": "IIS picks a site by its binding, runs it in a separate application pool, and reads its settings from web.config.",
+  "objectives": [
+   "Match binding, site and pool to their jobs",
+   "Deploy without hitting locked files",
+   "Read 500.19, 503 and 403.14"
+  ],
+  "terms": [
+   "IIS",
+   "Application pool"
+  ],
+  "cyu": {
+   "q": "Two apps on one IIS server share an application pool. One of them leaks memory until it crashes. What happens to the other?",
+   "options": [
+    {
+     "t": "It goes down too, because they share a process",
+     "ok": true,
+     "why": "Give each app its own pool and one crash stays in one place."
+    },
+    {
+     "t": "Nothing",
+     "ok": false,
+     "why": "That is only true when each app has its own pool."
+    },
+    {
+     "t": "It moves to another server",
+     "ok": false,
+     "why": "IIS does not move apps. A load balancer with more servers would hide the fault."
+    }
+   ]
+  }
+ },
+ "managing-many-windows-servers-as-code": {
+  "summary": "The same infrastructure-as-code habits work on Windows, with Ansible, DSC, Terraform and update rings.",
+  "objectives": [
+   "Run Ansible against Windows hosts",
+   "Plan updates in rings",
+   "Say when a Windows container makes sense"
+  ],
+  "terms": [
+   "Desired State Configuration",
+   "Update ring"
+  ],
+  "cyu": {
+   "q": "You run a playbook with the normal `apt` and `copy` modules against a Windows host. What happens?",
+   "options": [
+    {
+     "t": "They fail, because Windows needs the win_ modules",
+     "ok": true,
+     "why": "Ordinary modules are Python for Unix systems. Windows hosts get PowerShell modules instead."
+    },
+    {
+     "t": "They work if WinRM is on",
+     "ok": false,
+     "why": "WinRM only carries the commands. The modules must still understand Windows."
+    },
+    {
+     "t": "They install Linux on the server",
+     "ok": false,
+     "why": "Ansible changes settings. It never replaces the operating system."
+    }
+   ]
+  }
+ }
+}

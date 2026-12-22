@@ -143,6 +143,23 @@ A **developer portal** (Backstage is a common one) is the front door: a catalogu
 <!-- simple: Make the safe way the easy way, and let teams serve themselves. -->
 <!-- deep: An IDP offers self-service golden paths, a portal and conformance checks; judge it by adoption and time to first deploy. -->
 
+### A service catalogue with Backstage
+At ten services everyone knows who owns what. At two hundred, nobody does, and the first twenty minutes of every incident go on finding out. A **developer portal** answers it on one page.
+
+**Backstage** is an open-source portal that Spotify made and gave to the CNCF. It has four parts:
+
+- **Software catalogue:** every service, its owner, its links and what it depends on
+- **Software templates:** a form that creates a new service with the pipeline, alerts and docs already in place
+- **TechDocs:** documentation written as Markdown next to the code
+- **Plugins:** pipelines, Kubernetes, costs and on-call shown on the service's page
+
+The catalogue is fed by a small file in each repository, `catalog-info.yaml`. The team that owns the code owns the file, so the list stays true.
+
+Be honest about the cost. Backstage is a framework, not a finished product. Somebody has to build it, host it and keep it up to date. For a small company, a table with service, owner, repository and runbook gives most of the value on the first afternoon. Start there, and move when the table hurts.
+
+<!-- simple: It is the board at the entrance of a big office block: who is on which floor, what they do, and how to call them. A small house does not need one. -->
+<!-- deep: Entities have a kind (Component, API, System, Resource, Group, User) and relations such as ownedBy and dependsOn. Backstage discovers catalog-info.yaml files through its integrations. Measure the portal by use: time to create a service, the share of services with an owner, and how often people look someone up during an incident. -->
+
 ## Commands and examples
 ### Count deployments per week with the GitHub CLI
 Use this for deployment frequency when your deploy workflow is named `deploy.yml`. Needs `gh auth login` and `jq` (`sudo apt install jq`).
@@ -851,6 +868,42 @@ return [k for k in REQUIRED if not service.___(k)]
 ```
 <details><summary>Check the blanks</summary><code>get</code></details>
 
+### The smallest useful catalogue file
+```yaml
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: falcon
+  description: Takes card payments for the shop
+  links:
+    - url: https://wiki.example.com/runbooks/falcon
+      title: Runbook
+spec:
+  type: service
+  lifecycle: production
+  owner: team-payments
+  dependsOn:
+    - resource:payments-db
+```
+Not run here: it needs a running Backstage. The file was checked as valid YAML.
+
+**Predict first.** Which two lines help most at three in the morning? <details><summary>Check your prediction</summary>The owner and the runbook link. One tells you who to call, and the other what to try first.</details>
+
+**Trace it.**
+1. kind says what sort of thing this is.
+2. metadata holds the name people will search for.
+3. owner points at a team, because people change jobs.
+4. dependsOn lets the portal draw what else may break.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+kind: ___
+spec:
+  type: service
+  ___: team-payments
+```
+<details><summary>Check the blanks</summary><code>Component</code>, <code>owner</code></details>
+
 ## Try it
 ### Lab 1: Map a value stream and score maturity
 Goal: find the biggest delay in how you deliver one change today.
@@ -1102,6 +1155,13 @@ Goal: take your running project idea (a small web app, for example the bakery st
 - [ ] By lines of code
 - [ ] By server count
 > It is a product with customers.
+
+### Where does Backstage normally get the owner of a service from?
+- [x] A small file in the service's own repository
+- [ ] A phone call
+- [ ] The cloud bill
+- [ ] The container image size
+> Each repository carries catalog-info.yaml, so the team that owns the code keeps it true.
 
 ## Cheat sheet
 | Command / term | What it does |

@@ -147,14 +147,28 @@
     col.appendChild(md(M.overview));
     col.insertAdjacentHTML('beforeend', `<p class="hint">Not sure where to start? <a href="#placement/${m.id}">Take the 8-question placement check</a> and get a suggested starting point.</p>`);
     col.insertAdjacentHTML('beforeend', '<h2>Why it matters</h2>'); col.appendChild(md(M.why));
+    { const v = [M.cover, ...M.pages.map(p => p.video)].filter(Boolean); if (v.length) col.appendChild(videoBox(v, M.title, v.length > 1 ? `${v.length} short videos, one after another.` : 'A short introduction to this module.')); }
     if (M.diagram) { col.insertAdjacentHTML('beforeend', '<h2>The big picture</h2>'); col.appendChild(mer(M.diagram)); if (M.diagramNote) col.appendChild(md(M.diagramNote)); }
     col.insertAdjacentHTML('beforeend', `<h2>In this module</h2><p>Work through the pages in order. Each one has an explanation, an animated diagram, real commands, a small activity and an exercise.</p>`);
     const t = document.createElement('div'); t.className = 'tiles';
-    t.innerHTML = M.pages.map((p, i) => `<a class="tile ${seen[m.id + '/' + p.slug] ? 'done' : ''}" href="#${m.id}/${p.slug}"><small>${m.pages[i]?.[2] ? m.pages[i][2] + ' min' : 'Page'}${p.motion ? ', animated' : ''}</small><b>${esc(p.title)}</b></a>`).join('') +
+    t.innerHTML = M.pages.map((p, i) => `<a class="tile ${seen[m.id + '/' + p.slug] ? 'done' : ''}" href="#${m.id}/${p.slug}"><small>${m.pages[i]?.[2] ? m.pages[i][2] + ' min' : 'Page'}${p.motion ? ', animated' : ''}${p.video ? ', video' : ''}</small><b>${esc(p.title)}</b></a>`).join('') +
       seq(m).filter(s => !['home', 'page'].includes(s[2])).map(s => `<a class="tile k" href="#${s[0]}"><small>${s[2]}</small><b>${esc(s[1])}</b></a>`).join('');
     col.appendChild(t);
     col.insertAdjacentHTML('beforeend', `<p><a class="btn" href="#${m.id}/${M.pages[0]?.slug || 'labs'}">Start the module ❯</a> <a class="btn ghost" href="#print/${m.id}">Print this whole module</a></p>`);
     end(); mermaidIn(col);
+  }
+
+  /* ---------- video ----------
+     Nothing loads from YouTube until the learner presses play. ids[0] plays first, the rest follow in order. */
+  function videoBox(ids, title, note) {
+    const box = document.createElement('section'); box.className = 'vid'; box.setAttribute('aria-label', 'Video');
+    box.innerHTML = `<button type="button" class="vid-p"><span class="vid-t">${esc(title)}</span><span class="vid-b">▶ Play</span></button><p class="vid-n">${esc(note)} <a href="https://www.youtube.com/watch?v=${ids[0]}" target="_blank" rel="noopener">Open on YouTube</a></p>`;
+    box.querySelector('button').onclick = ev => {
+      const f = document.createElement('iframe'); f.title = title; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin';
+      f.src = `https://www.youtube-nocookie.com/embed/${ids[0]}?autoplay=1&rel=0&cc_load_policy=1${ids.length > 1 ? '&playlist=' + ids.slice(1).join(',') : ''}`;
+      ev.currentTarget.replaceWith(f); f.focus();
+    };
+    return box;
   }
 
   /* ---------- concept page ---------- */
@@ -165,6 +179,7 @@
     { const g = document.createElement('section'); g.className = 'glance'; g.setAttribute('aria-label', 'At a glance');
       g.innerHTML = `<div class="gl-h"><b>At a glance</b><span class="gl-t">About ${p.mins || 5} min</span></div>${p.summary ? `<p>${esc(p.summary)}</p>` : ''}${(p.objectives || []).length ? `<p class="gl-o">After this page you can:</p><ul>${p.objectives.map(o => `<li>${esc(o)}</li>`).join('')}</ul>` : ''}`;
       col.appendChild(g); }
+    if (p.video) col.appendChild(videoBox([p.video], p.title, 'Watch this first, then read the page and do the exercise.'));
     if (L.simple) { const n = document.createElement('div'); n.className = 'layer l1'; n.innerHTML = '<b class="t">In plain words</b>'; n.appendChild(md(L.simple)); col.appendChild(n); }
     if (p.concept) { const n = document.createElement('div'); n.className = 'note'; n.innerHTML = '<b class="t">In short</b>'; n.appendChild(md(p.concept)); col.appendChild(n); }
     if (p.body) col.appendChild(md(p.body));

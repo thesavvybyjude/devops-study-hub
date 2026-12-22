@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Group Policy: settings for every machine · Windows Server and PowerShell · Digital Study Hub</title>
+<meta name="description" content="You have two hundred computers. All of them must lock after ten minutes, use the company update server and block an old protocol. Group Policy does it…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/group-policy-settings-for-every-machine.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Group Policy: settings for every machine · Windows Server and PowerShell · Digital Study Hub">
+<meta property="og:description" content="You have two hundred computers. All of them must lock after ten minutes, use the company update server and block an old protocol. Group Policy does it…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/group-policy-settings-for-every-machine.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Group Policy: settings for every machine · Windows Server and PowerShell · Digital Study Hub">
+<meta name="twitter:description" content="You have two hundred computers. All of them must lock after ten minutes, use the company update server and block an old protocol. Group Policy does it…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Group Policy: settings for every machine", "description": "You have two hundred computers. All of them must lock after ten minutes, use the company update server and block an old protocol. Group Policy does it…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/group-policy-settings-for-every-machine.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Windows Server and PowerShell", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Windows Server and PowerShell", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/"}, {"@type": "ListItem", "position": 4, "name": "Group Policy: settings for every machine", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/group-policy-settings-for-every-machine.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Windows Server and PowerShell</a></nav>
+<article><h1>Group Policy: settings for every machine</h1>
+<p class="meta">beginner → intermediate · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>One policy object, linked at the right level, sets hundreds of machines, and the closest one normally wins.</p><p><b>After this page you can:</b></p><ul><li>Link a policy to the right level</li><li>Work out which policy wins</li><li>Read gpresult instead of guessing</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>Group Policy is the house rules, pinned to the door of each floor. Rules for the building, then rules for the floor, then rules for the room. If they disagree, the note nearest to you is the one you follow.</p></div>
+<div class="lead"><p>You have two hundred computers. All of them must lock after ten minutes, use the company update server and block an old protocol. <strong>Group Policy</strong> does it from one place.</p>
+<p>A <strong>Group Policy Object (GPO)</strong> is a set of settings. You <strong>link</strong> it to a site, a domain or an OU, and every computer or user underneath receives it. Computers ask for changes when they start and then about every 90 minutes, and <code>gpupdate /force</code> asks at once.</p>
+<p>Several policies can touch the same setting, so there is an order: <strong>Local, Site, Domain, OU</strong>. The last one applied wins, which means the OU closest to the machine normally decides. <em>Enforced</em> on a link and <em>Block inheritance</em> on an OU change that, and both make life harder, so keep them rare.</p>
+<p>When a setting does not arrive, do not guess. <code>gpresult /r</code> lists what was applied and what was refused, and <code>gpresult /h report.html</code> writes a full report.</p>
+<ul>
+<li>One policy per purpose, with a clear name</li>
+<li>Test on an OU with three machines first</li>
+<li>Machines that are not in a domain are managed with <strong>Intune</strong> or a tool such as Ansible</li>
+</ul>
+<!-- simple: Group Policy is the house rules, pinned to the door of each floor. Rules for the building, then rules for the floor, then rules for the room. If they disagree, the note nearest to you is the one you follow. -->
+<!-- deep: A GPO is stored in two parts: one in AD and one in the SYSVOL share, which is replicated between controllers. Security filtering and WMI filters limit who receives it. Loopback processing applies user settings based on the computer, useful for shared terminals. Preferences set a value once, while policies keep enforcing it. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>A GPO is stored in two parts: one in AD and one in the SYSVOL share, which is replicated between controllers. Security filtering and WMI filters limit who receives it. Loopback processing applies user settings based on the computer, useful for shared terminals. Preferences set a value once, while policies keep enforcing it.</p></div>
+<p class="flow"><b>The animation shows:</b> One policy → Domain → Servers OU → Kiosk OU → Every PC. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Which policy wins?</h3><pre tabindex="0"><code class="language-python">applied = [(&quot;Local&quot;, {&quot;lock&quot;: 30}), (&quot;Site&quot;, {}), (&quot;Domain&quot;, {&quot;lock&quot;: 10, &quot;wallpaper&quot;: &quot;logo&quot;}), (&quot;OU Kiosks&quot;, {&quot;lock&quot;: 0})]
+result, source = {}, {}
+for level, settings in applied:              # the order Windows uses
+    for name, value in settings.items():
+        result[name], source[name] = value, level
+for name in result: print(f&quot;{name:&lt;10}{result[name]!s:&lt;6}from {source[name]}&quot;)
+</code></pre>
+<p>Output from a real run:</p>
+<pre tabindex="0"><code class="language-text">lock      0     from OU Kiosks
+wallpaper logo  from Domain
+</code></pre>
+<p><strong>Predict first.</strong> Which level decides the lock setting here? <details><summary>Check your prediction</summary>OU Kiosks. It comes last, so it overwrites the domain value of 10 with 0. Nobody closer touches the wallpaper, so the domain keeps that.</details></p>
+<p><strong>Trace it.</strong>
+1. The list is in the order Windows applies policies.
+2. Each level overwrites settings that are already there.
+3. source remembers who wrote last, which is what gpresult tells you.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">gpresult /___     # short report
+gpupdate /___     # fetch changes now
+</code></pre>
+<details><summary>Check the blanks</summary><code>r</code>, <code>force</code></details>
+<h2>Try it</h2><p>On a Windows machine run <code>gpresult /r</code>. If it is not in a domain, open <code>gpedit.msc</code> or read the local result. Name one setting that would annoy people if you changed it for everybody at once.</p>
+<h2>Exercise</h2><p>Put the order right: Local, Site, Domain, ...</p><pre tabindex="0"><code>order = [&#x27;Local&#x27;, &#x27;Site&#x27;, &#x27;Domain&#x27;, &#x27;___&#x27;]
+print(order[-1], &#x27;normally wins&#x27;)</code></pre><p class="hint">Hint: The one closest to the machine.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>The domain policy says lock after 10 minutes. The Kiosks OU policy says never lock. What does a kiosk do, with default settings?</p><ul><li>It never locks<details><summary>Why?</summary><p>Correct. The OU policy is applied after the domain policy, so its value stays.</p></details></li><li>It locks after 10 minutes<details><summary>Why?</summary><p>Not this one. That would need the domain link to be Enforced.</p></details></li><li>It uses the average<details><summary>Why?</summary><p>Not this one. Settings are not mixed. One value replaces the other.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#group-policy">Group Policy</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#windows-server/group-policy-settings-for-every-machine">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="active-directory-who-is-who.html">❮ Active Directory: who is who · 8 min</a><a rel="next" href="windows-networking-addresses-dns-and-the-firewal.html">Windows networking: addresses, DNS and the firewall · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>CircleCI, Travis CI, Buildkite and Tekton · GitLab CI &amp; Other Pipelines · Digital Study Hub</title>
+<meta name="description" content="Once you know one pipeline tool you can read them all. Each has a file in the repository, a trigger, jobs, steps, a place to run, secrets and stored…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/circleci-travis-ci-buildkite-and-tekton.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="CircleCI, Travis CI, Buildkite and Tekton · GitLab CI &amp; Other Pipelines · Digital Study Hub">
+<meta property="og:description" content="Once you know one pipeline tool you can read them all. Each has a file in the repository, a trigger, jobs, steps, a place to run, secrets and stored…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/circleci-travis-ci-buildkite-and-tekton.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="CircleCI, Travis CI, Buildkite and Tekton · GitLab CI &amp; Other Pipelines · Digital Study Hub">
+<meta name="twitter:description" content="Once you know one pipeline tool you can read them all. Each has a file in the repository, a trigger, jobs, steps, a place to run, secrets and stored…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "CircleCI, Travis CI, Buildkite and Tekton", "description": "Once you know one pipeline tool you can read them all. Each has a file in the repository, a trigger, jobs, steps, a place to run, secrets and stored…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/circleci-travis-ci-buildkite-and-tekton.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "GitLab CI & Other Pipelines", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "GitLab CI & Other Pipelines", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/"}, {"@type": "ListItem", "position": 4, "name": "CircleCI, Travis CI, Buildkite and Tekton", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/circleci-travis-ci-buildkite-and-tekton.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">GitLab CI &amp; Other Pipelines</a></nav>
+<article><h1>CircleCI, Travis CI, Buildkite and Tekton</h1>
+<p class="meta">intermediate · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>All pipeline tools share the same parts, so five questions are enough to read a new one.</p><p><b>After this page you can:</b></p><ul><li>Map trigger, job and step across tools</li><li>Say who owns the compute in each</li><li>Read an unknown pipeline with five questions</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>Every kitchen has a stove, a knife and a bin, but in different drawers. When you walk into a new one you do not learn to cook again. You open the drawers.</p></div>
+<div class="lead"><p>Once you know one pipeline tool you can read them all. Each has a file in the repository, a <strong>trigger</strong>, <strong>jobs</strong>, <strong>steps</strong>, a place to run, secrets and stored results. Only the words change.</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>File</th>
+<th>Where jobs run</th>
+<th>You meet it when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>CircleCI</strong></td>
+<td><code>.circleci/config.yml</code></td>
+<td>Their cloud, or your runners</td>
+<td>Product teams that want speed with little setup</td>
+</tr>
+<tr>
+<td><strong>Travis CI</strong></td>
+<td><code>.travis.yml</code></td>
+<td>Their cloud</td>
+<td>Older open-source projects, often being moved away</td>
+</tr>
+<tr>
+<td><strong>Buildkite</strong></td>
+<td><code>.buildkite/pipeline.yml</code></td>
+<td><strong>Your</strong> machines; they host only the control screen</td>
+<td>Large teams with heavy builds or strict data rules</td>
+</tr>
+<tr>
+<td><strong>Tekton</strong></td>
+<td>Kubernetes objects</td>
+<td>Pods in your cluster</td>
+<td>Platform teams building their own delivery system</td>
+</tr>
+</tbody>
+</table>
+<p>CircleCI's shared pieces are called <strong>orbs</strong>, like actions on GitHub. Tekton has no single file: a <strong>Task</strong> has steps, a <strong>Pipeline</strong> orders the tasks, and a <strong>PipelineRun</strong> is one execution. Each task runs as a pod.</p>
+<p>To read a strange pipeline, ask five questions. What starts it? Where does it run? What are the jobs? Where are the secrets? What can stop it?</p>
+<!-- simple: Every kitchen has a stove, a knife and a bin, but in different drawers. When you walk into a new one you do not learn to cook again. You open the drawers. -->
+<!-- deep: The real differences are who owns the compute, how secrets reach a job, and how jobs share data: workspaces and caches in CircleCI, artifacts in Buildkite, volumes in Tekton. Third-party orbs, actions and plugins all run with your secrets, so pin them to an exact version. Tekton's core resources are stable at tekton.dev/v1. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>The real differences are who owns the compute, how secrets reach a job, and how jobs share data: workspaces and caches in CircleCI, artifacts in Buildkite, volumes in Tekton. Third-party orbs, actions and plugins all run with your secrets, so pin them to an exact version. Tekton's core resources are stable at tekton.dev/v1.</p></div>
+<p class="flow"><b>The animation shows:</b> Your repo → Trigger → Jobs → A place to run → Result. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>The same job in two dialects</h3><pre tabindex="0"><code class="language-yaml"># .circleci/config.yml
+version: 2.1
+jobs:
+  test:
+    docker:
+      - image: cimg/python:3.12
+    steps:
+      - checkout
+      - run: pip install -r requirements.txt
+      - run: pytest
+workflows:
+  main:
+    jobs: [test]
+</code></pre>
+<pre tabindex="0"><code class="language-yaml"># a Tekton Task: the same work, as a Kubernetes object
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: test
+spec:
+  workspaces:
+    - name: source
+  steps:
+    - name: pytest
+      image: python:3.12-slim
+      workingDir: $(workspaces.source.path)
+      script: |
+        pip install -r requirements.txt
+        pytest
+</code></pre>
+<p>Not run here: the first needs a CircleCI project and the second a cluster with Tekton installed. Both files were checked as valid YAML.</p>
+<p><strong>Predict first.</strong> Where does the test job run in each version? <details><summary>Check your prediction</summary>In a container on CircleCI's machine in the first, and as a pod in your own cluster in the second.</details></p>
+<p><strong>Trace it.</strong>
+1. Both name an image, because each job starts in a clean container.
+2. CircleCI has a built-in checkout step.
+3. Tekton gets the code through a workspace, a shared volume filled by an earlier task.
+4. Both turn red when pytest returns an exit code that is not zero.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">kind: ___
+spec:
+  ___:
+    - name: pytest
+</code></pre>
+<details><summary>Check the blanks</summary><code>Task</code>, <code>steps</code></details>
+<h2>Try it</h2><p>Take a GitHub Actions workflow you wrote. Rewrite the first job as a CircleCI job on paper. Mark every line where only the word changed.</p>
+<h2>Exercise</h2><p>Which Kubernetes object is one execution of a Tekton pipeline?</p><pre tabindex="0"><code>kind: Pipeline___</code></pre><p class="hint">Hint: TaskRun is its little sister.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>A bank may not send its source code to another company&#x27;s build machines, but it likes a hosted control screen. Which tool matches that by design?</p><ul><li>Buildkite<details><summary>Why?</summary><p>Correct. The service shows and orders the work, while the builds run on agents the bank owns.</p></details></li><li>Travis CI<details><summary>Why?</summary><p>Not this one. Its jobs run in the vendor&#x27;s cloud.</p></details></li><li>A shared CircleCI cloud runner<details><summary>Why?</summary><p>Not this one. The code would be checked out on the vendor&#x27;s machine.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#circleci">CircleCI</a></li><li><a href="../glossary/#tekton">Tekton</a></li><li><a href="../glossary/#buildkite">Buildkite</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#gitlab/circleci-travis-ci-buildkite-and-tekton">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="other-ci-tools.html">❮ Other CI tools · 9 min</a><a rel="next" href="artifact-repositories-nexus-and-artifactory.html">Artifact repositories: Nexus and Artifactory · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

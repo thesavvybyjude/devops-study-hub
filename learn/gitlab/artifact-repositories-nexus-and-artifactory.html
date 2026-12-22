@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Artifact repositories: Nexus and Artifactory · GitLab CI &amp; Other Pipelines · Digital Study Hub</title>
+<meta name="description" content="A pipeline builds something: a package, a JAR, an image. An artifact repository is the warehouse where it is kept, with a name, a version and a checksum.…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/artifact-repositories-nexus-and-artifactory.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Artifact repositories: Nexus and Artifactory · GitLab CI &amp; Other Pipelines · Digital Study Hub">
+<meta property="og:description" content="A pipeline builds something: a package, a JAR, an image. An artifact repository is the warehouse where it is kept, with a name, a version and a checksum.…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/artifact-repositories-nexus-and-artifactory.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Artifact repositories: Nexus and Artifactory · GitLab CI &amp; Other Pipelines · Digital Study Hub">
+<meta name="twitter:description" content="A pipeline builds something: a package, a JAR, an image. An artifact repository is the warehouse where it is kept, with a name, a version and a checksum.…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Artifact repositories: Nexus and Artifactory", "description": "A pipeline builds something: a package, a JAR, an image. An artifact repository is the warehouse where it is kept, with a name, a version and a checksum.…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/artifact-repositories-nexus-and-artifactory.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "GitLab CI & Other Pipelines", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "GitLab CI & Other Pipelines", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/"}, {"@type": "ListItem", "position": 4, "name": "Artifact repositories: Nexus and Artifactory", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/artifact-repositories-nexus-and-artifactory.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">GitLab CI &amp; Other Pipelines</a></nav>
+<article><h1>Artifact repositories: Nexus and Artifactory</h1>
+<p class="meta">intermediate · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>An artifact repository stores your builds, keeps copies of public packages, and gives everyone one safe address.</p><p><b>After this page you can:</b></p><ul><li>Tell hosted, proxy and group apart</li><li>Say why releases must not change</li><li>Explain how one door helps security</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>It is the company's storeroom. You do not run to the market for every onion, and you do not cook from food with no label. One door, everything labelled, and somebody checks what comes in.</p></div>
+<div class="lead"><p>A pipeline builds something: a package, a JAR, an image. An <strong>artifact repository</strong> is the warehouse where it is kept, with a name, a version and a checksum. <strong>Sonatype Nexus Repository</strong> and <strong>JFrog Artifactory</strong> are the two you meet most. GitHub Packages, GitLab's registry and cloud registries such as Amazon ECR do part of the same job.</p>
+<p>They do three things.</p>
+<ol>
+<li><strong>Hosted:</strong> store what you build. Release versions cannot be changed, so 1.4.2 today is 1.4.2 next year.</li>
+<li><strong>Proxy:</strong> fetch a public package once, keep a copy, and serve it from inside. Builds become faster and keep working when the public registry is down.</li>
+<li><strong>Group:</strong> give all of them one address, so every laptop and pipeline has a single setting.</li>
+</ol>
+<p>The second one is also a security tool. All packages enter through one door, so you can scan and block there. For your own package names, never let the public registry answer. That mistake is called <strong>dependency confusion</strong>.</p>
+<p>Build once, store it here, and promote the <strong>same file</strong> from test to production. Set a clean-up rule early, because the disk fills quietly.</p>
+<p>Nexus has a free Community Edition with usage limits, and Artifactory is mainly a paid product. Check the current terms before you plan around either.</p>
+<!-- simple: It is the company's storeroom. You do not run to the market for every onion, and you do not cook from food with no label. One door, everything labelled, and somebody checks what comes in. -->
+<!-- deep: Repositories understand formats: Maven, npm, PyPI, NuGet, Docker, Helm and raw files. Clients verify checksums, and signatures and attestations can be stored next to the artifact. Snapshot versions may be overwritten, releases may not. Route internal scopes only to the hosted repository, so a public package with the same name can never win. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>Repositories understand formats: Maven, npm, PyPI, NuGet, Docker, Helm and raw files. Clients verify checksums, and signatures and attestations can be stored next to the artifact. Snapshot versions may be overwritten, releases may not. Route internal scopes only to the hosted repository, so a public package with the same name can never win.</p></div>
+<p class="flow"><b>The animation shows:</b> Pipeline → Public registry → Artifact repository → Test → Production. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>See why one checksum beats a version number</h3><pre tabindex="0"><code class="language-python">import hashlib
+def digest(data): return hashlib.sha256(data).hexdigest()[:12]
+store = {}
+def publish(name, version, data):
+    if (name, version) in store: return &quot;refused: this version already exists&quot;
+    store[(name, version)] = data; return &quot;stored &quot; + digest(data)
+print(publish(&quot;shop&quot;, &quot;1.4.2&quot;, b&quot;good build&quot;))
+print(publish(&quot;shop&quot;, &quot;1.4.2&quot;, b&quot;sneaky second build&quot;))
+tested = digest(store[(&quot;shop&quot;, &quot;1.4.2&quot;)])
+print(&quot;production gets what was tested:&quot;, digest(store[(&quot;shop&quot;, &quot;1.4.2&quot;)]) == tested)
+</code></pre>
+<p>Output from a real run:</p>
+<pre tabindex="0"><code class="language-text">stored eed81220ec31
+refused: this version already exists
+production gets what was tested: True
+</code></pre>
+<p><strong>Predict first.</strong> What does the second publish print? <details><summary>Check your prediction</summary>refused: this version already exists. If it were allowed, test and production could run different files under one name.</details></p>
+<p><strong>Trace it.</strong>
+1. The checksum is worked out from the content, so any change gives another value.
+2. publish looks for the name and version first.
+3. The last line compares what was tested with what production would fetch.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">if (name, version) in store: return &quot;___&quot;
+store[(name, version)] = ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>refused</code>, <code>data</code></details>
+<h2>Try it</h2><p>Write down every place your last project downloaded something from while it was building. Which of them would stop your release if they were down today?</p>
+<h2>Exercise</h2><p>Which repository type keeps copies of public packages?</p><pre tabindex="0"><code>type = &#x27;___&#x27;   # hosted, proxy or group
+print(type)</code></pre><p class="hint">Hint: It stands between you and the internet.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>The public npm registry is down for an hour. Your team uses a proxy repository. What happens to builds?</p><ul><li>Builds that need packages already in the cache keep working<details><summary>Why?</summary><p>Correct. The proxy serves its own copy. Only packages nobody asked for before will fail.</p></details></li><li>All builds stop<details><summary>Why?</summary><p>Not this one. That happens to teams that download directly every time.</p></details></li><li>The proxy deletes its copies<details><summary>Why?</summary><p>Not this one. A failed upstream does not remove what is already stored.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#artifact-repository">Artifact repository</a></li><li><a href="../glossary/#dependency-confusion">Dependency confusion</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#gitlab/artifact-repositories-nexus-and-artifactory">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="circleci-travis-ci-buildkite-and-tekton.html">❮ CircleCI, Travis CI, Buildkite and Tekton · 8 min</a><a rel="next" href="../releases-gitops/deploy-vs-release.html">Deploy vs release · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

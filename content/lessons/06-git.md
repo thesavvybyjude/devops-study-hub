@@ -137,6 +137,25 @@ Defence in depth for secrets, weakest to strongest: `.gitignore` (known filename
 <!-- simple: Protecting secrets works in layers, from weakest to strongest: ignore files, local hooks, history scans and CI scans. If a secret is ever committed, treat it as leaked: rotate it first, clean history second. -->
 <!-- deep: <code>.gitignore</code> only protects known file names. A pre-commit hook scans content locally but can be skipped. A history scan finds old leaks. CI scanning on every pull request cannot be bypassed by a developer. Add branch protection and least-privilege access for the rest, and remember clones and forks may already hold a leaked value. -->
 
+### Other Git hosts: Bitbucket, GitLab and your own
+Git is the tool. GitHub is one company's website around it. The same repository can live on **GitHub**, **GitLab**, **Bitbucket** or a small server you run yourself, such as **Gitea** or **Forgejo**. Your commits, branches and tags do not change.
+
+What does change is everything around Git: the name of the review page, the pipeline file, and how permissions work.
+
+| Idea | GitHub | GitLab | Bitbucket |
+|---|---|---|---|
+| Review | Pull request | Merge request | Pull request |
+| Pipeline file | `.github/workflows/*.yml` | `.gitlab-ci.yml` | `bitbucket-pipelines.yml` |
+| Protect main | Branch ruleset | Protected branch | Branch restrictions |
+| Often chosen because | Open source and the largest community | Everything in one tool, or self-hosted | The team already lives in Jira |
+
+Bitbucket belongs to Atlassian, so put a Jira key such as `SHOP-42` in a branch name or commit and the ticket shows the work.
+
+To move a repository with its full history, use a mirror clone and a mirror push. Issues, reviews and pipelines are not inside Git, so they need their own import.
+
+<!-- simple: Git is the letter, and the hosts are different post offices. The letter is the same in all of them. Only the counter, the forms and the opening hours change. -->
+<!-- deep: A remote is only a URL, and one repository can have several. `git clone --mirror` copies every ref, not only the branches you can see. Pull requests are kept under host-specific refs or in the host's database, so they do not travel cleanly. Large files in LFS have to be moved separately. -->
+
 ## Commands and examples
 ### First-time setup
 Do this once per machine; Git stamps every commit with this identity.
@@ -728,6 +747,39 @@ pipx install git-filter-repo
 ```
 <details><summary>Check the blanks</summary><code>ROTATE</code></details>
 
+### One repository, two hosts
+Two folders play the part of two hosts, so you can try it with no account.
+```bash
+cd "$(mktemp -d)" && export GIT_AUTHOR_NAME=you GIT_AUTHOR_EMAIL=you@example.com GIT_COMMITTER_NAME=you GIT_COMMITTER_EMAIL=you@example.com
+git init -q --bare old-host.git && git init -q --bare new-host.git
+git init -q -b main app && cd app
+echo hi > a.txt && git add . && git commit -qm "first" && git tag v1
+git remote add origin ../old-host.git && git push -q origin main --tags && cd ..
+git clone -q --mirror old-host.git moving.git 2>/dev/null
+git -C moving.git push -q --mirror ../new-host.git
+git -C new-host.git for-each-ref --format='%(refname)'
+```
+Output from a real run:
+```text
+refs/heads/main
+refs/tags/v1
+```
+
+**Predict first.** Which names will the new host have at the end? <details><summary>Check your prediction</summary>refs/heads/main and refs/tags/v1. The mirror carried both the branch and the tag.</details>
+
+**Trace it.**
+1. Two bare repositories stand in for two Git hosts.
+2. The app is pushed to the old one, with its tag.
+3. A mirror clone copies every ref.
+4. A mirror push writes them all to the new host.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+git clone --mirror OLD_URL moving.git
+git -C moving.git push --___ NEW_URL
+```
+<details><summary>Check the blanks</summary><code>mirror</code></details>
+
 ## Try it
 ### Lab 1: Local history and time travel
 Goal: create commits, inspect them, and undo a change safely.
@@ -971,6 +1023,13 @@ Goal: build the Git foundation that every later lesson (CI, Docker, Kubernetes, 
 - [x] 22
 - [ ] 3306
 > SSH listens on TCP 22. Git over SSH uses the same port to GitHub.
+
+### A team moves from GitLab to GitHub with a mirror push. What must be rebuilt by hand or imported separately?
+- [x] Merge request discussions and the pipeline definition
+- [ ] The commit history
+- [ ] Branches
+- [ ] Tags
+> Git carries commits, branches and tags. Reviews and pipelines belong to the host.
 
 ## Cheat sheet
 | Command / term | What it does |

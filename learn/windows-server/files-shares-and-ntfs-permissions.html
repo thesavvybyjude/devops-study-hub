@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Files, shares and NTFS permissions · Windows Server and PowerShell · Digital Study Hub</title>
+<meta name="description" content="On Windows each drive has a letter, and paths use a backslash: C:\inetpub\wwwroot. PowerShell accepts forward slashes too. Permissions live in a list…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/files-shares-and-ntfs-permissions.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Files, shares and NTFS permissions · Windows Server and PowerShell · Digital Study Hub">
+<meta property="og:description" content="On Windows each drive has a letter, and paths use a backslash: C:\inetpub\wwwroot. PowerShell accepts forward slashes too. Permissions live in a list…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/files-shares-and-ntfs-permissions.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Files, shares and NTFS permissions · Windows Server and PowerShell · Digital Study Hub">
+<meta name="twitter:description" content="On Windows each drive has a letter, and paths use a backslash: C:\inetpub\wwwroot. PowerShell accepts forward slashes too. Permissions live in a list…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Files, shares and NTFS permissions", "description": "On Windows each drive has a letter, and paths use a backslash: C:\\inetpub\\wwwroot. PowerShell accepts forward slashes too. Permissions live in a list…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/files-shares-and-ntfs-permissions.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Windows Server and PowerShell", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Windows Server and PowerShell", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/"}, {"@type": "ListItem", "position": 4, "name": "Files, shares and NTFS permissions", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/files-shares-and-ntfs-permissions.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Windows Server and PowerShell</a></nav>
+<article><h1>Files, shares and NTFS permissions</h1>
+<p class="meta">beginner → intermediate · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Windows permissions are lists of who may do what, folders pass them down, and a network share adds a second list that must also agree.</p><p><b>After this page you can:</b></p><ul><li>Read an ACL entry</li><li>Work out share plus NTFS access</li><li>Say why groups beat single users</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>The folder has a guest list on the door. If the folder is shared, there is also a guest list at the gate. You must be on both, and the strictest guard decides what you may do.</p></div>
+<div class="lead"><p>On Windows each drive has a letter, and paths use a backslash: <code>C:\inetpub\wwwroot</code>. PowerShell accepts forward slashes too.</p>
+<p>Permissions live in a list attached to each file or folder, the <strong>ACL</strong>. Each line of the list, an <strong>ACE</strong>, says who, what, and allow or deny. The common rights are Read, Modify and Full control. A folder normally passes its list down to everything inside it, which is called <strong>inheritance</strong>.</p>
+<p>Linux has one owner, one group and everyone else. NTFS can name as many groups as you like.</p>
+<p>A folder shared on the network has <strong>two</strong> lists: the share permission and the NTFS permission. Over the network both are checked and <strong>the stricter one wins</strong>. The usual practice is to keep the share simple and do the real work in NTFS.</p>
+<ul>
+<li>Give rights to <strong>groups</strong>, never to single people</li>
+<li>An explicit <strong>Deny</strong> beats an Allow, so use it almost never</li>
+<li>Group changes take effect at the <strong>next sign-in</strong></li>
+</ul>
+<p>The admin tools are <code>Get-Acl</code>, <code>Set-Acl</code> and the older but handy <code>icacls</code>.</p>
+<!-- simple: The folder has a guest list on the door. If the folder is shared, there is also a guest list at the gate. You must be on both, and the strictest guard decides what you may do. -->
+<!-- deep: Each account and group has a SID, and the ACL stores SIDs, not names, which is why deleting and recreating a user does not bring access back. At sign-in Windows builds an access token with the user's group SIDs; that token does not change until the next sign-in. Shares use SMB on TCP 445. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>Each account and group has a SID, and the ACL stores SIDs, not names, which is why deleting and recreating a user does not bring access back. At sign-in Windows builds an access token with the user's group SIDs; that token does not change until the next sign-in. Shares use SMB on TCP 445.</p></div>
+<p class="flow"><b>The animation shows:</b> Person → Finance group → Share gate → Folder list. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Work out the real access</h3><p>A small model of the rule. No Windows needed.</p>
+<pre tabindex="0"><code class="language-python">levels = {&quot;None&quot;: 0, &quot;Read&quot;: 1, &quot;Modify&quot;: 2, &quot;Full&quot;: 3}
+names = {v: k for k, v in levels.items()}
+def effective(share, ntfs_from_groups):
+    ntfs = max(levels[x] for x in ntfs_from_groups)     # allows from several groups add up
+    return names[min(levels[share], ntfs)]              # share and NTFS: the stricter wins
+print(effective(&quot;Read&quot;,   [&quot;Modify&quot;]))
+print(effective(&quot;Full&quot;,   [&quot;Read&quot;, &quot;Modify&quot;]))
+print(effective(&quot;Modify&quot;, [&quot;None&quot;]))
+</code></pre>
+<p>Output from a real run:</p>
+<pre tabindex="0"><code class="language-text">Read
+Modify
+None
+</code></pre>
+<p><strong>Predict first.</strong> What does a user get with Full on the share and two groups that give Read and Modify? <details><summary>Check your prediction</summary>Modify. The groups add up to Modify, and the share allows more than that, so NTFS decides.</details></p>
+<p><strong>Trace it.</strong>
+1. Rights from several groups are combined, so max is used.
+2. Share and NTFS are both checked, so min is used.
+3. Deny is left out here, because it would win over everything.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">effective = ___(share, ntfs)    # the stricter one
+</code></pre>
+<details><summary>Check the blanks</summary><code>min</code></details>
+<h2>Try it</h2><p>On a Windows machine run <code>icacls C:\Users</code>. Pick one line and read it aloud as a sentence: who, may do what, and does it pass down.</p>
+<h2>Exercise</h2><p>Share says Read. NTFS says Modify. What does a network user get?</p><pre tabindex="0"><code>effective = &#x27;___&#x27;
+print(effective)</code></pre><p class="hint">Hint: The stricter one wins.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>You add a user to the right group. They still cannot open the folder. What is the most likely reason?</p><ul><li>They have not signed in again<details><summary>Why?</summary><p>Correct. The list of groups is fixed at sign-in, so the new membership is not in their token yet.</p></details></li><li>The folder must be shared again<details><summary>Why?</summary><p>Not this one. The share already works for the rest of the group.</p></details></li><li>NTFS ignores groups<details><summary>Why?</summary><p>Not this one. NTFS is built around groups. It just has not seen this one for this session.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#ntfs">NTFS</a></li><li><a href="../glossary/#acl">ACL</a></li><li><a href="../glossary/#smb">SMB</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#windows-server/files-shares-and-ntfs-permissions">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="find-any-command-without-memorising.html">❮ Find any command without memorising · 8 min</a><a rel="next" href="services-processes-and-event-logs.html">Services, processes and event logs · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>
