@@ -18,7 +18,7 @@
     const add = (src, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); };
     add('vendor/mermaid.min.js', () => add('https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js', () => { merP = null; no(new Error('mermaid failed to load')); }));
   }));
-  const initMer = () => { try { mermaid.initialize({ startOnLoad: false, theme: dark() ? 'dark' : 'neutral', securityLevel: 'strict', themeVariables: dark() ? { textColor: '#e6e9ee', primaryColor: '#18283d', primaryTextColor: '#e6e9ee', primaryBorderColor: '#6fb3ff', edgeLabelBackground: '#0e1116', lineColor: '#8b97a8', secondaryColor: '#1a2029', tertiaryColor: '#161b22' } : { primaryColor: '#e3f1fb', primaryBorderColor: '#1e86e8', primaryTextColor: '#0a2038', lineColor: '#3a6f99', secondaryColor: '#e1f6f8', tertiaryColor: '#ffffff' }, flowchart: { useMaxWidth: false, curve: 'basis' }, sequence: { useMaxWidth: false } }) } catch (e) { } };
+  const initMer = () => { try { const d = dark(); mermaid.initialize({ startOnLoad: false, theme: 'base', securityLevel: 'strict', fontFamily: '"Schibsted Grotesk",system-ui,sans-serif', themeVariables: { fontFamily: '"Schibsted Grotesk",system-ui,sans-serif', fontSize: '16px', darkMode: d, background: d ? '#161b22' : '#ffffff', textColor: d ? '#e6e9ee' : '#0a2038', primaryColor: d ? '#22303f' : '#e3f1fb', primaryTextColor: d ? '#eef2f7' : '#0a2038', primaryBorderColor: d ? '#6fb3ff' : '#1264c4', lineColor: d ? '#8b97a8' : '#4d7fa8', edgeLabelBackground: d ? '#161b22' : '#ffffff', clusterBkg: d ? '#1a2029' : '#f3f8fc', clusterBorder: d ? '#3a4553' : '#b9d3e6', titleColor: d ? '#e6e9ee' : '#0a2038' }, flowchart: { useMaxWidth: false, curve: 'basis', padding: 14, nodeSpacing: 34, rankSpacing: 52 }, sequence: { useMaxWidth: false } }) } catch (e) { } };
   const cut = t => t.split(/\s+(?:&|and|\(|—|:|,)\s*/)[0].replace(/\)$/, '');
   // Keep the "Capstone:" / "Project:" prefix on short names; other titles are cut at the first connector.
   const short = t => { const q = t.match(/^((?:Bonus|Capstone|Project)):\s*(.*)$/); return q ? q[1] + ': ' + cut(q[2].split(/,\s*/)[0]) : cut(t); };
@@ -126,7 +126,16 @@
     return { col, end: () => { col.insertAdjacentHTML('beforeend', `<hr class="sep">${pn}<div class="foot">Digital Study Hub · free and open source · <a href="${REPO}">Star it on GitHub</a></div>`); window.Feedback && Feedback.widget(col, { route, title, file: `content/lessons/${String(m.order).padStart(2, '0')}-${m.id}.md` }); } };
   }
   function motion(host, spec) { if (spec && window.MotionDiagram) { try { MotionDiagram.mount(host, spec); } catch (e) { console.warn('motion', e); window.Feedback && Feedback.log('motion', (e && e.message) || 'animation failed'); } } }
-  async function mermaidIn(el) { try { if (!el.querySelector('.mer')) return; await loadMer(); initMer(); await mermaid.run({ nodes: [...el.querySelectorAll('.mer pre.mermaid')] }); } catch (e) { window.Feedback && Feedback.log('diagram', (e && e.message) || 'diagram failed'); el.querySelectorAll('.mer').forEach(x => { if (!x.querySelector('svg')) x.innerHTML = '<pre style="text-align:left">' + esc(x.dataset.src) + '</pre>'; }); } }
+  // Draw a chart, then fit it: scale down a little if needed, and turn a very wide one so it reads top to bottom.
+  async function drawMer(b) {
+    const run = async src => { b.innerHTML = '<pre class="mermaid"></pre>'; b.firstChild.textContent = src; await mermaid.run({ nodes: [b.firstChild] }); const g = b.querySelector('svg'); return { g, w: g.viewBox.baseVal.width }; };
+    const room = b.clientWidth - 34; let src = b.dataset.src, r = await run(src);
+    if (room / r.w < .78 && /^\s*(flowchart|graph) LR/.test(src)) { const t = await run(src.replace(/^(\s*(?:flowchart|graph)) LR/, '$1 TB')); r = t.w < r.w ? t : await run(src); }
+    r.g.style.width = Math.round(r.w * Math.max(.74, Math.min(1, room / r.w))) + 'px';
+    if (b.scrollWidth > b.clientWidth + 4 && !(b.nextElementSibling && b.nextElementSibling.className === 'merhint')) b.insertAdjacentHTML('afterend', '<p class="merhint">Swipe the chart sideways to see the rest.</p>');
+    r.g.querySelectorAll('.node rect').forEach(x => { x.setAttribute('rx', 10); x.setAttribute('ry', 10); });
+  }
+  async function mermaidIn(el) { try { if (!el.querySelector('.mer')) return; await loadMer(); if (document.fonts) await document.fonts.ready; initMer(); for (const b of el.querySelectorAll('.mer')) await drawMer(b); } catch (e) { window.Feedback && Feedback.log('diagram', (e && e.message) || 'diagram failed'); el.querySelectorAll('.mer').forEach(x => { if (!x.querySelector('svg')) x.innerHTML = '<pre style="text-align:left">' + esc(x.dataset.src) + '</pre>'; }); } }
   function mer(src) { const b = document.createElement('div'); b.className = 'mer'; b.tabIndex = 0; b.setAttribute('role', 'group'); b.setAttribute('aria-label', 'Diagram, scrollable'); b.dataset.src = src; const p = document.createElement('pre'); p.className = 'mermaid'; p.textContent = src; b.appendChild(p); return b; }
   const markSeen = r => { if (!seen[r]) { seen[r] = Date.now(); store.set('dsh-seen', seen); } };
 
@@ -141,7 +150,7 @@
     if (M.diagram) { col.insertAdjacentHTML('beforeend', '<h2>The big picture</h2>'); col.appendChild(mer(M.diagram)); if (M.diagramNote) col.appendChild(md(M.diagramNote)); }
     col.insertAdjacentHTML('beforeend', `<h2>In this module</h2><p>Work through the pages in order. Each one has an explanation, an animated diagram, real commands, a small activity and an exercise.</p>`);
     const t = document.createElement('div'); t.className = 'tiles';
-    t.innerHTML = M.pages.map((p, i) => `<a class="tile ${seen[m.id + '/' + p.slug] ? 'done' : ''}" href="#${m.id}/${p.slug}"><small>${String(i + 1).padStart(2, '0')}${p.motion ? ' · animated' : ''}</small><b>${esc(p.title)}</b></a>`).join('') +
+    t.innerHTML = M.pages.map((p, i) => `<a class="tile ${seen[m.id + '/' + p.slug] ? 'done' : ''}" href="#${m.id}/${p.slug}"><small>${m.pages[i]?.[2] ? m.pages[i][2] + ' min' : 'Page'}${p.motion ? ', animated' : ''}</small><b>${esc(p.title)}</b></a>`).join('') +
       seq(m).filter(s => !['home', 'page'].includes(s[2])).map(s => `<a class="tile k" href="#${s[0]}"><small>${s[2]}</small><b>${esc(s[1])}</b></a>`).join('');
     col.appendChild(t);
     col.insertAdjacentHTML('beforeend', `<p><a class="btn" href="#${m.id}/${M.pages[0]?.slug || 'labs'}">Start the module ❯</a> <a class="btn ghost" href="#print/${m.id}">Print this whole module</a></p>`);

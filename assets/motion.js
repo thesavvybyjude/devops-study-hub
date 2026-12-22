@@ -1,8 +1,11 @@
 /* Motion diagrams: a tiny storyboard engine.
    A spec has nodes on an 8x4 grid, optional groups and edges, and steps.
    Each step has a caption ("say") plus show / hide / flow / glow / badge / set.
-   Captions double as narration. Renders SVG, plays itself when scrolled into view,
-   and switches to a portrait layout on narrow screens. */
+   Captions double as narration. Renders SVG and plays itself when scrolled into view.
+   The grid only gives the ORDER of nodes. The engine sets the real spacing: columns and rows
+   move apart until no cards overlap, then the picture fills the stage, so text keeps its size
+   on a phone. Arrows try several routes and take the one that crosses the fewest cards.
+   Card colour shows what a thing is: see FAM. */
 (function () {
   const NS = 'http://www.w3.org/2000/svg';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -43,26 +46,48 @@
     eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     dollar: '<circle cx="12" cy="12" r="9"/><path d="M15 9.2c-.5-1-1.6-1.7-3-1.7-1.9 0-3 1-3 2.2 0 3 6 1.8 6 4.8 0 1.3-1.2 2.3-3 2.3-1.5 0-2.6-.6-3.1-1.6M12 6v1.5M12 16.8v1.4"/>'
   };
+  I.img = I.image; I.copy = I.doc; I.brain = I.robot;
+  // what each icon stands for -> colour family (CSS: .f-*)
+  const FAM = {
+    people: 'user users laptop dollar', code: 'code terminal git branch doc copy', run: 'server container image img pod k8s box gear',
+    net: 'cloud globe lb net queue', data: 'db disk chart eye clock', safe: 'lock key shield check', risk: 'bug fire cross bell', ai: 'robot brain'
+  };
+  const famOf = {}; for (const f in FAM) FAM[f].split(' ').forEach(i => famOf[i] = f);
+  const SANS = '"Schibsted Grotesk",system-ui,sans-serif';
+  const cx2d = document.createElement('canvas').getContext('2d');
+  const textW = (t, px, w = 700) => { if (!cx2d) return t.length * px * .56; cx2d.font = `${w} ${px}px ${SANS}`; return cx2d.measureText(t).width; };
+  function wrap(t, px, max) {
+    const out = []; let cur = '';
+    for (const w of String(t).split(/\s+/)) {
+      const nx = cur ? cur + ' ' + w : w;
+      if (cur && textW(nx, px) > max) { out.push(cur); cur = w; } else cur = nx;
+    }
+    if (cur) out.push(cur); return out;
+  }
+  const BTN = { prev: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>', pause: '<path d="M8 5v14M16 5v14" stroke-width="3.4"/>', re: '<path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/>' };
+  const bi = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${BTN[n]}</svg>`;
   const el = (n, a = {}, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   function Motion(host, spec) {
     this.spec = spec; this.k = 0; this.playing = false; this.timer = 0; this.run = 0;
     const fig = document.createElement('figure'); fig.className = 'mo';
-    fig.innerHTML = `<div class="mo-top"><span class="mo-tag">Animated diagram</span><b>${esc(spec.title || '')}</b></div>
+    fig.innerHTML = `<div class="mo-top"><b>${esc(spec.title || '')}</b></div>
       <div class="mo-stage"></div><figcaption class="mo-cap" aria-live="polite"></figcaption>
-      <div class="mo-ctl"><button class="mo-prev" aria-label="Previous step">◀</button><button class="mo-play" aria-label="Play">▶ Play</button><button class="mo-next" aria-label="Next step">▶</button><span class="mo-dots"></span><button class="mo-re" aria-label="Replay from the start">↺ Replay</button></div>`;
+      <div class="mo-dots"></div>
+      <div class="mo-ctl"><button class="mo-play"></button><span class="mo-n"></span><button class="mo-prev" aria-label="Previous step">${bi('prev')}</button><button class="mo-next" aria-label="Next step">${bi('next')}</button></div>`;
     host.appendChild(fig); this.fig = fig;
     this.stage = fig.querySelector('.mo-stage'); this.cap = fig.querySelector('.mo-cap');
     const dots = fig.querySelector('.mo-dots');
-    (spec.steps || []).forEach((s, i) => { const b = document.createElement('button'); b.className = 'mo-dot'; b.setAttribute('aria-label', 'Step ' + (i + 1)); b.onclick = () => { this.pause(); this.go(i); }; dots.appendChild(b); });
+    (spec.steps || []).forEach((s, i) => { const b = document.createElement('button'); b.className = 'mo-dot'; b.innerHTML = '<i></i>'; b.setAttribute('aria-label', 'Step ' + (i + 1)); b.onclick = () => { this.pause(); this.go(i); }; dots.appendChild(b); });
     fig.querySelector('.mo-prev').onclick = () => { this.pause(); this.go(Math.max(0, this.k - 1)); };
     fig.querySelector('.mo-next').onclick = () => { this.pause(); this.go(Math.min(this.steps() - 1, this.k + 1)); };
     fig.querySelector('.mo-play').onclick = () => this.playing ? this.pause() : this.play();
-    fig.querySelector('.mo-re').onclick = () => { this.go(0); this.play(); };
     this.portrait = null; this.layout();
     this.ro = new ResizeObserver(() => this.layout()); this.ro.observe(this.stage);
-    this.go(0, true);
+    this.go(0, true); this.label();
+    // text is measured to wrap it, so measure again once the web font is in
+    if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => { this.draw(); this.apply(this.k, true); });
     if (!reduce && 'IntersectionObserver' in window) {
       const io = new IntersectionObserver(es => { es.forEach(e => { if (e.isIntersecting && !this.started) { this.started = true; this.play(); } else if (!e.isIntersecting && this.playing) this.pause(); }); }, { threshold: .45 });
       io.observe(fig);
@@ -73,77 +98,167 @@
     const w = this.stage.clientWidth || 800, portrait = w < 560;
     if (portrait === this.portrait) return; this.portrait = portrait; this.draw(); this.apply(this.k, true);
   };
-  Motion.prototype.pos = function (n) {
-    return this.portrait ? { x: 95 + (+n.y) * 160, y: 70 + (+n.x) * 118 } : { x: 95 + (+n.x) * 120, y: 58 + (+n.y) * 94 };
-  };
-  Motion.prototype.draw = function () {
-    const s = this.spec, P = this.portrait, W = P ? 830 : 1150, H = P ? 1080 : 500;
-    const nw = P ? 150 : 152, nh = P ? 92 : 80, fs = P ? 19 : 15;
-    this.nw = nw; this.nh = nh;
-    this.stage.innerHTML = '';
-    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': s.title || 'Animated diagram' }, this.stage);
-    const defs = el('defs', {}, svg);
-    const mk = el('marker', { id: 'ar' + (this.uid = Math.random().toString(36).slice(2, 7)), viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, defs);
-    el('path', { d: 'M0 0L10 5L0 10z', class: 'mo-arrowhead' }, mk);
-    const flt = el('filter', { id: 'gl' + this.uid, x: '-50%', y: '-50%', width: '200%', height: '200%' }, defs);
-    el('feGaussianBlur', { stdDeviation: 4, result: 'b' }, flt); const fm = el('feMerge', {}, flt); el('feMergeNode', { in: 'b' }, fm); el('feMergeNode', { in: 'SourceGraphic' }, fm);
-    // background dot grid
-    const pat = el('pattern', { id: 'dg' + this.uid, width: 24, height: 24, patternUnits: 'userSpaceOnUse' }, defs); el('circle', { cx: 2, cy: 2, r: 1.2, class: 'mo-gridDot' }, pat);
-    el('rect', { x: 0, y: 0, width: W, height: H, fill: `url(#dg${this.uid})` }, svg);
-    const byId = {}; (s.nodes || []).forEach(n => byId[n.id] = n); this.byId = byId;
-    // groups
-    const gG = el('g', { class: 'mo-groups' }, svg);
-    (s.groups || []).forEach(g => {
-      const ps = (g.nodes || []).filter(i => byId[i]).map(i => this.pos(byId[i])); if (!ps.length) return;
-      const x1 = Math.min(...ps.map(p => p.x)) - nw / 2 - 18, x2 = Math.max(...ps.map(p => p.x)) + nw / 2 + 18;
-      const y1 = Math.min(...ps.map(p => p.y)) - nh / 2 - 30, y2 = Math.max(...ps.map(p => p.y)) + nh / 2 + 14;
-      el('rect', { x: x1, y: y1, width: x2 - x1, height: y2 - y1, rx: 14, class: 'mo-group' }, gG);
-      const t = el('text', { x: x1 + 14, y: y1 + 19, class: 'mo-glabel', 'font-size': fs - 2 }, gG); t.textContent = g.label || '';
-    });
-    // edges
-    const eG = el('g', { class: 'mo-edges' }, svg); this.edges = [];
-    (s.edges || []).forEach(e => {
-      const a = byId[e.from], b = byId[e.to]; if (!a || !b) return;
-      const [p, q] = this.clip(this.pos(a), this.pos(b));
-      const g = el('g', { class: 'mo-edge' + (e.dashed ? ' dashed' : '') }, eG);
-      el('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, 'marker-end': `url(#ar${this.uid})` }, g);
-      if (e.label) { const mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2; const t = el('text', { x: mx, y: my - 7, 'text-anchor': 'middle', class: 'mo-elabel', 'font-size': fs - 3 }, g); t.textContent = e.label; }
-      this.edges.push({ e, g });
-    });
-    // nodes
-    const nG = el('g', { class: 'mo-nodes' }, svg); this.nodes = {};
-    (s.nodes || []).forEach(n => {
-      const p = this.pos(n);
-      const g = el('g', { class: 'mo-node', transform: `translate(${p.x} ${p.y})` }, nG);
-      const inner = el('g', { class: 'mo-in' }, g);
-      el('rect', { x: -nw / 2, y: -nh / 2, width: nw, height: nh, rx: 12, class: 'mo-box' }, inner);
-      const ic = el('svg', { x: -14, y: -nh / 2 + 9, width: 28, height: 28, viewBox: '0 0 24 24', class: 'mo-icon' }, inner);
-      ic.innerHTML = I[n.icon] || I.box;
-      const t = el('text', { x: 0, y: n.sub ? nh / 2 - 26 : nh / 2 - 16, 'text-anchor': 'middle', class: 'mo-label', 'font-size': fs }, inner); t.textContent = n.label || n.id;
-      let st = null; if (n.sub) { st = el('text', { x: 0, y: nh / 2 - 9, 'text-anchor': 'middle', class: 'mo-sub', 'font-size': fs - 4 }, inner); st.textContent = n.sub; }
-      const bd = el('g', { class: 'mo-badge', transform: `translate(0 ${-nh / 2 - 16})` }, g);
-      el('rect', { x: -40, y: -14, width: 80, height: 26, rx: 13 }, bd); el('text', { x: 0, y: 4, 'text-anchor': 'middle', 'font-size': fs - 3 }, bd);
-      this.nodes[n.id] = { g, t, bd, base: n.label || n.id };
-    });
-    this.tokG = el('g', { class: 'mo-tokens' }, svg); this.svg = svg; this.W = W; this.H = H;
-    // crop the canvas to the content (+ room for badges), keeping a sensible minimum size
-    try {
-      let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
-      [gG, eG, nG].forEach(g => { if (!g.childNodes.length) return; const b = g.getBBox(); x1 = Math.min(x1, b.x); y1 = Math.min(y1, b.y); x2 = Math.max(x2, b.x + b.width); y2 = Math.max(y2, b.y + b.height); });
-      if (isFinite(x1)) {
-        const pad = 26, minW = P ? 520 : 760, minH = P ? 360 : 260;
-        x1 -= pad; y1 -= pad + 34; x2 += pad; y2 += pad;
-        if (x2 - x1 < minW) { const c = (x1 + x2) / 2; x1 = c - minW / 2; x2 = c + minW / 2; }
-        if (y2 - y1 < minH) { const c = (y1 + y2) / 2; y1 = c - minH / 2; y2 = c + minH / 2; }
-        svg.setAttribute('viewBox', `${x1} ${y1} ${x2 - x1} ${y2 - y1}`);
-        const bg = svg.querySelector('rect'); bg.setAttribute('x', x1); bg.setAttribute('y', y1); bg.setAttribute('width', x2 - x1); bg.setAttribute('height', y2 - y1);
+  Motion.prototype.pos = function (n) { return this.xy[n.id]; };
+
+  /* Turn grid order into real positions. Main axis = left to right on wide screens, top to bottom on phones. */
+  Motion.prototype.place = function (tight, pairs) {
+    const s = this.spec, P = this.portrait, N = pairs || s.nodes || [], rows = new Set(N.map(n => +n.y)).size;
+    this.wide = P && rows === 1 && !tight;                                    // one column on a phone: wide cards, icon on the left
+    this.side = P && !tight;                                        // icon beside the text (phones) or above it
+    const fs = this.fs = tight ? (P ? 13.5 : 15) : P ? 14.5 : 16, lh = this.lh = fs * 1.2, sfs = this.sfs = P ? 12.5 : 13;
+    const nw = this.nw = tight ? (P ? 108 : 142) : this.wide ? 262 : P ? 158 : 164, tw = this.tw = this.side ? nw - 60 : nw - (P ? 12 : 22);
+    const sets = {}; (s.steps || []).forEach(t => (t.set || []).forEach(x => (sets[x.node] = sets[x.node] || []).push(x.label)));
+    let lines = 1, sub = 0;
+    N.forEach(n => { [n.label || n.id, ...(sets[n.id] || [])].forEach(t => { lines = Math.max(lines, wrap(t, fs, tw).length); }); if (n.sub) sub = 1; });
+    const text = lines * lh + sub * (sfs + 5);
+    const nh = this.nh = this.side ? Math.max(56, text + 20) : 34 + 12 + 10 + text + 12;
+    const gOf = {}; (s.groups || []).forEach((g, i) => (g.nodes || []).forEach(x => gOf[x] = i));
+    const differ = (a, b) => (s.groups || []).length && gOf[a.id] !== gOf[b.id];
+    const named = (a, b) => (s.edges || []).find(e => e.label && ((e.from === a.id && e.to === b.id) || (e.from === b.id && e.to === a.id)));
+    const badges = (s.steps || []).some(t => (t.badge || []).length), gt = this.gt = badges ? 50 : 34, dg = P ? 18 : 30;
+    // horizontal key / vertical key of a node on this screen shape
+    const hk = n => P ? +n.y : +n.x, vk = n => P ? +n.x : +n.y;
+    const H = {}, V = {}, hs = [...new Set(N.map(hk))].sort((a, b) => a - b), vs = [...new Set(N.map(vk))].sort((a, b) => a - b);
+    const near = .8;
+    hs.forEach((h, i) => {
+      let x = 0;
+      for (let j = 0; j < i; j++) {
+        let gap = j === i - 1 ? (P ? 62 : 96) : 0;
+        N.forEach(a => N.forEach(b => { if (hk(a) === hs[j] && hk(b) === h && (Math.abs(vk(a) - vk(b)) < near || differ(a, b))) { const e = named(a, b); gap = Math.max(gap, nw + (e && !P ? textW(e.label, 13) + 46 : P ? 14 : tight ? 40 : 52) + (differ(a, b) ? dg : 0)); } }));
+        x = Math.max(x, H[hs[j]] + gap);
       }
-    } catch (e) { }
+      H[h] = x;
+    });
+    // too wide for readable text: once more with narrower cards
+    const span = H[hs[hs.length - 1]] || 0; if (!tight && span + nw > (P ? 372 : 880)) return this.place(true);
+    // four or more side by side on a phone: two columns, in reading order, each group on its own rows
+    if (P && !pairs && span + nw > 420) {
+      let i = -1, was; const go = n => gOf[n.id] ?? -1;
+      return this.place(false, [...N].sort((a, b) => go(a) - go(b) || a.x - b.x || a.y - b.y).map(n => { i++; if (go(n) !== was) { i += i % 2; was = go(n); } return { ...n, x: i >> 1, y: i % 2 }; }));
+    }
+    // stretch short pictures so they use the width
+    const want = (P ? 344 : 760) - nw;
+    if (span > 0 && span < want) { const k = Math.min(want / span, 2.2); hs.forEach(h => H[h] *= k); }
+    vs.forEach((v, i) => {
+      let y = 0;
+      for (let j = 0; j < i; j++) {
+        let gap = j === i - 1 ? (P ? 44 : 60) : 0;
+        N.forEach(a => N.forEach(b => {
+          if (vk(a) !== vs[j] || vk(b) !== v) return;
+          const over = Math.abs(H[hk(a)] - H[hk(b)]) < nw + 12, same = P && Math.abs(vk(a) - vk(b)) < near;
+          if (over) gap = Math.max(gap, nh + (P ? 38 : 50) + (badges ? 14 : 0) + (named(a, b) ? 12 : 0) + (differ(a, b) ? gt : 0));
+          else if (same) gap = Math.max(gap, 0);
+        }));
+        y = Math.max(y, V[vs[j]] + gap);
+      }
+      V[v] = y;
+    });
+    this.xy = {}; N.forEach(n => { this.xy[n.id] = { x: H[hk(n)], y: V[vk(n)] }; });
   };
-  Motion.prototype.clip = function (p, q) {
-    const dx = q.x - p.x, dy = q.y - p.y, hw = this.nw / 2 + 6, hh = this.nh / 2 + 6;
-    const f = t => { const sx = Math.abs(dx) > 1e-6 ? hw / Math.abs(dx) : Infinity, sy = Math.abs(dy) > 1e-6 ? hh / Math.abs(dy) : Infinity; return Math.min(sx, sy); };
-    const k = f(); return [{ x: p.x + dx * k, y: p.y + dy * k }, { x: q.x - dx * k, y: q.y - dy * k }];
+
+  /* Possible arrow routes between two cards; the one that crosses the fewest other cards wins. */
+  Motion.prototype.route = function (e, twin) {
+    const a = this.xy[e.from], b = this.xy[e.to], w = this.nw / 2, h = this.nh / 2, g = 5, dx = b.x - a.x, dy = b.y - a.y;
+    const o = twin ? (e.from < e.to ? 9 : -9) : 0, C = [], sx = Math.sign(dx) || 1, sy = Math.sign(dy) || 1;
+    const f = v => v.toFixed(1), push = (pts, bias) => C.push({ pts, bias });
+    // arrive and leave on the half that faces the other card, so two arrows do not share one point
+    const py = sy * Math.min(h * .36, Math.abs(dy) * .3), px = sx * Math.min(w * .4, Math.abs(dx) * .3);
+    if (Math.abs(dx) > this.nw + 24) {                               // leave from the side, arrive at the side
+      const x1 = a.x + sx * (w + g), x2 = b.x - sx * (w + g), m = Math.max(24, Math.abs(x2 - x1) * .5);
+      push([[x1, a.y + o + py], [x1 + sx * m, a.y + o + py], [x2 - sx * m, b.y + o - py], [x2, b.y + o - py]], 0);
+    }
+    if (Math.abs(dy) > this.nh + 10) {                               // leave from the top or bottom
+      const y1 = a.y + sy * (h + g), y2 = b.y - sy * (h + g), m = Math.max(16, Math.abs(y2 - y1) * .55);
+      push([[a.x + o + px, y1], [a.x + o + px, y1 + sy * m], [b.x + o - px, y2 - sy * m], [b.x + o - px, y2]], Math.abs(dx) < this.nw ? -60 : 40);
+    }
+    if (Math.abs(dx) > w && Math.abs(dy) > h) {                      // one bend: side then top, or top then side
+      const x1 = a.x + sx * (w + g), y2 = b.y - sy * (h + g); if ((b.x - x1) * sx > 18 && (y2 - a.y) * sy > 18) push([[x1, a.y], [b.x - sx * 6, a.y], [b.x, a.y + sy * 6], [b.x, y2]], 20);
+      const y1 = a.y + sy * (h + g), x2 = b.x - sx * (w + g); if ((x2 - a.x) * sx > 18 && (b.y - y1) * sy > 18) push([[a.x, y1], [a.x, b.y - sy * 6], [a.x + sx * 6, b.y], [x2, b.y]], 20);
+    }
+    const lift = 50;
+    [-1, 1].forEach(d => {                                          // go around: over / under, left / right
+      const y = d < 0 ? Math.min(a.y, b.y) - h : Math.max(a.y, b.y) + h;
+      if (Math.abs(dx) > w) push([[a.x + sx * 14, a.y + d * (h + g)], [a.x + sx * 34, y + d * lift], [b.x - sx * 34, y + d * lift], [b.x - sx * 14, b.y + d * (h + g)]], 130);
+      const x = d < 0 ? Math.min(a.x, b.x) - w : Math.max(a.x, b.x) + w;
+      if (Math.abs(dy) > h) push([[a.x + d * (w + g), a.y + sy * 8], [x + d * lift, a.y + sy * 20], [x + d * lift, b.y - sy * 20], [b.x + d * (w + g), b.y - sy * 8]], 150);
+    });
+    const at = (p, t) => { const u = 1 - t, q = i => u * u * u * p[0][i] + 3 * u * u * t * p[1][i] + 3 * u * t * t * p[2][i] + t * t * t * p[3][i]; return [q(0), q(1)]; };
+    let best = null;
+    C.forEach(c => {
+      let hit = 0, len = 0, pv = null;
+      for (let i = 0; i <= 28; i++) {
+        const q = at(c.pts, i / 28);
+        for (const id in this.xy) { const n = this.xy[id]; if (id !== e.from && id !== e.to && Math.abs(q[0] - n.x) < w + 5 && Math.abs(q[1] - n.y) < h + 5) hit++; }
+        if (i > 1 && i < 27) [a, b].forEach(n => { if (Math.abs(q[0] - n.x) < w && Math.abs(q[1] - n.y) < h) hit++; });
+        if (pv) len += Math.hypot(q[0] - pv[0], q[1] - pv[1]); pv = q;
+      }
+      c.score = hit * 400 + len + c.bias; if (!best || c.score < best.score) best = c;
+    });
+    if (!best) best = { pts: [[a.x, a.y], [a.x, a.y], [b.x, b.y], [b.x, b.y]] };
+    const p = best.pts;
+    return { d: `M${f(p[0][0])} ${f(p[0][1])}C${p.slice(1).map(q => q.map(f).join(' ')).join(' ')}`, mid: at(p, .5) };
+  };
+
+  Motion.prototype.draw = function () {
+    const s = this.spec, P = this.portrait;
+    this.place();
+    const { nw, nh, fs, sfs, lh } = this;
+    this.stage.innerHTML = '';
+    const svg = el('svg', { role: 'img', 'aria-label': s.title || 'Animated diagram' }, this.stage), uid = this.uid = Math.random().toString(36).slice(2, 7);
+    const defs = el('defs', {}, svg);
+    ['', 'h'].forEach(k => { const mk = el('marker', { id: 'ar' + k + uid, viewBox: '0 0 10 10', refX: 7.5, refY: 5, markerWidth: k ? 11 : 10, markerHeight: k ? 11 : 10, markerUnits: 'userSpaceOnUse', orient: 'auto' }, defs); el('path', { d: 'M1.5 1.5L8 5L1.5 8.5', class: 'mo-arrowhead' + (k ? ' hot' : '') }, mk); });
+    const byId = {}; (s.nodes || []).forEach(n => byId[n.id] = n); this.byId = byId;
+    const gG = el('g', { class: 'mo-groups' }, svg), eG = el('g', { class: 'mo-edges' }, svg);
+    this.tokG = el('g', { class: 'mo-tokens' }, svg);
+    const nG = el('g', { class: 'mo-nodes' }, svg), bG = el('g', {}, svg);
+    this.groups = (s.groups || []).map(g => {
+      const G = el('g', { class: 'mo-gr' }, gG), r = el('rect', { rx: 18, class: 'mo-group' }, G), t = el('text', { class: 'mo-glabel', 'font-size': sfs + 1 }, G); t.textContent = g.label || '';
+      return { G, r, t, ids: (g.nodes || []).filter(i => byId[i]) };
+    });
+    this.edges = [];
+    (s.edges || []).forEach(e => {
+      if (!byId[e.from] || !byId[e.to] || e.from === e.to) return;
+      const R = this.route(e, (s.edges || []).some(x => x.from === e.to && x.to === e.from));
+      const g = el('g', { class: 'mo-edge' + (e.dashed ? ' dashed' : '') }, eG);
+      const path = el('path', { d: R.d, class: 'mo-line', 'marker-end': `url(#ar${uid})` }, g);
+      if (e.label) { const t = el('text', { x: R.mid[0], y: R.mid[1] - 8, 'text-anchor': 'middle', class: 'mo-elabel', 'font-size': 13 }, g); t.textContent = e.label; }
+      this.edges.push({ e, g, path });
+    });
+    this.nodes = {};
+    (s.nodes || []).forEach(n => {
+      const p = this.xy[n.id], fam = famOf[n.icon] || 'run';
+      const g = el('g', { class: 'mo-node f-' + fam, transform: `translate(${p.x} ${p.y})` }, nG), inner = el('g', { class: 'mo-in' }, g);
+      el('rect', { x: -nw / 2 - 6, y: -nh / 2 - 6, width: nw + 12, height: nh + 12, rx: 20, class: 'mo-ring' }, inner);
+      el('rect', { x: -nw / 2, y: -nh / 2 + 3, width: nw, height: nh, rx: 14, class: 'mo-shade' }, inner);
+      el('rect', { x: -nw / 2, y: -nh / 2, width: nw, height: nh, rx: 14, class: 'mo-box' }, inner);
+      const ix = this.side ? -nw / 2 + 10 : -17, iy = this.side ? -17 : -nh / 2 + 12;
+      el('rect', { x: ix, y: iy, width: 34, height: 34, rx: 10, class: 'mo-tile' }, inner);
+      const ic = el('svg', { x: ix + 6, y: iy + 6, width: 22, height: 22, viewBox: '0 0 24 24', class: 'mo-icon' }, inner); ic.innerHTML = I[n.icon] || I.box;
+      const t = el('text', { class: 'mo-label', 'font-size': fs, 'text-anchor': this.side ? 'start' : 'middle' }, inner);
+      const st = n.sub ? el('text', { class: 'mo-sub', 'font-size': sfs, 'text-anchor': this.side ? 'start' : 'middle' }, inner) : null; if (st) st.textContent = n.sub;
+      const bd = el('g', { class: 'mo-badge', transform: `translate(${p.x} ${p.y - nh / 2 - 3})` }, bG);
+      el('rect', { y: -13, height: 25, rx: 12.5 }, bd); el('text', { x: 0, y: 4.5, 'text-anchor': 'middle', 'font-size': 13 }, bd);
+      const N = this.nodes[n.id] = { g, t, st, bd, base: n.label || n.id }; this.write(N, N.base);
+    });
+    this.svg = svg;
+    // the frame: every card, badge and arrow, plus an even margin
+    let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity; const grow = (a, b, c, d) => { x1 = Math.min(x1, a); y1 = Math.min(y1, b); x2 = Math.max(x2, c); y2 = Math.max(y2, d); };
+    const badge = (s.steps || []).some(t => (t.badge || []).length) ? 14 : 0;
+    Object.values(this.xy).forEach(p => grow(p.x - nw / 2, p.y - nh / 2 - badge, p.x + nw / 2, p.y + nh / 2 + 3));
+    this.groups.forEach(g => g.ids.forEach(i => { const p = this.xy[i]; grow(p.x - nw / 2 - 14, p.y - nh / 2 - this.gt, p.x + nw / 2 + 14, p.y + nh / 2 + 16); }));
+    try { this.edges.forEach(({ g }) => { const b = g.getBBox(); if (b.width || b.height) grow(b.x, b.y, b.x + b.width, b.y + b.height); }); } catch (e) { }
+    if (!isFinite(x1)) { x1 = y1 = 0; x2 = 400; y2 = 200; }
+    const pad = P ? 12 : 26, minW = P ? 350 : 700; x1 -= pad; x2 += pad; y1 -= P ? 16 : 24; y2 += P ? 14 : 24;
+    if (x2 - x1 < minW) { const c = (x1 + x2) / 2; x1 = c - minW / 2; x2 = c + minW / 2; }
+    svg.setAttribute('viewBox', [x1, y1, x2 - x1, y2 - y1].map(v => Math.round(v)).join(' '));
+  };
+  /* write a label on one or more lines, centred in its card together with the small line under it */
+  Motion.prototype.write = function (N, text) {
+    const { fs, lh, sfs, nw, nh } = this, L = wrap(text, fs, this.tw), x = this.side ? -nw / 2 + 53 : 0; N.text = text; N.t.textContent = '';
+    const total = L.length * lh + (N.st ? sfs + 4 : 0), top = this.side ? 0 : -nh / 2 + 34 + 12 + 6, y0 = this.side ? -total / 2 : top + (nh / 2 - 8 - top - total) / 2;
+    const over = Math.max(...L.map(l => textW(l, fs))) / this.tw; N.t.setAttribute('font-size', over > 1 ? (fs / over).toFixed(1) : fs);
+    L.forEach((l, i) => { const q = el('tspan', { x, y: (y0 + lh * (i + .78)).toFixed(1) }, N.t); q.textContent = l; });
+    if (N.st) { N.st.setAttribute('x', x); N.st.setAttribute('y', (y0 + L.length * lh + sfs).toFixed(1)); }
   };
   Motion.prototype.state = function (k) {
     const st = this.spec.steps || [], vis = {}, label = {}, badge = {};
@@ -158,54 +273,69 @@
   };
   Motion.prototype.apply = function (k, quiet) {
     if (!this.nodes) return;
-    const s = (this.spec.steps || [])[k] || {}, S = this.state(k);
+    const s = (this.spec.steps || [])[k] || {}, S = this.state(k), flow = s.flow || [];
+    const act = new Set([...(s.glow || []), ...flow.flat(), ...(s.show || []), ...(s.badge || []).map(b => b.node), ...(s.set || []).map(b => b.node)]);
     for (const id in this.nodes) {
       const N = this.nodes[id];
       N.g.classList.toggle('hid', !S.vis[id]);
       N.g.classList.toggle('glow', (s.glow || []).includes(id));
-      const lab = S.label[id] ?? N.base; if (N.t.textContent !== lab) { N.t.textContent = lab; if (!quiet) { N.g.classList.remove('pop'); void N.g.getBBox(); N.g.classList.add('pop'); } }
-      const b = S.badge[id];
-      if (b) { const tx = N.bd.querySelector('text'); tx.textContent = b; const w = Math.max(56, b.length * 8.6 + 26); const r = N.bd.querySelector('rect'); r.setAttribute('x', -w / 2); r.setAttribute('width', w); N.bd.classList.add('on'); }
-      else N.bd.classList.remove('on');
+      N.g.classList.toggle('dim', act.size > 0 && !act.has(id));
+      const lab = S.label[id] ?? N.base; if (N.text !== lab) { this.write(N, lab); if (!quiet) { N.g.classList.remove('pop'); void N.g.getBBox(); N.g.classList.add('pop'); } }
+      const b = S.badge[id], on = b && S.vis[id];
+      if (on) { N.bd.querySelector('text').textContent = b; const w = Math.max(40, textW(b, 13) + 24), r = N.bd.querySelector('rect'); r.setAttribute('x', -w / 2); r.setAttribute('width', w); }
+      N.bd.classList.toggle('on', !!on);
     }
-    this.edges.forEach(({ e, g }) => {
-      g.classList.toggle('hid', !(S.vis[e.from] && S.vis[e.to]));
-      g.classList.toggle('hot', (s.flow || []).some(f => (f[0] === e.from && f[1] === e.to) || (f[0] === e.to && f[1] === e.from)));
+    this.groups.forEach(g => {                                      // a group frames only what is on screen
+      const ps = g.ids.filter(i => S.vis[i]).map(i => this.xy[i]); g.G.classList.toggle('hid', !ps.length); if (!ps.length) return;
+      const w = this.nw / 2 + 14, x = Math.min(...ps.map(p => p.x)) - w, y = Math.min(...ps.map(p => p.y)) - this.nh / 2 - this.gt;
+      const a = { x, y, width: Math.max(...ps.map(p => p.x)) + w - x, height: Math.max(...ps.map(p => p.y)) + this.nh / 2 + 16 - y };
+      for (const q in a) g.r.setAttribute(q, a[q]); g.t.setAttribute('x', x + 14); g.t.setAttribute('y', y + 21);
     });
-    this.cap.innerHTML = `<span class="mo-n">${k + 1}/${this.steps()}</span> ${esc(s.say || '')}`;
-    this.fig.querySelectorAll('.mo-dot').forEach((d, i) => d.classList.toggle('on', i === k));
-    this.flows(s.flow || []);
+    this.edges.forEach(({ e, g, path }) => {
+      g.classList.toggle('hid', !(S.vis[e.from] && S.vis[e.to]));
+      const f = flow.some(f => f[0] === e.from && f[1] === e.to), r = flow.some(f => f[0] === e.to && f[1] === e.from);
+      g.classList.toggle('hot', f || r); g.classList.toggle('rev', r && !f); path.setAttribute('marker-end', `url(#ar${f || r ? 'h' : ''}${this.uid})`);
+    });
+    this.cap.textContent = s.say || ''; this.fig.querySelector('.mo-n').textContent = `Step ${k + 1} of ${this.steps()}`;
+    this.fig.querySelectorAll('.mo-dot').forEach((d, i) => { d.classList.toggle('on', i === k); d.classList.toggle('done', i < k); if (i === k) { d.setAttribute('aria-current', 'step'); d.style.setProperty('--t', this.dur() + 'ms'); } else d.removeAttribute('aria-current'); });
+    this.flows(flow);
   };
   Motion.prototype.flows = function (list) {
     const run = ++this.run; this.tokG.innerHTML = '';
     if (!list.length || reduce) return;
-    const pairs = list.map(f => [this.byId[f[0]], this.byId[f[1]]]).filter(p => p[0] && p[1]);
+    const trips = list.filter(f => this.byId[f[0]] && this.byId[f[1]]).map(([a, b]) => {
+      let E = this.edges.find(x => x.e.from === a && x.e.to === b), back = false;
+      if (!E) { E = this.edges.find(x => x.e.from === b && x.e.to === a); back = !!E; }
+      const path = E ? E.path : el('path', { d: this.route({ from: a, to: b }).d }); return { path, back, len: path.getTotalLength(), to: b };
+    });
     const go = i => {
       if (run !== this.run) return;
-      if (i >= pairs.length) { setTimeout(() => go(0), 650); return; }
-      const a = this.pos(pairs[i][0]), b = this.pos(pairs[i][1]);
-      const c = el('circle', { r: 8, class: 'mo-token', filter: `url(#gl${this.uid})` }, this.tokG);
-      const t0 = performance.now(), dur = 850;
+      if (i >= trips.length) { setTimeout(() => go(0), 650); return; }
+      const T = trips[i], dur = Math.min(1300, 520 + T.len * 1.6), tail = [7, 5, 3.4, 2.2].map((r, j) => el('circle', { r, class: 'mo-token', opacity: [1, .55, .32, .18][j] }, this.tokG)), t0 = performance.now();
       const tick = t => {
-        if (run !== this.run) { c.remove(); return; }
-        let u = Math.min(1, (t - t0) / dur); const e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
-        c.setAttribute('cx', a.x + (b.x - a.x) * e); c.setAttribute('cy', a.y + (b.y - a.y) * e);
-        if (u < 1) requestAnimationFrame(tick); else { c.remove(); const n = this.nodes[pairs[i][1].id]; if (n) { n.g.classList.remove('hit'); void n.g.getBBox(); n.g.classList.add('hit'); } go(i + 1); }
+        if (run !== this.run) return;
+        const u = Math.min(1, (t - t0) / dur), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+        tail.forEach((c, j) => { const at = Math.max(0, e * T.len - j * 11), q = T.path.getPointAtLength(T.back ? T.len - at : at); c.setAttribute('cx', q.x); c.setAttribute('cy', q.y); });
+        if (u < 1) requestAnimationFrame(tick); else { tail.forEach(c => c.remove()); const n = this.nodes[T.to]; if (n) { n.g.classList.remove('hit'); void n.g.getBBox(); n.g.classList.add('hit'); } go(i + 1); }
       };
       requestAnimationFrame(tick);
     };
     go(0);
   };
-  Motion.prototype.go = function (k, quiet) { this.k = k; this.apply(k, quiet); };
+  Motion.prototype.go = function (k, quiet) { this.k = k; this.apply(k, quiet); this.label(); };
   Motion.prototype.dur = function () { const s = (this.spec.steps || [])[this.k] || {}; return Math.max(2800, 1100 + (s.say || '').length * 52 + (s.flow || []).length * 500); };
+  Motion.prototype.label = function () {
+    const m = this.playing ? ['pause', 'Pause'] : this.started && this.k >= this.steps() - 1 ? ['re', 'Replay'] : ['play', 'Play'], b = this.fig.querySelector('.mo-play');
+    if (b.dataset.m !== m[0]) { b.dataset.m = m[0]; b.innerHTML = bi(m[0]) + `<span>${m[1]}</span>`; }
+    this.fig.classList.toggle('playing', this.playing);
+  };
   Motion.prototype.play = function () {
-    if (this.k >= this.steps() - 1) this.go(0);
-    this.playing = true; this.fig.querySelector('.mo-play').textContent = '❚❚ Pause'; this.fig.classList.add('playing');
-    clearTimeout(this.timer);
+    this.started = true; if (this.k >= this.steps() - 1) this.go(0);
+    this.playing = true; this.label(); clearTimeout(this.timer);
     const next = () => { this.timer = setTimeout(() => { if (!this.playing) return; if (this.k >= this.steps() - 1) { this.pause(); return; } this.go(this.k + 1); next(); }, this.dur()); };
     next();
   };
-  Motion.prototype.pause = function () { this.playing = false; clearTimeout(this.timer); this.fig.querySelector('.mo-play').textContent = '▶ Play'; this.fig.classList.remove('playing'); };
+  Motion.prototype.pause = function () { this.playing = false; clearTimeout(this.timer); this.label(); };
 
-  window.MotionDiagram = { mount: (host, spec) => new Motion(host, spec), icons: I };
+  window.MotionDiagram = { mount: (host, spec) => new Motion(host, spec), icons: I, family: i => famOf[i] || 'run' };
 })();

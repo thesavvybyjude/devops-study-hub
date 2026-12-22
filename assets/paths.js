@@ -10,6 +10,8 @@
   let DATA = null;
   const ready = fetch('data/paths.json').then(r => r.json()).then(d => { DATA = d; }).catch(() => { DATA = null; });
 
+  const PIC = { devops: 'branch', 'network-engineer': 'net', devsecops: 'shield', 'ai-engineering': 'robot', 'system-design': 'box', 'spec-driven': 'doc', 'ai-native-security': 'lock', 'containers-kubernetes': 'k8s', 'cloud-iac': 'cloud', 'sre-operations': 'chart', career: 'user', 'backend-engineer': 'server', ultimate: 'image' };
+  const pic = (p, big) => { const M = window.MotionDiagram, n = PIC[p.id]; return M && M.icons[n] ? `<div class="pic${big ? ' big' : ''} f-${M.family(n)}" aria-hidden="true"><svg viewBox="0 0 24 24">${M.icons[n]}</svg></div>` : `<div class="pic${big ? ' big' : ''}" aria-hidden="true">${esc(p.icon)}</div>`; };
   const all = () => DATA ? [...DATA.paths, DATA.ultimate] : [];
   const byId = id => all().find(p => p.id === id);
   const modsOf = p => p.stages.flatMap(s => s.m);
@@ -34,7 +36,7 @@
 
   function card(p, big) {
     const s = stats(p), c = p.certs.length, started = s.seen > 0;
-    return `<div class="pcard ${p.kind}${big ? ' big' : ''}"><div class="pic" aria-hidden="true">${esc(p.icon)}</div>
+    return `<div class="pcard ${p.kind}${big ? ' big' : ''}">${pic(p)}
       <div><h3><a href="#path/${p.id}">${esc(p.title)}</a></h3><p class="ptag">${esc(p.tag)}</p>
       ${big ? `<p>${esc(p.outcome)}</p>` : ''}
       <div class="pmeta"><span>${s.ms.length} modules</span><span>about ${s.hours} h</span><span>${s.labs} labs</span>${c ? `<span>${c} certificate${c > 1 ? 's' : ''}</span>` : '<span>module exams</span>'}</div>
@@ -54,7 +56,7 @@
     }
     h += `<div class="sec-h" id="pick"><h2>Choose your path</h2><small>Each one has modules, labs, tasks, sandboxes, exams and certificates</small></div>
       <div class="pgrid3">${main3.map(p => card(p, true)).join('')}</div>
-      <div class="pult"><div class="pic" aria-hidden="true">${esc(DATA.ultimate.icon)}</div><div><small class="pk">The one with everything</small><h3><a href="#path/ultimate">${esc(DATA.ultimate.title)}</a></h3>
+      <div class="pult">${pic(DATA.ultimate)}<div><small class="pk">The one with everything</small><h3><a href="#path/ultimate">${esc(DATA.ultimate.title)}</a></h3>
         <p>${esc(DATA.ultimate.who)} All ${modsOf(DATA.ultimate).length} modules in ${DATA.ultimate.stages.length} phases, ${DATA.ultimate.certs.length} certificates, and the capstone exam at the end.</p>
         <a class="btn" href="#path/ultimate">Take the ultimate path ❯</a></div></div>
       <div class="sec-h"><h2>Individual tracks</h2><small>Take just one subject, with its own exam where there is one</small></div>
@@ -96,16 +98,15 @@
     document.title = p.title + ' path · Digital Study Hub';
     const s = stats(p), nx = nextModule(p), mine = chosen()?.id === p.id, n = s.ms.length;
     const sims = p.sims || [];
-    let k = 0;
     const stages = p.stages.map(st => `<section class="pstage"><h2>${esc(st.t)}</h2><p class="pd">${esc(st.d)}</p>${st.m.map(mid => {
-      const m = mod(mid); if (!m) return ''; k++;
+      const m = mod(mid); if (!m) return '';
       const [d, t] = modDone(m), ex = exams()['m-' + m.id], pc = t ? Math.round(d / t * 100) : 0;
-      return `<div class="mod"><div class="num">${String(k).padStart(2, '0')}</div><div><h3><a href="#${m.id}">${esc(m.title)}</a></h3><p>${esc(m.summary)}</p>
+      return `<div class="mod"><div><h3><a href="#${m.id}">${esc(m.title)}</a></h3><p>${esc(m.summary)}</p>
         <div class="plinks"><a href="#${m.id}">${m.pages.length} pages</a><a href="#${m.id}/labs">${m.labs} labs</a><a href="#${m.id}/exercises">${m.exercises} exercises</a><a href="#${m.id}/quiz">Quiz</a><a href="#exam/m-${m.id}">${ex?.passed ? 'Exam passed ' + ex.best + '%' : 'Module exam'}</a></div></div>
         <div class="meta">⏱ ${esc(m.time)}<br>${esc(m.level)}<div class="bar2"><div style="width:${pc}%"></div></div>${d === t && t ? '<b class="okc">Done</b>' : pc + '%'}</div></div>`;
     }).join('')}</section>`).join('');
     main.innerHTML = `<article class="col" style="max-width:1040px"><div class="crumb"><a href="#paths">Learning paths</a> › ${esc(p.title)}</div>
-      <div class="phead"><div class="pic big" aria-hidden="true">${esc(p.icon)}</div><div><h1>${esc(p.title)}</h1><p class="lead">${esc(p.tag)}</p></div></div>
+      <div class="phead">${pic(p, true)}<div><h1>${esc(p.title)}</h1><p class="lead">${esc(p.tag)}</p></div></div>
       <p><b>Who it is for.</b> ${esc(p.who)}</p><p><b>What you can do at the end.</b> ${esc(p.outcome)}</p>
       <div class="chips"><span class="chip em">${n} modules</span><span class="chip">about ${s.hours} hours</span><span class="chip">${s.pages} pages</span><span class="chip">${s.motions} animations</span><span class="chip">${s.ex} exercises</span><span class="chip">${s.labs} labs</span><span class="chip">${p.certs.length ? p.certs.length + ' certificate' + (p.certs.length > 1 ? 's' : '') : n + ' module exams'}</span></div>
       <div class="pnow"><div><small>Your progress on this path</small><div class="bar2 wide"><div style="width:${s.pct}%"></div></div><small>${s.pct}% of the pages done · ${s.passed} of ${n} module exams passed</small></div>
