@@ -18,6 +18,8 @@ A learner watches the lesson video, reads the page, does the exercise and the ac
 - Teal marks what works and red marks what breaks. A real command goes on a small terminal card.
 - No greeting and no logo in the first three seconds. End on one second of quiet, then the closing card.
 
+The tool that draws and records them is in `tools/video/`.
+
 ## Lesson videos
 
 | Part | Rule |
