@@ -1,6 +1,6 @@
 ---
 module: data-engineering
-title: AI Stage 4: Data Engineering for AI
+title: Data Engineering for AI
 length: 50
 hook_style: problem-first
 character: Halima
@@ -21,7 +21,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** From the Digital Study Hub: AI Stage 4: Data Engineering for AI.
+**Caption:** From the Digital Study Hub: Data Engineering for AI.
 **On-screen terms:** data collection and ingestion, data cleaning and validation, preprocessing for models, etl and elt pipelines, warehouses, lakes and file formats, feature engineering
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

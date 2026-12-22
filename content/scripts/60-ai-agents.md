@@ -1,6 +1,6 @@
 ---
 module: ai-agents
-title: AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)
+title: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)
 length: 115
 hook_style: problem-first
 character: Halima
@@ -34,7 +34,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** From the Digital Study Hub: AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation).
+**Caption:** From the Digital Study Hub: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation).
 **On-screen terms:** workflows versus agents, and when to use which, tool use and function calling, the agent loop: think, act, observe, stop, designing tools the model can use (the agent-computer interface), memory, state and context management, the model context protocol (mcp)
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

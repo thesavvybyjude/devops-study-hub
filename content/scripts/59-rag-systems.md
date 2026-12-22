@@ -1,6 +1,6 @@
 ---
 module: rag-systems
-title: AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)
+title: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)
 length: 85
 hook_style: problem-first
 character: Halima
@@ -28,7 +28,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** From the Digital Study Hub: AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation).
+**Caption:** From the Digital Study Hub: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation).
 **On-screen terms:** the rag pipeline and when to use it, ingestion and chunking, embeddings, similarity and what can go wrong, approximate nearest-neighbour indexes, hybrid search and rank fusion, reranking and query transformation
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

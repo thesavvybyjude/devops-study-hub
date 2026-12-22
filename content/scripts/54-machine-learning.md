@@ -1,6 +1,6 @@
 ---
 module: machine-learning
-title: AI Stage 5: Machine Learning (Supervised, Unsupervised, Evaluation, Tuning)
+title: Machine Learning (Supervised, Unsupervised, Evaluation, Tuning)
 length: 65
 hook_style: problem-first
 character: Halima
@@ -24,7 +24,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** From the Digital Study Hub: AI Stage 5: Machine Learning (Supervised, Unsupervised, Evaluation, Tuning).
+**Caption:** From the Digital Study Hub: Machine Learning (Supervised, Unsupervised, Evaluation, Tuning).
 **On-screen terms:** the families of machine learning, regression and classification basics, trees, forests and boosting, unsupervised learning: clustering and dimensionality reduction, reinforcement learning in brief, evaluation: metrics, splits and baselines
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

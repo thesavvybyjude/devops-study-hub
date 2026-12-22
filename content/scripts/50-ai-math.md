@@ -1,6 +1,6 @@
 ---
 module: ai-math
-title: AI Stage 1: Math Foundations for AI
+title: Math Foundations for AI
 length: 65
 hook_style: problem-first
 character: Halima
@@ -24,7 +24,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** From the Digital Study Hub: AI Stage 1: Math Foundations for AI.
+**Caption:** From the Digital Study Hub: Math Foundations for AI.
 **On-screen terms:** vectors and matrices, derivatives and gradients, probability and distributions, bayes' rule and uncertainty, statistics: describing and testing data, optimization and gradient descent
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

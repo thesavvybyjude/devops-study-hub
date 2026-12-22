@@ -1,6 +1,6 @@
 ---
 module: backend-engineering
-title: Backend Engineering Path: Distributed Systems to Production (12 Stages)
+title: Backend Engineering: Distributed Systems to Production (12 Stages)
 length: 85
 hook_style: problem-first
 character: Halima
@@ -28,7 +28,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** From the Digital Study Hub: Backend Engineering Path: Distributed Systems to Production (12 Stages).
+**Caption:** From the Digital Study Hub: Backend Engineering: Distributed Systems to Production (12 Stages).
 **On-screen terms:** stage 1: distributed systems: consistency, consensus and failure, stage 2: database internals: b-trees, lsm trees, the write-ahead log and mvcc, stage 3: event-driven architecture, streaming and consumer groups, stage 4: high-performance api design: grpc, protobuf, rest, streaming and limits, stage 5: caching strategies: invalidation, stampedes and consistent hashing, stage 6: concurrency, async i/o, connection pools and backpressure
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

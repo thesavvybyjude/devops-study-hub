@@ -1,6 +1,6 @@
 ---
 module: ip-addressing-dhcp-nat
-title: Network Engineering 3: IPv4 Subnetting by Hand, IPv6, DHCP and NAT
+title: IPv4 Subnetting by Hand, IPv6, DHCP and NAT
 length: 50
 hook_style: problem-first
 character: Halima
@@ -21,7 +21,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** From the Digital Study Hub: Network Engineering 3: IPv4 Subnetting by Hand, IPv6, DHCP and NAT.
+**Caption:** From the Digital Study Hub: IPv4 Subnetting by Hand, IPv6, DHCP and NAT.
 **On-screen terms:** ipv4 addresses, classes and special ranges, masks, prefixes and the network/host split, subnetting by hand: the block-size method, vlsm and cidr: right-sizing and summarising, ipv6: addresses, types and autoconfiguration, dhcp: how a host gets its settings
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

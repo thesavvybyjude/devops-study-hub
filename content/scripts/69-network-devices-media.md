@@ -1,6 +1,6 @@
 ---
 module: network-devices-media
-title: Network Engineering 1: Devices, Cabling, Topologies and Ethernet
+title: Devices, Cabling, Topologies and Ethernet
 length: 50
 hook_style: problem-first
 character: Halima
@@ -21,7 +21,7 @@ character: Halima
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** From the Digital Study Hub: Network Engineering 1: Devices, Cabling, Topologies and Ethernet.
+**Caption:** From the Digital Study Hub: Devices, Cabling, Topologies and Ethernet.
 **On-screen terms:** the layer map: which device works where, layer 1 devices: hubs, repeaters, modems and media converters, layer 2: switches, mac learning and domains, layer 3 and above: routers, firewalls, load balancers and proxies, twisted pair, connectors and ethernet categories, coaxial, fibre and transceivers
 **Motion notes:**
 - Each beat reuses the matching motion diagram from the module.

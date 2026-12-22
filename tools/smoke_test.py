@@ -25,7 +25,7 @@ async def main():
         for r in routes:
             errs.clear()
             await pg.goto(B+'#'+r); await pg.wait_for_timeout(700)
-            try: await pg.wait_for_function("()=>!document.querySelector('#main')?.innerText.includes('Loading')",timeout=5000)
+            try: await pg.wait_for_function("()=>!document.querySelector('#main')?.innerText.match(/Loading[^.\n]{0,40}…/)",timeout=5000)
             except Exception: errs.append('stuck loading')
             await pg.wait_for_timeout(500)
             info=await pg.evaluate("""()=>({h1:document.querySelector('main h1')?.textContent||'',txt:document.querySelector('main').innerText.length,
