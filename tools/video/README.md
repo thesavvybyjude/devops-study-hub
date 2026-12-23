@@ -15,7 +15,7 @@ Turns the lesson and cover scripts into finished 1080p videos: a pen draws on a 
 | `ytkit.py`, `upload-kit/` | Caption file, thumbnail, title and description for every finished video, and the page that lists them for uploading |
 | `thumbnails/` | Three thumbnail designs per video. `copy.txt` holds the words: question, topic, punchline and the drawing |
 
-Scene notes so far: modules 1 to 10, Computer Fundamentals, and Windows Server and PowerShell. For the next module, add its block to `scenes.txt` and its id to `MODS` in `speak.py`.
+Scene notes so far: modules 1 to 15, Computer Fundamentals, and Windows Server and PowerShell. For the next module, add its block to `scenes.txt` and its id to `MODS` in `speak.py`.
 
 The voice is Supertonic 3, speaker 1, speed 0.88, through sherpa-onnx. The model files are not in this repo, and the folder paths at the top of each file match the machine these were made on.
 

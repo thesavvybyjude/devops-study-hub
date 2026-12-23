@@ -130,7 +130,7 @@ def videos():
         if v['n']:V.append((v['id'],v['title'],E.S0[m][v['page']['slug']][0]))
         else:V.append((v['id'],v['title'],None))
     return sorted(V)
-COV={'02-00':'cert + cert + cert > door"x"x','03-00':'moon + phone + globe"down"x','04-00':'server > router > globe"down"x','05-00':'moon + bell + doc"script"?','06-00':'key > bin + eye?','07-00':'stopwatch + server"1 s"v + globe"9 s"x','08-00':'whale"running"v > globe"blank"x','09-00':'box + crown"root"x','10-00':'whale"container"x + gear"program"v','75-00':'server + server > hourglass"slow"x','76-00':'stopwatch"40"v + pointer"6"x'}
+COV={'11-00':'pipes"green"v + bug"23 holes"x','12-00':'button"1" > tiles"9"v + pointer"0"x','13-00':'laptop > server > gear"?"?','14-00':'calendar > rocket > house"home"v','15-00':'key"stored"x + stopwatch"1 hour"v','02-00':'cert + cert + cert > door"x"x','03-00':'moon + phone + globe"down"x','04-00':'server > router > globe"down"x','05-00':'moon + bell + doc"script"?','06-00':'key > bin + eye?','07-00':'stopwatch + server"1 s"v + globe"9 s"x','08-00':'whale"running"v > globe"blank"x','09-00':'box + crown"root"x','10-00':'whale"container"x + gear"program"v','75-00':'server + server > hourglass"slow"x','76-00':'stopwatch"40"v + pointer"6"x'}
 if __name__=='__main__':
     out='/home/claude/th/project';os.makedirs(out,exist_ok=True);only=sys.argv[1:]
     for i,t,src in videos():

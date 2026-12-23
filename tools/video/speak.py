@@ -15,12 +15,24 @@ SP=[
 (r'\bNAT\b','nat'),(r'/16','slash sixteen'),(r'/24','slash twenty-four'),(r'SYN-ACK','sin ack'),(r'\bSYN\b','sin'),(r'\bACK\b','ack'),(r'\bstderr\b','standard error'),(r'\bjq\b','J Q'),(r'\bmktemp\b','make temp'),(r'Ctrl\+C','control C'),(r'crontab','cron tab'),(r'\bPATH\b','path'),
 (r'[Ss]hell[Cc]heck','shell check'),(r'\bCI\b','C I'),(r'\bCV\b','C V'),(r'\bCVs\b','C Vs'),(r'\bIaC\b','I A C'),(r'\bADR\b','A D R'),(r'gitleaks','git leaks'),(r'statusboard','status board'),(r'\bJSON\b','Jason'),(r'DevSecOps','dev sec ops'),(r'logrotate','log rotate'),(r'Logrotate','Log rotate'),
 (r'Pod web-2','Pod web two'),(r'not-15','not fifteen'),(r'\bSTRICT\b','strict'),(r'\bEXIT\b','exit'),(r'\bIP\b','I P'),(r'\bVPC\b','V P C'),(r'\bTTL\b','T T L'),(r'\bRun df\b','Run D F'),(r'\bdf (minus|dash) h',r'D F \1 H'),(r'then du,','then D U,'),(r'with ss\.','with S S.'),(r'\bls\b','L S'),(r'\bPOV:','P O V.'),(r'dash u,','dash U,'),(r'curl minus f','curl minus F'),(r'The f flag','The F flag'),(r'u plus x','U plus X'),(r'\bA record\b','A record'),(r'\bSC code\b','S C code'),(r'500 gigabyte','five hundred gigabyte'),(r'\b465\b','four hundred and sixty-five'),(r'\bIIS\b','I I S'),(r'\buid\b','U I D'),(r'\b([Rr])un id\b',r'\1un I D')]
-def speak(t):
+def speak1(t):
     for a,b in SP:t=re.sub(a,b,t)
     t=re.sub(r'\b(\d)\b(?![.,:]\d)',lambda m:'zero one two three four five six seven eight nine'.split()[int(m[1])],t).replace('65,536','sixty-five thousand, five hundred and thirty-six').replace('256 ','two hundred and fifty-six ').replace('251 ','two hundred and fifty-one ').replace('port 22','port twenty-two').replace('Port 22','Port twenty-two').replace('Number 15','Number fifteen')
     return re.sub(r'\s+',' ',t).replace(' ,',',')
+
+SP2=[(r'aws sts get-caller-identity','A W S, S T S, get caller identity'),(r'aws budgets create-budget','A W S budgets, create budget'),(r'aws s3 sync','A W S, S three sync,'),(r's3 presign','S three pre-sign'),(r's3:GetObject','S three get object'),(r'\bEC2\b','E C two'),(r'\bS3\b','S three'),
+(r'\b(AWS|OIDC|ECR|ECS|EKS|SNS|STS|SSM|SSH|SCM|URL|GHCR|MFA|CLI|AMI|CPU|IAM)\b',lambda m:' '.join(m[1])),(r'\bAZ\b','A Z'),(r'\bAZs\b','A Zs'),(r'\bENV\b','env'),(r'params\.','params dot '),(r'\bSHA\b','sha'),(r'\bCVEs\b','C V Es'),(r'Argo CD','Argo C D'),(r'CODEOWNERS','Code owners'),(r'dockerhub','docker hub'),(r'withCredentials','With credentials'),(r'JCasC','J cask'),
+(r'http://website','H T T P, website'),(r'expand/contract','expand and contract'),(r'v1\.4\.0','version one point four'),(r'(\d+) percent',lambda m:{'5':'five','10':'ten','20':'twenty','60':'sixty','80':'eighty','100':'one hundred'}.get(m[1],m[1])+' percent'),(r'slash 32','slash thirty-two'),(r'\b403\b','four oh three'),(r'lasts 12 hours','lasts twelve hours'),(r'tag 42\b','tag forty-two'),(r'\bALARM\b','alarm'),
+(r'the on: key','the on key'),(r'\.github/workflows','dot github, workflows'),(r'dot gitlab dash c ?i dot (yml|i yml)','dot gitlab dash C I dot Y M L'),(r'\bnpm ci\b','N P M C I'),(r'\bnpm\b','N P M'),(r'docker ps dash a\b','docker P S dash A'),(r'docker ps','docker P S'),(r'glrt','G L R T'),(r'\bdind\b','docker in docker'),(r'kubectl','cube control'),(r'maxSurge','Max surge'),(r'maxUnavailable','max unavailable'),(r'safeRestart','safe restart'),(r'jenkins\.yaml','jenkins dot yammel'),(r'\bid-token\b','I D token'),(r'run-instances','Run instances'),(r'get-login-password','Get login password'),(r'user data','user data'),(r'readme','read me'),(r'ReplicaSet','replica set'),(r'OutOfSync','out of sync'),(r'docker ps dash a','docker P S dash A'),(r'CloudWatch','Cloud Watch'),(r'CloudTrail','Cloud Trail'),(r'node 22 alpine','node twenty-two alpine'),(r'\bcurl\b','curl')]
+import os,hashlib
+def speak(t):
+    """newer spellings only for lines that were not recorded the old way"""
+    a=speak1(t)
+    if os.path.exists('/home/claude/vid/vo/'+hashlib.sha1(a.encode()).hexdigest()[:14]+'.wav'):return a
+    for x,y in SP2:t=re.sub(x,y,t)
+    return speak1(t)
 ALL_=json.load(open(R+'data/index.json'));ORD={m['id']:m['order']for m in ALL_}
-MODS=['intro','roadmap','linux','networking','scripting','git','network-troubleshooting','docker','container-security','containers-scratch','computer-fundamentals','windows-server']
+MODS=['intro','roadmap','linux','networking','scripting','git','network-troubleshooting','docker','container-security','containers-scratch','cicd','jenkins','gitlab','releases-gitops','aws','computer-fundamentals','windows-server']
 MODS=[m for m in MODS if m in ORD]
 GRP={'02-06':[1,1,1,2],'05-05':[2,1,1,1,2]}
 def split(s,L,id):
