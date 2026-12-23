@@ -50,6 +50,7 @@ def row(src,out=0,mxn=4):
             if ic=='term':o.append(f'<rect x="{n1(x)}" y="-70" width="{n1(w)}" height="140" rx="16" fill="#06182a" stroke="{"#fff"if out else INK}" stroke-width="{out*1.2 if out else 8}"/><text x="{n1(x+w/2)}" y="24" font-size="{f}" fill="{YEL}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="600">{html.escape(lab)}</text>')
             else:o.append(f'<text x="{n1(x+w/2)}" y="62" font-size="{f}" fill="{co if isinstance(co,str)and co.startswith("#")else DEEP}" text-anchor="middle" font-family="Schibsted Grotesk, sans-serif" font-weight="800"{" stroke=%s stroke-width=%s paint-order=%s"%(chr(34)+"#fff"+chr(34),chr(34)+str(out*2)+chr(34),chr(34)+"stroke"+chr(34))if out else""}>{html.escape(lab)}</text>')
             X=x+w/2;top=min(top,-80);bot=max(bot,80);x+=w
+            if mk and ic!='term':X=x+58-w*.26;x+=110
         else:
             p=icon(ic);a,b,c,d=bbox(p);cy=(b+d)/2;p=E.place(p,x-a,-cy);o.append(svg(p,out));X=x+(c-a)/2;x+=c-a;top=min(top,b-cy);bot=max(bot,d-cy);w=c-a
         for m in mk or'':o.append(mark(m,X+w*.26,46,.95));bot=max(bot,118)
@@ -131,6 +132,7 @@ def videos():
         else:V.append((v['id'],v['title'],None))
     return sorted(V)
 COV={'11-00':'pipes"green"v + bug"23 holes"x','12-00':'button"1" > tiles"9"v + pointer"0"x','13-00':'laptop > server > gear"?"?','14-00':'calendar > rocket > house"home"v','15-00':'key"stored"x + stopwatch"1 hour"v','02-00':'cert + cert + cert > door"x"x','03-00':'moon + phone + globe"down"x','04-00':'server > router > globe"down"x','05-00':'moon + bell + doc"script"?','06-00':'key > bin + eye?','07-00':'stopwatch + server"1 s"v + globe"9 s"x','08-00':'whale"running"v > globe"blank"x','09-00':'box + crown"root"x','10-00':'whale"container"x + gear"program"v','75-00':'server + server > hourglass"slow"x','76-00':'stopwatch"40"v + pointer"6"x'}
+COV.update(json.load(open('/home/claude/th/cov.json')))if os.path.exists('/home/claude/th/cov.json')else None
 if __name__=='__main__':
     out='/home/claude/th/project';os.makedirs(out,exist_ok=True);only=sys.argv[1:]
     for i,t,src in videos():

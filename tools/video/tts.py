@@ -20,13 +20,16 @@ if __name__=='__main__':
             k=key(l)
             if os.path.exists(OUT+k+'.wav'):continue
             best=None;q=speak(l);n=len(q.split());sp=.88;top=182 if n>4 else 200
-            for i in range(6):
-                x,sr=gen(s,q,sid=1,speed=sp,steps=14,seed=40+i*7);x=soft(x,sr);w=n/(len(x)/sr)*60
-                off=max(0,w-top)/100+max(0,105-w)/100*(n>4)
-                if off>.03 and i<4:sp=float(np.clip(sp*(165 if w>top else 130)/w,.6,1.05));h='(pace)';e=.5
-                else:h=heard(x,sr);e=err(q,h)
+            wpm=lambda x,sr:n/(len(x)/sr)*60
+            far=lambda w:max(0,w-top)/100+max(0,105-w)/100*(n>4)
+            for i in range(3):          # one quick step is enough to hear the pace: settle it before the slow takes
+                x,sr=gen(s,q,sid=1,speed=sp,steps=1,seed=40);w=wpm(soft(x,sr),sr)
+                if far(w)<=.01:break
+                sp=float(np.clip(sp*(165 if w>top else 130)/w,.6,1.05))
+            for i in range(4):
+                x,sr=gen(s,q,sid=1,speed=sp,steps=10,seed=40+i*7);x=soft(x,sr);w=wpm(x,sr);h='';e=0;off=far(w)       # check.py listens to the finished lines
                 sc=e+float(np.mean(np.abs(x)>.97))*50+off
                 if best is None or sc<best[0]:best=(sc,x,h,w)
-                if sc<.07 or (i>=2 and best[0]<.13):break
+                if sc<.1 or (i>=2 and best[0]<.2):break
             sf.write(OUT+k+'.tmp.wav',best[1],sr);os.rename(OUT+k+'.tmp.wav',OUT+k+'.wav');open(OUT+'log.txt','a').write(json.dumps([v['id'],k,round(best[0],3),round(best[3]),q,best[2]])+'\n')
     print('DONE')

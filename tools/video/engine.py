@@ -37,7 +37,7 @@ def wrap(s,mx):
     w=s.split();return min(([' '.join(w[:i]),' '.join(w[i:])]for i in range(1,len(w))),key=lambda q:max(textw(a,LS)for a in q))
 class Film:
     def __init__(s,v):
-        s.v=v;s.b=Board();s.b.sfx=[];s.vc=[];s.t=.35;s.M={};s.last=0
+        s.v=v;s.b=Board();s.b.sfx=[];s.vc=[];s.t=.35;s.M={};s.last=0;s.pad=set();s.P={}
     # --- words and time
     def say(s,line,gap):
         x,sr=sf.read(VO+key(line)+'.wav');d=len(x)/sr;t0=s.t;s.vc.append((key(line),t0));s.t=t0+d+gap
@@ -75,7 +75,7 @@ class Film:
                 L_=lab.split('|')if' | 'not in lab else[lab];w=max(textw(a,62)for a in L_)+90;G.append([w,140+len(L_)*78,L_])
             elif ic_=='big':G.append([textw(lab,330)+20,300,None])
             elif ic_=='count':G.append([260,260,None])
-            elif ic_ is None:G.append([textw(lab,200)+30,200,None])
+            elif ic_ is None:G.append([textw(lab,200)+30+(170 if mk or len(G)in s.pad else 0),200,None])
             else:
                 L_=wrap(lab,330)if lab else[];G.append([max([250*scale]+[textw(a,LS)for a in L_]),250*scale,L_])
         gaps=[0]+[150 if q[0]=='>'else 80 for q in its[1:]];tw=sum(g[0]for g in G)+sum(gaps);x=cx-tw/2;n=len(its);C_=[];tl=t0
@@ -97,16 +97,19 @@ class Film:
                 for q,a in enumerate('321'):s.b.draw(e_+.3+q*.9,.22,[('t',a,X,cy+52,160,INK)],off=e_+.3+(q+1)*.9 if q<2 else 1e9);s.fx('tock',e_+.3+q*.9,.5)
                 top,bot=cy-120,cy+120
             elif ic_ is None:
-                k0=len(s.b.I);s.b.draw(ta,du,[('t',lab,X,cy+70,200,co)])
+                k0=len(s.b.I);pd=mk or i in s.pad;Xt=X-(85 if pd else 0)
+                if pd:s.P[i]=(X+w/2-75,cy)
+                s.b.draw(ta,du,[('t',lab,Xt,cy+70,200,co)])
                 if re.fullmatch(r'\d{3}',lab):          # the main hand writes 5 like S, so big codes get another one
-                    for it in s.b.I[k0:]:it.font='Caveat Brush';it.size=230;it.x=X-textw(lab,230,'Caveat Brush')/2
+                    for it in s.b.I[k0:]:it.font='Caveat Brush';it.size=230;it.x=Xt-textw(lab,230,'Caveat Brush')/2
                 top,bot=cy-110,cy+110
             else:
                 s.b.draw(ta,du*.72,place(icons.I[ic_](),X,cy,scale));top,bot=cy-125*scale,cy+125*scale
                 for m,a in enumerate(L_):s.b.draw(ta+du*.72+m*.16,max(.2,du*.3),[('t',a,X,cy+125*scale+56+m*54,LS,INK)])
                 bot+=70+54*max(0,len(L_)-1)if L_ else 0
             tm=ta+du+.02
-            for m in mk:s.M[(i,cx)]=(X+(70*scale if ic_ else 0),cy+(40*scale if ic_ else 0)),s.mark(min(tm,t0+d+.12),X+(70*scale if ic_ else 0),cy+(40*scale if ic_ else 0),m,scale*.85)
+            mx_,my_=(X+70*scale,cy+40*scale)if ic_ else(X+w/2-75,cy)
+            for m in mk:s.M[(i,cx)]=(mx_,my_),s.mark(min(tm,t0+d+.12),mx_,my_,m,scale*.85)
             C_.append((X,cy));tl=ta+.18;x+=w;G[i]=(top,bot)
         return(cx-tw/2,min(g[0]for g in G),cx+tw/2,max(g[1]for g in G)),C_
     def write(s,txt,cx,y,size,t,dur,c,mx=1500):
@@ -127,7 +130,7 @@ def link(b,t,p,q,cy):
 def lesson(v):
     f=Film(v);b=f.b;d_=S0[v['mod']][v['page']['slug']];src,ans,fin,nodes=d_[:4];L=v['lines'];s=v['src'];pg=v['page']
     # hook
-    t0,d,at=f.say(L[0],.55);bx,C_=f.row(src,0,0,t0-.25,d,at);x,y,z=f.fit(bx,1.2);b.cam.append((0,0,x,y,z*1.12));f.cam(.02,1.6,x,y,z)
+    t0,d,at=f.say(L[0],.55);f.pad={int(a[0])-1 for a in fin.split()};bx,C_=f.row(src,0,0,t0-.25,d,at);f.pad=set();x,y,z=f.fit(bx,1.2);b.cam.append((0,0,x,y,z*1.12));f.cam(.02,1.6,x,y,z)
     # question
     t0,d,at=f.say(L[1],1.25);q=f.write(L[1],0,bx[3]+190,120,t0,max(.8,d*.95),CORAL);bq=U(bx,q);f.cam(t0-.4,t0+.5,*f.fit(bq,1.2,130,80))
     full=bq;mid=L[2:-2]
@@ -203,7 +206,7 @@ def lesson(v):
         n_=int(a[0])-1;X,Y=C_[n_];tm=t0+d*.62+j*.35;old=f.M.get((n_,0))
         if old:
             for it in old[1]:it.off=tm
-        f.mark(tm,*(old[0]if old else(X+80,Y+45)),a[1],1.15)
+        f.mark(tm,*(old[0]if old else f.P.get(n_,(X+80,Y+45))),a[1],1.15)
     t0,d,at=f.say(L[-1],.45);tx,ty=0,full[3]+1300
     f.cam(t0-.5,t0+.75,*f.fit(full,1,200,200,.12));outro(f,tx,ty,v['title'],'exercise below  -  Digital Study Hub');s_=f;f.end=f.t+3.3;return f
 def cover(v):
@@ -224,7 +227,7 @@ class Live:
         s.end=f.end;s.b=b=f.b;b.pens=sorted([i for i in b.I if i.k in'st'and not i.quiet],key=lambda i:i.t0)
         for i in b.I:
             if i.k!='t':i.p=[tuple(map(float,q))for q in i.p]
-        s.A=[(i,np.array(i.p)if i.k!='t'else None)for i in b.I];s.hold=None;s.offs=sorted({i.off for i in b.I if i.off<1e8})
+        s.A=[(i,np.array(i.p)if i.k!='t'else None)for i in b.I];s.hold=None;s.base=(None,);s.offs=sorted({i.off for i in b.I if i.off<1e8})
     def ink(s,c,it,P,t,k,thin):
         """one item"""
         u=cl((t-it.t0)/max(1e-6,it.t1-it.t0))
@@ -254,7 +257,9 @@ class Live:
     def vis(s,it,x,y,z,t,w=W,h=H):
         q=it.box;hw,hh=w/2/z+60,h/2/z+60;return it.t0<=t<it.off and not(q[2]<x-hw or q[0]>x+hw or q[3]<y-hh or q[1]>y+hh)
     def frame(s,t):
-        b=s.b;x,y,z=b.view(t);k=int(t*7)%4;K=b.cam;mv=next((i for i,q in enumerate(K)if q[0]<=t<q[1]),None)
+        b=s.b;x,y,z=b.view(t);k=int(t*7)%4;K=b.cam;mv=next((i for i,q in enumerate(K)if q[0]<=t<q[1]),None);tq=t
+        if mv is None and t>=K[0][0]:      # between camera moves the slow drift and the wobble step 7.5 times a second; the pen stays at 30
+            tq=max(int(t*7.5+1e-6)/7.5,max((q[1]for q in K if q[1]<=t),default=0));k=int(tq*7.5+1e-6)%4;x,y,z=b.view(tq)
         if mv is not None or t<K[0][0]:
             su=surf();c=s.setup(su,W,H,x,y,z);BD.paper(c,x,y,z);th=max(1,.42/z)
             for it,P in s.A:
@@ -267,16 +272,16 @@ class Live:
             th=max(1,.42/s.z1)
             if s.c[k]is None:su=surf(s.w,s.h);c=s.setup(su,s.w,s.h,*s.xy,s.z1);BD.paper(c,*s.xy,s.z1*W/s.w);s.c[k]=[su,c,0,set()]
             C_=s.c[k]
-            for i in range(C_[2],len(s.q)):
-                it,P=s.q[i]
-                if it.t0>t:
-                    if i==C_[2]:pass
-                    continue
-                if it.t1>t:break
-                if i in C_[3]:continue
-                s.ink(C_[1],it,P,1e9,k,th);C_[3].add(i)
-            while C_[2]<len(s.q)and C_[2]in C_[3]:C_[2]+=1
-            C_[0].flush();a=arr(C_[0]);r=z/s.z1;out_=np.empty((H,W,4),np.uint8);cv2.warpAffine(a,np.float32([[r,0,W/2-r*s.w/2],[0,r,H/2-r*s.h/2]]),(W,H),out_,flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
+            if s.base[0]!=(g,tq):
+                for i in range(C_[2],len(s.q)):
+                    it,P=s.q[i]
+                    if it.t0>t:continue
+                    if it.t1>t:break
+                    if i in C_[3]:continue
+                    s.ink(C_[1],it,P,1e9,k,th);C_[3].add(i)
+                while C_[2]<len(s.q)and C_[2]in C_[3]:C_[2]+=1
+                C_[0].flush();a=arr(C_[0]);r=z/s.z1;s.base=((g,tq),cv2.warpAffine(a,np.float32([[r,0,W/2-r*s.w/2],[0,r,H/2-r*s.h/2]]),(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE))
+            out_=s.base[1].copy()
             su=C.ImageSurface.create_for_data(out_,C.FORMAT_ARGB32,W,H);c=s.setup(su,W,H,x,y,z);th=max(1,.42/z)
             for i in range(C_[2],len(s.q)):
                 it,P=s.q[i]
@@ -289,7 +294,7 @@ class Live:
             if tn-ta<.75:u=ss(t,ta,tn);P=mix(pa,pn,u);P=(P[0],P[1]-40*math.sin(math.pi*u))
             else:P=mix(pa,home,ss(t,ta,ta+.4))if t<tn-.35 else mix(home,pn,ss(t,tn-.35,tn))
         if-300<P[0]<W+250:pen(C.Context(su),P[0],P[1],1.05)
-        su.flush();return arr(su)
+        su.flush();s.keep=su,s.base;return arr(su)      # the picture must outlive this call
 if __name__=='__main__':
     # check every scene note, then a sheet of stills
     V={v['id']:v for v in videos()}

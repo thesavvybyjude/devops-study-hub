@@ -18,7 +18,7 @@ A learner watches the lesson video, reads the page, does the exercise and the ac
 - Teal marks what works and red marks what breaks. A real command goes on a small terminal card.
 - No greeting and no logo in the first three seconds. End on one second of quiet, then the closing card.
 
-The tool that draws and records them is in `tools/video/`. So far 238 videos are made: Computer Fundamentals, Windows Server and PowerShell, and modules 1 to 15 in file order. `tools/video/README.md` explains how to add a finished video to the hub, and `tools/video/thumbnails/` holds the three thumbnail designs.
+The tool that draws and records them is in `tools/video/`. All 1,041 videos are made, one introduction per module and one per lesson, plus 14 long ones that join each path from start to end. `tools/video/README.md` explains how to add a finished video to the hub, and `tools/video/thumbnails/` holds the three thumbnail designs.
 
 ## Lesson videos
 
