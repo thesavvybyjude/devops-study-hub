@@ -360,6 +360,22 @@ Two further habits matter in practice. Each token costs roughly the same compute
 <!-- simple: A model writes the most plausible text, which can be wrong. -->
 <!-- deep: Hallucination, abstention and giving tokens to think. -->
 
+### Fine-tune a small model at home, on security data
+You can fine-tune a model on one ordinary graphics card. The trick is **QLoRA**: load the model squeezed to 4 bits, freeze it, and train only a small add-on.
+
+**What fits?** As a rough guide, a 4-bit model needs about half a gigabyte per billion parameters, plus room for training. So a 7 or 8 billion model is comfortable on 12 to 16 GB, and 14 billion on 24 GB (such as a used RTX 3090). With 4 GB, use a model of 0.5 to 1.5 billion, or a free cloud notebook. Processor only? Fine for running a small model, too slow for training.
+
+**Tools.** Hugging Face Transformers with PEFT is the base. **Unsloth** makes it faster and lighter on one card. **Axolotl** runs the whole job from one YAML file, which is easy to repeat.
+
+**Pick a small, checkable job.** Not "a security expert", but "read an alert and answer with one ATT&CK technique, as JSON". You can score that.
+
+**Data you may use:** public CVE descriptions, MITRE ATT&CK, and logs you made in your own lab. Never use a company's logs, a customer's tickets or anything with personal data, unless you have the right to. A model can repeat what it was trained on.
+
+Keep it defensive: sort alerts, explain findings, draft rules. And always compare it with the plain model and a good prompt. If the prompt wins, you saved yourself the work.
+
+<!-- simple: Do not rebuild the car. Fit a roof box: small, cheap, made for one job, and you can take it off. -->
+<!-- deep: Split by source, not by row: near-copies of one CVE in both training and test make the score look far too good. Watch the validation loss and stop when it turns up. A few hundred clean examples usually beat thousands of noisy ones. Store the base model's exact version, the data hash, the settings and the score, or you cannot repeat it. Check the model's licence before you share the result. -->
+
 ## Commands and examples
 ### Temperature and top-p sampling, seen directly
 ```python
@@ -1088,6 +1104,44 @@ import ___
 ```
 <details><summary>Check the blanks</summary><code>random</code></details>
 
+### What fits on my card, and is my test set honest?
+```python
+def need_gb(billion, bits=4, extra=2.0): return billion * bits / 8 * extra + 2
+for card, gb in (("GTX 1050 Ti", 4), ("RTX 3060", 12), ("RTX 3090", 24)):
+    fits = [b for b in (0.5, 1.5, 3, 8, 14, 32) if need_gb(b) <= gb]
+    print(f"{card:12} {gb:>2} GB  largest that fits: {max(fits)}B")
+rows = [("CVE-1", "buffer overflow in parser"), ("CVE-1", "overflow in the parser, buffer"),
+        ("CVE-2", "sql injection in login"), ("CVE-3", "weak default password")]
+by_row_train, by_row_test = rows[1:], rows[:1]
+leak = {r[0] for r in by_row_train} & {r[0] for r in by_row_test}
+print("split by row, seen in both:", leak or "nothing")
+test_ids = {"CVE-3"}
+train = [r for r in rows if r[0] not in test_ids]; test = [r for r in rows if r[0] in test_ids]
+print("split by CVE, seen in both:", ({r[0] for r in train} & {r[0] for r in test}) or "nothing")
+```
+Output from a real run:
+```text
+GTX 1050 Ti   4 GB  largest that fits: 1.5B
+RTX 3060     12 GB  largest that fits: 8B
+RTX 3090     24 GB  largest that fits: 14B
+split by row, seen in both: {'CVE-1'}
+split by CVE, seen in both: nothing
+```
+
+**Predict first.** Why is it a problem that CVE-1 is in both the training and the test rows? <details><summary>Check your prediction</summary>The model has already seen it. The score then measures memory, not skill.</details>
+
+**Trace it.**
+1. The estimate is size, times bits, plus room for training. It is rough, so test it.
+2. The second row is the first one in other words.
+3. Splitting by row puts one in each half.
+4. Splitting by CVE keeps all versions on the same side.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+train = [r for r in rows if r[0] not ___ test_ids]
+```
+<details><summary>Check the blanks</summary><code>in</code></details>
+
 ## Try it
 ### Lab 1: See temperature
 Goal: build intuition for sampling.
@@ -1321,6 +1375,13 @@ Goal: see reward hacking happen.
 - [x] Mistakes cost
 - [ ] It saves tokens
 > Approvals limit harm.
+
+### You fine-tuned a model and it scores 98% on your test. What should you check first?
+- [ ] That the graphics card is new
+- [ ] That the model is as large as possible
+- [ ] That the prompt is longer
+- [x] That no near-copies of test examples are in the training data
+> Near-copies on both sides make the score measure memory.
 
 ## Cheat sheet
 | Topic | Rule of thumb |

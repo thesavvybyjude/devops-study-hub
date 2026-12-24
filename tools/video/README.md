@@ -17,7 +17,7 @@ Turns the lesson and cover scripts into finished 1080p videos: a pen draws on a 
 | `conv.py`, `ptext.py`, `make-one-video.sh` | Small AV1 copies to join from, the YouTube words with chapter times, and the script that joins split files |
 | `thumbnails/` | Three thumbnail designs per video. `copy.txt` holds the words: question, topic, punchline and the drawing |
 
-Every module has its scene notes and its videos: 1,041 in all. To change a drawing, edit its line in `scenes.txt`, delete the finished file and run `make.py`. For a new module, write its notes in one file (drawings plus thumbnail words) and run `add.py` on it: it checks everything before it adds anything.
+Every module has its scene notes and its videos: 1,054 in all. To change a drawing, edit its line in `scenes.txt`, delete the finished file and run `make.py`. For a new module, write its notes in one file (drawings plus thumbnail words) and run `add.py` on it: it checks everything before it adds anything.
 
 The voice is Supertonic 3, speaker 1, speed 0.88, through sherpa-onnx. The model files are not in this repo, and the folder paths at the top of each file match the machine these were made on.
 

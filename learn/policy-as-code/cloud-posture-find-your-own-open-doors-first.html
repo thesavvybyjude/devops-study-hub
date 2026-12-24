@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Cloud posture: find your own open doors first · IaC Security &amp; Policy as Code · Digital Study Hub</title>
+<meta name="description" content="Most cloud incidents do not need clever hacking. A storage bucket is public, a firewall rule is open to the world, or a role may do everything. Scanning…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/cloud-posture-find-your-own-open-doors-first.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Cloud posture: find your own open doors first · IaC Security &amp; Policy as Code · Digital Study Hub">
+<meta property="og:description" content="Most cloud incidents do not need clever hacking. A storage bucket is public, a firewall rule is open to the world, or a role may do everything. Scanning…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/cloud-posture-find-your-own-open-doors-first.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Cloud posture: find your own open doors first · IaC Security &amp; Policy as Code · Digital Study Hub">
+<meta name="twitter:description" content="Most cloud incidents do not need clever hacking. A storage bucket is public, a firewall rule is open to the world, or a role may do everything. Scanning…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Cloud posture: find your own open doors first", "description": "Most cloud incidents do not need clever hacking. A storage bucket is public, a firewall rule is open to the world, or a role may do everything. Scanning…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/cloud-posture-find-your-own-open-doors-first.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "IaC Security & Policy as Code", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "IaC Security & Policy as Code", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/"}, {"@type": "ListItem", "position": 4, "name": "Cloud posture: find your own open doors first", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/cloud-posture-find-your-own-open-doors-first.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">IaC Security &amp; Policy as Code</a></nav>
+<article><h1>Cloud posture: find your own open doors first</h1>
+<p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Scan the live account as well as the code, with a read-only role, and turn repeated findings into guardrails nobody can click past.</p><p><b>After this page you can:</b></p><ul><li>Say what a posture check sees that a Terraform scan cannot</li><li>Name a built-in and an open-source posture tool</li><li>Explain what a service control policy can and cannot do</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>Posture tools walk round your own house every evening and try every door and window. A guardrail is a door that cannot be left open.</p></div>
+<div class="lead"><p>Most cloud incidents do not need clever hacking. A storage bucket is public, a firewall rule is open to the world, or a role may do everything. Scanning Terraform catches these <strong>before</strong> deployment. But people also click in the console, and settings drift. So the live account needs checking too, every day.</p>
+<p>That is <strong>cloud security posture management (CSPM)</strong>: read the settings of the live account, compare them with a list of rules such as the <strong>CIS Benchmarks</strong>, and report what does not match.</p>
+<ul>
+<li><strong>Built in:</strong> AWS Security Hub and AWS Config, Microsoft Defender for Cloud, Google Security Command Center.</li>
+<li><strong>Open source:</strong> Prowler and ScoutSuite. Run them with a <strong>read-only</strong> role. They need to look, never to change.</li>
+<li><strong>Threats, not settings:</strong> Amazon GuardDuty is different. It watches activity logs for behaviour that looks like an attack, such as a key suddenly used from another country.</li>
+</ul>
+<p>A finding tells you about today. A <strong>guardrail</strong> stops it tomorrow. In AWS, a <strong>service control policy (SCP)</strong> is a limit set on the whole organization. Even an administrator inside an account cannot go past it. Good first ones: nobody may switch off CloudTrail, and nobody may create anything outside your approved regions. An SCP gives nobody permission; it only sets the outer limit.</p>
+<!-- simple: Posture tools walk round your own house every evening and try every door and window. A guardrail is a door that cannot be left open. -->
+<!-- deep: The final permission is the overlap: an action needs an allow in IAM and must not be blocked by an SCP, a permissions boundary or a resource policy. SCPs do not limit the management account, so keep workloads out of it. Test an SCP on a small organizational unit first, because a wrong deny can stop every team at once. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>The final permission is the overlap: an action needs an allow in IAM and must not be blocked by an SCP, a permissions boundary or a resource policy. SCPs do not limit the management account, so keep workloads out of it. Test an SCP on a small organizational unit first, because a wrong deny can stop every team at once.</p></div>
+<p class="flow"><b>The animation shows:</b> Terraform → Cloud account → Posture check → Finding → Guardrail. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>A tiny posture check over an exported account</h3><pre tabindex="0"><code class="language-python">import json
+account = json.loads(&quot;&quot;&quot;{
+ &quot;buckets&quot;: [{&quot;name&quot;: &quot;site-assets&quot;, &quot;public&quot;: true,  &quot;tags&quot;: {&quot;public-ok&quot;: &quot;yes&quot;}},
+             {&quot;name&quot;: &quot;invoices&quot;,    &quot;public&quot;: true,  &quot;tags&quot;: {}}],
+ &quot;rules&quot;:   [{&quot;name&quot;: &quot;web&quot;, &quot;port&quot;: 443, &quot;from&quot;: &quot;0.0.0.0/0&quot;},
+             {&quot;name&quot;: &quot;ssh&quot;, &quot;port&quot;: 22,  &quot;from&quot;: &quot;0.0.0.0/0&quot;}],
+ &quot;trail_on&quot;: true }&quot;&quot;&quot;)
+found = []
+for b in account[&quot;buckets&quot;]:
+    if b[&quot;public&quot;] and b[&quot;tags&quot;].get(&quot;public-ok&quot;) != &quot;yes&quot;:
+        found.append((&quot;HIGH&quot;, f&quot;bucket {b['name']} is public&quot;))
+for r in account[&quot;rules&quot;]:
+    if r[&quot;from&quot;] == &quot;0.0.0.0/0&quot; and r[&quot;port&quot;] not in (80, 443):
+        found.append((&quot;HIGH&quot;, f&quot;port {r['port']} ({r['name']}) is open to the world&quot;))
+if not account[&quot;trail_on&quot;]:
+    found.append((&quot;CRITICAL&quot;, &quot;audit trail is off&quot;))
+for sev, text in found: print(sev, text)
+print(&quot;exit code would be&quot;, 1 if found else 0)
+</code></pre>
+<p>Output from a real run:</p>
+<pre tabindex="0"><code class="language-text">HIGH bucket invoices is public
+HIGH port 22 (ssh) is open to the world
+exit code would be 1
+</code></pre>
+<p><strong>Predict first.</strong> Two buckets are public. How many are reported? <details><summary>Check your prediction</summary>One. site-assets carries a tag that says somebody made it public on purpose.</details></p>
+<p><strong>Trace it.</strong>
+1. The account is read as plain data, so the check never changes anything.
+2. A public bucket is fine only when somebody marked it as public on purpose.
+3. Ports 80 and 443 may face the world. Port 22 may not.
+4. A finding makes the job fail, so somebody has to look.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">if r[&quot;from&quot;] == &quot;___&quot; and r[&quot;port&quot;] not in (80, ___):
+</code></pre>
+<details><summary>Check the blanks</summary><code>0.0.0.0/0</code>, <code>443</code></details>
+<h2>Try it</h2><p>List three settings in an account you own that must never change. For each, say whether you would only report it or block it with a guardrail.</p>
+<h2>Exercise</h2><p>Which kind of role should a posture scanner use?</p><pre tabindex="0"><code>A ___-only role</code></pre><p class="hint">Hint: It must look and never change.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Terraform scans are clean, yet a storage bucket is public. What most likely happened?</p><ul><li>Someone changed it by hand after deployment<details><summary>Why?</summary><p>Correct. The code scan only knows the code, so drift needs a check on the live account.</p></details></li><li>The scanner is broken<details><summary>Why?</summary><p>Not this one. It did its job on the code it was given.</p></details></li><li>Public buckets are always safe<details><summary>Why?</summary><p>Not this one. Some are public on purpose, but that needs to be a recorded decision.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#cloud-security-posture-management">Cloud security posture management</a></li><li><a href="../glossary/#service-control-policy">Service control policy</a></li><li><a href="../glossary/#cis-benchmarks">CIS Benchmarks</a></li><li><a href="../glossary/#drift">Drift</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#policy-as-code/cloud-posture-find-your-own-open-doors-first">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="ai-and-guardrails.html">❮ AI and guardrails · 9 min</a><a rel="next" href="../runtime-soc/detect-vs-prevent.html">Detect vs prevent · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

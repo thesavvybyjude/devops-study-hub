@@ -223,6 +223,29 @@ Many teams keep Windows for what truly needs it and move new services to Linux c
 <!-- simple: You already know this story. Write down how the server should look, keep the paper in Git, and let a machine compare and fix. The words change on Windows. The idea does not. -->
 <!-- deep: Ansible ships PowerShell to the target instead of Python, so ordinary modules do not work on Windows hosts; use the win_ ones. For double-hop problems with file shares, use CredSSP or a become plugin with care. Windows container base images must match the host's Windows version unless you use Hyper-V isolation. -->
 
+### Protect Active Directory, and read what it tells you
+Active Directory decides who may log in to almost everything. Whoever controls it controls the company. So protect it more than any other server, and listen to its logs.
+
+Protect it:
+
+- **Tiers.** Administrators of the domain only log in to domain controllers. They use a separate account and a separate machine, never the laptop they read email on. If the laptop is broken into, the most powerful password was never there.
+- **Few members** in Domain Admins, reviewed every month. Service accounts almost never belong there.
+- **Service accounts** with long random passwords that change by themselves: use group Managed Service Accounts.
+- **Windows LAPS** gives every computer its own local administrator password, so one stolen password does not open the next machine.
+- **Patch and back up** the domain controllers, and practise a restore.
+
+Listen to it. A few **event IDs** tell most of the story:
+
+- **4624** a login that worked, **4625** one that failed
+- **4720** a user was created, **4732** someone was added to a local security group, **4728** to a global one
+- **7045** a new service was installed (System log)
+- **1102** the audit log was cleared. That is rarely innocent.
+
+**Sysmon** is a free Microsoft tool that adds detail Windows does not log by default: which program started which, with its command line, and what it connected to.
+
+<!-- simple: It is the key cabinet of the building. Few people get near it, and there is a bell on the door. -->
+<!-- deep: Send the logs to another machine at once, because an intruder with administrator rights can clear the local copy. Many 4625 events for one user is password guessing; one 4625 each for many users from one address is password spraying, which account lockout does not catch. Turn on the audit policy subcategories you need by Group Policy, and start Sysmon from a published configuration, not from an empty one. -->
+
 ## Commands and examples
 ### Say the same thing three ways
 ```powershell
@@ -557,6 +580,43 @@ ansible.windows.win____:
 ```
 <details><summary>Check the blanks</summary><code>service</code>, <code>started</code></details>
 
+### Guessing or spraying? Read the failed logins
+```python
+from collections import defaultdict
+events = [("4625", "ada", "10.0.0.5")] * 12 + \
+         [("4625", u, "10.0.0.9") for u in ("ada", "musa", "zoe", "ibrahim", "chioma", "sam")] + \
+         [("4624", "zoe", "10.0.0.9"), ("4625", "sam", "10.0.0.7"), ("4624", "sam", "10.0.0.7")]
+users, fails, wins = defaultdict(set), defaultdict(int), defaultdict(set)
+for eid, user, ip in events:
+    if eid == "4625": users[ip].add(user); fails[ip] += 1
+    if eid == "4624": wins[ip].add(user)
+for ip in fails:
+    if len(users[ip]) >= 5: kind = "spraying: many users, one address"
+    elif fails[ip] >= 10:   kind = "guessing: one user, many tries"
+    else:                   kind = "a typo, probably"
+    print(ip, "|", kind, "|", "THEN LOGGED IN AS " + ", ".join(wins[ip]) if wins[ip] and "typo" not in kind else "no worrying login")
+```
+Output from a real run:
+```text
+10.0.0.5 | guessing: one user, many tries | no worrying login
+10.0.0.9 | spraying: many users, one address | THEN LOGGED IN AS zoe
+10.0.0.7 | a typo, probably | no worrying login
+```
+
+**Predict first.** One address failed only once for each user. Is it the harmless one? <details><summary>Check your prediction</summary>No. It tried six different people and then got in as one of them.</details>
+
+**Trace it.**
+1. Group the failures by the address they came from.
+2. Many users from one address is the shape of spraying.
+3. Many tries at one user is guessing.
+4. A success right after the failures is the line you act on first.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if eid == "___": users[ip].add(user); fails[ip] += 1
+```
+<details><summary>Check the blanks</summary><code>4625</code></details>
+
 ## Try it
 Labs 1 and 2 work on any system with PowerShell 7. Labs 3 and 4 need a Windows Server VM. Use an evaluation copy, keep it off the internet, and delete it when you finish.
 
@@ -703,6 +763,13 @@ Labs 1 and 2 work on any system with PowerShell 7. Labs 3 and 4 need a Windows S
 - [ ] cron
 - [ ] grep
 > Both raise your rights for one task instead of staying powerful all day.
+
+### One address fails once for each of forty users. What does that look like?
+- [ ] One person's typo
+- [ ] A broken clock
+- [x] Password spraying
+- [ ] A normal Monday
+> Trying one common password on many users stays under the lockout limit.
 
 ## Cheat sheet
 | Job | PowerShell | Linux idea |

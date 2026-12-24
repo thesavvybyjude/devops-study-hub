@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Threat hunting: a question, a rule, a test · Runtime Security, Detection &amp; SOC · Digital Study Hub</title>
+<meta name="description" content="Alerts wait for something to match. Threat hunting goes looking for what the alerts missed. It starts with a question, not with a tool. 1. Question: &quot;If…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/threat-hunting-a-question-a-rule-a-test.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Threat hunting: a question, a rule, a test · Runtime Security, Detection &amp; SOC · Digital Study Hub">
+<meta property="og:description" content="Alerts wait for something to match. Threat hunting goes looking for what the alerts missed. It starts with a question, not with a tool. 1. Question: &quot;If…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/threat-hunting-a-question-a-rule-a-test.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Threat hunting: a question, a rule, a test · Runtime Security, Detection &amp; SOC · Digital Study Hub">
+<meta name="twitter:description" content="Alerts wait for something to match. Threat hunting goes looking for what the alerts missed. It starts with a question, not with a tool. 1. Question: &quot;If…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Threat hunting: a question, a rule, a test", "description": "Alerts wait for something to match. Threat hunting goes looking for what the alerts missed. It starts with a question, not with a tool. 1. Question: \"If…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/threat-hunting-a-question-a-rule-a-test.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Runtime Security, Detection & SOC", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Runtime Security, Detection & SOC", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/"}, {"@type": "ListItem", "position": 4, "name": "Threat hunting: a question, a rule, a test", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/threat-hunting-a-question-a-rule-a-test.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Runtime Security, Detection &amp; SOC</a></nav>
+<article><h1>Threat hunting: a question, a rule, a test</h1>
+<p class="meta">advanced · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Hunting turns a question into a search, a search into a rule, and a rule into something you have tested on purpose.</p><p><b>After this page you can:</b></p><ul><li>Run the four steps of a hunt</li><li>Tell Sigma from YARA</li><li>Explain what a purple team exercise checks</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>An alarm waits for the burglar. A hunter walks round with a torch and asks, "if I were a burglar, where would I be?"</p></div>
+<div class="lead"><p>Alerts wait for something to match. <strong>Threat hunting</strong> goes looking for what the alerts missed. It starts with a <strong>question</strong>, not with a tool.</p>
+<ol>
+<li><strong>Question:</strong> "If someone took over a web server, would they start a shell from it?" The MITRE ATT&amp;CK list is a good source of questions.</li>
+<li><strong>Look:</strong> which log would show it? Search the last month.</li>
+<li><strong>Decide:</strong> found nothing? Good, and you now know that the log exists. Found something strange? Hand it to incident response. Found that the log is missing? That is a result, too.</li>
+<li><strong>Keep it:</strong> turn the search into a rule, so that a machine asks the same question every day.</li>
+</ol>
+<p>Two kinds of rule are worth knowing. <strong>Sigma</strong> describes a pattern in <strong>logs</strong>, in YAML, and converts to the search language of many tools, so you write it once. <strong>YARA</strong> describes a pattern in <strong>files</strong>, such as a piece of text or bytes, and tells you which files contain it.</p>
+<p>Then <strong>test</strong> the rule. In a <strong>purple team</strong> exercise, the people who attack and the people who defend sit together. One runs a small, agreed, harmless action in a test environment, and everyone watches whether the alarm rings. Atomic Red Team is a library of such small tests. A rule that has never fired is only a hope.</p>
+<!-- simple: An alarm waits for the burglar. A hunter walks round with a torch and asks, "if I were a burglar, where would I be?" -->
+<!-- deep: Good rules describe behaviour, not one file name, because names are the easiest thing to change. Track two numbers for each rule: how often it fired, and how often that was real. Keep rules in Git with a sample event that must match and one that must not, and run both in CI. MITRE D3FEND is the matching list of defensive techniques. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>Good rules describe behaviour, not one file name, because names are the easiest thing to change. Track two numbers for each rule: how often it fired, and how often that was real. Keep rules in Git with a sample event that must match and one that must not, and run both in CI. MITRE D3FEND is the matching list of defensive techniques.</p></div>
+<p class="flow"><b>The animation shows:</b> Question → Logs → Finding → Rule → Purple team test. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>A Sigma-style rule, with its own tests</h3><pre tabindex="0"><code class="language-python">rule = {&quot;title&quot;: &quot;Shell started by a web server&quot;,
+        &quot;parent&quot;: (&quot;nginx&quot;, &quot;httpd&quot;, &quot;node&quot;, &quot;php-fpm&quot;), &quot;child&quot;: (&quot;sh&quot;, &quot;bash&quot;, &quot;dash&quot;),
+        &quot;allow&quot;: (&quot;/opt/backup/run.sh&quot;,)}
+def match(rule, e):
+    return (e[&quot;parent&quot;] in rule[&quot;parent&quot;] and e[&quot;child&quot;] in rule[&quot;child&quot;]
+            and not any(a in e[&quot;cmd&quot;] for a in rule[&quot;allow&quot;]))
+tests = [  # event, should it fire?
+    ({&quot;parent&quot;: &quot;nginx&quot;, &quot;child&quot;: &quot;sh&quot;,   &quot;cmd&quot;: &quot;sh -c id&quot;}, True),
+    ({&quot;parent&quot;: &quot;sshd&quot;,  &quot;child&quot;: &quot;bash&quot;, &quot;cmd&quot;: &quot;bash -l&quot;}, False),
+    ({&quot;parent&quot;: &quot;node&quot;,  &quot;child&quot;: &quot;sh&quot;,   &quot;cmd&quot;: &quot;sh /opt/backup/run.sh&quot;}, False),
+    ({&quot;parent&quot;: &quot;nginx&quot;, &quot;child&quot;: &quot;nginx&quot;, &quot;cmd&quot;: &quot;nginx: worker&quot;}, False),
+]
+for e, want in tests:
+    got = match(rule, e); print(&quot;ok  &quot; if got == want else &quot;FAIL&quot;, e[&quot;parent&quot;], &quot;-&gt;&quot;, e[&quot;child&quot;], &quot;| fires:&quot;, got)
+print(&quot;all pass:&quot;, all(match(rule, e) == w for e, w in tests))
+</code></pre>
+<p>Output from a real run:</p>
+<pre tabindex="0"><code class="language-text">ok   nginx -&gt; sh | fires: True
+ok   sshd -&gt; bash | fires: False
+ok   node -&gt; sh | fires: False
+ok   nginx -&gt; nginx | fires: False
+all pass: True
+</code></pre>
+<p><strong>Predict first.</strong> A person logs in by SSH and gets a shell. Does the rule fire? <details><summary>Check your prediction</summary>No. A shell from SSH is normal. A shell from a web server is not.</details></p>
+<p><strong>Trace it.</strong>
+1. The rule describes who started what, not the name of one bad file.
+2. The allow list names one known job, so it stays quiet.
+3. Each test says what should happen before it runs.
+4. If someone loosens the rule later, a test fails.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">return (e[&quot;___&quot;] in rule[&quot;parent&quot;] and e[&quot;___&quot;] in rule[&quot;child&quot;]
+</code></pre>
+<details><summary>Check the blanks</summary><code>parent</code>, <code>child</code></details>
+<h2>Try it</h2><p>Pick one line from the ATT&amp;CK matrix. Write the question, the log that would show it, and whether you have that log today.</p>
+<h2>Exercise</h2><p>Which rule format describes patterns in logs and converts to many tools?</p><pre tabindex="0"><code>___</code></pre><p class="hint">Hint: It is a Greek letter.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Your new rule has been quiet for three months. What does that prove?</p><ul><li>Nothing, until you have made it fire on purpose<details><summary>Why?</summary><p>Correct. A quiet rule may be good news, a missing log, or a typing mistake.</p></details></li><li>That nobody attacked you<details><summary>Why?</summary><p>Not this one. Silence looks the same when the rule is broken.</p></details></li><li>That the rule should be deleted<details><summary>Why?</summary><p>Not this one. Test it first; a rare event can still matter.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#threat-hunting">Threat hunting</a></li><li><a href="../glossary/#sigma">Sigma</a></li><li><a href="../glossary/#yara">YARA</a></li><li><a href="../glossary/#purple-team">Purple team</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#runtime-soc/threat-hunting-a-question-a-rule-a-test">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="respond-and-learn.html">❮ Respond and learn · 8 min</a><a rel="next" href="../incident-compliance/lifecycle.html">Lifecycle · 9 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

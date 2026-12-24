@@ -489,6 +489,52 @@ A feed is too long to send at once, so it goes out in pages. The obvious way is 
 <!-- simple: Ask for "the next items after this one", not "skip N". -->
 <!-- deep: Keyset paging is stable under inserts and index-friendly; it needs a unique sort key and gives up random page jumps. -->
 
+### Choosing storage: block, file, object, SQL or NoSQL
+"Where do we keep it?" has two parts: what kind of **storage**, and what kind of **database**.
+
+Three kinds of storage:
+
+- **Block storage** is a raw disk for one machine. Databases live here because it is fast and can change a few bytes in place. Example: Amazon EBS.
+- **File storage** is a shared folder that several machines open at once. Example: NFS or Amazon EFS.
+- **Object storage** keeps whole files under a key, over HTTP, with almost no size limit and a low price. You replace an object, you do not edit it. Photos, videos and backups belong here. Example: Amazon S3.
+
+Two families of database:
+
+- **SQL** keeps tables with a fixed shape, joins them, and changes several rows together safely. Start here unless you have a reason not to.
+- **NoSQL** is a group name: key-value (Redis, DynamoDB), document (MongoDB), wide-column (Cassandra) and graph (Neo4j). Each is very good at one way of asking, and you design the data **around the questions** you will ask.
+
+A common mistake is to put pictures in the database. Put the picture in object storage and keep only its key in the table. The database stays small, backups stay quick, and a CDN can serve the picture.
+
+<!-- simple: Block storage is a disk in your own computer. File storage is a shared drive. Object storage is a huge coat check: hand it in, get a ticket, take the whole thing back. -->
+<!-- deep: Ask how the data is read before you choose. A wide-column store answers one known question at huge scale, but an unplanned question means a full scan or a second copy of the data. To upload to object storage without passing bytes through your servers, hand the client a signed URL that works for a few minutes. -->
+
+### Isolation levels: when two people buy the last ticket
+A database lets many people work at once. Each **transaction** is a group of changes that happen together or not at all. **Isolation** decides how much one transaction can notice of another that is still running. More isolation means fewer surprises and more waiting.
+
+The four standard levels, weakest first:
+
+- **Read uncommitted:** you may see changes that are later cancelled (a dirty read). Almost nobody wants this.
+- **Read committed:** you only see finished changes, but the same question asked twice can give two answers. This is the default in PostgreSQL and Oracle.
+- **Repeatable read:** what you read stays the same until you finish. This is the default in MySQL's InnoDB.
+- **Serializable:** the result is as if everyone took turns. The safest. The database may refuse one transaction, and your code must try again.
+
+The classic bug is the **lost update**. Two buyers both read "1 ticket left", both take one away, and both write zero. Two people have the last ticket. Three good cures: do it in one statement (`UPDATE tickets SET left = left - 1 WHERE id = 7 AND left > 0` and check that one row changed), lock the row while you work (`SELECT ... FOR UPDATE`), or use serializable and retry.
+
+<!-- simple: Two people read the same whiteboard, both think "one left", and both rub it out. Isolation is the rule about who may touch the board, and when. -->
+<!-- deep: Levels with the same name behave differently between databases. PostgreSQL's repeatable read is snapshot isolation: it stops a second read from changing but still allows write skew, where two transactions read the same rows and change different ones. Only serializable stops that. Keep transactions short, whatever the level. -->
+
+### CQRS, event sourcing and the outbox
+Three patterns that are often mentioned together. You can use each one alone, and most apps need only the last.
+
+**CQRS** (command query responsibility segregation) splits **writing** from **reading**. Writes go to a model that protects the rules. Reads come from a copy shaped for the screen, such as one ready-made row per dashboard. Reads get fast and simple. The price is that the copy is a moment behind.
+
+**Event sourcing** stores **what happened** instead of only the latest state. Not "balance 70", but "paid in 100, took out 30". You get a full history, and you can work out any past state. The price: you must keep understanding old events for years, and correcting a mistake means adding a new event, never editing an old one.
+
+The **outbox** fixes a small, nasty problem. You save an order in the database and then send a message to a queue. If the app dies between the two, the order exists and nobody hears about it. So write the message into an `outbox` table **in the same transaction** as the order. A separate worker reads that table and sends the messages. If the worker dies after sending but before ticking it off, it sends the message again, so receivers must cope with a repeat.
+
+<!-- simple: Write the letter in the same breath as the order and put it in the tray by the door. The postman comes later, and nothing is forgotten. -->
+<!-- deep: The outbox gives at-least-once delivery, so pair it with an idempotent consumer that remembers message ids. Instead of a polling worker, change data capture can read the database log and publish from it. Keep a snapshot every few hundred events so that rebuilding state in event sourcing stays quick. -->
+
 ## Commands and examples
 ### Estimate load with a small script
 Turn the estimate formula into a script so you can change one assumption and see every number move.
@@ -1839,6 +1885,128 @@ select id from posts where id < ? order by id ___ limit ?
 ```
 <details><summary>Check the blanks</summary><code>desc</code></details>
 
+### A picture in the table, or only its key?
+```python
+import sqlite3, os
+photo = os.urandom(500_000)                        # half a megabyte
+def size(rows, store_photo):
+    name = "with.db" if store_photo else "keys.db"
+    if os.path.exists(name): os.remove(name)
+    db = sqlite3.connect(name); db.execute("create table users (id integer, photo)")
+    for i in range(rows):
+        db.execute("insert into users values (?, ?)", (i, photo if store_photo else f"photos/{i}.jpg"))
+    db.commit(); db.close(); n = os.path.getsize(name); os.remove(name); return n
+a, b = size(20, True), size(20, False)
+print("photos in the table: %.1f MB" % (a / 1e6))
+print("only the key:        %.3f MB" % (b / 1e6))
+print("times bigger:", round(a / b))
+```
+Output from a real run:
+```text
+photos in the table: 10.0 MB
+only the key:        0.008 MB
+times bigger: 1223
+```
+
+**Predict first.** Twenty users. Is the table with photos ten times bigger, or a thousand times? <details><summary>Check your prediction</summary>More than a thousand times, and every backup has to carry it.</details>
+
+**Trace it.**
+1. Each photo is half a megabyte of random bytes.
+2. The first table holds the bytes themselves.
+3. The second holds a short text that says where the photo is.
+4. The difference is what every backup, copy and restore has to move.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+db.execute("insert into users values (?, ?)", (i, photo if ___ else f"photos/{i}.___"))
+```
+<details><summary>Check the blanks</summary><code>store_photo</code>, <code>jpg</code></details>
+
+### The lost update, and the one-statement cure
+```python
+import sqlite3
+def shop():
+    db = sqlite3.connect(":memory:"); db.execute("create table t (id integer, n integer)")
+    db.execute("insert into t values (7, 1)"); return db
+db = shop(); sold = 0
+ada  = db.execute("select n from t where id = 7").fetchone()[0]     # both read first
+musa = db.execute("select n from t where id = 7").fetchone()[0]
+for seen in (ada, musa):
+    if seen > 0:
+        db.execute("update t set n = ? where id = 7", (seen - 1,)); sold += 1
+print("read, then write: sold", sold, "of 1")
+db = shop(); sold = 0
+for buyer in ("ada", "musa"):
+    done = db.execute("update t set n = n - 1 where id = 7 and n > 0").rowcount
+    sold += done; print(buyer, "gets it" if done else "is told: sold out")
+print("one statement:    sold", sold, "of 1")
+```
+Output from a real run:
+```text
+read, then write: sold 2 of 1
+ada gets it
+musa is told: sold out
+one statement:    sold 1 of 1
+```
+
+**Predict first.** There is one ticket. How many are sold in the first version? <details><summary>Check your prediction</summary>Two. Both buyers read the number before either of them changed it.</details>
+
+**Trace it.**
+1. Both buyers read 1 before anyone writes.
+2. Each writes what they worked out from an old number.
+3. The second version checks and changes in one step.
+4. rowcount says if the change happened, so the loser gets an honest answer.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+done = db.execute("update t set n = n - 1 where id = 7 and n ___ 0").___
+```
+<details><summary>Check the blanks</summary><code>&gt;</code>, <code>rowcount</code></details>
+
+### The outbox survives a crash
+```python
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.execute("create table orders (id integer)"); db.execute("create table outbox (id integer, msg text, sent integer)")
+queue = []
+def order_unsafe(i, crash):
+    db.execute("insert into orders values (?)", (i,)); db.commit()
+    if crash: return "crashed"
+    queue.append(f"order {i}")
+def order_outbox(i, crash):
+    with db:                                    # both rows, or neither
+        db.execute("insert into orders values (?)", (i,))
+        db.execute("insert into outbox values (?, ?, 0)", (i, f"order {i}"))
+    if crash: return "crashed"
+def worker():
+    for i, msg in db.execute("select id, msg from outbox where sent = 0").fetchall():
+        queue.append(msg); db.execute("update outbox set sent = 1 where id = ?", (i,))
+order_unsafe(1, crash=True); order_outbox(2, crash=True)
+print("after both crashes, queue:", queue)
+worker(); print("after the worker runs: ", queue)
+print("orders saved:", [r[0] for r in db.execute("select id from orders")])
+```
+Output from a real run:
+```text
+after both crashes, queue: []
+after the worker runs:  ['order 2']
+orders saved: [1, 2]
+```
+
+**Predict first.** Both orders crash right after saving. Which one does the warehouse still hear about? <details><summary>Check your prediction</summary>Order 2. Its message was saved together with the order, so the worker finds it later.</details>
+
+**Trace it.**
+1. The first version saves, and then dies before it can tell anyone.
+2. The second saves the order and the message in one transaction.
+3. The worker looks for messages not sent yet.
+4. Order 1 is in the database and lost to everyone else.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+db.execute("insert into ___ values (?, ?, 0)", (i, f"order {i}"))
+```
+<details><summary>Check the blanks</summary><code>outbox</code></details>
+
 ## Try it
 ### Lab 1: Estimate before you build
 Goal: produce the numbers that justify a design.
@@ -2225,6 +2393,27 @@ Goal: practise the whole method, not just the parts.
 - [ ] It is slower on page one
 > It only moves relative to a cursor.
 
+### Where should a web app keep its users' profile pictures?
+- [ ] In a database column
+- [ ] On the web server's own disk
+- [ ] In the cache only
+- [x] In object storage, with only the key in the database
+> The server disk is lost with the server, and a picture column makes every backup slow.
+
+### Two requests read stock = 1 and both write 0. What is this bug called?
+- [x] A lost update
+- [ ] A dirty read
+- [ ] A deadlock
+- [ ] A cache miss
+> The second write is based on an old read, so the first one's effect is lost.
+
+### Why does the outbox pattern still need receivers that cope with repeats?
+- [ ] The database copies rows
+- [x] The worker can crash after sending and before marking it as sent
+- [ ] Queues always send twice
+- [ ] Orders have no ids
+> It then finds the message still marked as unsent and sends it again.
+
 ## Cheat sheet
 | Command / term | What it does |
 |---|---|
@@ -2271,6 +2460,22 @@ Goal: practise the whole method, not just the parts.
 | Inverted index and trie | Word to documents, and prefix to completions |
 
 ## Go deeper
+**The usual eleven-stage roadmap, and where each stage lives here**
+
+| Stage | Where to study it |
+|---|---|
+| 1. Networking, HTTP, DNS, TCP and UDP | [Networking](#networking), [Reliable delivery and TCP](#reliable-delivery-tcp) |
+| 2. Requirements, estimates, latency and throughput | This module: the seven steps, estimates, latency budgets |
+| 3. Scaling, stateless servers, load balancers | This module, and [Architecture](#architecture) |
+| 4. Databases, indexes, transactions, replication, sharding | This module: storage, isolation levels, replicas; [Backend engineering](#backend-engineering) |
+| 5. Caching and CDNs | This module, and [Backend engineering](#backend-engineering) |
+| 6. Queues, streams, events, the outbox | This module: messaging, CQRS and the outbox |
+| 7. Consistency, CAP, consensus, sagas | This module: distributed systems essentials |
+| 8. Reliability, failover, load shedding | This module, and [SRE](#sre) |
+| 9. Security, sign-in, rate limits | [Security foundations](#security-foundations), [Backend engineering](#backend-engineering) |
+| 10. Monitoring, logs, traces | [Observability](#observability) |
+| 11. Case studies and interview practice | This module: shortener, limiter, feed, chat, video, search and more |
+
 - Your own 31-day system design calendar and the matching Claude study document: follow the daily loop of design first, learn, exercise, build, consolidate.
 - Designing Data-Intensive Applications (Martin Kleppmann) — the best single book on replication, partitioning and consistency; read chapters 5 to 9 after this module.
 - Site Reliability Engineering (Google) — the chapters on load balancing, handling overload and addressing cascading failures.

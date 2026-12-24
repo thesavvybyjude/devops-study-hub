@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Protect Active Directory, and read what it tells you · Windows Server and PowerShell · Digital Study Hub</title>
+<meta name="description" content="Active Directory decides who may log in to almost everything. Whoever controls it controls the company. So protect it more than any other server, and…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/protect-active-directory-and-read-what-it-tells-.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Protect Active Directory, and read what it tells you · Windows Server and PowerShell · Digital Study Hub">
+<meta property="og:description" content="Active Directory decides who may log in to almost everything. Whoever controls it controls the company. So protect it more than any other server, and…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/protect-active-directory-and-read-what-it-tells-.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Protect Active Directory, and read what it tells you · Windows Server and PowerShell · Digital Study Hub">
+<meta name="twitter:description" content="Active Directory decides who may log in to almost everything. Whoever controls it controls the company. So protect it more than any other server, and…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Protect Active Directory, and read what it tells you", "description": "Active Directory decides who may log in to almost everything. Whoever controls it controls the company. So protect it more than any other server, and…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/protect-active-directory-and-read-what-it-tells-.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Windows Server and PowerShell", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Windows Server and PowerShell", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/"}, {"@type": "ListItem", "position": 4, "name": "Protect Active Directory, and read what it tells you", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/windows-server/protect-active-directory-and-read-what-it-tells-.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Windows Server and PowerShell</a></nav>
+<article><h1>Protect Active Directory, and read what it tells you</h1>
+<p class="meta">beginner → intermediate · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Keep domain administrators away from everyday machines, copy the logs elsewhere, and learn the half-dozen event IDs that matter.</p><p><b>After this page you can:</b></p><ul><li>Explain why admin accounts are split into tiers</li><li>Recognise events 4624, 4625, 4720 and 1102</li><li>Tell password guessing from password spraying</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>It is the key cabinet of the building. Few people get near it, and there is a bell on the door.</p></div>
+<div class="lead"><p>Active Directory decides who may log in to almost everything. Whoever controls it controls the company. So protect it more than any other server, and listen to its logs.</p>
+<p>Protect it:</p>
+<ul>
+<li><strong>Tiers.</strong> Administrators of the domain only log in to domain controllers. They use a separate account and a separate machine, never the laptop they read email on. If the laptop is broken into, the most powerful password was never there.</li>
+<li><strong>Few members</strong> in Domain Admins, reviewed every month. Service accounts almost never belong there.</li>
+<li><strong>Service accounts</strong> with long random passwords that change by themselves: use group Managed Service Accounts.</li>
+<li><strong>Windows LAPS</strong> gives every computer its own local administrator password, so one stolen password does not open the next machine.</li>
+<li><strong>Patch and back up</strong> the domain controllers, and practise a restore.</li>
+</ul>
+<p>Listen to it. A few <strong>event IDs</strong> tell most of the story:</p>
+<ul>
+<li><strong>4624</strong> a login that worked, <strong>4625</strong> one that failed</li>
+<li><strong>4720</strong> a user was created, <strong>4732</strong> someone was added to a local security group, <strong>4728</strong> to a global one</li>
+<li><strong>7045</strong> a new service was installed (System log)</li>
+<li><strong>1102</strong> the audit log was cleared. That is rarely innocent.</li>
+</ul>
+<p><strong>Sysmon</strong> is a free Microsoft tool that adds detail Windows does not log by default: which program started which, with its command line, and what it connected to.</p>
+<!-- simple: It is the key cabinet of the building. Few people get near it, and there is a bell on the door. -->
+<!-- deep: Send the logs to another machine at once, because an intruder with administrator rights can clear the local copy. Many 4625 events for one user is password guessing; one 4625 each for many users from one address is password spraying, which account lockout does not catch. Turn on the audit policy subcategories you need by Group Policy, and start Sysmon from a published configuration, not from an empty one. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>Send the logs to another machine at once, because an intruder with administrator rights can clear the local copy. Many 4625 events for one user is password guessing; one 4625 each for many users from one address is password spraying, which account lockout does not catch. Turn on the audit policy subcategories you need by Group Policy, and start Sysmon from a published configuration, not from an empty one.</p></div>
+<p class="flow"><b>The animation shows:</b> Admin laptop → Domain controller → Event log → Log server → You. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Guessing or spraying? Read the failed logins</h3><pre tabindex="0"><code class="language-python">from collections import defaultdict
+events = [(&quot;4625&quot;, &quot;ada&quot;, &quot;10.0.0.5&quot;)] * 12 + \
+         [(&quot;4625&quot;, u, &quot;10.0.0.9&quot;) for u in (&quot;ada&quot;, &quot;musa&quot;, &quot;zoe&quot;, &quot;ibrahim&quot;, &quot;chioma&quot;, &quot;sam&quot;)] + \
+         [(&quot;4624&quot;, &quot;zoe&quot;, &quot;10.0.0.9&quot;), (&quot;4625&quot;, &quot;sam&quot;, &quot;10.0.0.7&quot;), (&quot;4624&quot;, &quot;sam&quot;, &quot;10.0.0.7&quot;)]
+users, fails, wins = defaultdict(set), defaultdict(int), defaultdict(set)
+for eid, user, ip in events:
+    if eid == &quot;4625&quot;: users[ip].add(user); fails[ip] += 1
+    if eid == &quot;4624&quot;: wins[ip].add(user)
+for ip in fails:
+    if len(users[ip]) &gt;= 5: kind = &quot;spraying: many users, one address&quot;
+    elif fails[ip] &gt;= 10:   kind = &quot;guessing: one user, many tries&quot;
+    else:                   kind = &quot;a typo, probably&quot;
+    print(ip, &quot;|&quot;, kind, &quot;|&quot;, &quot;THEN LOGGED IN AS &quot; + &quot;, &quot;.join(wins[ip]) if wins[ip] and &quot;typo&quot; not in kind else &quot;no worrying login&quot;)
+</code></pre>
+<p>Output from a real run:</p>
+<pre tabindex="0"><code class="language-text">10.0.0.5 | guessing: one user, many tries | no worrying login
+10.0.0.9 | spraying: many users, one address | THEN LOGGED IN AS zoe
+10.0.0.7 | a typo, probably | no worrying login
+</code></pre>
+<p><strong>Predict first.</strong> One address failed only once for each user. Is it the harmless one? <details><summary>Check your prediction</summary>No. It tried six different people and then got in as one of them.</details></p>
+<p><strong>Trace it.</strong>
+1. Group the failures by the address they came from.
+2. Many users from one address is the shape of spraying.
+3. Many tries at one user is guessing.
+4. A success right after the failures is the line you act on first.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">if eid == &quot;___&quot;: users[ip].add(user); fails[ip] += 1
+</code></pre>
+<details><summary>Check the blanks</summary><code>4625</code></details>
+<h2>Try it</h2><p>On a practice Windows machine, fail a login on purpose, then open Event Viewer, Windows Logs, Security, and find event 4625. Read who, when and from where.</p>
+<h2>Exercise</h2><p>Which event ID means that the audit log was cleared?</p><pre tabindex="0"><code>event ___</code></pre><p class="hint">Hint: It is a four-digit number that starts with 11.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>A domain administrator checks email on her normal laptop with her admin account. What is the main risk?</p><ul><li>A break-in on the laptop hands over the whole domain<details><summary>Why?</summary><p>Correct. Her most powerful login is present on the machine most likely to be attacked.</p></details></li><li>Email becomes slower<details><summary>Why?</summary><p>Not this one. Speed is not the problem; exposure is.</p></details></li><li>The domain controller fills its disk<details><summary>Why?</summary><p>Not this one. Her email does not touch the controller&#x27;s disk.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#active-directory">Active Directory</a></li><li><a href="../glossary/#event-log">Event log</a></li><li><a href="../glossary/#sysmon">Sysmon</a></li><li><a href="../glossary/#password-spraying">Password spraying</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#windows-server/protect-active-directory-and-read-what-it-tells-">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="managing-many-windows-servers-as-code.html">❮ Managing many Windows servers as code · 8 min</a><a rel="next" href="../network-devices-media/the-layer-map-which-device-works-where.html">The layer map: which device works where · 9 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

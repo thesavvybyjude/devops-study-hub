@@ -153,6 +153,19 @@ You will also meet incidents **in** AI systems: a leaked LLM API key, an agent w
 <!-- simple: AI can help with summaries and searches during an incident, but a person decides. -->
 <!-- deep: Draft timelines and queries with AI; verify, and never paste secrets or personal data into tools. -->
 
+### Build the timeline, and never open the strange file
+After an incident, everybody asks the same thing: what happened, in what order? The answer is a **timeline**: one list, in one time zone, with the source of every line. **Digital forensics** is the careful work of building it so that others can check it.
+
+- **Collect the short-lived things first:** memory and network connections, then disk, then logs that are stored elsewhere. This is the order of volatility.
+- **Work on a copy.** Take a hash of the original and of the copy. The same hash means the same bytes.
+- **Put everything in UTC.** Servers, laptops and cloud services often disagree about the time. Write down each clock's error instead of quietly correcting it.
+- **Mark what you know and what you think.** "Login from 203.0.113.7 at 02:14" is a fact. "The attacker was in a hurry" is a story.
+
+You will also find strange files. The rule is short: **do not open them**, not even to look. Take the file's hash and search for the **hash** on VirusTotal. That tells you if others have seen it, and it shares nothing. Do not upload the file itself unless your team agrees: everyone with an account there could download it, and it may contain your company's data. If it must be studied, that is **malware analysis**, done by trained people in an isolated machine with no network, never on your laptop.
+
+<!-- simple: Put the photos in order before you tell the story. And if you find a parcel that ticks, read the label; do not open it. -->
+<!-- deep: Attackers can change file times, so compare several sources: a file's own time, the log of the program that made it, and the central log server. Tools such as Plaso and Timesketch merge many sources into one timeline, and Volatility reads memory images. A gap in a log is itself an event: ask what stopped it. -->
+
 ## Commands and examples
 ### Incident ticket template
 Create the same ticket every time, so nobody forgets a field while stressed.
@@ -828,6 +841,47 @@ text = rx.sub(___, text)
 ```
 <details><summary>Check the blanks</summary><code>repl</code></details>
 
+### Three clocks, one timeline
+```python
+from datetime import datetime, timedelta, timezone
+import hashlib
+sources = {  # name: (hours ahead of UTC, seconds the clock is fast, events)
+    "laptop (Lagos)": (1, 0,   [("2026-12-20 03:20:00", "strange file saved")]),
+    "web server":     (0, 90,  [("2026-12-20 02:16:30", "login from 203.0.113.7")]),
+    "cloud log":      (0, 0,   [("2026-12-20 02:31:00", "new admin user created"), ("2026-12-20 02:12:00", "20 failed logins")]),
+}
+line = []
+for name, (ahead, fast, events) in sources.items():
+    for t, what in events:
+        utc = datetime.fromisoformat(t).replace(tzinfo=timezone(timedelta(hours=ahead))).astimezone(timezone.utc) - timedelta(seconds=fast)
+        line.append((utc, name, what))
+for utc, name, what in sorted(line): print(utc.strftime("%H:%M:%S UTC"), "|", name, "|", what)
+copy = original = b"the strange file, never opened"
+print("same bytes:", hashlib.sha256(copy).hexdigest() == hashlib.sha256(original).hexdigest())
+```
+Output from a real run:
+```text
+02:12:00 UTC | cloud log | 20 failed logins
+02:15:00 UTC | web server | login from 203.0.113.7
+02:20:00 UTC | laptop (Lagos) | strange file saved
+02:31:00 UTC | cloud log | new admin user created
+same bytes: True
+```
+
+**Predict first.** The laptop says 03:20 and the admin user was created at 02:31. Which came first? <details><summary>Check your prediction</summary>The laptop. Its clock is on Lagos time, so 03:20 is 02:20 UTC.</details>
+
+**Trace it.**
+1. Each source says how far it is from UTC, and how wrong its clock is.
+2. Every time is turned into UTC before anything is compared.
+3. Sorting now shows the real order.
+4. A hash proves the copy without opening the file.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+for utc, name, what in ___(line): print(utc.strftime("%H:%M:%S UTC"), ...)
+```
+<details><summary>Check the blanks</summary><code>sorted</code></details>
+
 ## Try it
 ### Lab 1: Run the leaked-token tabletop
 Goal: practise the lifecycle on paper and produce a runbook, with no tools and no risk.
@@ -1054,6 +1108,13 @@ Goal: take one small app from commit to audit-ready, adding detection, a policy 
 - [x] Revoke or disable it
 - [ ] Rename it
 > Stop it working first.
+
+### You find an unknown program on a server. What is the safest first step?
+- [ ] Run it to see what it does
+- [ ] Email it to a colleague
+- [x] Take its hash and look the hash up
+- [ ] Delete it at once
+> A hash shares nothing and runs nothing, and deleting it would destroy evidence.
 
 ## Cheat sheet
 | Command / term | What it does |

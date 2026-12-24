@@ -123,7 +123,7 @@ For live updates choose **server-sent events** (one way, simple, proxy-friendly)
 <!-- deep: Protobuf, pagination and versioning. -->
 
 ### Stage 5: Caching strategies: invalidation, stampedes and consistent hashing
-A cache trades freshness for speed. **Cache-aside** (read the cache, on a miss read the database and fill) is the common default; **write-through** writes both together for fresher reads; **write-back** acknowledges after the cache and flushes later, which is fast and can lose data. Every entry needs a **TTL**, and the key should include tenant and version so one customer never reads another's data.
+A cache trades freshness for speed. **Cache-aside** (read the cache, on a miss read the database and fill) is the common default; **write-through** writes both together for fresher reads; **write-back** acknowledges after the cache and flushes later, which is fast and can lose data. Every entry needs a **TTL**, and the key should include tenant and version so one customer never reads another's data. A full cache must throw something out: **LRU** drops what was not used for the longest time, and **LFU** drops what is used least often, which protects steady favourites from a one-day rush.
 
 The classic failure is the **stampede**: a hot key expires and thousands of requests hit the database at once. **Single-flight** lets one caller rebuild while the rest wait for its result, and **TTL jitter** stops many keys expiring together. Spreading keys over cache nodes with **consistent hashing** means adding a node moves only about 1/N of the keys instead of nearly all of them. A distributed lock is a last resort and needs an expiry and a fencing token.
 

@@ -890,5 +890,107 @@
     }
    ]
   }
+ },
+ "choosing-storage-block-file-object-sql-or-nosql": {
+  "summary": "Match the storage to how the data is read: disks for databases, object storage for whole files, SQL first, and NoSQL for one known question at scale.",
+  "objectives": [
+   "Tell block, file and object storage apart",
+   "Choose SQL or a kind of NoSQL and give the reason",
+   "Keep large files out of the database"
+  ],
+  "terms": [
+   "Object storage",
+   "Block storage",
+   "File storage",
+   "NoSQL database"
+  ],
+  "cyu": {
+   "q": "You store a million short videos and stream them worldwide. What fits?",
+   "options": [
+    {
+     "t": "Object storage with a CDN in front",
+     "ok": true,
+     "why": "Whole files under a key are its job, and the CDN keeps copies near viewers."
+    },
+    {
+     "t": "A SQL table with a video column",
+     "ok": false,
+     "why": "The table and its backups would be enormous, for no gain."
+    },
+    {
+     "t": "A block disk on one server",
+     "ok": false,
+     "why": "Only one machine can use it, and it runs out."
+    }
+   ]
+  }
+ },
+ "isolation-levels-when-two-people-buy-the-last-ti": {
+  "summary": "Isolation is how much two running transactions can notice of each other; for counters and stock, check and change in one statement.",
+  "objectives": [
+   "Put the four isolation levels in order",
+   "Recognise a lost update in code",
+   "Fix it with one statement, a row lock, or a retry"
+  ],
+  "terms": [
+   "Transaction",
+   "Isolation level",
+   "Lost update",
+   "Deadlock"
+  ],
+  "cyu": {
+   "q": "You switch to serializable and some transactions now fail with an error. What should your code do?",
+   "options": [
+    {
+     "t": "Run the whole transaction again",
+     "ok": true,
+     "why": "The database refused one to keep the result correct, and a retry normally works."
+    },
+    {
+     "t": "Ignore the error",
+     "ok": false,
+     "why": "Then the change is silently missing."
+    },
+    {
+     "t": "Go back to read uncommitted",
+     "ok": false,
+     "why": "That brings back far worse surprises."
+    }
+   ]
+  }
+ },
+ "cqrs-event-sourcing-and-the-outbox": {
+  "summary": "CQRS splits writing from reading, event sourcing keeps every change, and an outbox makes sure a saved change is always announced.",
+  "objectives": [
+   "Explain CQRS and event sourcing in one sentence each, with their price",
+   "Describe the crash that the outbox pattern survives",
+   "Say why receivers must be idempotent"
+  ],
+  "terms": [
+   "CQRS",
+   "Event sourcing",
+   "Outbox pattern",
+   "Idempotency"
+  ],
+  "cyu": {
+   "q": "An app saves an order and then publishes to a queue. Now and then the warehouse never hears of an order. What fixes it with the least change?",
+   "options": [
+    {
+     "t": "An outbox table written in the same transaction",
+     "ok": true,
+     "why": "The message can no longer be lost between the two steps."
+    },
+    {
+     "t": "Full event sourcing",
+     "ok": false,
+     "why": "It would work, but it changes how the whole app stores data."
+    },
+    {
+     "t": "A bigger queue",
+     "ok": false,
+     "why": "The message never reached the queue, so its size does not matter."
+    }
+   ]
+  }
  }
 }

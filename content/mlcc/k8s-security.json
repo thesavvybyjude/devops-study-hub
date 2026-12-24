@@ -395,5 +395,39 @@
     }
    ]
   }
+ },
+ "cloud-access-for-pods-with-no-keys-to-steal": {
+  "summary": "Give each app its own ServiceAccount and a role it exchanges for short-lived credentials, so there is no cloud key in the cluster to steal.",
+  "objectives": [
+   "Explain how a pod gets cloud credentials without a stored key",
+   "Compare IRSA and EKS Pod Identity in one sentence each",
+   "Spot a trust rule that is too wide"
+  ],
+  "terms": [
+   "Workload identity",
+   "IRSA",
+   "EKS Pod Identity",
+   "Service account"
+  ],
+  "cyu": {
+   "q": "A trust policy accepts system:serviceaccount:shop:*. Who can take the role?",
+   "options": [
+    {
+     "t": "Any pod in the shop namespace",
+     "ok": true,
+     "why": "The star matches every ServiceAccount name in that namespace."
+    },
+    {
+     "t": "Only the invoice app",
+     "ok": false,
+     "why": "That needs its exact name after the namespace."
+    },
+    {
+     "t": "Every pod in every cluster",
+     "ok": false,
+     "why": "The namespace is fixed, and the role trusts one cluster's signature."
+    }
+   ]
+  }
  }
 }

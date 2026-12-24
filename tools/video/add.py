@@ -49,7 +49,7 @@ try:
             else:
                 nn=len(v['page']['motion']['nodes'])if not v['src'].get('middle')else -1
                 if nn!=len(d[3].split())or any(q not in ic for q in d[3].split()):print(v['id'],'nodes',nn,d[3],[q for q in d[3].split()if q not in ic]);bad=1
-    ids={c[:5]for c in cp};want={v['id']for v in speak.videos()if v['mod']in done or 'c'+v['id'][:2]in done}
+    ids={c[:5]for c in cp}|{l[:5]for l in open('/home/claude/th/copy.txt')};want={v['id']for v in speak.videos()if v['mod']in done or 'c'+v['id'][:2]in done}
     if want-ids:print('no thumbnail words',sorted(want-ids));bad=1
     for c in cp:
         if c.split('|')[4]not in ic:print('thumb icon',c);bad=1

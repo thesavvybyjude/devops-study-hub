@@ -127,6 +127,20 @@ Prevention fails sometimes, so plan for detection. Ship logs to a central place,
 <!-- simple: Prevention fails sometimes, so keep logs and alerts to catch it. -->
 <!-- deep: Central logs, alerting on high-signal events and a rehearsed response. -->
 
+### Shift right: watch production, and measure if security works
+Shift left finds problems before release. **Shift right** accepts that some will get through, and watches for them in production. You need both. A scanner cannot see a stolen password being used, and an alert cannot stop a bug that was never released.
+
+Three habits make the pair work:
+
+- **Assume breach.** Design as if one part is already in the wrong hands. Ask what that part can reach, and how you would notice.
+- **Secure by default.** Make the safe way the easy way: a pipeline template with the scans already in it, a base image that already runs as an ordinary user, a Terraform module with encryption already on. People take the easiest road, so build it in the right place.
+- **Security champions.** One engineer in each team gets extra training and answers the first questions. A small central team cannot read every change, but ten champions can.
+
+Then measure, or you are guessing. **Mean time to remediate (MTTR)** is the average time from finding a problem to closing it. Measure it separately for critical findings, because an average over everything hides them. Also count how many secrets were caught before they reached `main` and how many after, and what share of services use the secure template. Look at the trend, not one number, and never use the numbers to blame a person: people who fear blame hide problems.
+
+<!-- simple: Shift left locks the doors before you go out. Shift right is the alarm, for the day somebody gets in anyway. -->
+<!-- deep: An average is pulled by one very old ticket, so report the median and the 90th percentile next to MTTR, and also the age of what is still open. If you only count closed findings, a team can improve its MTTR by never closing the old ones. -->
+
 ## Commands and examples
 ### Install the free toolbox on Ubuntu
 Use this once to get the scanners used in the rest of the lesson. Check each project's install page for the current method.
@@ -726,6 +740,45 @@ curl -sI http://localhost:8080/script | ___ -1   # expect 403 for anonymous user
 ```
 <details><summary>Check the blanks</summary><code>head</code></details>
 
+### How long do critical findings stay open?
+```python
+from datetime import date
+from statistics import mean, median
+today = date(2026, 12, 24)
+findings = [                       # severity, found, fixed (None = still open)
+    ("critical", date(2026, 12, 1), date(2026, 12, 3)),
+    ("critical", date(2026, 12, 5), date(2026, 12, 9)),
+    ("critical", date(2026, 10, 1), None),
+    ("low",      date(2026, 11, 1), date(2026, 11, 2)),
+]
+crit = [f for f in findings if f[0] == "critical"]
+closed = [(fixed - found).days for _, found, fixed in crit if fixed]
+still_open = [(today - found).days for _, found, fixed in crit if not fixed]
+print("MTTR, critical, closed only:", mean(closed), "days")
+print("median:", median(closed), "days")
+print("oldest still open:", max(still_open), "days")
+```
+Output from a real run:
+```text
+MTTR, critical, closed only: 3 days
+median: 3.0 days
+oldest still open: 84 days
+```
+
+**Predict first.** The MTTR for critical findings looks good. What does it leave out? <details><summary>Check your prediction</summary>The one that has been open for 84 days. MTTR only counts findings that were closed.</details>
+
+**Trace it.**
+1. Keep only the critical findings, so low ones cannot improve the average.
+2. Days to fix are counted for closed findings only.
+3. Open findings get their own number, measured up to today.
+4. Show both, and the hidden old one appears.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+closed = [(fixed - found).___ for _, found, fixed in crit if ___]
+```
+<details><summary>Check the blanks</summary><code>days</code>, <code>fixed</code></details>
+
 ## Try it
 ### Lab 1: Threat model a two-tier app
 Goal: produce a STRIDE threat list for a small web app before writing any pipeline.
@@ -969,6 +1022,13 @@ Goal: take a small web app from push to a running local deployment with every se
 - [x] History and clones keep it
 - [ ] It expires
 > Git keeps history forever.
+
+### A team reports an excellent MTTR for critical findings. What should you ask next?
+- [x] How old are the ones that are still open?
+- [ ] How many tools do you use?
+- [ ] Who caused them?
+- [ ] Can we drop the low ones?
+> MTTR counts closed findings only, so old open ones are invisible in it.
 
 ## Cheat sheet
 | Command / term | What it does |

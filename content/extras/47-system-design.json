@@ -3444,6 +3444,402 @@
     ],
     "hint": "It is also called cursor paging."
    }
+  },
+  {
+   "concept": "Choosing storage: block, file, object, SQL or NoSQL",
+   "title": "Choosing storage: block, file, object, SQL or NoSQL",
+   "body": "",
+   "examples": [
+    "A picture in the table, or only its key?"
+   ],
+   "motion": {
+    "title": "Choosing storage: block, file, object, SQL or NoSQL",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "App",
+      "icon": "code",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "SQL table",
+      "icon": "db",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Object store",
+      "icon": "disk",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "CDN",
+      "icon": "globe",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Phone",
+      "icon": "laptop",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n0",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Somebody uploads a photo. The app has two places to think about.",
+      "glow": [
+       "n0"
+      ]
+     },
+     {
+      "say": "The photo itself goes into object storage, whole, under a key.",
+      "flow": [
+       [
+        "n0",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The table only keeps the key. It stays small and quick.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "When people look at the photo, a CDN brings it from close by.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ],
+       [
+        "n3",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "And the database never carries a single picture.",
+      "glow": [
+       "n1"
+      ]
+     }
+    ]
+   },
+   "activity": "Take an app you use every day. List five things it stores, and write block, file, object, SQL or NoSQL next to each, with one reason.",
+   "exercise": {
+    "q": "Which storage is best for millions of photos?",
+    "code": "___ storage",
+    "answers": [
+     [
+      "object"
+     ]
+    ],
+    "hint": "You hand in the whole file and get a key."
+   }
+  },
+  {
+   "concept": "Isolation levels: when two people buy the last ticket",
+   "title": "Isolation levels: when two people buy the last ticket",
+   "body": "",
+   "examples": [
+    "The lost update, and the one-statement cure"
+   ],
+   "motion": {
+    "title": "Isolation levels: when two people buy the last ticket",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Ada",
+      "icon": "user",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Musa",
+      "icon": "user",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Ticket row",
+      "icon": "db",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "One statement",
+      "icon": "lock",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Sold out",
+      "icon": "cross",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n2"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n3",
+      "to": "n2"
+     },
+     {
+      "from": "n1",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "One ticket is left. Ada looks, and sees one. Musa looks, and sees one, too.",
+      "flow": [
+       [
+        "n0",
+        "n2"
+       ],
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Both take it. Both write zero. You've just sold one seat twice.",
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "So check and change in a single step. Take one, only if there's one left.",
+      "flow": [
+       [
+        "n3",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "Ada's change goes through, and the row is now at zero.",
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Musa's changes nothing. He's told that it's sold out, and that's the truth.",
+      "flow": [
+       [
+        "n1",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Find a place in one of your projects that reads a number, changes it in code and writes it back. Rewrite it as one statement.",
+   "exercise": {
+    "q": "Which isolation level behaves as if everyone took turns?",
+    "code": "___",
+    "answers": [
+     [
+      "serializable",
+      "serialisable"
+     ]
+    ],
+    "hint": "It is the strictest one."
+   }
+  },
+  {
+   "concept": "CQRS, event sourcing and the outbox",
+   "title": "CQRS, event sourcing and the outbox",
+   "body": "",
+   "examples": [
+    "The outbox survives a crash"
+   ],
+   "motion": {
+    "title": "CQRS, event sourcing and the outbox",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "App",
+      "icon": "code",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Orders and outbox",
+      "icon": "db",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Worker",
+      "icon": "robot",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Queue",
+      "icon": "queue",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Warehouse",
+      "icon": "box",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n2",
+      "to": "n1"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "An order comes in. The app writes down two things at once: the order, and a note about it.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "If it dies right after that, nothing's lost. Both are safe on disk.",
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "A small worker looks in the tray, and finds a note that hasn't gone out.",
+      "flow": [
+       [
+        "n2",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "It sends the note, and ticks it off.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "The warehouse hears about every order. Sometimes twice, so it checks the number.",
+      "flow": [
+       [
+        "n3",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Find one place in a project that saves to a database and then calls another service. Write what happens if the app dies between the two lines.",
+   "exercise": {
+    "q": "In the outbox pattern, the message is saved in the same ___ as the order.",
+    "code": "same ___",
+    "answers": [
+     [
+      "transaction"
+     ]
+    ],
+    "hint": "Both happen, or neither does."
+   }
   }
  ]
 }

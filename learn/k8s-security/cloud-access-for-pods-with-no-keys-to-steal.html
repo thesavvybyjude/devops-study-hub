@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Cloud access for pods, with no keys to steal · Kubernetes Security · Digital Study Hub</title>
+<meta name="description" content="Your app in Kubernetes needs to read one S3 bucket. The quick way is an access key in a Secret. That key works from anywhere, never expires, and sooner or…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/cloud-access-for-pods-with-no-keys-to-steal.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Cloud access for pods, with no keys to steal · Kubernetes Security · Digital Study Hub">
+<meta property="og:description" content="Your app in Kubernetes needs to read one S3 bucket. The quick way is an access key in a Secret. That key works from anywhere, never expires, and sooner or…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/cloud-access-for-pods-with-no-keys-to-steal.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Cloud access for pods, with no keys to steal · Kubernetes Security · Digital Study Hub">
+<meta name="twitter:description" content="Your app in Kubernetes needs to read one S3 bucket. The quick way is an access key in a Secret. That key works from anywhere, never expires, and sooner or…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Cloud access for pods, with no keys to steal", "description": "Your app in Kubernetes needs to read one S3 bucket. The quick way is an access key in a Secret. That key works from anywhere, never expires, and sooner or…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/cloud-access-for-pods-with-no-keys-to-steal.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Kubernetes Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Kubernetes Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/"}, {"@type": "ListItem", "position": 4, "name": "Cloud access for pods, with no keys to steal", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/cloud-access-for-pods-with-no-keys-to-steal.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Kubernetes Security</a></nav>
+<article><h1>Cloud access for pods, with no keys to steal</h1>
+<p class="meta">advanced · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Give each app its own ServiceAccount and a role it exchanges for short-lived credentials, so there is no cloud key in the cluster to steal.</p><p><b>After this page you can:</b></p><ul><li>Explain how a pod gets cloud credentials without a stored key</li><li>Compare IRSA and EKS Pod Identity in one sentence each</li><li>Spot a trust rule that is too wide</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>Do not give the app a house key. Let it show its badge at the desk and get a visitor pass that stops working in an hour.</p></div>
+<div class="lead"><p>Your app in Kubernetes needs to read one S3 bucket. The quick way is an access key in a Secret. That key works from anywhere, never expires, and sooner or later somebody copies it.</p>
+<p>The better way is <strong>workload identity</strong>: the pod proves who it is and gets a short-lived pass. The link is the pod's <strong>ServiceAccount</strong>. On Amazon EKS there are two ways to do it:</p>
+<ul>
+<li><strong>IRSA (IAM roles for service accounts).</strong> The cluster signs a token for the ServiceAccount. AWS trusts the cluster's OIDC address, checks the token, and hands back temporary credentials. You write the trust in the role itself, once per cluster.</li>
+<li><strong>EKS Pod Identity.</strong> A small agent on each node does the exchange, and you link a role to a ServiceAccount with one association. There is no OIDC provider to set up, and the same role works in many clusters.</li>
+</ul>
+<p>Google Cloud (Workload Identity Federation for GKE) and Azure (Microsoft Entra Workload ID) follow the same idea.</p>
+<p>Give each app its <strong>own</strong> ServiceAccount and role. If you give the role to the <strong>node</strong>, every pod on that node gets it, including the one that was just broken into. Then block pods from reaching the node's metadata address, so nobody can borrow the node's role.</p>
+<!-- simple: Do not give the app a house key. Let it show its badge at the desk and get a visitor pass that stops working in an hour. -->
+<!-- deep: In IRSA the trust policy must match the exact subject, system:serviceaccount:<namespace>:<name>. A wildcard there lets any pod in the namespace, or the cluster, take the role. On EC2 nodes, require IMDSv2 with a hop limit of 1 to keep ordinary pods away from the node's credentials. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>In IRSA the trust policy must match the exact subject, system:serviceaccount:<namespace>:<name>. A wildcard there lets any pod in the namespace, or the cluster, take the role. On EC2 nodes, require IMDSv2 with a hop limit of 1 to keep ordinary pods away from the node's credentials.</p></div>
+<p class="flow"><b>The animation shows:</b> Pod → ServiceAccount → Token → Cloud IAM → Bucket. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Who may take this role? Check the subject</h3><pre tabindex="0"><code class="language-python">import fnmatch
+def allowed(trust, token):
+    return token[&quot;aud&quot;] == &quot;sts.amazonaws.com&quot; and fnmatch.fnmatch(token[&quot;sub&quot;], trust)
+pods = {
+    &quot;invoice app&quot;: {&quot;aud&quot;: &quot;sts.amazonaws.com&quot;, &quot;sub&quot;: &quot;system:serviceaccount:shop:invoices&quot;},
+    &quot;debug pod&quot;:   {&quot;aud&quot;: &quot;sts.amazonaws.com&quot;, &quot;sub&quot;: &quot;system:serviceaccount:shop:default&quot;},
+    &quot;other team&quot;:  {&quot;aud&quot;: &quot;sts.amazonaws.com&quot;, &quot;sub&quot;: &quot;system:serviceaccount:blog:web&quot;},
+}
+for name, trust in ((&quot;exact&quot;, &quot;system:serviceaccount:shop:invoices&quot;),
+                    (&quot;wildcard&quot;, &quot;system:serviceaccount:*&quot;)):
+    print(name)
+    for pod, token in pods.items():
+        print(&quot;  &quot;, pod, &quot;-&gt;&quot;, &quot;gets the role&quot; if allowed(trust, token) else &quot;denied&quot;)
+</code></pre>
+<p>Output from a real run:</p>
+<pre tabindex="0"><code class="language-text">exact
+   invoice app -&gt; gets the role
+   debug pod -&gt; denied
+   other team -&gt; denied
+wildcard
+   invoice app -&gt; gets the role
+   debug pod -&gt; gets the role
+   other team -&gt; gets the role
+</code></pre>
+<p><strong>Predict first.</strong> How many of the three pods get the role when the trust uses a wildcard? <details><summary>Check your prediction</summary>All three, even the pod from another team.</details></p>
+<p><strong>Trace it.</strong>
+1. The token says which ServiceAccount the pod runs as.
+2. The audience must be right, so a token meant for another service is refused.
+3. An exact subject lets in one app.
+4. A star lets in everybody the cluster can vouch for.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">return token[&quot;___&quot;] == &quot;sts.amazonaws.com&quot; and fnmatch.fnmatch(token[&quot;___&quot;], trust)
+</code></pre>
+<details><summary>Check the blanks</summary><code>aud</code>, <code>sub</code></details>
+<h2>Try it</h2><p>Find one Secret in a practice cluster that holds a cloud key. Write the ServiceAccount, the role and the single permission that would replace it.</p>
+<h2>Exercise</h2><p>Which Kubernetes object is linked to the cloud role?</p><pre tabindex="0"><code>the ___</code></pre><p class="hint">Hint: Every pod runs as one.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>A trust policy accepts system:serviceaccount:shop:*. Who can take the role?</p><ul><li>Any pod in the shop namespace<details><summary>Why?</summary><p>Correct. The star matches every ServiceAccount name in that namespace.</p></details></li><li>Only the invoice app<details><summary>Why?</summary><p>Not this one. That needs its exact name after the namespace.</p></details></li><li>Every pod in every cluster<details><summary>Why?</summary><p>Not this one. The namespace is fixed, and the role trusts one cluster&#x27;s signature.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#workload-identity">Workload identity</a></li><li><a href="../glossary/#irsa">IRSA</a></li><li><a href="../glossary/#eks-pod-identity">EKS Pod Identity</a></li><li><a href="../glossary/#service-account">Service account</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#k8s-security/cloud-access-for-pods-with-no-keys-to-steal">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="detection.html">❮ Detection · 8 min</a><a rel="next" href="../k8s-by-hand/layers-of-a-cluster.html">Layers of a cluster · 7 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Fine-tune a small model at home, on security data · Large Language Models: Architecture, Prompting, Fine-Tuning and Quantization · Digital Study Hub</title>
+<meta name="description" content="You can fine-tune a model on one ordinary graphics card. The trick is QLoRA: load the model squeezed to 4 bits, freeze it, and train only a small add-on.…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/large-language-models/fine-tune-a-small-model-at-home-on-security-data.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Fine-tune a small model at home, on security data · Large Language Models: Architecture, Prompting, Fine-Tuning and Quantization · Digital Study Hub">
+<meta property="og:description" content="You can fine-tune a model on one ordinary graphics card. The trick is QLoRA: load the model squeezed to 4 bits, freeze it, and train only a small add-on.…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/large-language-models/fine-tune-a-small-model-at-home-on-security-data.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Fine-tune a small model at home, on security data · Large Language Models: Architecture, Prompting, Fine-Tuning and Quantization · Digital Study Hub">
+<meta name="twitter:description" content="You can fine-tune a model on one ordinary graphics card. The trick is QLoRA: load the model squeezed to 4 bits, freeze it, and train only a small add-on.…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Fine-tune a small model at home, on security data", "description": "You can fine-tune a model on one ordinary graphics card. The trick is QLoRA: load the model squeezed to 4 bits, freeze it, and train only a small add-on.…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/large-language-models/fine-tune-a-small-model-at-home-on-security-data.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Large Language Models: Architecture, Prompting, Fine-Tuning and Quantization", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/large-language-models/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Large Language Models: Architecture, Prompting, Fine-Tuning and Quantization", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/large-language-models/"}, {"@type": "ListItem", "position": 4, "name": "Fine-tune a small model at home, on security data", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/large-language-models/fine-tune-a-small-model-at-home-on-security-data.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Large Language Models: Architecture, Prompting, Fine-Tuning and Quantization</a></nav>
+<article><h1>Fine-tune a small model at home, on security data</h1>
+<p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>One graphics card and QLoRA are enough to teach a small model one narrow security job, if the data is yours to use and the test is honest.</p><p><b>After this page you can:</b></p><ul><li>Estimate what size of model fits on a card</li><li>Choose data that you are allowed to use</li><li>Compare a fine-tuned model with a plain one fairly</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>Do not rebuild the car. Fit a roof box: small, cheap, made for one job, and you can take it off.</p></div>
+<div class="lead"><p>You can fine-tune a model on one ordinary graphics card. The trick is <strong>QLoRA</strong>: load the model squeezed to 4 bits, freeze it, and train only a small add-on.</p>
+<p><strong>What fits?</strong> As a rough guide, a 4-bit model needs about half a gigabyte per billion parameters, plus room for training. So a 7 or 8 billion model is comfortable on 12 to 16 GB, and 14 billion on 24 GB (such as a used RTX 3090). With 4 GB, use a model of 0.5 to 1.5 billion, or a free cloud notebook. Processor only? Fine for running a small model, too slow for training.</p>
+<p><strong>Tools.</strong> Hugging Face Transformers with PEFT is the base. <strong>Unsloth</strong> makes it faster and lighter on one card. <strong>Axolotl</strong> runs the whole job from one YAML file, which is easy to repeat.</p>
+<p><strong>Pick a small, checkable job.</strong> Not "a security expert", but "read an alert and answer with one ATT&amp;CK technique, as JSON". You can score that.</p>
+<p><strong>Data you may use:</strong> public CVE descriptions, MITRE ATT&amp;CK, and logs you made in your own lab. Never use a company's logs, a customer's tickets or anything with personal data, unless you have the right to. A model can repeat what it was trained on.</p>
+<p>Keep it defensive: sort alerts, explain findings, draft rules. And always compare it with the plain model and a good prompt. If the prompt wins, you saved yourself the work.</p>
+<!-- simple: Do not rebuild the car. Fit a roof box: small, cheap, made for one job, and you can take it off. -->
+<!-- deep: Split by source, not by row: near-copies of one CVE in both training and test make the score look far too good. Watch the validation loss and stop when it turns up. A few hundred clean examples usually beat thousands of noisy ones. Store the base model's exact version, the data hash, the settings and the score, or you cannot repeat it. Check the model's licence before you share the result. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>Split by source, not by row: near-copies of one CVE in both training and test make the score look far too good. Watch the validation loss and stop when it turns up. A few hundred clean examples usually beat thousands of noisy ones. Store the base model's exact version, the data hash, the settings and the score, or you cannot repeat it. Check the model's licence before you share the result.</p></div>
+<p class="flow"><b>The animation shows:</b> Public data → Clean and split → QLoRA training → Small add-on → Same test. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>What fits on my card, and is my test set honest?</h3><pre tabindex="0"><code class="language-python">def need_gb(billion, bits=4, extra=2.0): return billion * bits / 8 * extra + 2
+for card, gb in ((&quot;GTX 1050 Ti&quot;, 4), (&quot;RTX 3060&quot;, 12), (&quot;RTX 3090&quot;, 24)):
+    fits = [b for b in (0.5, 1.5, 3, 8, 14, 32) if need_gb(b) &lt;= gb]
+    print(f&quot;{card:12} {gb:&gt;2} GB  largest that fits: {max(fits)}B&quot;)
+rows = [(&quot;CVE-1&quot;, &quot;buffer overflow in parser&quot;), (&quot;CVE-1&quot;, &quot;overflow in the parser, buffer&quot;),
+        (&quot;CVE-2&quot;, &quot;sql injection in login&quot;), (&quot;CVE-3&quot;, &quot;weak default password&quot;)]
+by_row_train, by_row_test = rows[1:], rows[:1]
+leak = {r[0] for r in by_row_train} &amp; {r[0] for r in by_row_test}
+print(&quot;split by row, seen in both:&quot;, leak or &quot;nothing&quot;)
+test_ids = {&quot;CVE-3&quot;}
+train = [r for r in rows if r[0] not in test_ids]; test = [r for r in rows if r[0] in test_ids]
+print(&quot;split by CVE, seen in both:&quot;, ({r[0] for r in train} &amp; {r[0] for r in test}) or &quot;nothing&quot;)
+</code></pre>
+<p>Output from a real run:</p>
+<pre tabindex="0"><code class="language-text">GTX 1050 Ti   4 GB  largest that fits: 1.5B
+RTX 3060     12 GB  largest that fits: 8B
+RTX 3090     24 GB  largest that fits: 14B
+split by row, seen in both: {'CVE-1'}
+split by CVE, seen in both: nothing
+</code></pre>
+<p><strong>Predict first.</strong> Why is it a problem that CVE-1 is in both the training and the test rows? <details><summary>Check your prediction</summary>The model has already seen it. The score then measures memory, not skill.</details></p>
+<p><strong>Trace it.</strong>
+1. The estimate is size, times bits, plus room for training. It is rough, so test it.
+2. The second row is the first one in other words.
+3. Splitting by row puts one in each half.
+4. Splitting by CVE keeps all versions on the same side.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">train = [r for r in rows if r[0] not ___ test_ids]
+</code></pre>
+<details><summary>Check the blanks</summary><code>in</code></details>
+<h2>Try it</h2><p>Write 20 examples for one narrow job, such as "alert in, ATT&amp;CK technique out". Test a good prompt on them first and note the score. That is the number to beat.</p>
+<h2>Exercise</h2><p>Which method trains a small add-on over a model loaded in 4 bits?</p><pre tabindex="0"><code>___</code></pre><p class="hint">Hint: LoRA with a Q for quantized.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>You have 300 real support tickets from your employer. May you train your home model on them?</p><ul><li>Not without permission and removing personal data<details><summary>Why?</summary><p>Correct. The data belongs to others, and a model can repeat what it saw.</p></details></li><li>Yes, it is only 300<details><summary>Why?</summary><p>Not this one. The number does not change who owns them.</p></details></li><li>Yes, if the model stays small<details><summary>Why?</summary><p>Not this one. A small model can memorise, too.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#qlora">QLoRA</a></li><li><a href="../glossary/#lora">LoRA</a></li><li><a href="../glossary/#fine-tuning">Fine-tuning</a></li><li><a href="../glossary/#data-leakage">Data leakage</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#large-language-models/fine-tune-a-small-model-at-home-on-security-data">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="hallucination-abstention-and-tokens-to-think.html">❮ Hallucination, abstention and tokens to think · 9 min</a><a rel="next" href="../generative-ai/the-families-of-generative-models.html">The families of generative models · 10 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

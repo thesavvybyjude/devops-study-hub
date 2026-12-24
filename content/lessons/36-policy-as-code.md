@@ -156,6 +156,20 @@ The other direction matters too: AI coding agents now write Terraform, and they 
 <!-- simple: AI can draft policies, but they must be tested and reviewed. -->
 <!-- deep: Use AI for first drafts and guardrails for agents; verify with tests. -->
 
+### Cloud posture: find your own open doors first
+Most cloud incidents do not need clever hacking. A storage bucket is public, a firewall rule is open to the world, or a role may do everything. Scanning Terraform catches these **before** deployment. But people also click in the console, and settings drift. So the live account needs checking too, every day.
+
+That is **cloud security posture management (CSPM)**: read the settings of the live account, compare them with a list of rules such as the **CIS Benchmarks**, and report what does not match.
+
+- **Built in:** AWS Security Hub and AWS Config, Microsoft Defender for Cloud, Google Security Command Center.
+- **Open source:** Prowler and ScoutSuite. Run them with a **read-only** role. They need to look, never to change.
+- **Threats, not settings:** Amazon GuardDuty is different. It watches activity logs for behaviour that looks like an attack, such as a key suddenly used from another country.
+
+A finding tells you about today. A **guardrail** stops it tomorrow. In AWS, a **service control policy (SCP)** is a limit set on the whole organization. Even an administrator inside an account cannot go past it. Good first ones: nobody may switch off CloudTrail, and nobody may create anything outside your approved regions. An SCP gives nobody permission; it only sets the outer limit.
+
+<!-- simple: Posture tools walk round your own house every evening and try every door and window. A guardrail is a door that cannot be left open. -->
+<!-- deep: The final permission is the overlap: an action needs an allow in IAM and must not be blocked by an SCP, a permissions boundary or a resource policy. SCPs do not limit the management account, so keep workloads out of it. Test an SCP on a small organizational unit first, because a wrong deny can stop every team at once. -->
+
 ## Commands and examples
 ### Install the toolbox on Ubuntu
 Install the scanners and engines once; every later example uses them. All are free.
@@ -924,6 +938,48 @@ jobs:
 ```
 <details><summary>Check the blanks</summary><code>Terraform</code></details>
 
+### A tiny posture check over an exported account
+```python
+import json
+account = json.loads("""{
+ "buckets": [{"name": "site-assets", "public": true,  "tags": {"public-ok": "yes"}},
+             {"name": "invoices",    "public": true,  "tags": {}}],
+ "rules":   [{"name": "web", "port": 443, "from": "0.0.0.0/0"},
+             {"name": "ssh", "port": 22,  "from": "0.0.0.0/0"}],
+ "trail_on": true }""")
+found = []
+for b in account["buckets"]:
+    if b["public"] and b["tags"].get("public-ok") != "yes":
+        found.append(("HIGH", f"bucket {b['name']} is public"))
+for r in account["rules"]:
+    if r["from"] == "0.0.0.0/0" and r["port"] not in (80, 443):
+        found.append(("HIGH", f"port {r['port']} ({r['name']}) is open to the world"))
+if not account["trail_on"]:
+    found.append(("CRITICAL", "audit trail is off"))
+for sev, text in found: print(sev, text)
+print("exit code would be", 1 if found else 0)
+```
+Output from a real run:
+```text
+HIGH bucket invoices is public
+HIGH port 22 (ssh) is open to the world
+exit code would be 1
+```
+
+**Predict first.** Two buckets are public. How many are reported? <details><summary>Check your prediction</summary>One. site-assets carries a tag that says somebody made it public on purpose.</details>
+
+**Trace it.**
+1. The account is read as plain data, so the check never changes anything.
+2. A public bucket is fine only when somebody marked it as public on purpose.
+3. Ports 80 and 443 may face the world. Port 22 may not.
+4. A finding makes the job fail, so somebody has to look.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if r["from"] == "___" and r["port"] not in (80, ___):
+```
+<details><summary>Check the blanks</summary><code>0.0.0.0/0</code>, <code>443</code></details>
+
 ## Try it
 ### Lab 1: Scan, read and fix Terraform
 Goal: see a valid-but-unsafe file fail two scanners, then fix it properly.
@@ -1140,6 +1196,13 @@ Goal: take the todo app's infrastructure (Terraform for the cloud pieces, Kubern
 - [ ] So logs shrink
 - [ ] So DNS works
 > Enforcement closes the loop.
+
+### What does a service control policy do?
+- [ ] Gives administrators more permissions
+- [x] Sets the outer limit for whole accounts, without granting anything
+- [ ] Scans Terraform before a merge
+- [ ] Encrypts every bucket
+> An SCP only limits. The action still needs an allow in IAM.
 
 ## Cheat sheet
 | Command / term | What it does |

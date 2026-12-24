@@ -133,6 +133,21 @@ Measure what matters: MTTD, MTTR, alerts per rule, false-positive rate and the a
 <!-- simple: When an alert is real, follow the loop and measure it. -->
 <!-- deep: Detect, triage, contain, eradicate, recover, learn; track MTTD and MTTR. -->
 
+### Threat hunting: a question, a rule, a test
+Alerts wait for something to match. **Threat hunting** goes looking for what the alerts missed. It starts with a **question**, not with a tool.
+
+1. **Question:** "If someone took over a web server, would they start a shell from it?" The MITRE ATT&CK list is a good source of questions.
+2. **Look:** which log would show it? Search the last month.
+3. **Decide:** found nothing? Good, and you now know that the log exists. Found something strange? Hand it to incident response. Found that the log is missing? That is a result, too.
+4. **Keep it:** turn the search into a rule, so that a machine asks the same question every day.
+
+Two kinds of rule are worth knowing. **Sigma** describes a pattern in **logs**, in YAML, and converts to the search language of many tools, so you write it once. **YARA** describes a pattern in **files**, such as a piece of text or bytes, and tells you which files contain it.
+
+Then **test** the rule. In a **purple team** exercise, the people who attack and the people who defend sit together. One runs a small, agreed, harmless action in a test environment, and everyone watches whether the alarm rings. Atomic Red Team is a library of such small tests. A rule that has never fired is only a hope.
+
+<!-- simple: An alarm waits for the burglar. A hunter walks round with a torch and asks, "if I were a burglar, where would I be?" -->
+<!-- deep: Good rules describe behaviour, not one file name, because names are the easiest thing to change. Track two numbers for each rule: how often it fired, and how often that was real. Keep rules in Git with a sample event that must match and one that must not, and run both in CI. MITRE D3FEND is the matching list of defensive techniques. -->
+
 ## Commands and examples
 ### Check that your kernel can run Falco
 Falco's modern eBPF probe needs BTF data in the kernel. Check before installing.
@@ -716,6 +731,47 @@ policyTypes: [Ingress, ___]               # no rules listed means deny all both 
 ```
 <details><summary>Check the blanks</summary><code>Egress</code></details>
 
+### A Sigma-style rule, with its own tests
+```python
+rule = {"title": "Shell started by a web server",
+        "parent": ("nginx", "httpd", "node", "php-fpm"), "child": ("sh", "bash", "dash"),
+        "allow": ("/opt/backup/run.sh",)}
+def match(rule, e):
+    return (e["parent"] in rule["parent"] and e["child"] in rule["child"]
+            and not any(a in e["cmd"] for a in rule["allow"]))
+tests = [  # event, should it fire?
+    ({"parent": "nginx", "child": "sh",   "cmd": "sh -c id"}, True),
+    ({"parent": "sshd",  "child": "bash", "cmd": "bash -l"}, False),
+    ({"parent": "node",  "child": "sh",   "cmd": "sh /opt/backup/run.sh"}, False),
+    ({"parent": "nginx", "child": "nginx", "cmd": "nginx: worker"}, False),
+]
+for e, want in tests:
+    got = match(rule, e); print("ok  " if got == want else "FAIL", e["parent"], "->", e["child"], "| fires:", got)
+print("all pass:", all(match(rule, e) == w for e, w in tests))
+```
+Output from a real run:
+```text
+ok   nginx -> sh | fires: True
+ok   sshd -> bash | fires: False
+ok   node -> sh | fires: False
+ok   nginx -> nginx | fires: False
+all pass: True
+```
+
+**Predict first.** A person logs in by SSH and gets a shell. Does the rule fire? <details><summary>Check your prediction</summary>No. A shell from SSH is normal. A shell from a web server is not.</details>
+
+**Trace it.**
+1. The rule describes who started what, not the name of one bad file.
+2. The allow list names one known job, so it stays quiet.
+3. Each test says what should happen before it runs.
+4. If someone loosens the rule later, a test fails.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+return (e["___"] in rule["parent"] and e["___"] in rule["child"]
+```
+<details><summary>Check the blanks</summary><code>parent</code>, <code>child</code></details>
+
 ## Try it
 ### Lab 1: Make Falco fire on a harmless shell
 Goal: install Falco on kind and see the default shell rule alert.
@@ -934,6 +990,13 @@ Goal: connect the running project (one app taken through the whole pipeline) to 
 - [ ] Write the postmortem
 - [ ] Refactor
 > Mitigate first.
+
+### A hunt finds that the log you needed was never collected. Was it a waste?
+- [ ] Yes, hunts must find attackers
+- [x] No, you found a blind spot to fix
+- [ ] Yes, delete the question
+- [ ] No, because it proves you are safe
+> Without the log you cannot know, and now you can start collecting it.
 
 ## Cheat sheet
 | Command / term | What it does |

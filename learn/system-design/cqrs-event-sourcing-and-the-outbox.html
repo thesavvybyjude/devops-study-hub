@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>CQRS, event sourcing and the outbox · System Design, Project by Project · Digital Study Hub</title>
+<meta name="description" content="Three patterns that are often mentioned together. You can use each one alone, and most apps need only the last. CQRS (command query responsibility…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/cqrs-event-sourcing-and-the-outbox.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="CQRS, event sourcing and the outbox · System Design, Project by Project · Digital Study Hub">
+<meta property="og:description" content="Three patterns that are often mentioned together. You can use each one alone, and most apps need only the last. CQRS (command query responsibility…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/cqrs-event-sourcing-and-the-outbox.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="CQRS, event sourcing and the outbox · System Design, Project by Project · Digital Study Hub">
+<meta name="twitter:description" content="Three patterns that are often mentioned together. You can use each one alone, and most apps need only the last. CQRS (command query responsibility…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "CQRS, event sourcing and the outbox", "description": "Three patterns that are often mentioned together. You can use each one alone, and most apps need only the last. CQRS (command query responsibility…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/cqrs-event-sourcing-and-the-outbox.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "System Design, Project by Project", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "System Design, Project by Project", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}, {"@type": "ListItem", "position": 4, "name": "CQRS, event sourcing and the outbox", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/cqrs-event-sourcing-and-the-outbox.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">System Design, Project by Project</a></nav>
+<article><h1>CQRS, event sourcing and the outbox</h1>
+<p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>CQRS splits writing from reading, event sourcing keeps every change, and an outbox makes sure a saved change is always announced.</p><p><b>After this page you can:</b></p><ul><li>Explain CQRS and event sourcing in one sentence each, with their price</li><li>Describe the crash that the outbox pattern survives</li><li>Say why receivers must be idempotent</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>Write the letter in the same breath as the order and put it in the tray by the door. The postman comes later, and nothing is forgotten.</p></div>
+<div class="lead"><p>Three patterns that are often mentioned together. You can use each one alone, and most apps need only the last.</p>
+<p><strong>CQRS</strong> (command query responsibility segregation) splits <strong>writing</strong> from <strong>reading</strong>. Writes go to a model that protects the rules. Reads come from a copy shaped for the screen, such as one ready-made row per dashboard. Reads get fast and simple. The price is that the copy is a moment behind.</p>
+<p><strong>Event sourcing</strong> stores <strong>what happened</strong> instead of only the latest state. Not "balance 70", but "paid in 100, took out 30". You get a full history, and you can work out any past state. The price: you must keep understanding old events for years, and correcting a mistake means adding a new event, never editing an old one.</p>
+<p>The <strong>outbox</strong> fixes a small, nasty problem. You save an order in the database and then send a message to a queue. If the app dies between the two, the order exists and nobody hears about it. So write the message into an <code>outbox</code> table <strong>in the same transaction</strong> as the order. A separate worker reads that table and sends the messages. If the worker dies after sending but before ticking it off, it sends the message again, so receivers must cope with a repeat.</p>
+<!-- simple: Write the letter in the same breath as the order and put it in the tray by the door. The postman comes later, and nothing is forgotten. -->
+<!-- deep: The outbox gives at-least-once delivery, so pair it with an idempotent consumer that remembers message ids. Instead of a polling worker, change data capture can read the database log and publish from it. Keep a snapshot every few hundred events so that rebuilding state in event sourcing stays quick. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>The outbox gives at-least-once delivery, so pair it with an idempotent consumer that remembers message ids. Instead of a polling worker, change data capture can read the database log and publish from it. Keep a snapshot every few hundred events so that rebuilding state in event sourcing stays quick.</p></div>
+<p class="flow"><b>The animation shows:</b> App → Orders and outbox → Worker → Queue → Warehouse. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>The outbox survives a crash</h3><pre tabindex="0"><code class="language-python">import sqlite3
+db = sqlite3.connect(&quot;:memory:&quot;)
+db.execute(&quot;create table orders (id integer)&quot;); db.execute(&quot;create table outbox (id integer, msg text, sent integer)&quot;)
+queue = []
+def order_unsafe(i, crash):
+    db.execute(&quot;insert into orders values (?)&quot;, (i,)); db.commit()
+    if crash: return &quot;crashed&quot;
+    queue.append(f&quot;order {i}&quot;)
+def order_outbox(i, crash):
+    with db:                                    # both rows, or neither
+        db.execute(&quot;insert into orders values (?)&quot;, (i,))
+        db.execute(&quot;insert into outbox values (?, ?, 0)&quot;, (i, f&quot;order {i}&quot;))
+    if crash: return &quot;crashed&quot;
+def worker():
+    for i, msg in db.execute(&quot;select id, msg from outbox where sent = 0&quot;).fetchall():
+        queue.append(msg); db.execute(&quot;update outbox set sent = 1 where id = ?&quot;, (i,))
+order_unsafe(1, crash=True); order_outbox(2, crash=True)
+print(&quot;after both crashes, queue:&quot;, queue)
+worker(); print(&quot;after the worker runs: &quot;, queue)
+print(&quot;orders saved:&quot;, [r[0] for r in db.execute(&quot;select id from orders&quot;)])
+</code></pre>
+<p>Output from a real run:</p>
+<pre tabindex="0"><code class="language-text">after both crashes, queue: []
+after the worker runs:  ['order 2']
+orders saved: [1, 2]
+</code></pre>
+<p><strong>Predict first.</strong> Both orders crash right after saving. Which one does the warehouse still hear about? <details><summary>Check your prediction</summary>Order 2. Its message was saved together with the order, so the worker finds it later.</details></p>
+<p><strong>Trace it.</strong>
+1. The first version saves, and then dies before it can tell anyone.
+2. The second saves the order and the message in one transaction.
+3. The worker looks for messages not sent yet.
+4. Order 1 is in the database and lost to everyone else.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">db.execute(&quot;insert into ___ values (?, ?, 0)&quot;, (i, f&quot;order {i}&quot;))
+</code></pre>
+<details><summary>Check the blanks</summary><code>outbox</code></details>
+<h2>Try it</h2><p>Find one place in a project that saves to a database and then calls another service. Write what happens if the app dies between the two lines.</p>
+<h2>Exercise</h2><p>In the outbox pattern, the message is saved in the same ___ as the order.</p><pre tabindex="0"><code>same ___</code></pre><p class="hint">Hint: Both happen, or neither does.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>An app saves an order and then publishes to a queue. Now and then the warehouse never hears of an order. What fixes it with the least change?</p><ul><li>An outbox table written in the same transaction<details><summary>Why?</summary><p>Correct. The message can no longer be lost between the two steps.</p></details></li><li>Full event sourcing<details><summary>Why?</summary><p>Not this one. It would work, but it changes how the whole app stores data.</p></details></li><li>A bigger queue<details><summary>Why?</summary><p>Not this one. The message never reached the queue, so its size does not matter.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#cqrs">CQRS</a></li><li><a href="../glossary/#event-sourcing">Event sourcing</a></li><li><a href="../glossary/#outbox-pattern">Outbox pattern</a></li><li><a href="../glossary/#idempotency">Idempotency</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#system-design/cqrs-event-sourcing-and-the-outbox">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="isolation-levels-when-two-people-buy-the-last-ti.html">❮ Isolation levels: when two people buy the last ticket · 8 min</a><a rel="next" href="../spec-driven-dev/what-is-sdd.html">What is SDD · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

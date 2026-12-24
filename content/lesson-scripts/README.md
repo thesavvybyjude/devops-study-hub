@@ -1,6 +1,6 @@
 # Every video script
 
-965 lesson videos and 76 covers. How they work: [docs/VIDEO-SCRIPTS.md](../../docs/VIDEO-SCRIPTS.md).
+978 lesson videos and 76 covers. How they work: [docs/VIDEO-SCRIPTS.md](../../docs/VIDEO-SCRIPTS.md).
 
 | Module | Lessons | Cover | Lesson time |
 |---|---|---|---|
@@ -12,7 +12,7 @@
 | Shell Scripting & Automation | [15 lessons](05-scripting.md) | [cover](../scripts/05-scripting.md) | 11 min |
 | Git & GitHub | [15 lessons](06-git.md) | [cover](../scripts/06-git.md) | 11 min |
 | Network Troubleshooting: ARP, DHCP and the Path of a URL | [12 lessons](07-network-troubleshooting.md) | [cover](../scripts/07-network-troubleshooting.md) | 8 min |
-| Windows Server and PowerShell | [11 lessons](76-windows-server.md) | [cover](../scripts/76-windows-server.md) | 7 min |
+| Windows Server and PowerShell | [12 lessons](76-windows-server.md) | [cover](../scripts/76-windows-server.md) | 8 min |
 | Network Devices, Cabling, Topologies and Ethernet | [8 lessons](69-network-devices-media.md) | [cover](../scripts/69-network-devices-media.md) | 6 min |
 | Switching, VLANs, Spanning Tree and Wireless | [8 lessons](70-switching-vlans-wireless.md) | [cover](../scripts/70-switching-vlans-wireless.md) | 6 min |
 | IPv4 Subnetting by Hand, IPv6, DHCP and NAT | [8 lessons](71-ip-addressing-dhcp-nat.md) | [cover](../scripts/71-ip-addressing-dhcp-nat.md) | 5 min |
@@ -32,7 +32,7 @@
 | Ansible & Configuration Management | [13 lessons](18-ansible.md) | [cover](../scripts/18-ansible.md) | 9 min |
 | Project: A Cluster with Terraform and Ansible | [12 lessons](19-iac-cluster.md) | [cover](../scripts/19-iac-cluster.md) | 8 min |
 | Kubernetes | [16 lessons](20-kubernetes.md) | [cover](../scripts/20-kubernetes.md) | 12 min |
-| Kubernetes Security | [13 lessons](21-k8s-security.md) | [cover](../scripts/21-k8s-security.md) | 10 min |
+| Kubernetes Security | [14 lessons](21-k8s-security.md) | [cover](../scripts/21-k8s-security.md) | 11 min |
 | Kubernetes by Hand: kubeadm, etcd and Upgrades | [14 lessons](22-k8s-by-hand.md) | [cover](../scripts/22-k8s-by-hand.md) | 10 min |
 | Monitoring, Logging & Observability | [16 lessons](23-observability.md) | [cover](../scripts/23-observability.md) | 11 min |
 | SRE, Incidents & Troubleshooting | [19 lessons](24-sre.md) | [cover](../scripts/24-sre.md) | 14 min |
@@ -40,25 +40,25 @@
 | On-Call Shift and Final Practical | [14 lessons](26-oncall-final.md) | [cover](../scripts/26-oncall-final.md) | 10 min |
 | Enterprise DevOps, ITIL & Metrics | [13 lessons](27-enterprise.md) | [cover](../scripts/27-enterprise.md) | 10 min |
 | Microservices, APIs & Edge | [13 lessons](28-architecture.md) | [cover](../scripts/28-architecture.md) | 10 min |
-| DevSecOps Pipeline | [11 lessons](29-devsecops.md) | [cover](../scripts/29-devsecops.md) | 8 min |
-| Security Foundations (Security+) | [18 lessons](30-security-foundations.md) | [cover](../scripts/30-security-foundations.md) | 14 min |
+| DevSecOps Pipeline | [12 lessons](29-devsecops.md) | [cover](../scripts/29-devsecops.md) | 9 min |
+| Security Foundations (Security+) | [20 lessons](30-security-foundations.md) | [cover](../scripts/30-security-foundations.md) | 16 min |
 | Threat Modeling & Security Requirements | [12 lessons](31-threat-modeling.md) | [cover](../scripts/31-threat-modeling.md) | 9 min |
 | Secure Coding, SAST & SCA | [12 lessons](32-secure-code.md) | [cover](../scripts/32-secure-code.md) | 9 min |
 | Secrets Management & Zero Trust | [11 lessons](33-secrets-mgmt.md) | [cover](../scripts/33-secrets-mgmt.md) | 8 min |
 | Software Supply Chain Security | [11 lessons](34-supply-chain.md) | [cover](../scripts/34-supply-chain.md) | 8 min |
 | DAST & API Security | [13 lessons](35-dast.md) | [cover](../scripts/35-dast.md) | 10 min |
-| IaC Security & Policy as Code | [12 lessons](36-policy-as-code.md) | [cover](../scripts/36-policy-as-code.md) | 10 min |
-| Runtime Security, Detection & SOC | [11 lessons](37-runtime-soc.md) | [cover](../scripts/37-runtime-soc.md) | 7 min |
-| Incident Response & Compliance as Code | [12 lessons](38-incident-compliance.md) | [cover](../scripts/38-incident-compliance.md) | 10 min |
+| IaC Security & Policy as Code | [13 lessons](36-policy-as-code.md) | [cover](../scripts/36-policy-as-code.md) | 11 min |
+| Runtime Security, Detection & SOC | [12 lessons](37-runtime-soc.md) | [cover](../scripts/37-runtime-soc.md) | 8 min |
+| Incident Response & Compliance as Code | [13 lessons](38-incident-compliance.md) | [cover](../scripts/38-incident-compliance.md) | 11 min |
 | Capstone: Secure Pipeline to Kubernetes | [10 lessons](39-devsecops-capstone.md) | [cover](../scripts/39-devsecops-capstone.md) | 8 min |
 | AI, MLOps & AIOps | [16 lessons](40-ai-devops.md) | [cover](../scripts/40-ai-devops.md) | 13 min |
 | LLM & AI Application Security | [12 lessons](41-llm-security.md) | [cover](../scripts/41-llm-security.md) | 9 min |
-| The AI-Native DevSecOps Engineer | [12 lessons](42-ai-native-devsecops.md) | [cover](../scripts/42-ai-native-devsecops.md) | 9 min |
+| The AI-Native DevSecOps Engineer | [13 lessons](42-ai-native-devsecops.md) | [cover](../scripts/42-ai-native-devsecops.md) | 10 min |
 | Projects & Capstones | [11 lessons](43-projects.md) | [cover](../scripts/43-projects.md) | 8 min |
 | Interview Prep | [14 lessons](44-interview.md) | [cover](../scripts/44-interview.md) | 11 min |
 | Career: Interviews, CV and the Job Hunt | [17 lessons](45-career.md) | [cover](../scripts/45-career.md) | 13 min |
 | Ten Pet Projects on Real Machines | [15 lessons](46-pet-projects.md) | [cover](../scripts/46-pet-projects.md) | 12 min |
-| System Design, Project by Project | [29 lessons](47-system-design.md) | [cover](../scripts/47-system-design.md) | 24 min |
+| System Design, Project by Project | [32 lessons](47-system-design.md) | [cover](../scripts/47-system-design.md) | 26 min |
 | Spec-Driven Development with AI Agents | [12 lessons](48-spec-driven-dev.md) | [cover](../scripts/48-spec-driven-dev.md) | 9 min |
 | Backend Engineering: Distributed Systems to Production in Twelve Stages | [17 lessons](68-backend-engineering.md) | [cover](../scripts/68-backend-engineering.md) | 15 min |
 | AI Engineering Roadmap: From Math to Shipped Projects | [20 lessons](49-ai-engineering-path.md) | [cover](../scripts/49-ai-engineering-path.md) | 17 min |
@@ -69,7 +69,7 @@
 | Machine Learning: Supervised, Unsupervised, Evaluation and Tuning | [11 lessons](54-machine-learning.md) | [cover](../scripts/54-machine-learning.md) | 10 min |
 | Deep Learning: Neural Nets, CNNs, RNNs, Transformers and PyTorch | [9 lessons](55-deep-learning.md) | [cover](../scripts/55-deep-learning.md) | 8 min |
 | NLP Essentials: Tokens, Embeddings, Classification and Search | [9 lessons](56-nlp-essentials.md) | [cover](../scripts/56-nlp-essentials.md) | 8 min |
-| Large Language Models: Architecture, Prompting, Fine-Tuning and Quantization | [17 lessons](57-large-language-models.md) | [cover](../scripts/57-large-language-models.md) | 16 min |
+| Large Language Models: Architecture, Prompting, Fine-Tuning and Quantization | [18 lessons](57-large-language-models.md) | [cover](../scripts/57-large-language-models.md) | 17 min |
 | Generative AI: Diffusion, Multimodal, Speech, Evaluation and Provenance | [8 lessons](58-generative-ai.md) | [cover](../scripts/58-generative-ai.md) | 8 min |
 | RAG Systems: Chunking, Hybrid Search, ANN Indexes, Reranking and Evaluation | [16 lessons](59-rag-systems.md) | [cover](../scripts/59-rag-systems.md) | 15 min |
 | AI Agents: Tools, Loops, Memory, MCP, Guardrails and Evaluation | [24 lessons](60-ai-agents.md) | [cover](../scripts/60-ai-agents.md) | 22 min |

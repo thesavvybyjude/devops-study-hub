@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Build the timeline, and never open the strange file · Incident Response &amp; Compliance as Code · Digital Study Hub</title>
+<meta name="description" content="After an incident, everybody asks the same thing: what happened, in what order? The answer is a timeline: one list, in one time zone, with the source of…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/incident-compliance/build-the-timeline-and-never-open-the-strange-fi.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Build the timeline, and never open the strange file · Incident Response &amp; Compliance as Code · Digital Study Hub">
+<meta property="og:description" content="After an incident, everybody asks the same thing: what happened, in what order? The answer is a timeline: one list, in one time zone, with the source of…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/incident-compliance/build-the-timeline-and-never-open-the-strange-fi.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Build the timeline, and never open the strange file · Incident Response &amp; Compliance as Code · Digital Study Hub">
+<meta name="twitter:description" content="After an incident, everybody asks the same thing: what happened, in what order? The answer is a timeline: one list, in one time zone, with the source of…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Build the timeline, and never open the strange file", "description": "After an incident, everybody asks the same thing: what happened, in what order? The answer is a timeline: one list, in one time zone, with the source of…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/incident-compliance/build-the-timeline-and-never-open-the-strange-fi.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Incident Response & Compliance as Code", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/incident-compliance/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Incident Response & Compliance as Code", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/incident-compliance/"}, {"@type": "ListItem", "position": 4, "name": "Build the timeline, and never open the strange file", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/incident-compliance/build-the-timeline-and-never-open-the-strange-fi.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Incident Response &amp; Compliance as Code</a></nav>
+<article><h1>Build the timeline, and never open the strange file</h1>
+<p class="meta">advanced · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Collect what vanishes first, put every event into one UTC timeline with its source, and look up a strange file by its hash without opening it.</p><p><b>After this page you can:</b></p><ul><li>Put evidence in order of volatility</li><li>Merge logs with different clocks into one timeline</li><li>Handle a suspicious file without running or sharing it</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>Put the photos in order before you tell the story. And if you find a parcel that ticks, read the label; do not open it.</p></div>
+<div class="lead"><p>After an incident, everybody asks the same thing: what happened, in what order? The answer is a <strong>timeline</strong>: one list, in one time zone, with the source of every line. <strong>Digital forensics</strong> is the careful work of building it so that others can check it.</p>
+<ul>
+<li><strong>Collect the short-lived things first:</strong> memory and network connections, then disk, then logs that are stored elsewhere. This is the order of volatility.</li>
+<li><strong>Work on a copy.</strong> Take a hash of the original and of the copy. The same hash means the same bytes.</li>
+<li><strong>Put everything in UTC.</strong> Servers, laptops and cloud services often disagree about the time. Write down each clock's error instead of quietly correcting it.</li>
+<li><strong>Mark what you know and what you think.</strong> "Login from 203.0.113.7 at 02:14" is a fact. "The attacker was in a hurry" is a story.</li>
+</ul>
+<p>You will also find strange files. The rule is short: <strong>do not open them</strong>, not even to look. Take the file's hash and search for the <strong>hash</strong> on VirusTotal. That tells you if others have seen it, and it shares nothing. Do not upload the file itself unless your team agrees: everyone with an account there could download it, and it may contain your company's data. If it must be studied, that is <strong>malware analysis</strong>, done by trained people in an isolated machine with no network, never on your laptop.</p>
+<!-- simple: Put the photos in order before you tell the story. And if you find a parcel that ticks, read the label; do not open it. -->
+<!-- deep: Attackers can change file times, so compare several sources: a file's own time, the log of the program that made it, and the central log server. Tools such as Plaso and Timesketch merge many sources into one timeline, and Volatility reads memory images. A gap in a log is itself an event: ask what stopped it. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>Attackers can change file times, so compare several sources: a file's own time, the log of the program that made it, and the central log server. Tools such as Plaso and Timesketch merge many sources into one timeline, and Volatility reads memory images. A gap in a log is itself an event: ask what stopped it.</p></div>
+<p class="flow"><b>The animation shows:</b> Memory → Disk copy → Logs → Timeline → Report. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Three clocks, one timeline</h3><pre tabindex="0"><code class="language-python">from datetime import datetime, timedelta, timezone
+import hashlib
+sources = {  # name: (hours ahead of UTC, seconds the clock is fast, events)
+    &quot;laptop (Lagos)&quot;: (1, 0,   [(&quot;2026-12-20 03:20:00&quot;, &quot;strange file saved&quot;)]),
+    &quot;web server&quot;:     (0, 90,  [(&quot;2026-12-20 02:16:30&quot;, &quot;login from 203.0.113.7&quot;)]),
+    &quot;cloud log&quot;:      (0, 0,   [(&quot;2026-12-20 02:31:00&quot;, &quot;new admin user created&quot;), (&quot;2026-12-20 02:12:00&quot;, &quot;20 failed logins&quot;)]),
+}
+line = []
+for name, (ahead, fast, events) in sources.items():
+    for t, what in events:
+        utc = datetime.fromisoformat(t).replace(tzinfo=timezone(timedelta(hours=ahead))).astimezone(timezone.utc) - timedelta(seconds=fast)
+        line.append((utc, name, what))
+for utc, name, what in sorted(line): print(utc.strftime(&quot;%H:%M:%S UTC&quot;), &quot;|&quot;, name, &quot;|&quot;, what)
+copy = original = b&quot;the strange file, never opened&quot;
+print(&quot;same bytes:&quot;, hashlib.sha256(copy).hexdigest() == hashlib.sha256(original).hexdigest())
+</code></pre>
+<p>Output from a real run:</p>
+<pre tabindex="0"><code class="language-text">02:12:00 UTC | cloud log | 20 failed logins
+02:15:00 UTC | web server | login from 203.0.113.7
+02:20:00 UTC | laptop (Lagos) | strange file saved
+02:31:00 UTC | cloud log | new admin user created
+same bytes: True
+</code></pre>
+<p><strong>Predict first.</strong> The laptop says 03:20 and the admin user was created at 02:31. Which came first? <details><summary>Check your prediction</summary>The laptop. Its clock is on Lagos time, so 03:20 is 02:20 UTC.</details></p>
+<p><strong>Trace it.</strong>
+1. Each source says how far it is from UTC, and how wrong its clock is.
+2. Every time is turned into UTC before anything is compared.
+3. Sorting now shows the real order.
+4. A hash proves the copy without opening the file.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">for utc, name, what in ___(line): print(utc.strftime(&quot;%H:%M:%S UTC&quot;), ...)
+</code></pre>
+<details><summary>Check the blanks</summary><code>sorted</code></details>
+<h2>Try it</h2><p>Take three log lines from three different systems you own. Put them in UTC in one list, with the source of each. Were they in the order you expected?</p>
+<h2>Exercise</h2><p>Which time zone should every line of an incident timeline use?</p><pre tabindex="0"><code>___</code></pre><p class="hint">Hint: Three letters, the same everywhere.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Your team wants to upload a suspicious document to a public scanning site. What is the concern?</p><ul><li>It may contain company data, and others can download it<details><summary>Why?</summary><p>Correct. Search for the hash first, and only upload if the team agrees.</p></details></li><li>The site might be slow<details><summary>Why?</summary><p>Not this one. Speed does not matter here; sharing does.</p></details></li><li>Hashes are secret<details><summary>Why?</summary><p>Not this one. A hash reveals nothing about the contents, so it is the safe thing to share.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#digital-forensics">Digital forensics</a></li><li><a href="../glossary/#order-of-volatility">Order of volatility</a></li><li><a href="../glossary/#hash">Hash</a></li><li><a href="../glossary/#malware-analysis">Malware analysis</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#incident-compliance/build-the-timeline-and-never-open-the-strange-fi">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="ai-in-ir.html">❮ AI in IR · 9 min</a><a rel="next" href="../devsecops-capstone/scope-the-app.html">Scope the app · 10 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

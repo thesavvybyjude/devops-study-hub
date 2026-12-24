@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Choosing storage: block, file, object, SQL or NoSQL · System Design, Project by Project · Digital Study Hub</title>
+<meta name="description" content="&quot;Where do we keep it?&quot; has two parts: what kind of storage, and what kind of database. Three kinds of storage: - Block storage is a raw disk for one…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/choosing-storage-block-file-object-sql-or-nosql.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Choosing storage: block, file, object, SQL or NoSQL · System Design, Project by Project · Digital Study Hub">
+<meta property="og:description" content="&quot;Where do we keep it?&quot; has two parts: what kind of storage, and what kind of database. Three kinds of storage: - Block storage is a raw disk for one…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/choosing-storage-block-file-object-sql-or-nosql.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Choosing storage: block, file, object, SQL or NoSQL · System Design, Project by Project · Digital Study Hub">
+<meta name="twitter:description" content="&quot;Where do we keep it?&quot; has two parts: what kind of storage, and what kind of database. Three kinds of storage: - Block storage is a raw disk for one…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Choosing storage: block, file, object, SQL or NoSQL", "description": "\"Where do we keep it?\" has two parts: what kind of storage, and what kind of database. Three kinds of storage: - Block storage is a raw disk for one…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/choosing-storage-block-file-object-sql-or-nosql.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "System Design, Project by Project", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "System Design, Project by Project", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}, {"@type": "ListItem", "position": 4, "name": "Choosing storage: block, file, object, SQL or NoSQL", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/choosing-storage-block-file-object-sql-or-nosql.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">System Design, Project by Project</a></nav>
+<article><h1>Choosing storage: block, file, object, SQL or NoSQL</h1>
+<p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Match the storage to how the data is read: disks for databases, object storage for whole files, SQL first, and NoSQL for one known question at scale.</p><p><b>After this page you can:</b></p><ul><li>Tell block, file and object storage apart</li><li>Choose SQL or a kind of NoSQL and give the reason</li><li>Keep large files out of the database</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>Block storage is a disk in your own computer. File storage is a shared drive. Object storage is a huge coat check: hand it in, get a ticket, take the whole thing back.</p></div>
+<div class="lead"><p>"Where do we keep it?" has two parts: what kind of <strong>storage</strong>, and what kind of <strong>database</strong>.</p>
+<p>Three kinds of storage:</p>
+<ul>
+<li><strong>Block storage</strong> is a raw disk for one machine. Databases live here because it is fast and can change a few bytes in place. Example: Amazon EBS.</li>
+<li><strong>File storage</strong> is a shared folder that several machines open at once. Example: NFS or Amazon EFS.</li>
+<li><strong>Object storage</strong> keeps whole files under a key, over HTTP, with almost no size limit and a low price. You replace an object, you do not edit it. Photos, videos and backups belong here. Example: Amazon S3.</li>
+</ul>
+<p>Two families of database:</p>
+<ul>
+<li><strong>SQL</strong> keeps tables with a fixed shape, joins them, and changes several rows together safely. Start here unless you have a reason not to.</li>
+<li><strong>NoSQL</strong> is a group name: key-value (Redis, DynamoDB), document (MongoDB), wide-column (Cassandra) and graph (Neo4j). Each is very good at one way of asking, and you design the data <strong>around the questions</strong> you will ask.</li>
+</ul>
+<p>A common mistake is to put pictures in the database. Put the picture in object storage and keep only its key in the table. The database stays small, backups stay quick, and a CDN can serve the picture.</p>
+<!-- simple: Block storage is a disk in your own computer. File storage is a shared drive. Object storage is a huge coat check: hand it in, get a ticket, take the whole thing back. -->
+<!-- deep: Ask how the data is read before you choose. A wide-column store answers one known question at huge scale, but an unplanned question means a full scan or a second copy of the data. To upload to object storage without passing bytes through your servers, hand the client a signed URL that works for a few minutes. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>Ask how the data is read before you choose. A wide-column store answers one known question at huge scale, but an unplanned question means a full scan or a second copy of the data. To upload to object storage without passing bytes through your servers, hand the client a signed URL that works for a few minutes.</p></div>
+<p class="flow"><b>The animation shows:</b> App → SQL table → Object store → CDN → Phone. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>A picture in the table, or only its key?</h3><pre tabindex="0"><code class="language-python">import sqlite3, os
+photo = os.urandom(500_000)                        # half a megabyte
+def size(rows, store_photo):
+    name = &quot;with.db&quot; if store_photo else &quot;keys.db&quot;
+    if os.path.exists(name): os.remove(name)
+    db = sqlite3.connect(name); db.execute(&quot;create table users (id integer, photo)&quot;)
+    for i in range(rows):
+        db.execute(&quot;insert into users values (?, ?)&quot;, (i, photo if store_photo else f&quot;photos/{i}.jpg&quot;))
+    db.commit(); db.close(); n = os.path.getsize(name); os.remove(name); return n
+a, b = size(20, True), size(20, False)
+print(&quot;photos in the table: %.1f MB&quot; % (a / 1e6))
+print(&quot;only the key:        %.3f MB&quot; % (b / 1e6))
+print(&quot;times bigger:&quot;, round(a / b))
+</code></pre>
+<p>Output from a real run:</p>
+<pre tabindex="0"><code class="language-text">photos in the table: 10.0 MB
+only the key:        0.008 MB
+times bigger: 1223
+</code></pre>
+<p><strong>Predict first.</strong> Twenty users. Is the table with photos ten times bigger, or a thousand times? <details><summary>Check your prediction</summary>More than a thousand times, and every backup has to carry it.</details></p>
+<p><strong>Trace it.</strong>
+1. Each photo is half a megabyte of random bytes.
+2. The first table holds the bytes themselves.
+3. The second holds a short text that says where the photo is.
+4. The difference is what every backup, copy and restore has to move.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">db.execute(&quot;insert into users values (?, ?)&quot;, (i, photo if ___ else f&quot;photos/{i}.___&quot;))
+</code></pre>
+<details><summary>Check the blanks</summary><code>store_photo</code>, <code>jpg</code></details>
+<h2>Try it</h2><p>Take an app you use every day. List five things it stores, and write block, file, object, SQL or NoSQL next to each, with one reason.</p>
+<h2>Exercise</h2><p>Which storage is best for millions of photos?</p><pre tabindex="0"><code>___ storage</code></pre><p class="hint">Hint: You hand in the whole file and get a key.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>You store a million short videos and stream them worldwide. What fits?</p><ul><li>Object storage with a CDN in front<details><summary>Why?</summary><p>Correct. Whole files under a key are its job, and the CDN keeps copies near viewers.</p></details></li><li>A SQL table with a video column<details><summary>Why?</summary><p>Not this one. The table and its backups would be enormous, for no gain.</p></details></li><li>A block disk on one server<details><summary>Why?</summary><p>Not this one. Only one machine can use it, and it runs out.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#object-storage">Object storage</a></li><li><a href="../glossary/#block-storage">Block storage</a></li><li><a href="../glossary/#file-storage">File storage</a></li><li><a href="../glossary/#nosql-database">NoSQL database</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#system-design/choosing-storage-block-file-object-sql-or-nosql">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="paging-a-feed-offset-against-keyset-cursor-pagin.html">❮ Paging a feed: offset against keyset (cursor) pagination · 9 min</a><a rel="next" href="isolation-levels-when-two-people-buy-the-last-ti.html">Isolation levels: when two people buy the last ticket · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

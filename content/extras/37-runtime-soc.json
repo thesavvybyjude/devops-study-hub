@@ -1221,6 +1221,147 @@
     "hint": "It is the outgoing direction."
    },
    "activity": "Apply isolate-demo.yaml in your lab and save the pod spec to evidence-demo.yaml. Remember that kind needs Calico or Cilium for the policy to block traffic."
+  },
+  {
+   "concept": "Threat hunting: a question, a rule, a test",
+   "title": "Threat hunting: a question, a rule, a test",
+   "body": "",
+   "examples": [
+    "A Sigma-style rule, with its own tests"
+   ],
+   "motion": {
+    "title": "Threat hunting: a question, a rule, a test",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Question",
+      "icon": "brain",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Logs",
+      "icon": "doc",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Finding",
+      "icon": "bug",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Rule",
+      "icon": "code",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Purple team test",
+      "icon": "users",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n4",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n1"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Start with a question. If somebody took over our web server, what would they do next?",
+      "glow": [
+       "n0"
+      ]
+     },
+     {
+      "say": "They'd probably open a shell. So which log would show that? Go and look.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "You find one, from last Tuesday. Is it a backup job, or a visitor?",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Either way, turn your search into a rule, so that a machine asks every day.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ],
+       [
+        "n3",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "Then do it yourself, in a test environment. If the bell stays quiet, the rule was only a hope.",
+      "flow": [
+       [
+        "n4",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Pick one line from the ATT&CK matrix. Write the question, the log that would show it, and whether you have that log today.",
+   "exercise": {
+    "q": "Which rule format describes patterns in logs and converts to many tools?",
+    "code": "___",
+    "answers": [
+     [
+      "sigma"
+     ]
+    ],
+    "hint": "It is a Greek letter."
+   }
   }
  ]
 }

@@ -183,7 +183,7 @@ A **penetration test** is an authorised simulated attack that proves a weakness 
 
 **Backups** are the real answer to ransomware ("I will restore, not pay"). Follow **3-2-1**: three copies, two media types, one off-site, ideally with one immutable or offline copy, and test restores. A **full** backup copies everything, an **incremental** copies changes since the last backup of any kind (smallest, slowest restore), and a **differential** copies changes since the last full (bigger, faster restore). Terms: **RTO** (how long you can be down), **RPO** (how much data you can lose, which sets backup frequency), **MTTR** and **MTBF**. Recovery sites: **hot** (ready, near real-time), **warm** (hardware there, needs setup and data) and **cold** (empty shell). **DRP** restores IT; **BCP** keeps the whole business running; a **BIA** (business impact analysis) finds what matters most.
 
-**Monitoring**: collect logs from hosts, network and applications into a **SIEM** (central collection, normalisation, correlation, alerting, retention; Splunk is licensed per GB, Elastic and Wazuh are free to self-host). Collect with agents or agentless (syslog, SNMP, API); keep clocks in sync with NTP so timelines line up. Too many alerts cause **alert fatigue**, so tune rules and use baselines (UEBA). **SOAR** automates playbooks (look up a hash, disable an account, open a ticket). **EDR** watches endpoints, and **XDR** correlates across endpoint, network, email and cloud. Flow data (NetFlow, sFlow, IPFIX) proves who talked to whom even when there are no application logs. **Threat intelligence** (OSINT, commercial feeds, ISACs; STIX is the format and TAXII the transport) feeds detection rules.
+**Monitoring**: collect logs from hosts, network and applications into a **SIEM** (central collection, normalisation, correlation, alerting, retention; Splunk is licensed per GB, Elastic and Wazuh are free to self-host). Collect with agents or agentless (syslog, SNMP, API); keep clocks in sync with NTP so timelines line up. Too many alerts cause **alert fatigue**, so tune rules and use baselines (UEBA). **SOAR** automates playbooks (look up a hash, disable an account, open a ticket). **EDR** watches endpoints, and **XDR** correlates across endpoint, network, email and cloud. Flow data (NetFlow, sFlow, IPFIX) proves who talked to whom even when there are no application logs. **Threat intelligence** (OSINT, commercial feeds, ISACs; STIX is the format and TAXII the transport, and MISP is a free platform for sharing it) feeds detection rules.
 
 **Incident response** has seven steps on the exam: **preparation** (plan, team, tools, drills), **detection**, **analysis**, **containment** (short term: isolate host, disable account, block IP), **eradication** (remove the root cause, rebuild), **recovery** (restore, validate, watch closely) and **lessons learned** (post-incident review, update controls). NIST SP 800-61 merges detection and analysis into four phases; the exam accepts both models, so learn the order. Practise with **tabletop exercises** and keep **playbooks** for common cases. **Digital forensics** needs care: preserve evidence in order of volatility (CPU registers and cache, then RAM, then swap and temp files, then disk, then remote logs, then backups and archives), image disks bit for bit with a write blocker, hash the original and the copy with SHA-256, analyse only the copy, and keep a **chain of custody** record of everyone who handled the evidence. Do not just pull the power plug, because memory is lost; isolate from the network instead and follow your policy. A **legal hold** stops deletion of relevant data.
 
@@ -374,6 +374,31 @@ An AI model is a program that learned from examples. It can be attacked through 
 
 <!-- simple: AI can be tricked by its data, by the text it reads, or by people who trust its answers too much. -->
 <!-- deep: Objective 2.6 groups attacks on the model (poisoning, manipulation, evasion), on its input (injection, jailbreaking) and on trust in its output (hallucination, bias, data loss, code execution). -->
+
+### Build a home detection lab, and where to practise legally
+Reading about attacks teaches you words. Watching your own alarm ring teaches you the job. You can build a small **detection lab** on one computer with 16 GB of memory.
+
+- **One machine that watches:** Wazuh is free and open source. It collects logs, checks them against rules and shows alerts. That is the idea of a **SIEM**: all the logs in one place, searched by rules.
+- **One machine that is watched:** a Linux server with the Wazuh agent. Add a Windows machine with Sysmon later.
+- **One private network** in VirtualBox or VMware (an internal or host-only network), so nothing in the lab can reach your home devices or the internet.
+
+Then make noise you understand. Fail SSH logins on purpose. Change a watched file. Add a user. Each time, ask: did an alert appear, how long did it take, and would I know what to do?
+
+**Where to practise breaking things, legally.** Only touch machines you own, or that were put there for practice. OWASP Juice Shop, DVWA and Metasploitable are broken on purpose; run them inside the private network, never on the open internet. TryHackMe and Hack The Box give you their own practice machines, with rules to read first. Everything else needs **written permission** that names the systems and the dates. "I was only testing" is not a defence.
+
+<!-- simple: It is a practice kitchen: your own smoke alarm and your own burnt toast, so the sound is familiar on the day it matters. -->
+<!-- deep: Take a snapshot of each machine before you start, so you can return to a clean state in seconds. Write a one-page log for each exercise: what I did, what I expected to see, what appeared, what was missing. The gaps are the valuable part, because each one becomes a rule. That page is also better evidence in an interview than a course certificate. -->
+
+### Four corners of security you will meet: decoys, phones, factories and new maths
+You do not need to master these. You need to recognise them, and know the first rule of each.
+
+- **Decoys.** A **honeytoken** is something nobody should ever touch: a fake key in a repo, a fake file called `passwords.xlsx`, a fake user. No honest work uses it, so one touch is an alarm with almost no false positives. Canarytokens offers free ones. First rule: the decoy must open nothing real.
+- **Phones.** An app on a phone is in the hands of a stranger, so never hide a secret in it, and check every permission on the server. The OWASP **MASVS** is the checklist for mobile apps. First rule: treat the app as a remote control, not as a safe.
+- **Factories, power and water.** This is **operational technology (OT)**: computers that move real things. Some run for twenty years and cannot be restarted on a Tuesday. A normal scan can stop a machine. First rule: safety and staying up come first, so separate the network and watch quietly. The standard to know is IEC 62443.
+- **New maths.** A large quantum computer could break the public-key methods we use now, such as RSA and elliptic curves. Nobody has one yet, but data copied today can be opened later. In 2024 NIST published the first **post-quantum** standards: ML-KEM for agreeing on keys, ML-DSA and SLH-DSA for signatures. First rule: know where you use encryption, and make it possible to swap.
+
+<!-- simple: A trap with a bell, a remote control that strangers hold, a machine you must not bump, and a lock that a future key may open. -->
+<!-- deep: Many browsers and servers already use a hybrid key exchange that mixes X25519 with ML-KEM, so breaking one is not enough. Symmetric encryption such as AES-256 is far less affected. Start with a list of where cryptography is used, how long that data must stay secret, and which libraries can be updated. -->
 
 ## Commands and examples
 ### Verify a download with a hash
@@ -1282,6 +1307,79 @@ rule = ALLOWED.___(action)
 ```
 <details><summary>Check the blanks</summary><code>get</code></details>
 
+### A rule that notices five failed logins in a minute
+```python
+from collections import defaultdict, deque
+log = """10:00:01 web1 sshd: Failed password for root from 192.168.56.20
+10:00:05 web1 sshd: Failed password for root from 192.168.56.20
+10:00:09 web1 sshd: Failed password for admin from 192.168.56.20
+10:00:15 web1 sshd: Accepted publickey for ada from 192.168.56.1
+10:00:21 web1 sshd: Failed password for test from 192.168.56.20
+10:00:30 web1 sshd: Failed password for root from 192.168.56.20
+10:09:00 web1 sshd: Failed password for ada from 192.168.56.1"""
+def seconds(t): h, m, s = map(int, t.split(":")); return h * 3600 + m * 60 + s
+seen, LIMIT, WINDOW = defaultdict(deque), 5, 60
+for line in log.splitlines():
+    if "Failed password" not in line: continue
+    now, ip = seconds(line.split()[0]), line.split()[-1]
+    q = seen[ip]; q.append(now)
+    while now - q[0] > WINDOW: q.popleft()
+    if len(q) == LIMIT: print(line.split()[0], "ALERT:", LIMIT, "failed logins in", WINDOW, "seconds from", ip)
+print("tries still remembered:", {ip: len(q) for ip, q in seen.items()})
+```
+Output from a real run:
+```text
+10:00:30 ALERT: 5 failed logins in 60 seconds from 192.168.56.20
+tries still remembered: {'192.168.56.20': 5, '192.168.56.1': 1}
+```
+
+**Predict first.** Ada types her password wrong once at 10:09. Does she get an alert? <details><summary>Check your prediction</summary>No. One failure is under the limit. The other address reached five in 29 seconds.</details>
+
+**Trace it.**
+1. Lines that are not failures are skipped.
+2. Each address has its own short memory.
+3. Tries older than a minute are forgotten, so slow typing mistakes never add up.
+4. The fifth try inside the minute is the alert.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+while now - q[0] > ___: q.___()
+```
+<details><summary>Check the blanks</summary><code>WINDOW</code>, <code>popleft</code></details>
+
+### A decoy key rings the bell
+```python
+REAL = {"AK-APP-1": "billing app"}
+DECOY = {"AK-OLD-BACKUP": "fake key, planted in the wiki on 3 December"}
+def use(key, ip):
+    if key in DECOY:
+        print(f"ALARM from {ip}: {DECOY[key]}"); return "denied"
+    return "ok" if key in REAL else "denied"
+for key, ip in (("AK-APP-1", "10.0.1.4"), ("AK-TYPO", "10.0.1.4"), ("AK-OLD-BACKUP", "203.0.113.7")):
+    print(key, "->", use(key, ip))
+```
+Output from a real run:
+```text
+AK-APP-1 -> ok
+AK-TYPO -> denied
+ALARM from 203.0.113.7: fake key, planted in the wiki on 3 December
+AK-OLD-BACKUP -> denied
+```
+
+**Predict first.** Two keys are denied. Which one deserves a phone call at night? <details><summary>Check your prediction</summary>The decoy. A typo happens; nobody uses a planted key by accident.</details>
+
+**Trace it.**
+1. The real key works as usual.
+2. An unknown key is refused quietly, because typos are normal.
+3. The decoy is refused, too, and it also shouts.
+4. The message says where it was planted, so you know where someone has been.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if key in ___:
+```
+<details><summary>Check the blanks</summary><code>DECOY</code></details>
+
 ## Try it
 ### Lab 1: Crypto toolkit on your laptop
 Goal: use hashing, signatures, key pairs and certificates by hand so the theory is concrete.
@@ -1596,6 +1694,20 @@ Goal: connect the running project idea (a small three-tier app: web UI, Node API
 - [ ] Certificates require it
 - [ ] Python depends on it
 > Security work rests on networking and operating-system knowledge.
+
+### Where is it fine to run a deliberately vulnerable app such as DVWA?
+- [ ] On a public cloud server with an open port
+- [ ] On your employer's network, to help them
+- [ ] Anywhere, because it is free
+- [x] On a private lab network that you own
+> It is broken on purpose, so anyone who can reach it can take the machine.
+
+### Why should you not run a normal vulnerability scan against a factory controller?
+- [x] It can stop a machine that moves real things
+- [ ] Factories have no computers
+- [ ] Scans only work on websites
+- [ ] It is too slow
+> Many controllers cannot cope with unexpected traffic, and a stop can hurt people.
 
 ## Cheat sheet
 | Command / term | What it does |

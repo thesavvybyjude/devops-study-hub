@@ -107,7 +107,7 @@ Use `--certificate-identity` (exact) or `--certificate-identity-regexp` (anchore
 <!-- deep: Verify the signer identity and issuer, not just that a signature exists. -->
 
 ### Admission policy: only signed images run
-Signing is useless if nothing checks it. An **admission controller** is the cluster's front door: when someone applies a pod, the API server asks it to allow or reject the request. A policy engine such as **Kyverno** (or Sigstore's policy-controller) can require that every image from your registry carries a valid Cosign signature from your workflow identity.
+Signing is useless if nothing checks it. An **admission controller** is the cluster's front door: when someone applies a pod, the API server asks it to allow or reject the request. A policy engine such as **Kyverno** (or Sigstore's policy-controller) can require that every image from your registry carries a valid Cosign signature from your workflow identity. For the projects you depend on, the **OpenSSF Scorecard** checks habits such as reviewed changes, pinned dependencies and a security policy. Read it as a hint, not as proof.
 
 It can also **rewrite tags to digests** (`mutateDigest`) so that what you verified is exactly what runs. Roll out in **Audit** mode first to see what would be blocked, then switch to **Enforce**. Remember the policy only covers what it matches, so also block images from registries you do not trust. And keep a documented break-glass path for emergencies, with logging.
 

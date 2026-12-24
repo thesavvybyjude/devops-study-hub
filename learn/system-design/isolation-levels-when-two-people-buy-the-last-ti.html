@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Isolation levels: when two people buy the last ticket · System Design, Project by Project · Digital Study Hub</title>
+<meta name="description" content="A database lets many people work at once. Each transaction is a group of changes that happen together or not at all. Isolation decides how much one…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/isolation-levels-when-two-people-buy-the-last-ti.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Isolation levels: when two people buy the last ticket · System Design, Project by Project · Digital Study Hub">
+<meta property="og:description" content="A database lets many people work at once. Each transaction is a group of changes that happen together or not at all. Isolation decides how much one…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/isolation-levels-when-two-people-buy-the-last-ti.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Isolation levels: when two people buy the last ticket · System Design, Project by Project · Digital Study Hub">
+<meta name="twitter:description" content="A database lets many people work at once. Each transaction is a group of changes that happen together or not at all. Isolation decides how much one…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Isolation levels: when two people buy the last ticket", "description": "A database lets many people work at once. Each transaction is a group of changes that happen together or not at all. Isolation decides how much one…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/isolation-levels-when-two-people-buy-the-last-ti.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "System Design, Project by Project", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "System Design, Project by Project", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}, {"@type": "ListItem", "position": 4, "name": "Isolation levels: when two people buy the last ticket", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/isolation-levels-when-two-people-buy-the-last-ti.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">System Design, Project by Project</a></nav>
+<article><h1>Isolation levels: when two people buy the last ticket</h1>
+<p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Isolation is how much two running transactions can notice of each other; for counters and stock, check and change in one statement.</p><p><b>After this page you can:</b></p><ul><li>Put the four isolation levels in order</li><li>Recognise a lost update in code</li><li>Fix it with one statement, a row lock, or a retry</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>Two people read the same whiteboard, both think "one left", and both rub it out. Isolation is the rule about who may touch the board, and when.</p></div>
+<div class="lead"><p>A database lets many people work at once. Each <strong>transaction</strong> is a group of changes that happen together or not at all. <strong>Isolation</strong> decides how much one transaction can notice of another that is still running. More isolation means fewer surprises and more waiting.</p>
+<p>The four standard levels, weakest first:</p>
+<ul>
+<li><strong>Read uncommitted:</strong> you may see changes that are later cancelled (a dirty read). Almost nobody wants this.</li>
+<li><strong>Read committed:</strong> you only see finished changes, but the same question asked twice can give two answers. This is the default in PostgreSQL and Oracle.</li>
+<li><strong>Repeatable read:</strong> what you read stays the same until you finish. This is the default in MySQL's InnoDB.</li>
+<li><strong>Serializable:</strong> the result is as if everyone took turns. The safest. The database may refuse one transaction, and your code must try again.</li>
+</ul>
+<p>The classic bug is the <strong>lost update</strong>. Two buyers both read "1 ticket left", both take one away, and both write zero. Two people have the last ticket. Three good cures: do it in one statement (<code>UPDATE tickets SET left = left - 1 WHERE id = 7 AND left &gt; 0</code> and check that one row changed), lock the row while you work (<code>SELECT ... FOR UPDATE</code>), or use serializable and retry.</p>
+<!-- simple: Two people read the same whiteboard, both think "one left", and both rub it out. Isolation is the rule about who may touch the board, and when. -->
+<!-- deep: Levels with the same name behave differently between databases. PostgreSQL's repeatable read is snapshot isolation: it stops a second read from changing but still allows write skew, where two transactions read the same rows and change different ones. Only serializable stops that. Keep transactions short, whatever the level. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>Levels with the same name behave differently between databases. PostgreSQL's repeatable read is snapshot isolation: it stops a second read from changing but still allows write skew, where two transactions read the same rows and change different ones. Only serializable stops that. Keep transactions short, whatever the level.</p></div>
+<p class="flow"><b>The animation shows:</b> Ada → Musa → Ticket row → One statement → Sold out. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>The lost update, and the one-statement cure</h3><pre tabindex="0"><code class="language-python">import sqlite3
+def shop():
+    db = sqlite3.connect(&quot;:memory:&quot;); db.execute(&quot;create table t (id integer, n integer)&quot;)
+    db.execute(&quot;insert into t values (7, 1)&quot;); return db
+db = shop(); sold = 0
+ada  = db.execute(&quot;select n from t where id = 7&quot;).fetchone()[0]     # both read first
+musa = db.execute(&quot;select n from t where id = 7&quot;).fetchone()[0]
+for seen in (ada, musa):
+    if seen &gt; 0:
+        db.execute(&quot;update t set n = ? where id = 7&quot;, (seen - 1,)); sold += 1
+print(&quot;read, then write: sold&quot;, sold, &quot;of 1&quot;)
+db = shop(); sold = 0
+for buyer in (&quot;ada&quot;, &quot;musa&quot;):
+    done = db.execute(&quot;update t set n = n - 1 where id = 7 and n &gt; 0&quot;).rowcount
+    sold += done; print(buyer, &quot;gets it&quot; if done else &quot;is told: sold out&quot;)
+print(&quot;one statement:    sold&quot;, sold, &quot;of 1&quot;)
+</code></pre>
+<p>Output from a real run:</p>
+<pre tabindex="0"><code class="language-text">read, then write: sold 2 of 1
+ada gets it
+musa is told: sold out
+one statement:    sold 1 of 1
+</code></pre>
+<p><strong>Predict first.</strong> There is one ticket. How many are sold in the first version? <details><summary>Check your prediction</summary>Two. Both buyers read the number before either of them changed it.</details></p>
+<p><strong>Trace it.</strong>
+1. Both buyers read 1 before anyone writes.
+2. Each writes what they worked out from an old number.
+3. The second version checks and changes in one step.
+4. rowcount says if the change happened, so the loser gets an honest answer.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">done = db.execute(&quot;update t set n = n - 1 where id = 7 and n ___ 0&quot;).___
+</code></pre>
+<details><summary>Check the blanks</summary><code>&gt;</code>, <code>rowcount</code></details>
+<h2>Try it</h2><p>Find a place in one of your projects that reads a number, changes it in code and writes it back. Rewrite it as one statement.</p>
+<h2>Exercise</h2><p>Which isolation level behaves as if everyone took turns?</p><pre tabindex="0"><code>___</code></pre><p class="hint">Hint: It is the strictest one.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>You switch to serializable and some transactions now fail with an error. What should your code do?</p><ul><li>Run the whole transaction again<details><summary>Why?</summary><p>Correct. The database refused one to keep the result correct, and a retry normally works.</p></details></li><li>Ignore the error<details><summary>Why?</summary><p>Not this one. Then the change is silently missing.</p></details></li><li>Go back to read uncommitted<details><summary>Why?</summary><p>Not this one. That brings back far worse surprises.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#transaction">Transaction</a></li><li><a href="../glossary/#isolation-level">Isolation level</a></li><li><a href="../glossary/#lost-update">Lost update</a></li><li><a href="../glossary/#deadlock">Deadlock</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#system-design/isolation-levels-when-two-people-buy-the-last-ti">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="choosing-storage-block-file-object-sql-or-nosql.html">❮ Choosing storage: block, file, object, SQL or NoSQL · 8 min</a><a rel="next" href="cqrs-event-sourcing-and-the-outbox.html">CQRS, event sourcing and the outbox · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

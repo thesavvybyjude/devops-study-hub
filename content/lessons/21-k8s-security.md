@@ -147,6 +147,21 @@ Prevention fails sometimes, so you also detect. Enable the **audit log** (an aud
 <!-- simple: Prevention sometimes fails, so keep records and a smoke alarm: audit logs for API actions and runtime tools for odd behaviour. -->
 <!-- deep: An audit policy chooses what to record. Falco or similar watches syscalls. Ship logs off-cluster and alert on high-signal events like exec into pods or secret reads. -->
 
+### Cloud access for pods, with no keys to steal
+Your app in Kubernetes needs to read one S3 bucket. The quick way is an access key in a Secret. That key works from anywhere, never expires, and sooner or later somebody copies it.
+
+The better way is **workload identity**: the pod proves who it is and gets a short-lived pass. The link is the pod's **ServiceAccount**. On Amazon EKS there are two ways to do it:
+
+- **IRSA (IAM roles for service accounts).** The cluster signs a token for the ServiceAccount. AWS trusts the cluster's OIDC address, checks the token, and hands back temporary credentials. You write the trust in the role itself, once per cluster.
+- **EKS Pod Identity.** A small agent on each node does the exchange, and you link a role to a ServiceAccount with one association. There is no OIDC provider to set up, and the same role works in many clusters.
+
+Google Cloud (Workload Identity Federation for GKE) and Azure (Microsoft Entra Workload ID) follow the same idea.
+
+Give each app its **own** ServiceAccount and role. If you give the role to the **node**, every pod on that node gets it, including the one that was just broken into. Then block pods from reaching the node's metadata address, so nobody can borrow the node's role.
+
+<!-- simple: Do not give the app a house key. Let it show its badge at the desk and get a visitor pass that stops working in an hour. -->
+<!-- deep: In IRSA the trust policy must match the exact subject, system:serviceaccount:<namespace>:<name>. A wildcard there lets any pod in the namespace, or the cluster, take the role. On EC2 nodes, require IMDSv2 with a hop limit of 1 to keep ordinary pods away from the node's credentials. -->
+
 ## Commands and examples
 ### Install the local toolkit on Ubuntu
 Use minikube (free, fits 16 GB RAM) for all hands-on work; avoid paid cloud clusters for practice.
@@ -669,6 +684,48 @@ kube-___ run --targets node
 ```
 <details><summary>Check the blanks</summary><code>bench</code></details>
 
+### Who may take this role? Check the subject
+```python
+import fnmatch
+def allowed(trust, token):
+    return token["aud"] == "sts.amazonaws.com" and fnmatch.fnmatch(token["sub"], trust)
+pods = {
+    "invoice app": {"aud": "sts.amazonaws.com", "sub": "system:serviceaccount:shop:invoices"},
+    "debug pod":   {"aud": "sts.amazonaws.com", "sub": "system:serviceaccount:shop:default"},
+    "other team":  {"aud": "sts.amazonaws.com", "sub": "system:serviceaccount:blog:web"},
+}
+for name, trust in (("exact", "system:serviceaccount:shop:invoices"),
+                    ("wildcard", "system:serviceaccount:*")):
+    print(name)
+    for pod, token in pods.items():
+        print("  ", pod, "->", "gets the role" if allowed(trust, token) else "denied")
+```
+Output from a real run:
+```text
+exact
+   invoice app -> gets the role
+   debug pod -> denied
+   other team -> denied
+wildcard
+   invoice app -> gets the role
+   debug pod -> gets the role
+   other team -> gets the role
+```
+
+**Predict first.** How many of the three pods get the role when the trust uses a wildcard? <details><summary>Check your prediction</summary>All three, even the pod from another team.</details>
+
+**Trace it.**
+1. The token says which ServiceAccount the pod runs as.
+2. The audience must be right, so a token meant for another service is refused.
+3. An exact subject lets in one app.
+4. A star lets in everybody the cluster can vouch for.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+return token["___"] == "sts.amazonaws.com" and fnmatch.fnmatch(token["___"], trust)
+```
+<details><summary>Check the blanks</summary><code>aud</code>, <code>sub</code></details>
+
 ## Try it
 ### Lab 1: Prove base64 is not encryption
 Goal: show how easy it is to read a Secret, and how RBAC hides it.
@@ -894,6 +951,13 @@ Goal: take the running project app (a small frontend, backend and Mongo or Postg
 - [ ] It uses disk
 - [ ] It breaks branches
 > A leaked secret must be rotated.
+
+### Why is it risky to give the cloud role to the node instead of the pod?
+- [ ] Nodes cannot use roles
+- [ ] It costs more
+- [x] Every pod on that node can use it
+- [ ] It makes pods restart
+> A broken-into pod would inherit everything the node may do.
 
 ## Cheat sheet
 | Command / term | What it does |
