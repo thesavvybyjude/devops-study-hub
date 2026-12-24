@@ -89,6 +89,7 @@ def chrome(up, body, here=''):
 {body}
 </main>
 <footer>{SITE} · free and open source (MIT code, CC BY lessons) · by {e(AUTHOR)} · updated {UPDATED} · <a href="{REPO}">Source on GitHub</a> · <a href="{REPO}/issues/new/choose">Report a mistake</a></footer>
+<script src="{up}assets/config.js"></script><script src="{up}assets/count.js" defer></script>
 </body>
 </html>
 '''
