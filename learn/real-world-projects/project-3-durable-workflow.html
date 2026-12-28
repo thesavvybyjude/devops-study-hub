@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Agentic project 3: a workflow that survives a restart · Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work · Digital Study Hub</title>
+<meta name="description" content="A cook writes each finished step on the kitchen board. The power goes out, a different cook comes in, reads the board and carries on from step four.…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-3-durable-workflow.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Agentic project 3: a workflow that survives a restart · Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work · Digital Study Hub">
+<meta property="og:description" content="A cook writes each finished step on the kitchen board. The power goes out, a different cook comes in, reads the board and carries on from step four.…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-3-durable-workflow.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Agentic project 3: a workflow that survives a restart · Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work · Digital Study Hub">
+<meta name="twitter:description" content="A cook writes each finished step on the kitchen board. The power goes out, a different cook comes in, reads the board and carries on from step four.…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Agentic project 3: a workflow that survives a restart", "description": "A cook writes each finished step on the kitchen board. The power goes out, a different cook comes in, reads the board and carries on from step four.…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-3-durable-workflow.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/"}, {"@type": "ListItem", "position": 4, "name": "Project 3: Durable workflow", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-3-durable-workflow.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work</a></nav>
+<article><h1>Agentic project 3: a workflow that survives a restart</h1>
+<p class="meta">advanced · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Save the result of every step, wait for people without holding a process, and make retries harmless.</p><p><b>After this page you can:</b></p><ul><li>Explain durable execution</li><li>Pause for a human and resume</li><li>Make a repeated step safe</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>Write each finished step on the board. If the lights go out, the next cook reads the board and carries on.</p></div>
+<div class="lead"><p>A cook writes each finished step on the kitchen board. The power goes out, a different cook comes in, reads the board and carries on from step four. Nobody cooks the rice twice. <strong>Durable execution</strong> is that board for software, and it matters most when a job waits three days for a person to say yes.</p>
+<p><strong>Build it</strong></p>
+<ol>
+<li>Choose a job with a wait: draft a report, ask for approval, publish it.</li>
+<li>First build the idea yourself in thirty lines, so that you know what the tool does for you.</li>
+<li>Then build it for real with <a href="https://docs.temporal.io/">Temporal</a> and its Python SDK: steps become <strong>activities</strong>, the approval is a <strong>signal</strong>, and the workflow waits with <code>workflow.wait_condition</code>.</li>
+<li>Send the question to Slack with a button, and let the button send the signal.</li>
+<li>Kill the worker while it waits. Start it again. Approve.</li>
+</ol>
+<p>The idea, in the standard library:</p>
+<pre tabindex="0"><code class="language-python">import json, sqlite3
+
+class Durable:
+    &quot;&quot;&quot;Remember the result of every finished step, so a restart skips it.&quot;&quot;&quot;
+    def __init__(self, path, run_id):
+        self.db, self.run = sqlite3.connect(path), run_id
+        self.db.execute(&quot;create table if not exists steps(run, name, result, primary key(run, name))&quot;)
+    def step(self, name, fn):
+        row = self.db.execute(&quot;select result from steps where run=? and name=?&quot;, (self.run, name)).fetchone()
+        if row:
+            return json.loads(row[0])             # done before the crash: do not repeat it
+        result = fn()
+        with self.db:
+            self.db.execute(&quot;insert into steps values(?,?,?)&quot;, (self.run, name, json.dumps(result)))
+        return result
+
+class Waiting(Exception): pass
+
+def publish_flow(d, get_approval, log):
+    draft = d.step(&quot;draft&quot;, lambda: log(&quot;writing draft&quot;) or &quot;v1&quot;)
+    def ask():
+        answer = get_approval()
+        if answer is None:
+            raise Waiting                         # stop here, nothing is lost
+        return answer
+    if d.step(&quot;approval&quot;, ask) != &quot;yes&quot;:
+        return &quot;rejected&quot;
+    return d.step(&quot;publish&quot;, lambda: log(&quot;publishing&quot;) or f&quot;published {draft}&quot;)
+</code></pre>
+<p>Run it once with no answer and it stops. Start a <strong>new process</strong> with the answer "yes", and it goes straight to publishing without writing the draft again.</p>
+<p><strong>Prove it works.</strong> Record a video: start, kill the server with <code>kill -9</code>, restart, approve, done. Then show the log with one line for "writing draft".</p>
+<p><strong>Where people go wrong.</strong> A step can finish and the machine can die <strong>before</strong> the result is saved. Then it runs twice. So every step that changes the world needs an <strong>idempotency key</strong>: the payment provider sees the same key and refuses to charge again. And decide what happens when nobody ever answers: remind after a day, cancel after three.</p>
+<!-- simple: Write each finished step on the board. If the lights go out, the next cook reads the board and carries on. -->
+<!-- deep: Temporal stores an event history and replays the workflow code to rebuild its state, so workflow code must be deterministic: no direct clock, random numbers or network calls. Those belong in activities, which are retried and may run more than once. LangGraph checkpointers give a lighter version of the same idea inside one agent. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>Temporal stores an event history and replays the workflow code to rebuild its state, so workflow code must be deterministic: no direct clock, random numbers or network calls. Those belong in activities, which are retried and may run more than once. LangGraph checkpointers give a lighter version of the same idea inside one agent.</p></div>
+<p class="flow"><b>The animation shows:</b> Draft → Wait for yes → Publish → History → Manager. Open the interactive page to watch it move.</p>
+<h2>Try it</h2><p>Save the code, add a few lines that call <code>publish_flow</code> with a <code>get_approval</code> that reads a file called answer.txt, and run it twice: first without the file, then with "yes" in it. Count how often "writing draft" is printed.</p>
+<h2>Exercise</h2><p>Stop a repeated step from charging a customer twice.</p><pre tabindex="0"><code>headers = {&quot;Idempotency-Key&quot;: ___}   # the same value on every retry</code></pre><p class="hint">Hint: Use something that belongs to this run, not a new random value each time.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>A worker crashes after charging a card but before saving that the step is done. What prevents a second charge?</p><ul><li>An idempotency key that is the same on the retry<details><summary>Why?</summary><p>Correct. The payment provider recognises the key and returns the first result.</p></details></li><li>A faster database<details><summary>Why?</summary><p>Not this one. However fast it is, a crash can still land between the two actions.</p></details></li><li>Restarting the worker more slowly<details><summary>Why?</summary><p>Not this one. The retry still charges again unless the provider can recognise it.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#durable-execution">durable execution</a></li><li><a href="../glossary/#idempotency-key">idempotency key</a></li><li><a href="../glossary/#human-in-the-loop">human in the loop</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#real-world-projects/project-3-durable-workflow">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="project-2-screen-using-agent.html">❮ Project 2: Screen-using agent · 8 min</a><a rel="next" href="project-4-tool-writing-agent.html">Project 4: Tool-writing agent · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
+</body>
+</html>

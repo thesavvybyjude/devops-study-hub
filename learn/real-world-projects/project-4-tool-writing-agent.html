@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Agentic project 4: an agent that writes its own tools · Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work · Digital Study Hub</title>
+<meta name="description" content="Give a carpenter a new kind of screw and he makes a screwdriver for it. Every API your agent should use needs a small tool, and writing them by hand does…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-4-tool-writing-agent.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Agentic project 4: an agent that writes its own tools · Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work · Digital Study Hub">
+<meta property="og:description" content="Give a carpenter a new kind of screw and he makes a screwdriver for it. Every API your agent should use needs a small tool, and writing them by hand does…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-4-tool-writing-agent.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Agentic project 4: an agent that writes its own tools · Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work · Digital Study Hub">
+<meta name="twitter:description" content="Give a carpenter a new kind of screw and he makes a screwdriver for it. Every API your agent should use needs a small tool, and writing them by hand does…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Agentic project 4: an agent that writes its own tools", "description": "Give a carpenter a new kind of screw and he makes a screwdriver for it. Every API your agent should use needs a small tool, and writing them by hand does…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-4-tool-writing-agent.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/"}, {"@type": "ListItem", "position": 4, "name": "Project 4: Tool-writing agent", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-4-tool-writing-agent.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work</a></nav>
+<article><h1>Agentic project 4: an agent that writes its own tools</h1>
+<p class="meta">advanced · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Build tools from an API description, test them in a sandbox, and register only what passes.</p><p><b>After this page you can:</b></p><ul><li>Turn an OpenAPI operation into a tool</li><li>Test a generated tool before trusting it</li><li>Know when plain code beats a model</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>The carpenter makes his own screwdriver, but tries it on scrap wood before he touches the customer's table.</p></div>
+<div class="lead"><p>Give a carpenter a new kind of screw and he makes a screwdriver for it. Every API your agent should use needs a small tool, and writing them by hand does not scale. This project reads an API's description, <strong>writes the tool, tests it in a safe place, and adds it to the toolbox only if it passes.</strong></p>
+<p><strong>Build it</strong></p>
+<ol>
+<li>Read an <strong>OpenAPI</strong> file. Start with one you wrote yourself, for a small local API.</li>
+<li>For each operation make a tool: name, description, and typed inputs.</li>
+<li>Generate a test from the description: a valid call, a missing field, a wrong type.</li>
+<li>Run it against a <strong>mock server</strong> in a sandbox with no way out to the internet.</li>
+<li>Register it only when everything passes, and note its version and who approved it.</li>
+</ol>
+<p>You need less AI than you think. When the OpenAPI file is clean, <strong>plain code builds the tool better</strong> and never invents a parameter:</p>
+<pre tabindex="0"><code class="language-python">from urllib.parse import quote
+
+def tool_from(spec, path, method):
+    &quot;&quot;&quot;Build a tool description and a checked request builder from an OpenAPI operation.&quot;&quot;&quot;
+    op = spec[&quot;paths&quot;][path][method]
+    params = {p[&quot;name&quot;]: p for p in op.get(&quot;parameters&quot;, [])}
+    types = {&quot;integer&quot;: int, &quot;string&quot;: str, &quot;boolean&quot;: bool}
+    def build(**kw):
+        for name in kw.keys() - params.keys():
+            raise ValueError(f&quot;unknown parameter: {name}&quot;)
+        url, query = path, {}
+        for name, p in params.items():
+            if name not in kw:
+                if p.get(&quot;required&quot;):
+                    raise ValueError(f&quot;missing: {name}&quot;)
+                continue
+            if type(kw[name]) is not types[p[&quot;schema&quot;][&quot;type&quot;]]:
+                raise ValueError(f&quot;wrong type: {name}&quot;)
+            if p[&quot;in&quot;] == &quot;path&quot;:
+                url = url.replace(&quot;{&quot; + name + &quot;}&quot;, quote(str(kw[name]), safe=&quot;&quot;))
+            else:
+                query[name] = kw[name]
+        return method.upper(), url, query
+    return {&quot;name&quot;: op[&quot;operationId&quot;], &quot;description&quot;: op[&quot;summary&quot;], &quot;build&quot;: build}
+
+spec = {&quot;paths&quot;: {&quot;/orders/{id}&quot;: {&quot;get&quot;: {&quot;operationId&quot;: &quot;get_order&quot;, &quot;summary&quot;: &quot;Get one order&quot;,
+        &quot;parameters&quot;: [{&quot;name&quot;: &quot;id&quot;, &quot;in&quot;: &quot;path&quot;, &quot;required&quot;: True, &quot;schema&quot;: {&quot;type&quot;: &quot;integer&quot;}},
+                       {&quot;name&quot;: &quot;full&quot;, &quot;in&quot;: &quot;query&quot;, &quot;schema&quot;: {&quot;type&quot;: &quot;boolean&quot;}}]}}}}
+tool = tool_from(spec, &quot;/orders/{id}&quot;, &quot;get&quot;)
+print(tool[&quot;build&quot;](id=7, full=True))
+for bad in ({}, {&quot;id&quot;: &quot;7&quot;}, {&quot;id&quot;: 7, &quot;admin&quot;: True}):
+    try: tool[&quot;build&quot;](**bad)
+    except ValueError as e: print(&quot;refused:&quot;, e)
+</code></pre>
+<p>Bring the model in where the documents are messy: turning a web page of prose into a clean description, or writing a better summary so another model picks the right tool.</p>
+<p><strong>Prove it works.</strong> Take ten operations. Report how many tools passed at the first try, how many after one repair, and how many needed you.</p>
+<p><strong>Where people go wrong.</strong> Registering a tool because the code <strong>runs</strong>, not because the answer is <strong>right</strong>. Adding fifty tools, so the model cannot choose between them. And giving a fresh tool write access: start every generated tool as read-only.</p>
+<!-- simple: The carpenter makes his own screwdriver, but tries it on scrap wood before he touches the customer's table. -->
+<!-- deep: Treat generated code as an untrusted contribution: pin it, review it, sign what you register, and keep a list of allowed hosts. Descriptions are part of the attack surface as well, because a malicious API document can carry instructions into the model's context. MCP servers are a standard way to publish the finished tools. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>Treat generated code as an untrusted contribution: pin it, review it, sign what you register, and keep a list of allowed hosts. Descriptions are part of the attack surface as well, because a malicious API document can carry instructions into the model's context. MCP servers are a standard way to publish the finished tools.</p></div>
+<p class="flow"><b>The animation shows:</b> API description → Write tool → Sandbox test → Toolbox → Rejected. Open the interactive page to watch it move.</p>
+<h2>Try it</h2><p>Run the code, then add an <code>enum</code> to a parameter in the spec and make the builder refuse any other value. Write the test first.</p>
+<h2>Exercise</h2><p>Refuse any parameter that the API description does not list.</p><pre tabindex="0"><code>for name in kw.keys() - ___.keys():
+    raise ValueError(name)</code></pre><p class="hint">Hint: It holds the parameters read from the OpenAPI file.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>When is a generated tool ready for the registry?</p><ul><li>When its tests pass in a sandbox, including calls that must be refused<details><summary>Why?</summary><p>Correct. Refusing bad input is half of what makes it safe.</p></details></li><li>When the code runs without an error<details><summary>Why?</summary><p>Not this one. Code can run and still return the wrong thing.</p></details></li><li>When the model says it is finished<details><summary>Why?</summary><p>Not this one. The model&#x27;s opinion is not a test.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#openapi">OpenAPI</a></li><li><a href="../glossary/#tool-registry">tool registry</a></li><li><a href="../glossary/#mock-server">mock server</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#real-world-projects/project-4-tool-writing-agent">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="project-3-durable-workflow.html">❮ Project 3: Durable workflow · 8 min</a><a rel="next" href="project-5-team-with-a-vote.html">Project 5: Team with a vote · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
+</body>
+</html>

@@ -1,11 +1,11 @@
 # Every video script
 
-994 lesson videos and 76 covers. How they work: [docs/VIDEO-SCRIPTS.md](../../docs/VIDEO-SCRIPTS.md).
+1007 lesson videos and 76 covers. How they work: [docs/VIDEO-SCRIPTS.md](../../docs/VIDEO-SCRIPTS.md).
 
 | Module | Lessons | Cover | Lesson time |
 |---|---|---|---|
 | DevOps Introduction & Culture | [12 lessons](01-intro.md) | [cover](../scripts/01-intro.md) | 9 min |
-| Roadmap & Career Path | [15 lessons](02-roadmap.md) | [cover](../scripts/02-roadmap.md) | 11 min |
+| Roadmap & Career Path | [16 lessons](02-roadmap.md) | [cover](../scripts/02-roadmap.md) | 12 min |
 | Computer Fundamentals: How the Machine Works | [10 lessons](75-computer-fundamentals.md) | [cover](../scripts/75-computer-fundamentals.md) | 7 min |
 | Linux for DevOps | [14 lessons](03-linux.md) | [cover](../scripts/03-linux.md) | 11 min |
 | Networking Essentials | [12 lessons](04-networking.md) | [cover](../scripts/04-networking.md) | 9 min |
@@ -78,5 +78,5 @@
 | MLOps and LLMOps: Reproducibility, Registries, Drift, Evaluation and Observability | [11 lessons](63-mlops-llmops.md) | [cover](../scripts/63-mlops-llmops.md) | 11 min |
 | AI Infrastructure: GPUs, Serving, Batching, Quantization, Distributed Training and Cost | [10 lessons](64-ai-infrastructure.md) | [cover](../scripts/64-ai-infrastructure.md) | 10 min |
 | AI Security: Threat Models, Adversarial ML, Privacy, Supply Chain, Red Teaming and Governance | [9 lessons](65-ai-security.md) | [cover](../scripts/65-ai-security.md) | 9 min |
-| Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work | [8 lessons](66-real-world-projects.md) | [cover](../scripts/66-real-world-projects.md) | 8 min |
+| Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work | [20 lessons](66-real-world-projects.md) | [cover](../scripts/66-real-world-projects.md) | 17 min |
 | Agent Evaluation Engineering: Twelve Projects That Prove an Agent Works | [13 lessons](67-agent-evaluation.md) | [cover](../scripts/67-agent-evaluation.md) | 13 min |

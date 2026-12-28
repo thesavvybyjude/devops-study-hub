@@ -371,6 +371,8 @@
     col.insertAdjacentHTML('beforeend', `<p class="lead">Hands-on labs. Each one ends with a <b>Verify</b> step that proves it worked. Tick it off when it passes.</p>`);
     if (M.labsIntro) col.appendChild(md(M.labsIntro));
     M.labs.forEach((l, k) => col.appendChild(labCard(m.id, k, l)));
+    const rb = document.createElement('section'); rb.className = 'md'; col.appendChild(rb);
+    if (window.Sandbox?.realFor) Sandbox.realFor(m.id).then(h => { rb.innerHTML = h; });
     end();
   }
   function labCard(id, k, l) {

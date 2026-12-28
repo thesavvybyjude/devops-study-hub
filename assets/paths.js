@@ -115,7 +115,7 @@
       <aside class="pside">
         <div class="pbox"><h3>Certificates</h3>${p.certs.length ? `<ul>${p.certs.map(certRow).join('')}</ul>` : '<p>No certificate exam for this track. Pass the module exams below each module, or take a certificate exam from a wider path.</p>'}
           <p class="xs">Certificates here are self-assessed completion records from this site, not accredited qualifications.</p><a class="btn ghost" href="#exams">All exams</a></div>
-        ${sims.length ? `<div class="pbox"><h3>Sandboxes</h3><p>Practise in the browser, nothing to install.</p><ul>${sims.map(x => `<li><a href="#sandbox/${x}">${esc(SIMS[x] || x)} simulator</a></li>`).join('')}</ul></div>` : ''}
+        ${sims.length ? `<div class="pbox"><h3>Sandboxes</h3><p>Practise in the browser, nothing to install.</p><ul>${sims.map(x => `<li><a href="#sandbox/${x}">${esc(SIMS[x] || x)} simulator</a></li>`).join('')}<li><a href="#sandbox/real">Real machines on free sites</a></li></ul></div>` : ''}
         <div class="pbox"><h3>Practice</h3><ul><li><a href="#labs">All hands-on labs</a></li><li><a href="#cards">Flashcards</a></li><li><a href="#reference">Command reference</a></li><li><a href="#plan/${p.id}">Hour-by-hour curriculum</a></li><li><a href="#cv/${p.id}">Demo CV for this path</a></li><li><a href="#share">Share your progress</a></li></ul></div>
         <div class="pbox"><h3>Other paths</h3><ul>${all().filter(x => x.id !== p.id).map(x => `<li><a href="#path/${x.id}">${esc(x.title)}</a></li>`).join('')}</ul></div>
       </aside></div></article>`;

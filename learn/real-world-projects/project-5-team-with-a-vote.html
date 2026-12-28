@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Agentic project 5: three agents that must agree · Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work · Digital Study Hub</title>
+<meta name="description" content="When three people pass a message by whispering, the end is nothing like the beginning. When they pass a form with fixed boxes, it arrives whole. Agents…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-5-team-with-a-vote.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Agentic project 5: three agents that must agree · Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work · Digital Study Hub">
+<meta property="og:description" content="When three people pass a message by whispering, the end is nothing like the beginning. When they pass a form with fixed boxes, it arrives whole. Agents…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-5-team-with-a-vote.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Agentic project 5: three agents that must agree · Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work · Digital Study Hub">
+<meta name="twitter:description" content="When three people pass a message by whispering, the end is nothing like the beginning. When they pass a form with fixed boxes, it arrives whole. Agents…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Agentic project 5: three agents that must agree", "description": "When three people pass a message by whispering, the end is nothing like the beginning. When they pass a form with fixed boxes, it arrives whole. Agents…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-5-team-with-a-vote.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/"}, {"@type": "ListItem", "position": 4, "name": "Project 5: Team with a vote", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-5-team-with-a-vote.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work</a></nav>
+<article><h1>Agentic project 5: three agents that must agree</h1>
+<p class="meta">advanced · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Pass typed forms between agents, vote with measured weights, and let real faults veto.</p><p><b>After this page you can:</b></p><ul><li>Define a typed handoff</li><li>Combine votes and vetoes</li><li>Compare a team with a single agent</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>Do not whisper round the table. Fill in the form, sign it, and vote. And if somebody shouts fire, stop voting.</p></div>
+<div class="lead"><p>When three people pass a message by whispering, the end is nothing like the beginning. When they pass a <strong>form with fixed boxes</strong>, it arrives whole. Agents that talk in free text play the whispering game. This project gives them forms, and a fair way to settle an argument.</p>
+<p><strong>Build it</strong></p>
+<ol>
+<li>Three roles: a <strong>Researcher</strong> who gathers facts with sources, a <strong>Coder</strong> who writes the change, a <strong>Reviewer</strong> who looks for faults.</li>
+<li>Define what passes between them with <strong>Pydantic</strong> models. If the form is not valid, it goes back.</li>
+<li>When they disagree, collect <strong>votes with weights</strong>, where the weights come from measured results and not from a feeling.</li>
+<li>Some objections are not up for a vote. A failing test or a security problem is a <strong>veto</strong>.</li>
+<li>Log every form, so you can replay the whole conversation.</li>
+</ol>
+<pre tabindex="0"><code class="language-python">from typing import Literal
+from pydantic import BaseModel, Field, ValidationError
+
+class Vote(BaseModel):
+    agent: Literal[&quot;researcher&quot;, &quot;coder&quot;, &quot;reviewer&quot;]
+    choice: Literal[&quot;ship&quot;, &quot;fix&quot;]
+    reason: str = Field(min_length=10)
+    veto: bool = False
+
+def decide(votes, weights, need=0.6):
+    vetoes = [v.reason for v in votes if v.veto]
+    if vetoes:
+        return &quot;fix&quot;, vetoes
+    total = sum(weights[v.agent] for v in votes)
+    ship = sum(weights[v.agent] for v in votes if v.choice == &quot;ship&quot;) / total
+    if ship &gt;= need:
+        return &quot;ship&quot;, []
+    if ship &lt;= 1 - need:
+        return &quot;fix&quot;, [v.reason for v in votes if v.choice == &quot;fix&quot;]
+    return &quot;ask a human&quot;, [v.reason for v in votes]
+
+w = {&quot;researcher&quot;: 1, &quot;coder&quot;: 1, &quot;reviewer&quot;: 2}
+a = [Vote(agent=&quot;researcher&quot;, choice=&quot;ship&quot;, reason=&quot;both sources agree&quot;),
+     Vote(agent=&quot;coder&quot;, choice=&quot;ship&quot;, reason=&quot;all unit tests pass&quot;),
+     Vote(agent=&quot;reviewer&quot;, choice=&quot;fix&quot;, reason=&quot;no test for an empty list&quot;)]
+print(decide(a, w))
+a[2].veto = True
+print(decide(a, w))
+try: Vote(agent=&quot;coder&quot;, choice=&quot;maybe&quot;, reason=&quot;hm&quot;)
+except ValidationError as e: print(&quot;form refused,&quot;, e.error_count(), &quot;problems&quot;)
+</code></pre>
+<p>An even split does not become a coin toss. It goes to a person, with the reasons.</p>
+<p><strong>Prove it works, and be ready for bad news.</strong> Run the same twenty tasks with <strong>one</strong> good agent. Compare success, cost and time. Very often one agent wins, and saying so in your write-up shows more judgement than a diagram with three robots.</p>
+<p><strong>Where people go wrong.</strong> Three copies of the same model agree with each other's mistakes, so their votes are not independent. Give them different evidence: the Reviewer sees the test output, not the Coder's explanation. And loops where Coder and Reviewer argue for ever need a round limit.</p>
+<!-- simple: Do not whisper round the table. Fill in the form, sign it, and vote. And if somebody shouts fire, stop voting. -->
+<!-- deep: Typed state cuts loss at handoffs, but every handoff still drops context, so pass references to files and test results and not summaries of them. Weights can come from each agent's measured precision on a labelled set. The A2A protocol covers agents owned by different teams; inside one program, plain function calls are enough. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>Typed state cuts loss at handoffs, but every handoff still drops context, so pass references to files and test results and not summaries of them. Weights can come from each agent's measured precision on a labelled set. The A2A protocol covers agents owned by different teams; inside one program, plain function calls are enough.</p></div>
+<p class="flow"><b>The animation shows:</b> Researcher → Coder → Reviewer → Vote → Ship → Fix. Open the interactive page to watch it move.</p>
+<h2>Try it</h2><p>Run the code. Then give the reviewer a weight of 1 and see the first decision change. Write one sentence on where your weights should come from.</p>
+<h2>Exercise</h2><p>Allow only two answers in the form.</p><pre tabindex="0"><code>choice: ___[&quot;ship&quot;, &quot;fix&quot;]</code></pre><p class="hint">Hint: It comes from the typing module.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Your three-agent team solves 14 of 20 tasks. One agent alone solves 15, at a third of the cost. What do you report?</p><ul><li>That the single agent is the better design here, with the numbers<details><summary>Why?</summary><p>Correct. Honest measurement is the skill employers are looking for.</p></details></li><li>That the team is better because it is more advanced<details><summary>Why?</summary><p>Not this one. More parts is not a benefit unless the result improves.</p></details></li><li>Nothing, and you add a fourth agent<details><summary>Why?</summary><p>Not this one. More agents add cost and handoffs, and nothing suggests a gain.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#structured-output">structured output</a></li><li><a href="../glossary/#multi-agent-system">multi-agent system</a></li><li><a href="../glossary/#handoff">handoff</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#real-world-projects/project-5-team-with-a-vote">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="project-4-tool-writing-agent.html">❮ Project 4: Tool-writing agent · 8 min</a><a rel="next" href="project-6-session-checkpoint.html">Project 6: Session checkpoint · 9 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
+</body>
+</html>

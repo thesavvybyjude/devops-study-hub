@@ -5,7 +5,11 @@
   'use strict';
   const D = () => window.DSH, $ = (s, r = document) => r.querySelector(s);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const TABS = [['linux', 'Linux'], ['docker', 'Docker'], ['k8s', 'Kubernetes'], ['network', 'Network'], ['git', 'Git and CI'], ['flow', 'Flow of work'], ['keys', 'Editor keys'], ['review', 'Review queue'], ['docs', 'Docs']];
+  const TABS = [['linux', 'Linux'], ['docker', 'Docker'], ['k8s', 'Kubernetes'], ['network', 'Network'], ['git', 'Git and CI'], ['flow', 'Flow of work'], ['keys', 'Editor keys'], ['review', 'Review queue'], ['docs', 'Docs'], ['real', 'Real machines']];
+  let RB = null;
+  const boxes = async () => RB = RB || await (await fetch('data/realboxes.json')).json();
+  const ext = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}<span class="sr"> (opens in a new tab)</span></a>`;
+  const taskList = (d, ts) => `<ul class="rb-t">${ts.map(([s, n, u, w]) => `<li><b>${ext(u, n)}</b> <small>${d.sites.find(x => x.id === s).name}</small><br>${w}</li>`).join('')}</ul>`;
 
   /* ---------- built-in documentation (also used by man and --help in the simulators) ---------- */
   const DOCS = {
@@ -381,6 +385,20 @@
     $('#df', host).oninput = draw; draw();
   }
 
+  /* ---------- real machines on other sites ---------- */
+  async function real(host) {
+    host.innerHTML = '<p>Loading…</p>';
+    let d; try { d = await boxes(); } catch (e) { host.innerHTML = '<p>Could not load the list. Check your connection and try again.</p>'; return; }
+    const IDX = D().IDX(), name = id => IDX.find(m => m.id === id)?.title || id;
+    host.innerHTML = `<p>When the simulators feel easy, move to a real Linux machine that you may break. These sites belong to other people and open in a new tab. Links checked on ${d.checked}. <a href="#roadmap/free-sandboxes">Read the lesson first</a>.</p>
+      <div class="rb">${d.sites.map(s => `<section class="pbox"><h3>${ext(s.url, s.name)}</h3><p>${s.what}</p><p><b>Best for:</b> ${s.best}</p><p><b>You need:</b> ${s.need}</p></section>`).join('')}</div>
+      <h2>What to practise after each module</h2>${Object.entries(d.tasks).map(([m, ts]) => `<h3><a href="#${m}">${name(m)}</a></h3>${taskList(d, ts)}`).join('')}
+      <h2>House rules</h2><ul><li>Never type a real password, key or token there. The machine is not yours.</li><li>Everything is deleted when the session ends, so keep your notes at home.</li><li>Try for fifteen minutes before you open a hint, and do not publish the answers.</li><li>Play with Docker, which many lists still name, was closed on 1 March 2026.</li></ul>`;
+  }
+  async function realFor(mid) {
+    try { const d = await boxes(), ts = d.tasks[mid]; return ts ? `<h2>Now on a real machine</h2><p>Free sandboxes on other sites that match this module. They open in a new tab. <a href="#sandbox/real">See all of them and the house rules</a>.</p>${taskList(d, ts)}` : ''; } catch (e) { return ''; }
+  }
+
   /* ================= PAGE ================= */
   function page(tab) {
     const main = D().main; tab = TABS.some(t => t[0] === tab) ? tab : 'linux';
@@ -389,7 +407,7 @@
       <p class="lead">Small, simplified practice machines that run in this page. Nothing to install, nothing leaves your browser, and a refresh resets them. They teach the shape of the tools, so check real behaviour in a real lab (see the Toolbox page).</p>
       <div class="sbx-tabs" role="tablist" aria-label="Simulators">${TABS.map(([k, t]) => `<a role="tab" href="#sandbox/${k}" aria-selected="${k === tab}" class="${k === tab ? 'on' : ''}">${t}</a>`).join('')}</div>
       <div class="sbx-body" id="sbb" role="tabpanel"></div>
-      <details class="sbx-note"><summary>What this is and is not</summary><p>These are written for this course and are far smaller than the real tools. They do not boot a real Linux kernel, run real containers or start a real cluster, so some behaviour is approximated and many commands are missing. Real-machine emulators (a full Linux in WebAssembly, a real cluster in the tab, switches and VLANs on real machines) need large downloads and are not included. For those, use the local labs in the modules (Multipass, kind, k3s) or an open-source trainer. There is no AI mentor here, because that would need your own API key.</p></details></article>`;
+      <details class="sbx-note"><summary>What this is and is not</summary><p>These are written for this course and are far smaller than the real tools. They do not boot a real Linux kernel, run real containers or start a real cluster, so some behaviour is approximated and many commands are missing. Real-machine emulators (a full Linux in WebAssembly, a real cluster in the tab, switches and VLANs on real machines) need large downloads and are not included. For those, open the Real machines tab, or use the local labs in the modules (Multipass, kind, k3s). There is no AI mentor here, because that would need your own API key.</p></details></article>`;
     const host = $('#sbb');
     const mk = { linux, docker, k8s, network, git };
     if (mk[tab]) {
@@ -398,7 +416,7 @@
         tools.innerHTML = `<span>Pick a hidden fault:</span> ${sim.faults.map(([k, t]) => `<button class="btn ghost" data-f="${k}">${t}</button>`).join(' ')}`;
         tools.querySelectorAll('button').forEach(b => b.onclick = () => { sim.setFault(b.dataset.f); T.print(`\n--- A new situation was set (${b.dataset.f === 'none' ? 'healthy' : 'a hidden fault'}). Diagnose it. ---`); T.focus(); });
       } : null);
-    } else ({ flow, keys, review, docs })[tab](host);
+    } else ({ flow, keys, review, docs, real })[tab](host);
   }
-  window.Sandbox = { page, _sims: { linux, docker, k8s, network, git } };
+  window.Sandbox = { page, realFor, _sims: { linux, docker, k8s, network, git } };
 })();

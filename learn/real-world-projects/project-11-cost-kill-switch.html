@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Agentic project 11: a brake on spending · Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work · Digital Study Hub</title>
+<meta name="description" content="A taxi has a meter that everyone can see. An agent in a loop is a taxi driving in circles at night with nobody looking. One stuck task can cost more than…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-11-cost-kill-switch.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Agentic project 11: a brake on spending · Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work · Digital Study Hub">
+<meta property="og:description" content="A taxi has a meter that everyone can see. An agent in a loop is a taxi driving in circles at night with nobody looking. One stuck task can cost more than…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-11-cost-kill-switch.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Agentic project 11: a brake on spending · Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work · Digital Study Hub">
+<meta name="twitter:description" content="A taxi has a meter that everyone can see. An agent in a loop is a taxi driving in circles at night with nobody looking. One stuck task can cost more than…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Agentic project 11: a brake on spending", "description": "A taxi has a meter that everyone can see. An agent in a loop is a taxi driving in circles at night with nobody looking. One stuck task can cost more than…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-11-cost-kill-switch.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/"}, {"@type": "ListItem", "position": 4, "name": "Project 11: Cost kill switch", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-11-cost-kill-switch.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work</a></nav>
+<article><h1>Agentic project 11: a brake on spending</h1>
+<p class="meta">advanced · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Check the worst case before each call, fall back to a cheaper model, then stop below the limit.</p><p><b>After this page you can:</b></p><ul><li>Work out the cost of a call beforehand</li><li>Degrade, then stop</li><li>Explain why loops get dearer with each step</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>A meter everyone can see, and a driver who stops before the money runs out, not after.</p></div>
+<div class="lead"><p>A taxi has a meter that everyone can see. An agent in a loop is a taxi driving in circles at night with nobody looking. One stuck task can cost more than a day of normal work. This project puts in the meter <strong>and</strong> the brake.</p>
+<p><strong>Build it</strong></p>
+<ol>
+<li>All model calls go through one small wrapper. No other door.</li>
+<li>Every task gets a budget in money and in steps.</li>
+<li><strong>Before</strong> each call, work out the worst case: what you spent, plus this input, plus the longest answer you allow.</li>
+<li>If that fits, go. If not, try a <strong>smaller model</strong>. If that does not fit either, stop politely and return what you have.</li>
+<li>Record cost per task, so tomorrow's budget comes from facts.</li>
+</ol>
+<pre tabindex="0"><code class="language-python">class OverBudget(Exception): pass
+
+class Meter:
+    &quot;&quot;&quot;Prices are per million tokens. Example numbers: put your provider's current prices here.&quot;&quot;&quot;
+    def __init__(self, budget, prices, max_calls=25):
+        self.budget, self.prices, self.max_calls = budget, prices, max_calls
+        self.spent, self.calls = 0.0, 0
+    def cost(self, model, tokens_in, tokens_out):
+        i, o = self.prices[model]
+        return (tokens_in * i + tokens_out * o) / 1e6
+    def choose(self, tokens_in, max_out, order):
+        if self.calls &gt;= self.max_calls:
+            raise OverBudget(&quot;too many calls, probably a loop&quot;)
+        for model in order:                           # best first, cheapest last
+            if self.spent + self.cost(model, tokens_in, max_out) &lt;= self.budget:
+                return model
+        raise OverBudget(f&quot;stopped at {self.spent:.2f}&quot;)
+    def record(self, model, tokens_in, tokens_out):
+        self.spent += self.cost(model, tokens_in, tokens_out); self.calls += 1
+
+m = Meter(0.50, {&quot;big&quot;: (5, 25), &quot;small&quot;: (0.5, 2.5)})
+used, context = [], 8_000
+try:
+    while True:                                       # an agent that never finishes
+        model = m.choose(context, 1_000, [&quot;big&quot;, &quot;small&quot;])
+        used.append(model); m.record(model, context, 800); context += 3_000
+except OverBudget as e:
+    print(&quot;big:&quot;, used.count(&quot;big&quot;), &quot;small:&quot;, used.count(&quot;small&quot;), &quot;|&quot;, e)
+</code></pre>
+<p>Notice why loops get expensive: the whole conversation is sent again on every step, so <strong>each step costs more than the last.</strong></p>
+<p><strong>Prove it works.</strong> Make an agent that never stops, and show that it ends below the limit every time, also with ten running side by side. Then show what the brake costs you: how many honest tasks were cut short?</p>
+<p><strong>Where people go wrong.</strong> Checking <strong>after</strong> the call, when the money is already gone. Two workers that both see "enough left" and both spend it, so reserve the amount in one shared place. Falling back to a small model without saying so. And one budget for everything: a password reset and a legal review do not cost the same.</p>
+<!-- simple: A meter everyone can see, and a driver who stops before the money runs out, not after. -->
+<!-- deep: Output length is unknown before a call, so reserve with the maximum and give back the difference afterwards. Cached input, reasoning tokens and tool calls may be billed differently, so read the usage field in the reply and check it against the invoice. Keep a second limit in the provider's console in case your own code fails. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>Output length is unknown before a call, so reserve with the maximum and give back the difference afterwards. Cached input, reasoning tokens and tool calls may be billed differently, so read the usage field in the reply and check it against the invoice. Keep a second limit in the provider's console in case your own code fails.</p></div>
+<p class="flow"><b>The animation shows:</b> Agent loop → Meter → Big model → Small model → Stop. Open the interactive page to watch it move.</p>
+<h2>Try it</h2><p>Run the code. Then set the context growth to 0 and compare how many calls fit. That difference is what a growing conversation costs you.</p>
+<h2>Exercise</h2><p>Decide before the money is spent.</p><pre tabindex="0"><code>if self.spent + self.cost(model, tokens_in, ___) &lt;= self.budget:</code></pre><p class="hint">Hint: Use the longest answer you allow, because you do not know the real length yet.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Ten workers share one budget. Each checks that enough is left, and then calls the model. What can go wrong?</p><ul><li>They all see the same money and spend it ten times<details><summary>Why?</summary><p>Correct. Reserve the amount in one shared step before the call.</p></details></li><li>Nothing, because each one checks<details><summary>Why?</summary><p>Not this one. The checks happen at the same moment, before anybody has written down the cost.</p></details></li><li>The model gets slower<details><summary>Why?</summary><p>Not this one. Speed is not the problem here. The budget is.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#token-budget">token budget</a></li><li><a href="../glossary/#model-routing">model routing</a></li><li><a href="../glossary/#finops">FinOps</a></li><li><a href="../glossary/#circuit-breaker">circuit breaker</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#real-world-projects/project-11-cost-kill-switch">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="project-10-tool-output-filter.html">❮ Project 10: Tool-output filter · 9 min</a><a rel="next" href="project-12-shadow-release-gate.html">Project 12: Shadow release gate · 9 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
+</body>
+</html>

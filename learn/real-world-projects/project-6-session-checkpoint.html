@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Agentic project 6: pack up a session and open it elsewhere · Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work · Digital Study Hub</title>
+<meta name="description" content="You move house. You do not carry the walls. You take what matters, label the boxes, and write down where the rest is stored. An agent with a very long…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-6-session-checkpoint.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Agentic project 6: pack up a session and open it elsewhere · Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work · Digital Study Hub">
+<meta property="og:description" content="You move house. You do not carry the walls. You take what matters, label the boxes, and write down where the rest is stored. An agent with a very long…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-6-session-checkpoint.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Agentic project 6: pack up a session and open it elsewhere · Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work · Digital Study Hub">
+<meta name="twitter:description" content="You move house. You do not carry the walls. You take what matters, label the boxes, and write down where the rest is stored. An agent with a very long…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Agentic project 6: pack up a session and open it elsewhere", "description": "You move house. You do not carry the walls. You take what matters, label the boxes, and write down where the rest is stored. An agent with a very long…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-6-session-checkpoint.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/"}, {"@type": "ListItem", "position": 4, "name": "Project 6: Session checkpoint", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-6-session-checkpoint.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work</a></nav>
+<article><h1>Agentic project 6: pack up a session and open it elsewhere</h1>
+<p class="meta">advanced · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>Keep rules word for word, summarise the rest, point to files, and measure what was lost.</p><p><b>After this page you can:</b></p><ul><li>Separate exact facts from summaries</li><li>Explain why lossless compression of a session is a false claim</li><li>Measure what a checkpoint loses</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>Pack what matters, label the boxes, and note where the rest is. Nobody carries the walls.</p></div>
+<div class="lead"><p>You move house. You do not carry the walls. You take what matters, label the boxes, and write down where the rest is stored. An agent with a very long conversation has to do the same.</p>
+<p><strong>First, an honest correction.</strong> You will see this project described as squeezing a million tokens into a tiny "latent state" and restoring it <strong>flawlessly</strong> on another GPU cluster. That is not possible: far less information cannot hold all of the original, and a model's internal state only fits the exact same model and software. If you claim it in an interview, a good engineer will stop you there. What you <strong>can</strong> build is this, and it is genuinely useful:</p>
+<ul>
+<li><strong>A checkpoint in text.</strong> Goal, decisions, open questions, facts with their sources, and pointers to full files. It works on any model, and it loses detail <strong>on purpose</strong>.</li>
+<li><strong>KV cache reuse.</strong> Serving engines can keep the internal state of a long prompt and load it again, so nothing is computed twice. It is exact, large, and works only with the same model and settings. It saves time, not memory.</li>
+</ul>
+<p><strong>Build the first one</strong></p>
+<ol>
+<li>Split what the agent knows into <strong>must keep word for word</strong> (the user's rules, numbers, names, decisions) and <strong>may be shortened</strong>.</li>
+<li>Store large results as files and keep only a pointer with a checksum.</li>
+<li>Write the checkpoint as JSON with a version number.</li>
+<li>Open it in a new process, on another model, and carry on.</li>
+</ol>
+<pre tabindex="0"><code class="language-python">import hashlib, json
+
+def pack(messages, facts, files, summarize, keep_last=4):
+    old, recent = messages[:-keep_last], messages[-keep_last:]
+    return json.dumps({
+        &quot;version&quot;: 1,
+        &quot;facts&quot;: facts,                                   # word for word, never summarised
+        &quot;summary&quot;: summarize(old) if old else &quot;&quot;,
+        &quot;recent&quot;: recent,
+        &quot;files&quot;: {n: hashlib.sha256(b).hexdigest() for n, b in files.items()},
+    })
+
+def unpack(blob, load_file):
+    c = json.loads(blob)
+    assert c[&quot;version&quot;] == 1, &quot;unknown checkpoint version&quot;
+    changed = [n for n, digest in c[&quot;files&quot;].items()
+               if hashlib.sha256(load_file(n)).hexdigest() != digest]
+    return c, changed                                     # tell the agent what changed meanwhile
+
+chat = [f&quot;message {i}&quot; for i in range(200)]
+facts = {&quot;budget&quot;: &quot;20,000 naira&quot;, &quot;never&quot;: &quot;email the customer&quot;}
+files = {&quot;log.txt&quot;: b&quot;x&quot; * 50_000}
+blob = pack(chat, facts, files, lambda old: f&quot;{len(old)} earlier messages about the refund bug&quot;)
+state, changed = unpack(blob, files.get)
+print(len(blob), &quot;characters;&quot;, state[&quot;facts&quot;], &quot;changed:&quot;, changed)
+</code></pre>
+<p><strong>Prove it works.</strong> Plant twenty facts early in a long session. Pack, open on a <strong>different</strong> model, and ask about all twenty. Report how many survived, how big the checkpoint is and what it saves. Show the misses too.</p>
+<p><strong>Where people go wrong.</strong> Summarising the user's rules, so "never email the customer" quietly turns into "customer contact was discussed". And packing passwords into a file that then travels.</p>
+<!-- simple: Pack what matters, label the boxes, and note where the rest is. Nobody carries the walls. -->
+<!-- deep: Compaction is lossy compression chosen by a model. Prompt caching and KV offloading are lossless but tied to identical weights, tokenizer, precision and engine layout. Prefix caching pays off only when the beginning of the prompt is byte-for-byte the same, so put stable text first. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>Compaction is lossy compression chosen by a model. Prompt caching and KV offloading are lossless but tied to identical weights, tokenizer, precision and engine layout. Prefix caching pays off only when the beginning of the prompt is byte-for-byte the same, so put stable text first.</p></div>
+<p class="flow"><b>The animation shows:</b> Long chat → Rules and facts → Summary → File pointers → Checkpoint → New model. Open the interactive page to watch it move.</p>
+<h2>Try it</h2><p>Run the code. Change <code>files["log.txt"]</code> before you unpack, and check that the file appears in <code>changed</code>. Then add a fact and prove that it survives.</p>
+<h2>Exercise</h2><p>Which part of the checkpoint must never be summarised?</p><pre tabindex="0"><code>&quot;___&quot;: facts,   # word for word</code></pre><p class="hint">Hint: The user&#x27;s rules and numbers live here.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>A post says a 1M-token session can be compressed to 4k and restored perfectly on any GPU. What is wrong?</p><ul><li>Much less information cannot hold every detail, and internal state fits only the same model and software<details><summary>Why?</summary><p>Correct. You can keep what matters, but you have to choose and then measure the loss.</p></details></li><li>Nothing, if the GPU is fast enough<details><summary>Why?</summary><p>Not this one. Speed does not bring back information that was thrown away.</p></details></li><li>It only works with a paid model<details><summary>Why?</summary><p>Not this one. Price does not change what compression can do.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#context-compaction">context compaction</a></li><li><a href="../glossary/#kv-cache">KV cache</a></li><li><a href="../glossary/#checkpoint">checkpoint</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#real-world-projects/project-6-session-checkpoint">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="project-5-team-with-a-vote.html">❮ Project 5: Team with a vote · 8 min</a><a rel="next" href="project-7-approval-digest.html">Project 7: Approval digest · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
+</body>
+</html>

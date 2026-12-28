@@ -93,6 +93,31 @@ Every lesson in this hub ends with a lab that takes one app through that lesson'
 <!-- simple: Use one app all the way through, like building one house room by room instead of starting ten houses. Each lesson adds a new part: version control, a container, a pipeline, cloud, monitoring. At the end you have a finished thing that you can show. -->
 <!-- deep: A single running project makes every lab cumulative. A small status-board API is enough, because the interesting work is the delivery around it. The project becomes the portfolio evidence and the test bed for every later tool. -->
 
+### Free sandboxes: practise on real machines without a cloud bill
+You learn to drive in a car, not from the manual. The simulators on this site are the car park: safe, small, always there. Sooner or later you need the road, a **real Linux machine that you may break**. These give you one in the browser, for nothing.
+
+| Sandbox | What you get | Before you start |
+|---|---|---|
+| [Killercoda](https://killercoda.com/playgrounds) | Ubuntu and Kubernetes machines, plus guided scenarios | about an hour per session; a free account may ask for a card once to check that you are a real person |
+| [SadServers](https://sadservers.com/scenarios) | a broken Linux server that you must repair, with a timer | many are free, some need only an email address, some are paid |
+| [iximiuz Labs](https://labs.iximiuz.com/playgrounds) | Docker and Kubernetes playgrounds | free account with limits |
+| [OverTheWire Bandit](https://overthewire.org/wargames/bandit/) | a Linux game played over SSH, level by level | you need a terminal: `ssh bandit0@bandit.labs.overthewire.org -p 2220` |
+| [AWS Cloud Quest](https://aws.amazon.com/training/digital/aws-cloud-quest/) | a game where you solve tasks with real AWS services | a free AWS Skill Builder account; some roles need a subscription |
+
+Many lists still recommend **Play with Docker**. Its makers closed it on 1 March 2026. Use iximiuz Labs or Killercoda in its place.
+
+**An order that works.** Start with Bandit, ten minutes a day, until commands feel natural. Then one SadServers problem after each Linux or Docker lesson. Then Killercoda while you study Kubernetes. Cloud Quest goes with the AWS module. Open a module's **Labs** page here and you will find the exact scenarios that match it.
+
+Four rules on somebody else's machine:
+
+1. **Never paste a real password, key or token.** You do not own that machine.
+2. **Everything disappears** when the session ends. Keep your commands in a notes file on your own computer.
+3. **Try for fifteen minutes before you look at a hint.** The struggle is the lesson.
+4. **Do not publish answers.** Write about how you thought, not the password for level 12.
+
+<!-- simple: The simulator is the car park and these are the road. Go and scratch a car that is not yours to repair. -->
+<!-- deep: Playgrounds hand you a short-lived virtual machine or micro-VM, so root access is safe for them to give. Limits on time and outgoing network traffic are there to stop abuse. For work that must last longer than a session, use Multipass, kind or k3s on your own machine. Free plans change, so check the site's own page. -->
+
 ### The skills tracker: study the gaps, not the whole list
 A skills tracker is a plain file listing each module with a status (not started, learning, built, can teach) and the evidence (a repo link or a lab result). It stops two problems: forgetting what you already know and mistaking watching for knowing. The rule is that a topic only moves to "built" when evidence exists. A repeated review (one hour weekly) is more effective than long weekend binges.
 
@@ -102,8 +127,8 @@ A skills tracker is a plain file listing each module with a status (not started,
 ### Status of the popular 2027 roadmap items in this hub
 The merged DevOps roadmap lists sixteen areas. This hub covers most of them, and it is honest about the rest.
 - Covered by lessons: Linux, networking, Git, CI/CD with Jenkins, GitHub Actions and GitLab, Docker, Kubernetes including Helm, Kustomize, Gateway API and autoscaling, Terraform with remote state, Ansible, GitOps with Argo CD or Flux, Prometheus, Loki and OpenTelemetry, SLOs and incident response, DevSecOps, service mesh and API gateways, FinOps and chaos engineering (basics in the AWS, SRE and Enterprise modules), and AI agents with MCP and RAG.
-- Partial: Python for DevOps (you use Python in many labs; [Programming Basics for AI](#ai-programming) is the closest dedicated module) and GCP ([Azure, GCP & Serverless](#cloud-other) gives the map, not a deep dive). Subnetting, DHCP and NAT now have [their own module](#ip-addressing-dhcp-nat).
-- Lighter coverage: platform engineering has one page in [Enterprise DevOps](#enterprise), and GPU serving is in [AI Infrastructure](#ai-infrastructure). Running Backstage in production and deep multi-cluster operations have no lesson yet, so treat them as topics for after your first job.
+- Added in December 2026: [Python for operations scripts](#scripting/python-for-ops-scripts), KEDA and Karpenter, EKS, AKS and GKE compared, high availability and disaster recovery, FinOps, [models and GPUs on Kubernetes](#ai-devops/running-llms-on-kubernetes), and AI coding tools.
+- Lighter coverage: GCP ([Azure, GCP & Serverless](#cloud-other) gives the map, not a deep dive), and platform engineering, which has two pages in [Enterprise DevOps](#enterprise). Running Backstage in production and deep multi-cluster operations have no lesson yet, so treat them as topics for after your first job.
 
 <!-- simple: The famous roadmaps list many topics. This hub tells you plainly which ones have lessons and which do not yet, so you do not waste time looking for something that is not here. -->
 <!-- deep: The status list separates areas covered by lessons from areas covered only by pointers. Being explicit about gaps lets a learner supplement from official documentation. Tool lists change quickly, so check current versions before relying on a name. -->

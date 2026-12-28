@@ -237,6 +237,14 @@ def build():
             bank.append({'i': f"{q['m']}:x{n}", 'm': q['m'], 'd': q['d'], 'q': q['q'], 'o': q['o'], 'a': 0, 'e': q['ex']})
     json.dump(bank, open(os.path.join(OUT, 'exam-bank.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     print(f"{len(bank)} exam questions")
+    # Real practice machines on other sites: content/realboxes.json, checked against the modules and copied to data/.
+    rb = json.load(open(os.path.join(C, 'realboxes.json')))
+    sites = {s['id'] for s in rb['sites']}
+    for mid, ts in rb['tasks'].items():
+        if mid not in ids: problems.append(f'realboxes.json: unknown module {mid}')
+        for t in ts:
+            if len(t) != 4 or t[0] not in sites or not t[2].startswith('https://'): problems.append(f'realboxes.json: {mid}: bad entry {t[:2]}')
+    json.dump(rb, open(os.path.join(OUT, 'realboxes.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     lib = os.path.join(C, 'library.json')
     if os.path.exists(lib):
         open(os.path.join(OUT, 'library.json'), 'w').write(open(lib).read())

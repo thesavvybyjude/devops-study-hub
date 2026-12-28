@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Agentic project 12: test the new agent in the shadow of the old · Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work · Digital Study Hub</title>
+<meta name="description" content="A new pilot sits beside the captain for a while. She makes every decision on paper and touches nothing. Afterwards they compare. This project does the…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-12-shadow-release-gate.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Agentic project 12: test the new agent in the shadow of the old · Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work · Digital Study Hub">
+<meta property="og:description" content="A new pilot sits beside the captain for a while. She makes every decision on paper and touches nothing. Afterwards they compare. This project does the…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-12-shadow-release-gate.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Agentic project 12: test the new agent in the shadow of the old · Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work · Digital Study Hub">
+<meta name="twitter:description" content="A new pilot sits beside the captain for a while. She makes every decision on paper and touches nothing. Afterwards they compare. This project does the…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Agentic project 12: test the new agent in the shadow of the old", "description": "A new pilot sits beside the captain for a while. She makes every decision on paper and touches nothing. Afterwards they compare. This project does the…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-12-shadow-release-gate.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/"}, {"@type": "ListItem", "position": 4, "name": "Project 12: Shadow release gate", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-12-shadow-release-gate.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work</a></nav>
+<article><h1>Agentic project 12: test the new agent in the shadow of the old</h1>
+<p class="meta">advanced · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>Replay saved requests to guard the merge, shadow live ones to guard the release, and compare actions.</p><p><b>After this page you can:</b></p><ul><li>Compare two agents by their tool calls</li><li>Separate the merge gate from the release gate</li><li>Keep a shadow run harmless</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>The new pilot sits beside the captain, writes down what she would do, and touches nothing.</p></div>
+<div class="lead"><p>A new pilot sits beside the captain for a while. She makes every decision on paper and touches nothing. Afterwards they compare. This project does the same for a new version of an agent: it sees <strong>real</strong> requests, its actions are <strong>not carried out</strong>, and you compare what it <strong>did</strong>, not only what it said.</p>
+<p><strong>Build it</strong></p>
+<ol>
+<li>Record each run as a <strong>trajectory</strong>: the list of tool calls with their inputs.</li>
+<li><strong>On every pull request</strong>, replay saved requests and compare with the approved version. This is the part that can block a merge.</li>
+<li><strong>After the merge, before the release</strong>, copy about 5% of live requests to the new version. Users only ever see the old one's answer.</li>
+<li>In the shadow, tools that write are replaced by fakes.</li>
+<li>Compare, and block the release when the differences pass a limit you chose beforehand.</li>
+</ol>
+<p>Posts often say that shadow traffic blocks the merge. In practice there are two gates: saved requests guard the <strong>merge</strong>, live copies guard the <strong>release</strong>.</p>
+<pre tabindex="0"><code class="language-python">import hashlib
+
+def in_shadow(request_id, percent=5):
+    &quot;&quot;&quot;The same request always gets the same answer, so results can be repeated.&quot;&quot;&quot;
+    return int(hashlib.sha256(request_id.encode()).hexdigest(), 16) % 100 &lt; percent
+
+WRITES = {&quot;refund&quot;, &quot;send_email&quot;, &quot;delete&quot;}
+
+def compare(old, new):
+    &quot;&quot;&quot;Each trajectory is a list of (tool, inputs).&quot;&quot;&quot;
+    a, b = [t for t, _ in old], [t for t, _ in new]
+    if [c for c in old if c[0] in WRITES] != [c for c in new if c[0] in WRITES]:
+        return &quot;dangerous&quot;                # a different action on the world
+    if a == b: return &quot;same&quot;
+    return &quot;same tools, other order&quot; if sorted(a) == sorted(b) else &quot;different path&quot;
+
+def gate(pairs, max_different=0.10):
+    results = [compare(o, n) for o, n in pairs]
+    bad, diff = results.count(&quot;dangerous&quot;), results.count(&quot;different path&quot;) / len(results)
+    return (&quot;BLOCK&quot; if bad or diff &gt; max_different else &quot;PASS&quot;), bad, round(diff, 2)
+
+look, refund = (&quot;find_order&quot;, {&quot;id&quot;: 7}), (&quot;refund&quot;, {&quot;id&quot;: 7, &quot;amount&quot;: 20})
+same = [([look, refund], [look, refund])] * 19
+print(gate(same + [([look, refund], [look, (&quot;refund&quot;, {&quot;id&quot;: 7, &quot;amount&quot;: 200})])]))
+print(gate(same + [([look], [look, look])]))
+print(sum(in_shadow(f&quot;req-{i}&quot;) for i in range(10_000)), &quot;of 10000 in the shadow&quot;)
+</code></pre>
+<p>A different path is not always worse. The new agent may have found a shorter one. So read a sample by hand, and put approved changes into the new baseline.</p>
+<p><strong>Prove it works.</strong> Break the new version on purpose in three ways: a wrong amount, a skipped check, an extra step. Show which gate catches each one.</p>
+<p><strong>Where people go wrong.</strong> Shadow runs that send a <strong>real</strong> email. Comparing the text of answers word for word, so that everything looks different. Forgetting that agents vary: compare the old version <strong>with itself</strong> first, and that is your normal noise. And copying personal data into a test system without permission.</p>
+<!-- simple: The new pilot sits beside the captain, writes down what she would do, and touches nothing. -->
+<!-- deep: Compare paired runs on the same requests, and repeat them to separate noise from change. Score with an edit distance over tool calls and strict equality on writes. A shadow run doubles the cost of the sample and sees no user reaction, so follow it with a small canary. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>Compare paired runs on the same requests, and repeat them to separate noise from change. Score with an edit distance over tool calls and strict equality on writes. A shadow run doubles the cost of the sample and sees no user reaction, so follow it with a small canary.</p></div>
+<p class="flow"><b>The animation shows:</b> Live request → Old agent → New agent → Real world → Fake tools → Compare. Open the interactive page to watch it move.</p>
+<h2>Try it</h2><p>Run the code. Then make the new agent skip <code>find_order</code> before the refund, and see what the gate says. Decide whether you agree with it.</p>
+<h2>Exercise</h2><p>Pick the same 5 percent every time you run it.</p><pre tabindex="0"><code>int(hashlib.sha256(request_id.encode()).hexdigest(), 16) % 100 &lt; ___</code></pre><p class="hint">Hint: Out of one hundred.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>In a shadow run the new agent decides to send a refund. What should happen?</p><ul><li>A fake tool records it and no money moves<details><summary>Why?</summary><p>Correct. The decision is what you want to compare, not its effect.</p></details></li><li>The refund is sent, because the request was real<details><summary>Why?</summary><p>Not this one. The old agent already handled it, so the customer would be paid twice.</p></details></li><li>The run is stopped<details><summary>Why?</summary><p>Not this one. Then you would never learn what the new version does in these cases.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#shadow-traffic">shadow traffic</a></li><li><a href="../glossary/#trajectory">trajectory</a></li><li><a href="../glossary/#regression-gate">regression gate</a></li><li><a href="../glossary/#canary-release">canary release</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#real-world-projects/project-12-shadow-release-gate">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="project-11-cost-kill-switch.html">❮ Project 11: Cost kill switch · 8 min</a><a rel="next" href="../agent-evaluation/anatomy-of-an-agent-eval-tasks-trials-transcript.html">Anatomy of an agent eval: tasks, trials, transcripts, outcomes and graders · 10 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
+</body>
+</html>

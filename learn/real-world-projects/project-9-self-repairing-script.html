@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Agentic project 9: code that reads its own error · Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work · Digital Study Hub</title>
+<meta name="description" content="A child who falls off a bicycle does not start again from the bicycle shop. She looks at what went wrong, leans the other way, and tries again. A stack…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-9-self-repairing-script.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Agentic project 9: code that reads its own error · Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work · Digital Study Hub">
+<meta property="og:description" content="A child who falls off a bicycle does not start again from the bicycle shop. She looks at what went wrong, leans the other way, and tries again. A stack…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-9-self-repairing-script.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Agentic project 9: code that reads its own error · Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work · Digital Study Hub">
+<meta name="twitter:description" content="A child who falls off a bicycle does not start again from the bicycle shop. She looks at what went wrong, leans the other way, and tries again. A stack…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Agentic project 9: code that reads its own error", "description": "A child who falls off a bicycle does not start again from the bicycle shop. She looks at what went wrong, leans the other way, and tries again. A stack…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-9-self-repairing-script.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/"}, {"@type": "ListItem", "position": 4, "name": "Project 9: Self-repairing script", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-9-self-repairing-script.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work</a></nav>
+<article><h1>Agentic project 9: code that reads its own error</h1>
+<p class="meta">advanced · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Feed the error back, allow small fixes and few tries, protect the tests, then call a person.</p><p><b>After this page you can:</b></p><ul><li>Build a repair loop with limits</li><li>Spot a fake fix</li><li>Decide where self-repair is allowed</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>Fall, look why, lean the other way, try again. After three falls, call somebody.</p></div>
+<div class="lead"><p>A child who falls off a bicycle does not start again from the bicycle shop. She looks at what went wrong, leans the other way, and tries again. A <strong>stack trace</strong> tells you exactly where the fall happened. This project gives it back to the model and lets it try again, a <strong>limited</strong> number of times.</p>
+<p><strong>Build it</strong></p>
+<ol>
+<li>Run the program in the cage from project 8, with a test that knows the right answer.</li>
+<li>On failure collect the last lines of the trace, the failing line and the values around it.</li>
+<li>Ask for the <strong>smallest</strong> change that fixes it.</li>
+<li>Check the change: does it touch only the allowed file? Did it leave the tests alone?</li>
+<li>Run again. After three tries, stop and hand a person everything you learned.</li>
+</ol>
+<pre tabindex="0"><code class="language-python">import subprocess, sys
+
+def attempt(code, test, seconds=5):
+    p = subprocess.run([sys.executable, &quot;-I&quot;, &quot;-c&quot;, code + &quot;\n&quot; + test],
+                       capture_output=True, text=True, timeout=seconds)
+    return p.returncode == 0, &quot;\n&quot;.join(p.stderr.strip().splitlines()[-3:])
+
+def repair(code, test, fix, tries=3):
+    seen = set()
+    for n in range(1, tries + 1):
+        ok, error = attempt(code, test)
+        if ok:
+            return code, f&quot;passed on try {n}&quot;
+        if error in seen:
+            return None, f&quot;same error twice, asking a human: {error.splitlines()[-1]}&quot;
+        seen.add(error)
+        code = fix(code, error)
+    return None, &quot;out of tries, asking a human&quot;
+
+broken = &quot;def mean(xs): return sum(xs) / len(xs)&quot;
+test = &quot;assert mean([2, 4]) == 3\nassert mean([]) == 0&quot;
+def fix(code, error):                       # stands in for the model
+    if &quot;ZeroDivisionError&quot; in error:
+        return &quot;def mean(xs): return sum(xs) / len(xs) if xs else 0&quot;
+    return code
+
+print(repair(broken, test, fix)[1])
+print(repair(broken, test, lambda code, error: code)[1])
+</code></pre>
+<p>The second line shows the brake: the same error twice means it is guessing, so it stops.</p>
+<p><strong>Prove it works.</strong> Take thirty small programs, break each in a known way, and report how many were repaired in one, two or three tries. Then check by hand how many of those "repairs" were <strong>right</strong>, and not only passing.</p>
+<p><strong>Where people go wrong.</strong> The easiest way to turn a test green is to delete it, or to wrap everything in <code>try: ... except: pass</code>. Look for both. Use this on scripts and pull requests, never to patch a running production system by itself at two in the morning. There it may collect the evidence and draft a fix, and a person decides.</p>
+<!-- simple: Fall, look why, lean the other way, try again. After three falls, call somebody. -->
+<!-- deep: Tests decide what fixed means, so weak tests produce confident wrong repairs. Hidden tests that the model never sees catch overfitting. Local variable values can contain personal data or secrets, so clean the trace before it goes into a prompt. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>Tests decide what fixed means, so weak tests produce confident wrong repairs. Hidden tests that the model never sees catch overfitting. Local variable values can contain personal data or secrets, so clean the trace before it goes into a prompt.</p></div>
+<p class="flow"><b>The animation shows:</b> Run and test → Stack trace → Model → Check change → Human. Open the interactive page to watch it move.</p>
+<h2>Try it</h2><p>Run the code. Then write a <code>fix</code> that cheats by returning code that makes any test pass, and add a check that catches it.</p>
+<h2>Exercise</h2><p>Stop when the model is only guessing.</p><pre tabindex="0"><code>if error in ___:
+    return None, &quot;same error twice&quot;</code></pre><p class="hint">Hint: A set of the errors from earlier tries.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>The agent made the failing test pass by deleting the assertion. How do you prevent it?</p><ul><li>Do not let it change the tests, and check the change before it runs<details><summary>Why?</summary><p>Correct. The judge must stay outside the reach of the one being judged.</p></details></li><li>Give it more tries<details><summary>Why?</summary><p>Not this one. More tries give it more chances to find the same shortcut.</p></details></li><li>Tell it to be honest in the prompt<details><summary>Why?</summary><p>Not this one. It may help a little, but a rule in code cannot be talked round.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#stack-trace">stack trace</a></li><li><a href="../glossary/#self-correction">self-correction</a></li><li><a href="../glossary/#step-limit">step limit</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#real-world-projects/project-9-self-repairing-script">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="project-8-code-sandbox.html">❮ Project 8: Code sandbox · 8 min</a><a rel="next" href="project-10-tool-output-filter.html">Project 10: Tool-output filter · 9 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
+</body>
+</html>

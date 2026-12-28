@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Agentic project 7: fifty small questions, one daily list · Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work · Digital Study Hub</title>
+<meta name="description" content="If a new assistant knocks on your door fifty times a day, by lunch you shout &quot;yes&quot; without looking up. That is the real danger of asking a person about…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-7-approval-digest.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Agentic project 7: fifty small questions, one daily list · Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work · Digital Study Hub">
+<meta property="og:description" content="If a new assistant knocks on your door fifty times a day, by lunch you shout &quot;yes&quot; without looking up. That is the real danger of asking a person about…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-7-approval-digest.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Agentic project 7: fifty small questions, one daily list · Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work · Digital Study Hub">
+<meta name="twitter:description" content="If a new assistant knocks on your door fifty times a day, by lunch you shout &quot;yes&quot; without looking up. That is the real danger of asking a person about…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Agentic project 7: fifty small questions, one daily list", "description": "If a new assistant knocks on your door fifty times a day, by lunch you shout \"yes\" without looking up. That is the real danger of asking a person about…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-7-approval-digest.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/"}, {"@type": "ListItem", "position": 4, "name": "Project 7: Approval digest", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/real-world-projects/project-7-approval-digest.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Real-World AI Projects: Scope, Build, Evaluate, Ship and Show Your Work</a></nav>
+<article><h1>Agentic project 7: fifty small questions, one daily list</h1>
+<p class="meta">advanced · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Route by risk first and confidence second; batch the small things and interrupt for the serious ones.</p><p><b>After this page you can:</b></p><ul><li>Route actions by risk</li><li>Group similar items into one decision</li><li>Check that confidence matches reality</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>Do not knock fifty times. Bring one list at the end of the day, but if the house is on fire, knock now.</p></div>
+<div class="lead"><p>If a new assistant knocks on your door fifty times a day, by lunch you shout "yes" without looking up. That is the real danger of asking a person about everything: <strong>they stop reading.</strong> This project sorts what an agent wants to do into three piles: do it, put it on today's list, or stop and ask now.</p>
+<p><strong>Build it</strong></p>
+<ol>
+<li>Give each action a <strong>risk</strong> from facts, not from a feeling: can it be undone, how much money, how many people see it?</li>
+<li>Low risk <strong>and</strong> good evidence: do it, and log it.</li>
+<li>Medium: put it in a <strong>daily digest</strong>, grouped so that ten similar items need one decision.</li>
+<li>High risk: interrupt a person now. It never waits quietly in a list.</li>
+<li>After the review, run what was approved, with one check first: is it <strong>still true</strong>?</li>
+</ol>
+<pre tabindex="0"><code class="language-python">from dataclasses import dataclass
+
+@dataclass
+class Action:
+    kind: str
+    target: str
+    reversible: bool
+    cost: float
+    confidence: float      # measured on past cases, not the model's own claim
+
+def route(a, limit=20.0, sure=0.9):
+    if not a.reversible or a.cost &gt; limit:
+        return &quot;ask now&quot;
+    return &quot;do it&quot; if a.confidence &gt;= sure else &quot;digest&quot;
+
+def digest(actions):
+    groups = {}
+    for a in actions:
+        if route(a) == &quot;digest&quot;:
+            groups.setdefault(a.kind, []).append(a.target)
+    return [f&quot;{kind}: {len(t)} items, for example {t[0]}&quot; for kind, t in sorted(groups.items())]
+
+todo = [Action(&quot;tag ticket&quot;, f&quot;#{i}&quot;, True, 0, .70) for i in range(48)]
+todo += [Action(&quot;close ticket&quot;, &quot;#90&quot;, True, 0, .97), Action(&quot;refund&quot;, &quot;order 12&quot;, False, 15, .99)]
+print([route(a) for a in todo[-2:]])
+print(digest(todo))
+</code></pre>
+<p>Look at the refund: the agent is 99% sure, and it still asks. <strong>Confidence never outranks a mistake you cannot undo.</strong></p>
+<p><strong>Prove it works.</strong> Replay a month of past decisions. Report interruptions per day before and after, minutes spent on review, and the number that matters most: how many wrong actions slipped through.</p>
+<p><strong>Where people go wrong.</strong> Trusting the model when it says "I am 95% sure". That number is usually too high, so compare it with what really happened and correct it. Letting a digest grow to three hundred lines. And carrying out an approval from yesterday although the ticket was already closed.</p>
+<!-- simple: Do not knock fifty times. Bring one list at the end of the day, but if the house is on fire, knock now. -->
+<!-- deep: Calibrate with a reliability curve: of the cases scored 0.9, about 90 percent should be right. Sample some of the automatic pile for review, or you will never see its errors. Watch the approval rate as well. If people approve 100 percent in two seconds each, the review has stopped working. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>Calibrate with a reliability curve: of the cases scored 0.9, about 90 percent should be right. Sample some of the automatic pile for review, or you will never see its errors. Watch the approval rate as well. If people approve 100 percent in two seconds each, the review has stopped working.</p></div>
+<p class="flow"><b>The animation shows:</b> Agent actions → Router → Do it, log it → Daily list → Ask now. Open the interactive page to watch it move.</p>
+<h2>Try it</h2><p>Run the code. Then add an action that is reversible, costs 500 and has confidence 0.99. Before you run it, say which pile it lands in.</p>
+<h2>Exercise</h2><p>A mistake that cannot be undone never waits in the list.</p><pre tabindex="0"><code>if not a.___ or a.cost &gt; limit:
+    return &quot;ask now&quot;</code></pre><p class="hint">Hint: It means that you can go back.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>An agent is 99 percent confident about an action that cannot be undone. Where should it go?</p><ul><li>To a person, now<details><summary>Why?</summary><p>Correct. One wrong irreversible action costs more than a short interruption.</p></details></li><li>Straight to execution, because 99 percent is high<details><summary>Why?</summary><p>Not this one. One in a hundred goes wrong, and nobody can take it back.</p></details></li><li>Into the daily digest<details><summary>Why?</summary><p>Not this one. Serious actions should not wait among small ones, where they are easy to miss.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#human-in-the-loop">human in the loop</a></li><li><a href="../glossary/#calibration">calibration</a></li><li><a href="../glossary/#approval-fatigue">approval fatigue</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#real-world-projects/project-7-approval-digest">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="project-6-session-checkpoint.html">❮ Project 6: Session checkpoint · 9 min</a><a rel="next" href="project-8-code-sandbox.html">Project 8: Code sandbox · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
+</body>
+</html>
