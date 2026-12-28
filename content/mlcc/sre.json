@@ -576,5 +576,109 @@
     }
    ]
   }
+ },
+ "high-availability": {
+  "summary": "Give every critical part an independent copy, leave room for a loss, and test the failover.",
+  "objectives": [
+   "Find single points of failure on a drawing",
+   "Do simple availability maths",
+   "Spread replicas over zones"
+  ],
+  "terms": [
+   "high availability",
+   "single point of failure",
+   "failover",
+   "availability zone"
+  ],
+  "cyu": {
+   "q": "An app has three replicas, all on one node. How many node failures can it survive?",
+   "options": [
+    {
+     "t": "None, because all three copies share the same node",
+     "ok": true,
+     "why": "Copies help only when they do not share the thing that fails."
+    },
+    {
+     "t": "Two, because there are three copies",
+     "ok": false,
+     "why": "That is true only when each copy is on a different node."
+    },
+    {
+     "t": "One, because Kubernetes always keeps a spare",
+     "ok": false,
+     "why": "There is no hidden spare. New pods start only after the failure."
+    }
+   ]
+  }
+ },
+ "disaster-recovery": {
+  "summary": "RPO is the data you can lose, RTO the time you can be down; only a tested restore proves either.",
+  "objectives": [
+   "Tell RPO from RTO",
+   "Choose a recovery strategy by cost",
+   "Plan a restore drill"
+  ],
+  "terms": [
+   "RPO",
+   "RTO",
+   "disaster recovery",
+   "warm standby",
+   "3-2-1 rule"
+  ],
+  "cyu": {
+   "q": "The database replicates live to a second region. Someone runs DROP TABLE orders. What saves you?",
+   "options": [
+    {
+     "t": "A backup from before the mistake",
+     "ok": true,
+     "why": "Replication copied the deletion to the other region within seconds."
+    },
+    {
+     "t": "The second region",
+     "ok": false,
+     "why": "It received the same delete, so the table is gone there too."
+    },
+    {
+     "t": "A load balancer",
+     "ok": false,
+     "why": "It moves traffic. It cannot bring data back."
+    }
+   ]
+  }
+ },
+ "scaling-strategies": {
+  "summary": "Measure what is full, do less work first, then scale up, out, and finally the data.",
+  "objectives": [
+   "Order the options from cheap to costly",
+   "Match a scaling signal to a workload",
+   "Protect the database behind an autoscaled app"
+  ],
+  "terms": [
+   "stateless",
+   "horizontal scaling",
+   "vertical scaling",
+   "load shedding",
+   "sharding"
+  ],
+  "cyu": {
+   "q": "An API is slow. App CPU is 20 percent and the database is at 98 percent. What is the best first step?",
+   "options": [
+    {
+     "t": "Reduce the database work, with a cache or a missing index",
+     "ok": true,
+     "why": "The database is the full part, so that is where relief counts."
+    },
+    {
+     "t": "Double the number of app pods",
+     "ok": false,
+     "why": "More pods would send even more work to a database that is already full."
+    },
+    {
+     "t": "Move the app to a bigger machine",
+     "ok": false,
+     "why": "The app is at 20 percent, so it is not the limit."
+    }
+   ]
+  }
  }
 }

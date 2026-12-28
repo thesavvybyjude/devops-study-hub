@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>YAML and JSON: two ways to write the same data · Shell Scripting &amp; Automation · Digital Study Hub</title>
+<meta name="description" content="Two people can send the same shopping list, one on a printed form and one as a neat handwritten note. JSON is the printed form: strict, with a bracket or…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/yaml-and-json.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="YAML and JSON: two ways to write the same data · Shell Scripting &amp; Automation · Digital Study Hub">
+<meta property="og:description" content="Two people can send the same shopping list, one on a printed form and one as a neat handwritten note. JSON is the printed form: strict, with a bracket or…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/yaml-and-json.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="YAML and JSON: two ways to write the same data · Shell Scripting &amp; Automation · Digital Study Hub">
+<meta name="twitter:description" content="Two people can send the same shopping list, one on a printed form and one as a neat handwritten note. JSON is the printed form: strict, with a bracket or…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "YAML and JSON: two ways to write the same data", "description": "Two people can send the same shopping list, one on a printed form and one as a neat handwritten note. JSON is the printed form: strict, with a bracket or…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/yaml-and-json.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Shell Scripting & Automation", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Shell Scripting & Automation", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/"}, {"@type": "ListItem", "position": 4, "name": "YAML and JSON", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/yaml-and-json.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Shell Scripting &amp; Automation</a></nav>
+<article><h1>YAML and JSON: two ways to write the same data</h1>
+<p class="meta">beginner → intermediate · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>YAML and JSON hold the same maps, lists and values; quote anything that only looks like a number or a yes.</p><p><b>After this page you can:</b></p><ul><li>Convert a small file between YAML and JSON</li><li>Spot the values YAML reads wrongly</li><li>Check a file with a linter before using it</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>Same shopping list, two styles of writing. JSON is a printed form with boxes, YAML is a neat note where the spacing tells you what goes with what.</p></div>
+<div class="lead"><p>Two people can send the same shopping list, one on a printed form and one as a neat handwritten note. <strong>JSON</strong> is the printed form: strict, with a bracket or a quote around everything, ideal for programs talking to programs. <strong>YAML</strong> is the handwritten note: easier for people, because spaces show what belongs to what. Under both there are only three shapes: a <strong>map</strong> (name and value), a <strong>list</strong>, and a <strong>single value</strong>.</p>
+<pre tabindex="0"><code class="language-yaml"># app.yaml
+name: shop
+replicas: 3
+ports:            # a list: each item starts with a dash
+  - 80
+  - 443
+labels:           # a map inside a map: two spaces deeper
+  team: payments
+</code></pre>
+<pre tabindex="0"><code class="language-json">{&quot;name&quot;: &quot;shop&quot;, &quot;replicas&quot;: 3, &quot;ports&quot;: [80, 443], &quot;labels&quot;: {&quot;team&quot;: &quot;payments&quot;}}
+</code></pre>
+<p>Those two files hold exactly the same data. YAML even accepts JSON, because JSON is almost entirely valid YAML.</p>
+<p>Most YAML pain comes from five surprises:</p>
+<ul>
+<li><strong>Tabs are not allowed</strong> for indentation. Set your editor to two spaces.</li>
+<li><strong><code>no</code>, <code>yes</code>, <code>on</code> and <code>off</code></strong> may be read as true or false by older parsers. The country code for Norway, <code>NO</code>, is the famous victim. Quote it: <code>"NO"</code>.</li>
+<li><strong>Version numbers lose digits.</strong> <code>1.20</code> is a number and becomes <code>1.2</code>. Write <code>"1.20"</code>.</li>
+<li><strong><code>|</code> keeps line breaks</strong> and <code>&gt;</code> joins the lines into one. Use <code>|</code> for scripts and certificates.</li>
+<li><strong><code>---</code></strong> starts a new document in the same file, which is how one file can hold a Deployment and a Service.</li>
+</ul>
+<p>JSON has its own two: no comments, and no comma after the last item.</p>
+<p>Never find these out in production. Let a tool read the file first: <code>yamllint app.yaml</code>, <code>jq . app.json</code>, or for Kubernetes <code>kubectl apply --dry-run=server -f app.yaml</code>.</p>
+<!-- simple: Same shopping list, two styles of writing. JSON is a printed form with boxes, YAML is a neat note where the spacing tells you what goes with what. -->
+<!-- deep: YAML 1.1 parsers turn unquoted yes, no, on and off into booleans; YAML 1.2 keeps only true and false, but many tools still use a 1.1 parser. Anchors (&name) and aliases (*name) reuse a block, and tools that read untrusted YAML should use a safe loader, because full loaders can build arbitrary objects. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>YAML 1.1 parsers turn unquoted yes, no, on and off into booleans; YAML 1.2 keeps only true and false, but many tools still use a 1.1 parser. Anchors (&amp;name) and aliases (*name) reuse a block, and tools that read untrusted YAML should use a safe loader, because full loaders can build arbitrary objects.</p></div>
+<p class="flow"><b>The animation shows:</b> app.yaml → YAML parser → version → yamllint → Cluster. Open the interactive page to watch it move.</p>
+<h2>Try it</h2><p>Run <code>python3 -c "import yaml; print(yaml.safe_load('v: 1.20\ncountry: NO'))"</code> (install it with <code>pip install pyyaml</code>). You should see <code>1.2</code> and <code>False</code>. Add quotes to both values and run it again.</p>
+<h2>Exercise</h2><p>Keep this version as text so the last zero survives.</p><pre tabindex="0"><code>version: ___1.20___</code></pre><p class="hint">Hint: The same mark goes on both sides.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>A file says `version: 1.20` and the tool asks for version 1.2. What happened?</p><ul><li>YAML read it as a number and dropped the last zero<details><summary>Why?</summary><p>Correct. Quotes make it text, so the zero stays.</p></details></li><li>The tool rounds every version down<details><summary>Why?</summary><p>Not this one. The value was already 1.2 when the tool received it.</p></details></li><li>YAML does not allow full stops<details><summary>Why?</summary><p>Not this one. It does. The trouble is that the value looks like a number.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#yaml">YAML</a></li><li><a href="../glossary/#json">JSON</a></li><li><a href="../glossary/#linter">linter</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#scripting/yaml-and-json">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="curl-and-jq.html">❮ curl and jq · 9 min</a><a rel="next" href="trap-and-cleanup.html">trap and cleanup · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
+</body>
+</html>

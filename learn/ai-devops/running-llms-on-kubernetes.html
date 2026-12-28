@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Running LLMs on Kubernetes · AI, MLOps &amp; AIOps · Digital Study Hub</title>
+<meta name="description" content="A normal web app is a snack bar: it opens in seconds and every order takes about as long. A language model is a restaurant with a huge oven. It takes…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-devops/running-llms-on-kubernetes.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Running LLMs on Kubernetes · AI, MLOps &amp; AIOps · Digital Study Hub">
+<meta property="og:description" content="A normal web app is a snack bar: it opens in seconds and every order takes about as long. A language model is a restaurant with a huge oven. It takes…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-devops/running-llms-on-kubernetes.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Running LLMs on Kubernetes · AI, MLOps &amp; AIOps · Digital Study Hub">
+<meta name="twitter:description" content="A normal web app is a snack bar: it opens in seconds and every order takes about as long. A language model is a restaurant with a huge oven. It takes…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Running LLMs on Kubernetes", "description": "A normal web app is a snack bar: it opens in seconds and every order takes about as long. A language model is a restaurant with a huge oven. It takes…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-devops/running-llms-on-kubernetes.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI, MLOps & AIOps", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-devops/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI, MLOps & AIOps", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-devops/"}, {"@type": "ListItem", "position": 4, "name": "Running LLMs on Kubernetes", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-devops/running-llms-on-kubernetes.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">AI, MLOps &amp; AIOps</a></nav>
+<article><h1>Running LLMs on Kubernetes</h1>
+<p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>LLM pods load slowly, live on GPUs and scale on waiting requests, so probes, cache and signals change.</p><p><b>After this page you can:</b></p><ul><li>Decide between a hosted API and your own</li><li>Set probes for a slow-loading model</li><li>Choose a scaling signal for an LLM</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>It is a restaurant with one giant oven. Let it heat up before you send in guests, and count the guests waiting, not how warm the room is.</p></div>
+<div class="lead"><p>A normal web app is a snack bar: it opens in seconds and every order takes about as long. A language model is a restaurant with a huge oven. It takes minutes to heat up, one oven costs a fortune, and one guest wants a biscuit while the next wants a wedding cake. Kubernetes can run both, but the defaults suit the snack bar.</p>
+<p>First ask whether you should. A hosted API needs no servers. Run your own when data may not leave, when you use it so much that it is cheaper, or when you need a model nobody hosts.</p>
+<p>The usual engine is <strong>vLLM</strong>. It answers in the same format as the OpenAI API, so apps can switch by changing one address.</p>
+<pre tabindex="0"><code class="language-yaml"># vllm.yaml (the parts that differ from a normal web app)
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: llm }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: llm } }
+  template:
+    metadata: { labels: { app: llm } }
+    spec:
+      containers:
+        - name: vllm
+          image: vllm/vllm-openai:PINNED_VERSION
+          args: [&quot;--model&quot;, &quot;YOUR_MODEL&quot;]
+          ports: [{ containerPort: 8000 }]
+          resources:
+            limits: { nvidia.com/gpu: 1 }
+          startupProbe:                 # loading can take many minutes
+            httpGet: { path: /health, port: 8000 }
+            periodSeconds: 10
+            failureThreshold: 60        # wait up to 10 minutes
+          readinessProbe:
+            httpGet: { path: /health, port: 8000 }
+          volumeMounts:
+            - { name: models, mountPath: /root/.cache/huggingface }
+            - { name: shm, mountPath: /dev/shm }
+      volumes:
+        - name: models
+          persistentVolumeClaim: { claimName: model-cache }
+        - name: shm
+          emptyDir: { medium: Memory, sizeLimit: 2Gi }
+</code></pre>
+<p>What is different, line by line:</p>
+<ul>
+<li><strong>A long startup probe.</strong> Without it Kubernetes restarts the pod while the model is still loading, for ever.</li>
+<li><strong>A model cache on a disk,</strong> so a new pod does not download 15 GB again.</li>
+<li><strong>Scale on waiting requests, not CPU.</strong> The CPU is nearly idle while the GPU is full. KEDA can read the queue length that vLLM reports.</li>
+<li><strong>Measure time to first token</strong> and tokens per second, not only response time.</li>
+<li><strong>Never open port 8000 to the world.</strong> Put a gateway with login and limits in front, or strangers will spend your GPU.</li>
+</ul>
+<p>When one pod is not enough, a plain load balancer wastes work, because each pod remembers different conversations. <strong>KServe</strong> manages models as Kubernetes objects, and <strong>llm-d</strong> with the Gateway API Inference Extension sends each request to the pod that already has the right memory. Learn those after the simple version works.</p>
+<!-- simple: It is a restaurant with one giant oven. Let it heat up before you send in guests, and count the guests waiting, not how warm the room is. -->
+<!-- deep: The KV cache holds the attention state of each running request and grows with context length, so memory, not compute, usually limits how many requests fit. Continuous batching adds new requests to a running batch. Prefix-aware routing reuses cached prompts. Prefill and decode can be split onto different pods at large scale. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>The KV cache holds the attention state of each running request and grows with context length, so memory, not compute, usually limits how many requests fit. Continuous batching adds new requests to a running batch. Prefix-aware routing reuses cached prompts. Prefill and decode can be split onto different pods at large scale.</p></div>
+<p class="flow"><b>The animation shows:</b> Users → Gateway → vLLM pod → Model disk → GPU → KEDA. Open the interactive page to watch it move.</p>
+<h2>Try it</h2><p>No GPU needed: run a small model with Ollama on your laptop, call its OpenAI-compatible address with curl, and time how long the first token takes against the whole answer. Those are the two numbers you would watch in a cluster.</p>
+<h2>Exercise</h2><p>Give the model time to load, so Kubernetes does not restart it.</p><pre tabindex="0"><code>___:
+  httpGet: { path: /health, port: 8000 }
+  failureThreshold: 60</code></pre><p class="hint">Hint: It is the probe that runs only at the beginning.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>A vLLM pod restarts every two minutes and never becomes ready. What is the most likely cause?</p><ul><li>A probe gives up while the model is still loading<details><summary>Why?</summary><p>Correct. Raise the startup probe&#x27;s failureThreshold so loading can finish.</p></details></li><li>The model is too clever for the cluster<details><summary>Why?</summary><p>Not this one. Quality has nothing to do with restarts.</p></details></li><li>Kubernetes cannot run models<details><summary>Why?</summary><p>Not this one. It can. It only needs different settings from a web app.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#vllm">vLLM</a></li><li><a href="../glossary/#kserve">KServe</a></li><li><a href="../glossary/#startup-probe">startup probe</a></li><li><a href="../glossary/#time-to-first-token">time to first token</a></li><li><a href="../glossary/#kv-cache">KV cache</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#ai-devops/running-llms-on-kubernetes">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="llmops.html">❮ LLMOps · 9 min</a><a rel="next" href="gpu-scheduling-basics.html">GPU scheduling basics · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
+</body>
+</html>

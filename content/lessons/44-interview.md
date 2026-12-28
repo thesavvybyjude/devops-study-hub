@@ -167,6 +167,36 @@ Memory is built by retrieval, not rereading. Turn the question banks into flashc
 <!-- simple: Memory is built by retrieval, not rereading. -->
 <!-- deep: Drill with questions, spaced over days. -->
 
+### Running a mock interview that helps
+Nobody learns to swim by reading about water. A **mock interview** is the shallow end: real questions, a real clock, a real person, and nothing to lose. Three good ones will teach you more than another week of notes.
+
+**Set it up like the real thing.** One hour, camera on, no notes, a partner who asks and does not help. If you have no partner, an AI assistant can play the interviewer. Tell it to ask one question at a time, to push back once on every answer, and to score you only at the end.
+
+| Minutes | Round | Example |
+|---|---|---|
+| 5 | Introduction | "Tell me about a pipeline you built" |
+| 15 | Troubleshooting | "The site returns 502 since the last deploy. Go." |
+| 20 | Design | "Take this app from one server to ten thousand users" |
+| 10 | Behaviour | "Tell me about a mistake you made" |
+| 10 | Feedback | with the score card below |
+
+**Score what an interviewer scores**, from 1 to 4:
+
+1. Did you **ask** before answering?
+2. Did you **think aloud**, so they could follow you?
+3. Was your **method** in order: symptoms, scope, recent changes, one test at a time?
+4. Was it **correct**, and did you name the trade-off?
+5. Did you say "**I do not know, here is how I would find out**" when it was true?
+
+Record it and watch it once. It is uncomfortable, and it is where you hear yourself say "basically" nineteen times.
+
+Then fix **one** thing before the next one. Not five. If your method was messy, do ten troubleshooting questions with the order written on a card. If you froze, practise the first sentence only: "Let me make sure I understand. Who is affected, and since when?"
+
+Be honest in every round. Say what you did in a lab and what you did at work. Interviewers check, and "I built this in my own lab, and here is the repository" is a strong answer.
+
+<!-- simple: You do not learn to swim from a book. Get in at the shallow end, with a friend who will tell you the truth. -->
+<!-- deep: Practice under conditions like the real test transfers better, and quick, specific feedback on one skill improves it faster than general remarks. Keep your score cards. A pattern over three interviews tells you more than any single score. -->
+
 ### Rapid-fire bank: one-line prompts by area
 Use this as a cross-topic warm-up. Each prompt is a cue to answer in one sentence; the full answers sit in the lessons named in brackets. Treat any prompt you hesitate on as a flashcard.
 

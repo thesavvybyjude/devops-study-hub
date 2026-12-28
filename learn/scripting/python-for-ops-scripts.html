@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Python for operations scripts · Shell Scripting &amp; Automation · Digital Study Hub</title>
+<meta name="description" content="A handcart is perfect for moving two bags of rice across the market. For forty bags you want a van. Bash is the handcart: it glues commands together and…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/python-for-ops-scripts.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Python for operations scripts · Shell Scripting &amp; Automation · Digital Study Hub">
+<meta property="og:description" content="A handcart is perfect for moving two bags of rice across the market. For forty bags you want a van. Bash is the handcart: it glues commands together and…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/python-for-ops-scripts.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Python for operations scripts · Shell Scripting &amp; Automation · Digital Study Hub">
+<meta name="twitter:description" content="A handcart is perfect for moving two bags of rice across the market. For forty bags you want a van. Bash is the handcart: it glues commands together and…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Python for operations scripts", "description": "A handcart is perfect for moving two bags of rice across the market. For forty bags you want a van. Bash is the handcart: it glues commands together and…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/python-for-ops-scripts.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Shell Scripting & Automation", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Shell Scripting & Automation", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/"}, {"@type": "ListItem", "position": 4, "name": "Python for ops scripts", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/python-for-ops-scripts.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Shell Scripting &amp; Automation</a></nav>
+<article><h1>Python for operations scripts</h1>
+<p class="meta">beginner → intermediate · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Use Bash to glue a few commands and Python once there is data, error handling or an API.</p><p><b>After this page you can:</b></p><ul><li>Say when a script has outgrown Bash</li><li>Run a command safely from Python</li><li>Return an exit code a pipeline can trust</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>Bash is a handcart, Python is a van. Use the cart for short trips and the van when there is a real load.</p></div>
+<div class="lead"><p>A handcart is perfect for moving two bags of rice across the market. For forty bags you want a van. Bash is the handcart: it glues commands together and nothing beats it for ten lines. Move to <strong>Python</strong> when the script needs lists of things, proper error handling, an API with pages of results, or a test.</p>
+<p>Four pieces of the standard library cover most operations work, with nothing to install:</p>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Run another command</td>
+<td><code>subprocess.run([...], check=True)</code></td>
+</tr>
+<tr>
+<td>Files and folders</td>
+<td><code>pathlib.Path</code></td>
+</tr>
+<tr>
+<td>Command-line options</td>
+<td><code>argparse</code></td>
+</tr>
+<tr>
+<td>Talk to an API</td>
+<td><code>urllib.request</code> and <code>json</code> (or the <code>requests</code> package)</td>
+</tr>
+</tbody>
+</table>
+<p>This checker reads addresses from the command line and tells the pipeline the truth through its <strong>exit code</strong>:</p>
+<pre tabindex="0"><code class="language-python">#!/usr/bin/env python3
+&quot;&quot;&quot;Check that each URL answers with a 2xx or 3xx. Exit 1 if any does not.&quot;&quot;&quot;
+import argparse, sys, urllib.request
+
+def check(url, timeout):
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as r:
+            return r.status
+    except OSError as e:            # DNS, refused, timeout and HTTP 4xx/5xx all land here
+        return getattr(e, &quot;code&quot;, None) or type(e).__name__
+
+ap = argparse.ArgumentParser(description=__doc__)
+ap.add_argument(&quot;urls&quot;, nargs=&quot;+&quot;)
+ap.add_argument(&quot;--timeout&quot;, type=float, default=5)
+a = ap.parse_args()
+
+bad = 0
+for url in a.urls:
+    result = check(url, a.timeout)
+    ok = isinstance(result, int) and result &lt; 400
+    bad += not ok
+    print(&quot;OK  &quot; if ok else &quot;FAIL&quot;, result, url)
+sys.exit(1 if bad else 0)
+</code></pre>
+<p>Three habits keep it safe. Pass commands as a <strong>list</strong>, never as one string with <code>shell=True</code>, so a strange file name cannot become a command. Always set a <strong>timeout</strong>, because a script that waits for ever looks the same as one that is working. And put packages in a <strong>virtual environment</strong>, so your script does not fight with the system's own Python.</p>
+<!-- simple: Bash is a handcart, Python is a van. Use the cart for short trips and the van when there is a real load. -->
+<!-- deep: subprocess.run with a list calls the program directly with no shell, so nothing expands or splits the arguments. check=True raises CalledProcessError on a non-zero exit, which is Python's version of set -e. urllib raises HTTPError, a subclass of OSError, for 4xx and 5xx, which is why one except branch catches them all. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>subprocess.run with a list calls the program directly with no shell, so nothing expands or splits the arguments. check=True raises CalledProcessError on a non-zero exit, which is Python's version of set -e. urllib raises HTTPError, a subclass of OSError, for 4xx and 5xx, which is why one except branch catches them all.</p></div>
+<p class="flow"><b>The animation shows:</b> Pipeline → check.py → site A → site B → Exit code. Open the interactive page to watch it move.</p>
+<h2>Try it</h2><p>Save the script as <code>check.py</code> and run <code>python3 check.py https://example.com https://nope.invalid; echo "exit $?"</code>. You should see one OK, one FAIL and <code>exit 1</code>.</p>
+<h2>Exercise</h2><p>Run git without a shell, and raise an error if it fails.</p><pre tabindex="0"><code>subprocess.run([&quot;git&quot;, &quot;status&quot;], ___=True)</code></pre><p class="hint">Hint: The word also means to look at something and confirm it.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Why pass a command to subprocess.run as a list and not as one string with shell=True?</p><ul><li>No shell reads the arguments, so a strange file name cannot turn into a command<details><summary>Why?</summary><p>Correct. The program gets each argument exactly as written.</p></details></li><li>Lists run faster than strings<details><summary>Why?</summary><p>Not this one. Speed is about the same. The reason is safety.</p></details></li><li>Python cannot run strings at all<details><summary>Why?</summary><p>Not this one. It can, with shell=True, and that is exactly where the danger comes from.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#subprocess">subprocess</a></li><li><a href="../glossary/#virtual-environment-python">virtual environment (Python)</a></li><li><a href="../glossary/#exit-code">exit code</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#scripting/python-for-ops-scripts">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="quality-and-linting.html">❮ Quality and linting · 8 min</a><a rel="next" href="regular-expressions-without-fear.html">Regular expressions without fear · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
+</body>
+</html>

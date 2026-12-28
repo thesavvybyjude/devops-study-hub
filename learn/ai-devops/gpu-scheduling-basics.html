@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>GPU scheduling on Kubernetes · AI, MLOps &amp; AIOps · Digital Study Hub</title>
+<meta name="description" content="Think of a hospital with one scanner. It is booked, it is expensive, and you do not let someone hold the room just to wait for a friend. A GPU in a…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-devops/gpu-scheduling-basics.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="GPU scheduling on Kubernetes · AI, MLOps &amp; AIOps · Digital Study Hub">
+<meta property="og:description" content="Think of a hospital with one scanner. It is booked, it is expensive, and you do not let someone hold the room just to wait for a friend. A GPU in a…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-devops/gpu-scheduling-basics.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="GPU scheduling on Kubernetes · AI, MLOps &amp; AIOps · Digital Study Hub">
+<meta name="twitter:description" content="Think of a hospital with one scanner. It is booked, it is expensive, and you do not let someone hold the room just to wait for a friend. A GPU in a…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "GPU scheduling on Kubernetes", "description": "Think of a hospital with one scanner. It is booked, it is expensive, and you do not let someone hold the room just to wait for a friend. A GPU in a…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-devops/gpu-scheduling-basics.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI, MLOps & AIOps", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-devops/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI, MLOps & AIOps", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-devops/"}, {"@type": "ListItem", "position": 4, "name": "GPU scheduling basics", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-devops/gpu-scheduling-basics.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">AI, MLOps &amp; AIOps</a></nav>
+<article><h1>GPU scheduling on Kubernetes</h1>
+<p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>A device plugin offers whole GPUs; taints keep others out, and MIG or time-slicing shares a card.</p><p><b>After this page you can:</b></p><ul><li>Request a GPU correctly</li><li>Keep ordinary pods off GPU nodes</li><li>Choose between MIG and time-slicing</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>One scanner, many patients. Book it, use it, leave the room. And do not let someone sit inside just to read the newspaper.</p></div>
+<div class="lead"><p>Think of a hospital with one scanner. It is booked, it is expensive, and you do not let someone hold the room just to wait for a friend. A GPU in a cluster needs the same care.</p>
+<p>Kubernetes does not know what a GPU is. A <strong>device plugin</strong> from the vendor tells it, and then the GPU becomes something a pod can ask for, such as <code>nvidia.com/gpu</code>. The rules are different from CPU:</p>
+<ul>
+<li>You ask in <strong><code>limits</code></strong>. If you also write <code>requests</code>, the two must be equal.</li>
+<li>You get <strong>whole GPUs</strong>. There is no half, unless you set up sharing.</li>
+<li>Two pods never share one by accident, and an idle pod keeps its GPU until it ends.</li>
+</ul>
+<pre tabindex="0"><code class="language-yaml"># gpu-job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata: { name: train }
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      nodeSelector: { accelerator: a100 }     # a label you put on the node
+      tolerations:
+        - { key: nvidia.com/gpu, operator: Exists, effect: NoSchedule }
+      containers:
+        - name: train
+          image: registry.example/train:1.4.0
+          resources:
+            limits: { nvidia.com/gpu: 1 }
+</code></pre>
+<p><strong>Keep GPU nodes for GPU work.</strong> Put a <strong>taint</strong> on them, so a small web pod does not take a seat on the most expensive machine in the building. GPU pods carry the matching <strong>toleration</strong>.</p>
+<p><strong>Sharing one GPU:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Way</th>
+<th>What you get</th>
+<th>Use it for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Whole GPU</td>
+<td>full speed, full separation</td>
+<td>training, large models</td>
+</tr>
+<tr>
+<td><strong>MIG</strong></td>
+<td>hardware slices, each with its own memory</td>
+<td>several small models, safely apart (only on some GPUs)</td>
+</tr>
+<tr>
+<td><strong>Time-slicing</strong></td>
+<td>taking turns, <strong>no memory or fault separation</strong></td>
+<td>notebooks and tests, never two customers</td>
+</tr>
+</tbody>
+</table>
+<p>Newer clusters also have <strong>Dynamic Resource Allocation</strong> (DRA), stable since Kubernetes 1.34. With it a pod can ask for "a GPU with at least 40 GB" and not for a fixed name. It is good to know the idea. Most clusters you meet still use the device plugin.</p>
+<p>Then watch real use. A GPU that shows as allocated may be 5% busy. NVIDIA's DCGM exporter sends the real numbers to Prometheus. Let the GPU pool shrink to zero when nobody needs it, because an idle GPU node can cost more than the rest of the cluster.</p>
+<!-- simple: One scanner, many patients. Book it, use it, leave the room. And do not let someone sit inside just to read the newspaper. -->
+<!-- deep: For work spread over many GPUs, all pods must start together or none, which the default scheduler does not promise. Kueue adds queues and quotas and admits a whole job at once. In DRA, a DeviceClass describes a type, a ResourceClaim is a request for it, and ResourceSlices list what each node has. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>For work spread over many GPUs, all pods must start together or none, which the default scheduler does not promise. Kueue adds queues and quotas and admits a whole job at once. In DRA, a DeviceClass describes a type, a ResourceClaim is a request for it, and ResourceSlices list what each node has.</p></div>
+<p class="flow"><b>The animation shows:</b> Web pod → Training pod → Scheduler → CPU node → GPU node → GPU use. Open the interactive page to watch it move.</p>
+<h2>Try it</h2><p>On any cluster, run <code>kubectl describe node</code> and read the Allocatable section. Without a device plugin there is no GPU line, even if the machine has a card. Then add a taint to one node and see which pods can no longer land there.</p>
+<h2>Exercise</h2><p>Ask for one NVIDIA GPU. Where does it go?</p><pre tabindex="0"><code>resources:
+  ___:
+    nvidia.com/gpu: 1</code></pre><p class="hint">Hint: For GPUs this one is required, and the other must match it if you write it.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Two customers must share one GPU with separate memory. What do you use?</p><ul><li>MIG, because each slice has its own memory in hardware<details><summary>Why?</summary><p>Correct. Time-slicing has no memory or fault separation, so it does not fit here.</p></details></li><li>Time-slicing, because it works on more cards<details><summary>Why?</summary><p>Not this one. It does, but one customer&#x27;s crash or memory use can hurt the other.</p></details></li><li>Two pods that both ask for half a GPU<details><summary>Why?</summary><p>Not this one. Fractions are not allowed. A pod asks for whole units.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#device-plugin">device plugin</a></li><li><a href="../glossary/#taint">taint</a></li><li><a href="../glossary/#toleration">toleration</a></li><li><a href="../glossary/#mig">MIG</a></li><li><a href="../glossary/#time-slicing-gpu">time-slicing (GPU)</a></li><li><a href="../glossary/#dynamic-resource-allocation">Dynamic Resource Allocation</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#ai-devops/gpu-scheduling-basics">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="running-llms-on-kubernetes.html">❮ Running LLMs on Kubernetes · 8 min</a><a rel="next" href="guardrails.html">Guardrails · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
+</body>
+</html>

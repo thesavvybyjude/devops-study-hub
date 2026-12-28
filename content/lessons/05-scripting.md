@@ -156,6 +156,40 @@ Useful flags: `curl -sS` (silent but show errors), `-f` (fail on HTTP 4xx/5xx so
 <!-- simple: Most cloud tools can be driven through web requests. curl makes the request and jq picks the useful bits out of the answer. Together they let a script read from GitHub or a cloud account. -->
 <!-- deep: curl <code>-f</code> fails on HTTP errors and <code>-sS</code> hides progress but shows errors. jq filters and reshapes JSON: <code>.[]</code> iterates, <code>select()</code> filters, <code>-r</code> prints raw strings. Read the API reference for the right host and endpoint, and handle pagination and rate limits. -->
 
+### YAML and JSON: two ways to write the same data
+Two people can send the same shopping list, one on a printed form and one as a neat handwritten note. **JSON** is the printed form: strict, with a bracket or a quote around everything, ideal for programs talking to programs. **YAML** is the handwritten note: easier for people, because spaces show what belongs to what. Under both there are only three shapes: a **map** (name and value), a **list**, and a **single value**.
+
+```yaml
+# app.yaml
+name: shop
+replicas: 3
+ports:            # a list: each item starts with a dash
+  - 80
+  - 443
+labels:           # a map inside a map: two spaces deeper
+  team: payments
+```
+```json
+{"name": "shop", "replicas": 3, "ports": [80, 443], "labels": {"team": "payments"}}
+```
+
+Those two files hold exactly the same data. YAML even accepts JSON, because JSON is almost entirely valid YAML.
+
+Most YAML pain comes from five surprises:
+
+- **Tabs are not allowed** for indentation. Set your editor to two spaces.
+- **`no`, `yes`, `on` and `off`** may be read as true or false by older parsers. The country code for Norway, `NO`, is the famous victim. Quote it: `"NO"`.
+- **Version numbers lose digits.** `1.20` is a number and becomes `1.2`. Write `"1.20"`.
+- **`|` keeps line breaks** and `>` joins the lines into one. Use `|` for scripts and certificates.
+- **`---`** starts a new document in the same file, which is how one file can hold a Deployment and a Service.
+
+JSON has its own two: no comments, and no comma after the last item.
+
+Never find these out in production. Let a tool read the file first: `yamllint app.yaml`, `jq . app.json`, or for Kubernetes `kubectl apply --dry-run=server -f app.yaml`.
+
+<!-- simple: Same shopping list, two styles of writing. JSON is a printed form with boxes, YAML is a neat note where the spacing tells you what goes with what. -->
+<!-- deep: YAML 1.1 parsers turn unquoted yes, no, on and off into booleans; YAML 1.2 keeps only true and false, but many tools still use a 1.1 parser. Anchors (&name) and aliases (*name) reuse a block, and tools that read untrusted YAML should use a safe loader, because full loaders can build arbitrary objects. -->
+
 ### trap: cleanup and signals
 Signals are notifications from the kernel: `SIGINT` is Ctrl+C, `SIGTERM` is a polite stop, `SIGKILL` (`kill -9`) cannot be caught. `trap 'handler' SIGNAL` runs your code when a signal arrives. The special name `EXIT` runs the handler however the script ends, which is ideal for deleting temp files.
 
@@ -177,6 +211,51 @@ Bash is weak at error handling, data structures, testing and scale. When a scrip
 
 <!-- simple: ShellCheck is a spell-checker for scripts. Run it every time. A good script is also safe to run twice: it checks before creating things so the second run changes nothing. Know when a script has grown big enough to deserve a real language. -->
 <!-- deep: ShellCheck finds quoting mistakes, bad tests and portability traps. Idempotent commands (<code>mkdir -p</code>, <code>ln -sf</code>) give the same result when repeated. When a script needs data structures, heavy parsing or tests, move to Python or Go rather than stretching bash. -->
+
+### Python for operations scripts
+A handcart is perfect for moving two bags of rice across the market. For forty bags you want a van. Bash is the handcart: it glues commands together and nothing beats it for ten lines. Move to **Python** when the script needs lists of things, proper error handling, an API with pages of results, or a test.
+
+Four pieces of the standard library cover most operations work, with nothing to install:
+
+| Need | Use |
+|---|---|
+| Run another command | `subprocess.run([...], check=True)` |
+| Files and folders | `pathlib.Path` |
+| Command-line options | `argparse` |
+| Talk to an API | `urllib.request` and `json` (or the `requests` package) |
+
+This checker reads addresses from the command line and tells the pipeline the truth through its **exit code**:
+
+```python
+#!/usr/bin/env python3
+"""Check that each URL answers with a 2xx or 3xx. Exit 1 if any does not."""
+import argparse, sys, urllib.request
+
+def check(url, timeout):
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as r:
+            return r.status
+    except OSError as e:            # DNS, refused, timeout and HTTP 4xx/5xx all land here
+        return getattr(e, "code", None) or type(e).__name__
+
+ap = argparse.ArgumentParser(description=__doc__)
+ap.add_argument("urls", nargs="+")
+ap.add_argument("--timeout", type=float, default=5)
+a = ap.parse_args()
+
+bad = 0
+for url in a.urls:
+    result = check(url, a.timeout)
+    ok = isinstance(result, int) and result < 400
+    bad += not ok
+    print("OK  " if ok else "FAIL", result, url)
+sys.exit(1 if bad else 0)
+```
+
+Three habits keep it safe. Pass commands as a **list**, never as one string with `shell=True`, so a strange file name cannot become a command. Always set a **timeout**, because a script that waits for ever looks the same as one that is working. And put packages in a **virtual environment**, so your script does not fight with the system's own Python.
+
+<!-- simple: Bash is a handcart, Python is a van. Use the cart for short trips and the van when there is a real load. -->
+<!-- deep: subprocess.run with a list calls the program directly with no shell, so nothing expands or splits the arguments. check=True raises CalledProcessError on a non-zero exit, which is Python's version of set -e. urllib raises HTTPError, a subclass of OSError, for 4xx and 5xx, which is why one except branch catches them all. -->
 
 ### Regular expressions without fear
 A **regular expression** (regex) is a pattern for text. `grep`, `sed`, log tools, firewalls and pipeline rules all use them, so a little goes a long way.

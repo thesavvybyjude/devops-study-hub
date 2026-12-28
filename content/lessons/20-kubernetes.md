@@ -123,7 +123,7 @@ Config outside the image so one image runs in dev, staging and prod. A **ConfigM
 <!-- deep: A failing readiness probe removes the pod from Service endpoints. A failing liveness probe makes the kubelet restart the container. Requests drive scheduling, limits cap usage (memory over limit means OOMKilled). -->
 
 ### Ingress and Gateway API
-NodePort and one LoadBalancer per app do not scale: odd ports, no hostnames, no TLS, one cloud bill per service. **Ingress** is a set of L7 rules (host and path to Service) at the cluster edge, and it does nothing without an **Ingress controller** (a pod such as NGINX that watches Ingress objects). One entry point, path routing, TLS termination. **Gateway API** is the newer, more expressive successor with three role-separated resources: **GatewayClass** (platform team, which controller), **Gateway** (infra team, listeners), **HTTPRoute** (app team, routing rules, weights, rewrites). Its traffic splitting (`weight: 8` and `weight: 2` for 80/20) replaces the messy per-controller annotations Ingress needed. For new work, prefer Gateway API; check the current status of the ingress-nginx project, whose retirement was announced for 2026.
+NodePort and one LoadBalancer per app do not scale: odd ports, no hostnames, no TLS, one cloud bill per service. **Ingress** is a set of L7 rules (host and path to Service) at the cluster edge, and it does nothing without an **Ingress controller** (a pod such as NGINX that watches Ingress objects). One entry point, path routing, TLS termination. **Gateway API** is the newer, more expressive successor with three role-separated resources: **GatewayClass** (platform team, which controller), **Gateway** (infra team, listeners), **HTTPRoute** (app team, routing rules, weights, rewrites). Its traffic splitting (`weight: 8` and `weight: 2` for 80/20) replaces the messy per-controller annotations Ingress needed. For new work, prefer Gateway API. The community **ingress-nginx** controller was retired in March 2026: it still runs, but it gets no more security fixes, so keep it for local practice and use a maintained controller anywhere real.
 
 <!-- simple: Ingress is one front desk that routes visitors to many apps by hostname and path, instead of one door per app. -->
 <!-- deep: Ingress defines L7 rules, implemented by a controller (NGINX and others). The Gateway API is the modern, more expressive alternative with traffic weights. TLS terminates here. -->
@@ -147,6 +147,94 @@ A container's filesystem dies with it. `emptyDir` lives as long as the pod. For 
 
 <!-- simple: Autoscaling adds and removes pods or nodes as load changes. -->
 <!-- deep: HPA scales pod counts from CPU or custom metrics and needs metrics-server and resource requests. VPA adjusts requests. Cluster autoscaler adds nodes. -->
+
+### KEDA: scaling on events, down to zero
+A tailor does not hire staff because the shop feels warm. She hires when the pile of cloth waiting to be sewn gets high. CPU is the warmth. The **queue** is the pile. An HPA that watches CPU can miss work completely: a worker waiting on a slow network uses almost no CPU while ten thousand messages wait.
+
+**KEDA** (Kubernetes Event-Driven Autoscaling) lets you scale on the real signal: queue length, Kafka lag, a Prometheus query, a cron schedule and many more. It does not replace the HPA. It **creates and feeds one** for you, and it adds something the HPA does not normally do: going from one pod down to **zero** and back.
+
+```yaml
+# scaledobject.yaml
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: worker
+spec:
+  scaleTargetRef:
+    name: worker             # the Deployment to scale
+  minReplicaCount: 0         # sleep when there is nothing to do
+  maxReplicaCount: 20        # protect the database behind it
+  cooldownPeriod: 300        # seconds of quiet before going to zero
+  triggers:
+    - type: rabbitmq
+      metadata:
+        queueName: orders
+        mode: QueueLength
+        value: "10"          # aim for about 10 messages per pod
+      authenticationRef:
+        name: rabbitmq-auth  # a TriggerAuthentication, so no password here
+```
+
+Read it as a sentence: keep about ten waiting orders per worker, never more than twenty workers, and none at all when the queue is empty.
+
+Before you use it:
+
+- **Do not put your own HPA on the same Deployment.** Two managers giving orders will fight.
+- **Zero means a cold start.** The first message waits for a pod to start. That is fine for reports and bad for a checkout page, so keep one there.
+- **Set a real maximum.** Twenty workers may be more than your database can take.
+- **Workers must finish or hand back a message** when they are stopped, or scaling down loses work.
+
+<!-- simple: Hire more tailors when the pile of cloth grows, not when the room feels hot. KEDA counts the pile. -->
+<!-- deep: KEDA's operator handles the step between 0 and 1 itself (activation) and serves external metrics so the HPA handles 1 to N. Defaults are a 30 second polling interval, a 300 second cooldown, a minimum of 0 and a maximum of 100 replicas. For long jobs use a ScaledJob, which starts one Job per piece of work and never kills it half way. -->
+
+### Node autoscaling with Karpenter
+Your HPA asked for more pods, but the pods are **Pending**. There is no seat left on any bus. Something has to send another bus, and that is **node autoscaling**.
+
+There are two ways to do it:
+
+- **Cluster Autoscaler** is a depot with fixed bus sizes. You define node groups in advance, and it adds one more of the same.
+- **Karpenter** looks at who is waiting and hires a vehicle that fits. It reads the pending pods, picks a machine type from everything you allow, and starts it directly.
+
+```yaml
+# nodepool.yaml (AWS)
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: default
+spec:
+  template:
+    spec:
+      nodeClassRef:
+        group: karpenter.k8s.aws
+        kind: EC2NodeClass
+        name: default
+      requirements:
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["spot", "on-demand"]
+        - key: kubernetes.io/arch
+          operator: In
+          values: ["amd64"]
+      expireAfter: 720h             # replace nodes every 30 days, so they stay patched
+  limits:
+    cpu: "200"                      # the most this pool may ever grow to
+  disruption:
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 1m
+```
+
+The second half of its job saves the money. **Consolidation** notices two half-empty nodes, moves the pods onto one, and returns the other.
+
+That means Karpenter **will move your pods while they run**, so get three things right first:
+
+1. **Resource requests.** Karpenter buys machines from the requests, not from real use. Wrong requests mean a wrong bill.
+2. **PodDisruptionBudgets** and more than one replica, so moving a pod is not an outage.
+3. **`limits`** on the pool. Without it, a bug that creates pods for ever also buys servers for ever.
+
+Use spot machines only for work that can be stopped with little warning. AKS offers this idea as node auto-provisioning, and EKS Auto Mode runs it for you.
+
+<!-- simple: When every seat is taken, send another bus, and send the right size. When two buses are half empty, put everyone on one. -->
+<!-- deep: Karpenter watches unschedulable pods, simulates scheduling against instance types, and creates NodeClaims without node groups. It respects PodDisruptionBudgets and the do-not-disrupt annotation. Disruption budgets inside the NodePool limit how many nodes may be replaced at once, for example none during office hours. -->
 
 ### Rollout strategies
 **RollingUpdate** (default): replaces pods gradually, tuned by `maxSurge` and `maxUnavailable` (default 25 percent each). **Recreate**: stop all, then start all (downtime, simple). **Blue/green** and **canary** are built on top with two Deployments plus Service or Gateway weights, or tools like Argo Rollouts.

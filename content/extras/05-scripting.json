@@ -1641,6 +1641,305 @@
         ],
         "hint": "Two letters, short for clean install."
       }
+    },
+    {
+      "concept": "Python for operations scripts",
+      "title": "Python for ops scripts",
+      "body": "",
+      "examples": [],
+      "motion": {
+        "title": "A checker that tells the pipeline the truth",
+        "nodes": [
+          {
+            "id": "ci",
+            "label": "Pipeline",
+            "icon": "gear",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "py",
+            "label": "check.py",
+            "icon": "code",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "id": "a",
+            "label": "site A",
+            "icon": "server",
+            "x": 6,
+            "y": 0.5
+          },
+          {
+            "id": "b",
+            "label": "site B",
+            "icon": "server",
+            "x": 6,
+            "y": 3.5
+          },
+          {
+            "id": "x",
+            "label": "Exit code",
+            "icon": "check",
+            "x": 8,
+            "y": 2
+          }
+        ],
+        "edges": [
+          {
+            "from": "ci",
+            "to": "py"
+          },
+          {
+            "from": "py",
+            "to": "a"
+          },
+          {
+            "from": "py",
+            "to": "b"
+          },
+          {
+            "from": "py",
+            "to": "x"
+          }
+        ],
+        "steps": [
+          {
+            "say": "The pipeline starts the script and hands it two addresses.",
+            "flow": [
+              [
+                "ci",
+                "py"
+              ]
+            ]
+          },
+          {
+            "say": "The script asks the first site for its page. It answers two hundred, all good.",
+            "flow": [
+              [
+                "py",
+                "a"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "a",
+                "text": "200"
+              }
+            ]
+          },
+          {
+            "say": "The second site never answers. The timeout stops the wait after five seconds.",
+            "flow": [
+              [
+                "py",
+                "b"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "b",
+                "text": "timeout"
+              }
+            ]
+          },
+          {
+            "say": "One failure is enough. The script ends with exit code one.",
+            "flow": [
+              [
+                "py",
+                "x"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "x",
+                "text": "1"
+              }
+            ]
+          },
+          {
+            "say": "The pipeline sees the one and stops the release.",
+            "glow": [
+              "ci"
+            ],
+            "badge": [
+              {
+                "node": "ci",
+                "text": "stopped"
+              }
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Run git without a shell, and raise an error if it fails.",
+        "code": "subprocess.run([\"git\", \"status\"], ___=True)",
+        "answers": [
+          [
+            "check"
+          ]
+        ],
+        "hint": "The word also means to look at something and confirm it."
+      },
+      "activity": "Save the script as `check.py` and run `python3 check.py https://example.com https://nope.invalid; echo \"exit $?\"`. You should see one OK, one FAIL and `exit 1`."
+    },
+    {
+      "concept": "YAML and JSON: two ways to write the same data",
+      "title": "YAML and JSON",
+      "body": "",
+      "examples": [],
+      "motion": {
+        "title": "One missing quote changes the version",
+        "nodes": [
+          {
+            "id": "f",
+            "label": "app.yaml",
+            "icon": "doc",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "p",
+            "label": "YAML parser",
+            "icon": "gear",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "id": "v",
+            "label": "version",
+            "icon": "box",
+            "x": 6,
+            "y": 2
+          },
+          {
+            "id": "l",
+            "label": "yamllint",
+            "icon": "eye",
+            "x": 3,
+            "y": 0.2
+          },
+          {
+            "id": "k",
+            "label": "Cluster",
+            "icon": "k8s",
+            "x": 8,
+            "y": 2
+          }
+        ],
+        "edges": [
+          {
+            "from": "f",
+            "to": "p"
+          },
+          {
+            "from": "p",
+            "to": "v"
+          },
+          {
+            "from": "v",
+            "to": "k"
+          },
+          {
+            "from": "f",
+            "to": "l"
+          }
+        ],
+        "steps": [
+          {
+            "say": "You write version one point two zero, with no quotes.",
+            "glow": [
+              "f"
+            ],
+            "badge": [
+              {
+                "node": "f",
+                "text": "1.20"
+              }
+            ]
+          },
+          {
+            "say": "The parser sees a number, not a name.",
+            "flow": [
+              [
+                "f",
+                "p"
+              ]
+            ]
+          },
+          {
+            "say": "For a number, the last zero means nothing. It drops it.",
+            "flow": [
+              [
+                "p",
+                "v"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "v",
+                "text": "1.2"
+              }
+            ]
+          },
+          {
+            "say": "The cluster is told to run a version from years ago.",
+            "flow": [
+              [
+                "v",
+                "k"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "k",
+                "text": "wrong image"
+              }
+            ]
+          },
+          {
+            "say": "Put quotes around it and it stays text. A linter reads the file before the cluster does.",
+            "flow": [
+              [
+                "f",
+                "l"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "f",
+                "text": "\"1.20\""
+              },
+              {
+                "node": "v",
+                "text": "1.20"
+              },
+              {
+                "node": "k",
+                "text": "right image"
+              }
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Keep this version as text so the last zero survives.",
+        "code": "version: ___1.20___",
+        "answers": [
+          [
+            "\"",
+            "'"
+          ],
+          [
+            "\"",
+            "'"
+          ]
+        ],
+        "hint": "The same mark goes on both sides."
+      },
+      "activity": "Run `python3 -c \"import yaml; print(yaml.safe_load('v: 1.20\\ncountry: NO'))\"` (install it with `pip install pyyaml`). You should see `1.2` and `False`. Add quotes to both values and run it again."
     }
   ]
 }

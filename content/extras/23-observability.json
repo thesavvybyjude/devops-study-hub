@@ -2155,6 +2155,172 @@
         ],
         "hint": "Short name: OTel."
       }
+    },
+    {
+      "concept": "The OpenTelemetry Collector",
+      "title": "OpenTelemetry Collector",
+      "body": "",
+      "examples": [],
+      "motion": {
+        "title": "One sorting office for all telemetry",
+        "nodes": [
+          {
+            "id": "a",
+            "label": "Shop app",
+            "icon": "code",
+            "x": 0,
+            "y": 0.5
+          },
+          {
+            "id": "b",
+            "label": "Pay app",
+            "icon": "code",
+            "x": 0,
+            "y": 3.5
+          },
+          {
+            "id": "r",
+            "label": "Receiver",
+            "icon": "net",
+            "x": 2.5,
+            "y": 2
+          },
+          {
+            "id": "p",
+            "label": "Processors",
+            "icon": "gear",
+            "x": 4.8,
+            "y": 2
+          },
+          {
+            "id": "e",
+            "label": "Exporter",
+            "icon": "queue",
+            "x": 6.6,
+            "y": 2
+          },
+          {
+            "id": "t",
+            "label": "Tempo",
+            "icon": "db",
+            "x": 8,
+            "y": 0.5
+          },
+          {
+            "id": "v",
+            "label": "New vendor",
+            "icon": "cloud",
+            "x": 8,
+            "y": 3.5
+          }
+        ],
+        "edges": [
+          {
+            "from": "a",
+            "to": "r"
+          },
+          {
+            "from": "b",
+            "to": "r"
+          },
+          {
+            "from": "r",
+            "to": "p"
+          },
+          {
+            "from": "p",
+            "to": "e"
+          },
+          {
+            "from": "e",
+            "to": "t"
+          },
+          {
+            "from": "e",
+            "to": "v"
+          }
+        ],
+        "steps": [
+          {
+            "say": "Both apps send their traces to one address.",
+            "flow": [
+              [
+                "a",
+                "r"
+              ],
+              [
+                "b",
+                "r"
+              ]
+            ]
+          },
+          {
+            "say": "A processor removes the customer email before anything leaves the building.",
+            "flow": [
+              [
+                "r",
+                "p"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "p",
+                "text": "email removed"
+              }
+            ]
+          },
+          {
+            "say": "Small pieces are packed into batches, and the exporter sends them on.",
+            "flow": [
+              [
+                "p",
+                "e"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "e",
+                "text": "batched"
+              }
+            ]
+          },
+          {
+            "say": "Today they go to Tempo.",
+            "flow": [
+              [
+                "e",
+                "t"
+              ]
+            ]
+          },
+          {
+            "say": "Next year you change vendor. One line changes here, and no app is touched.",
+            "flow": [
+              [
+                "e",
+                "v"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "v",
+                "text": "one line"
+              }
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Switch the batch processor on. Naming it under processors is not enough.",
+        "code": "___:\n  pipelines:\n    traces:\n      processors: [batch]",
+        "answers": [
+          [
+            "service"
+          ]
+        ],
+        "hint": "It is the last top-level section, the one that decides what runs."
+      },
+      "activity": "Run the Collector in Docker with the `debug` exporter in place of Tempo, send it one test span, and find it in the output. Then remove `batch` from the pipeline but leave it defined, and see that nothing complains."
     }
   ]
 }

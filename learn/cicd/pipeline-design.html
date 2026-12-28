@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Designing a pipeline: order, speed and trust · CI/CD &amp; GitHub Actions · Digital Study Hub</title>
+<meta name="description" content="At an airport the cheap check comes first. Somebody looks at your ticket in two seconds before you ever reach the slow X-ray. A good pipeline has the same…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/pipeline-design.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Designing a pipeline: order, speed and trust · CI/CD &amp; GitHub Actions · Digital Study Hub">
+<meta property="og:description" content="At an airport the cheap check comes first. Somebody looks at your ticket in two seconds before you ever reach the slow X-ray. A good pipeline has the same…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/pipeline-design.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Designing a pipeline: order, speed and trust · CI/CD &amp; GitHub Actions · Digital Study Hub">
+<meta name="twitter:description" content="At an airport the cheap check comes first. Somebody looks at your ticket in two seconds before you ever reach the slow X-ray. A good pipeline has the same…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Designing a pipeline: order, speed and trust", "description": "At an airport the cheap check comes first. Somebody looks at your ticket in two seconds before you ever reach the slow X-ray. A good pipeline has the same…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/pipeline-design.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "CI/CD & GitHub Actions", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "CI/CD & GitHub Actions", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/"}, {"@type": "ListItem", "position": 4, "name": "Pipeline design", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/pipeline-design.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">CI/CD &amp; GitHub Actions</a></nav>
+<article><h1>Designing a pipeline: order, speed and trust</h1>
+<p class="meta">beginner → intermediate · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Order checks by cost, build once, promote the same artifact, and design the way back first.</p><p><b>After this page you can:</b></p><ul><li>Order pipeline stages by cost</li><li>Explain build once and promote</li><li>Name two numbers that show pipeline health</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>Check the ticket before the X-ray. Quick, cheap checks go first, so most mistakes are caught in a minute.</p></div>
+<div class="lead"><p>At an airport the cheap check comes first. Somebody looks at your ticket in two seconds before you ever reach the slow X-ray. A good pipeline has the same shape: <strong>quick checks first, slow ones later, and nothing gets checked twice.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>What runs</th>
+<th>Aim for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Fast feedback</td>
+<td>format, lint, unit tests, secret scan</td>
+<td>under 5 minutes</td>
+</tr>
+<tr>
+<td>2. Build once</td>
+<td>one image, tagged with the commit</td>
+<td>a few minutes</td>
+</tr>
+<tr>
+<td>3. Prove it</td>
+<td>integration tests, image scan, SBOM</td>
+<td>in parallel</td>
+</tr>
+<tr>
+<td>4. Staging</td>
+<td>deploy the same image, smoke test</td>
+<td>automatic</td>
+</tr>
+<tr>
+<td>5. Production</td>
+<td>the same image again, in small steps</td>
+<td>approval or automatic, with rollback</td>
+</tr>
+</tbody>
+</table>
+<p>Six rules decide whether people trust it:</p>
+<ol>
+<li><strong>Fail fast.</strong> Order by cost. A typo should never wait behind a twenty-minute test.</li>
+<li><strong>Build once, promote the same artifact.</strong> If you rebuild for production, you tested something else.</li>
+<li><strong>Run side by side</strong> whatever does not depend on each other.</li>
+<li><strong>Every gate has an owner and a reason.</strong> A gate nobody can explain gets skipped.</li>
+<li><strong>A flaky test is a bug.</strong> Once people learn to press "run again", they will do it on the day the failure is real.</li>
+<li><strong>The way back is part of the design.</strong> Decide how a release is undone before you automate how it goes out.</li>
+</ol>
+<p>Measure two numbers every month: how long from push to answer, and how often main is red. When the first goes over ten minutes, people stop waiting and start stacking changes, and big batches are the risky ones.</p>
+<!-- simple: Check the ticket before the X-ray. Quick, cheap checks go first, so most mistakes are caught in a minute. -->
+<!-- deep: Critical path beats total work: the run time is the longest chain of dependent jobs, so splitting tests across runners helps only when that chain is the bottleneck. Keep promotion decisions outside the build, pass the image digest and not the tag between stages, and use a concurrency group so two deploys never overlap. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>Critical path beats total work: the run time is the longest chain of dependent jobs, so splitting tests across runners helps only when that chain is the bottleneck. Keep promotion decisions outside the build, pass the image digest and not the tag between stages, and use a concurrency group so two deploys never overlap.</p></div>
+<p class="flow"><b>The animation shows:</b> Commit → Fast checks → Build once → Tests → Scan → Production. Open the interactive page to watch it move.</p>
+<h2>Try it</h2><p>Draw your last pipeline as boxes with minutes on each. Circle the longest chain. Move one cheap check to the front, or run two boxes side by side, and write down the new time.</p>
+<h2>Exercise</h2><p>In GitHub Actions, make the build wait for the lint job.</p><pre tabindex="0"><code>jobs:
+  build:
+    ___: lint</code></pre><p class="hint">Hint: The build cannot start without it.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Why should a pipeline build the image once and promote it, and not rebuild it for production?</p><ul><li>A rebuild can pull different dependencies, so production would run something nobody tested<details><summary>Why?</summary><p>Correct. The same digest in every environment is the proof.</p></details></li><li>Building twice is against the rules of Docker<details><summary>Why?</summary><p>Not this one. You can build as often as you like. It is just less safe.</p></details></li><li>Production cannot build images<details><summary>Why?</summary><p>Not this one. It could, but then the tested image and the released one may differ.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#fail-fast">fail fast</a></li><li><a href="../glossary/#artifact">artifact</a></li><li><a href="../glossary/#quality-gate">quality gate</a></li><li><a href="../glossary/#flaky-test">flaky test</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#cicd/pipeline-design">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="registry-and-tags.html">❮ Registry and tags · 8 min</a><a rel="next" href="push-pull-gitops.html">Push, pull, GitOps · 9 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Managed Kubernetes: EKS, AKS and GKE · Azure, GCP &amp; Serverless · Digital Study Hub</title>
+<meta name="description" content="You can build your own generator, or you can pay the power company and just plug in. Running Kubernetes yourself means looking after the control plane…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/cloud-other/eks-aks-and-gke.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Managed Kubernetes: EKS, AKS and GKE · Azure, GCP &amp; Serverless · Digital Study Hub">
+<meta property="og:description" content="You can build your own generator, or you can pay the power company and just plug in. Running Kubernetes yourself means looking after the control plane…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/cloud-other/eks-aks-and-gke.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Managed Kubernetes: EKS, AKS and GKE · Azure, GCP &amp; Serverless · Digital Study Hub">
+<meta name="twitter:description" content="You can build your own generator, or you can pay the power company and just plug in. Running Kubernetes yourself means looking after the control plane…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Managed Kubernetes: EKS, AKS and GKE", "description": "You can build your own generator, or you can pay the power company and just plug in. Running Kubernetes yourself means looking after the control plane…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/cloud-other/eks-aks-and-gke.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Azure, GCP & Serverless", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/cloud-other/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Azure, GCP & Serverless", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/cloud-other/"}, {"@type": "ListItem", "position": 4, "name": "EKS, AKS and GKE", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/cloud-other/eks-aks-and-gke.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Azure, GCP &amp; Serverless</a></nav>
+<article><h1>Managed Kubernetes: EKS, AKS and GKE</h1>
+<p class="meta">intermediate · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>EKS, AKS and GKE run the control plane for you; workloads, access and upgrades decisions stay yours.</p><p><b>After this page you can:</b></p><ul><li>Say what a managed service takes over</li><li>Match key features across three clouds</li><li>Choose a cluster with a reason</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>You can run your own generator or buy power from the company. Managed Kubernetes is buying the power. You still have to wire your own house.</p></div>
+<div class="lead"><p>You can build your own generator, or you can pay the power company and just plug in. Running Kubernetes yourself means looking after the control plane: etcd, certificates, upgrades, backups. A <strong>managed</strong> service does that part. You bring the workloads.</p>
+<p>All three run the same Kubernetes, so your manifests mostly move between them. What differs is what sits around it.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>EKS (AWS)</th>
+<th>AKS (Azure)</th>
+<th>GKE (Google Cloud)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hands-off mode</td>
+<td>Auto Mode</td>
+<td>AKS Automatic</td>
+<td>Autopilot</td>
+</tr>
+<tr>
+<td>Adding nodes</td>
+<td>Karpenter, or Auto Mode does it</td>
+<td>node auto-provisioning, built on Karpenter</td>
+<td>node auto-provisioning, or Autopilot does it</td>
+</tr>
+<tr>
+<td>Pod identity, no stored keys</td>
+<td>EKS Pod Identity or IRSA</td>
+<td>Workload Identity</td>
+<td>Workload Identity Federation</td>
+</tr>
+<tr>
+<td>Image registry</td>
+<td>ECR</td>
+<td>ACR</td>
+<td>Artifact Registry</td>
+</tr>
+<tr>
+<td>Log in</td>
+<td><code>aws eks update-kubeconfig</code></td>
+<td><code>az aks get-credentials</code></td>
+<td><code>gcloud container clusters get-credentials</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>What the cloud runs:</strong> the API server, etcd and their upgrades. <strong>What stays yours, always:</strong> your workloads, who may do what (RBAC), network policies, resource requests, and saying yes to version upgrades. In the standard modes the worker nodes are yours too. In the hands-off modes the cloud takes the nodes as well, and in return you accept its rules about what a pod may do.</p>
+<p>How to choose: use the cloud where your data and your team already are. The clusters are more alike than the clouds around them. Start with the hands-off mode, and take the nodes back only when you hit something it cannot do.</p>
+<p>Two warnings. Old versions cost extra or get upgraded for you, so plan an upgrade every few months. And a cluster bills every hour, plus nodes, disks and load balancers. Tear down practice clusters the same day. Learn on <code>kind</code> or <code>minikube</code> first, because they are free.</p>
+<!-- simple: You can run your own generator or buy power from the company. Managed Kubernetes is buying the power. You still have to wire your own house. -->
+<!-- deep: Feature names and defaults change often, so check each provider's current docs. All three publish a support window per Kubernetes minor version. On EKS and AKS, Karpenter-style provisioning picks a machine to fit the waiting pods, while the older cluster autoscaler can only grow the groups you defined. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>Feature names and defaults change often, so check each provider's current docs. All three publish a support window per Kubernetes minor version. On EKS and AKS, Karpenter-style provisioning picks a machine to fit the waiting pods, while the older cluster autoscaler can only grow the groups you defined.</p></div>
+<p class="flow"><b>The animation shows:</b> You → API server → etcd → Nodes → Your pods → Cloud provider. Open the interactive page to watch it move.</p>
+<h2>Try it</h2><p>Write three columns: EKS, AKS, GKE. For a team you know, fill in where their data lives, which login they already use, and which hands-off mode fits. Pick one and write the reason in a single sentence.</p>
+<h2>Exercise</h2><p>Point kubectl at an EKS cluster named demo.</p><pre tabindex="0"><code>aws eks ___ --name demo --region eu-west-1</code></pre><p class="hint">Hint: It updates the config file that kubectl reads.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Which job stays yours on every managed Kubernetes service?</p><ul><li>Deciding who may do what in the cluster, with RBAC<details><summary>Why?</summary><p>Correct. The provider cannot know which of your people and apps need which permission.</p></details></li><li>Backing up etcd<details><summary>Why?</summary><p>Not this one. The provider runs etcd, and that includes its backups.</p></details></li><li>Replacing a failed API server<details><summary>Why?</summary><p>Not this one. That is part of the control plane, so the provider handles it.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#managed-kubernetes">managed Kubernetes</a></li><li><a href="../glossary/#eks">EKS</a></li><li><a href="../glossary/#aks">AKS</a></li><li><a href="../glossary/#gke">GKE</a></li><li><a href="../glossary/#control-plane">control plane</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#cloud-other/eks-aks-and-gke">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="pick-the-compute.html">❮ Pick the compute · 8 min</a><a rel="next" href="event-routing.html">Event routing · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
+</body>
+</html>

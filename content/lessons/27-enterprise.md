@@ -160,6 +160,37 @@ Be honest about the cost. Backstage is a framework, not a finished product. Some
 <!-- simple: It is the board at the entrance of a big office block: who is on which floor, what they do, and how to call them. A small house does not need one. -->
 <!-- deep: Entities have a kind (Component, API, System, Resource, Group, User) and relations such as ownedBy and dependsOn. Backstage discovers catalog-info.yaml files through its integrations. Measure the portal by use: time to create a service, the share of services with an owner, and how often people look someone up during an incident. -->
 
+### FinOps: making cost an engineering number
+In a house where one person pays the power bill and everyone else owns a switch, the lights stay on all night. Cloud bills work like that. Finance sees a number at the end of the month, and engineers create it every day. **FinOps** puts the number next to the switch.
+
+The FinOps Foundation describes three phases that you go round again and again:
+
+1. **Inform.** See who spends what. Without this, the rest is guessing.
+2. **Optimize.** Remove waste, then pay a better rate for what is left.
+3. **Operate.** Make it a habit: budgets, alerts, a short review each month.
+
+**Start with tags.** Every resource gets an owner, an environment and a service. Enforce them in Terraform, because nobody goes back to add them later.
+
+Then look for waste in this order. It runs from easiest to hardest:
+
+| Waste | Fix |
+|---|---|
+| Things nobody uses: loose disks, old snapshots, idle load balancers | delete them |
+| Test systems running all night | switch them off outside working hours |
+| Servers and pods much larger than needed | **right-size** from two weeks of real use |
+| Logs and metrics nobody reads | shorter storage time, fewer labels |
+| Steady work at the full price | a one or three year commitment |
+| Work that can be interrupted | spot machines |
+
+In Kubernetes the bill hides inside shared nodes. You pay for what pods **request**, not for what they use. A tool such as **OpenCost** splits the cost by namespace and team.
+
+The best number is not the total. It is the **unit cost**: money per order, per customer, per thousand requests. A bill that doubles while orders triple is good news.
+
+Two warnings. Never cut what keeps you safe, such as backups, the second zone or audit logs, without asking whoever owns that risk. And buy commitments **last**, or you will be locked into paying for waste.
+
+<!-- simple: Put the electricity meter beside the light switch. When people can see what a thing costs, they turn it off themselves. -->
+<!-- deep: Allocation needs a rule for shared costs such as the control plane, idle capacity and data transfer. Showback shows each team its cost, chargeback bills it. Put a cost estimate in the pull request, for example with Infracost, so the discussion happens before the money is spent. Data leaving a zone or a region is the line people miss most often. -->
+
 ## Commands and examples
 ### Count deployments per week with the GitHub CLI
 Use this for deployment frequency when your deploy workflow is named `deploy.yml`. Needs `gh auth login` and `jq` (`sudo apt install jq`).

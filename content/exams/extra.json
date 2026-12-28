@@ -5170,5 +5170,209 @@
    "The MTU changed"
   ],
   "ex": "Octet counters wrap at 2^32. Calculate the delta with modulo arithmetic to handle the wrap."
+ },
+ {
+  "m": "scripting",
+  "d": 2,
+  "q": "A Python deploy script calls subprocess.run(['./migrate.sh']) and carries on although the migration failed. What is missing?",
+  "o": [
+   "check=True, so a non-zero exit raises an error",
+   "shell=True, so the shell reports the failure",
+   "A longer timeout",
+   "print() around the call"
+  ],
+  "ex": "By default subprocess.run returns the exit code and carries on. check=True turns a failure into an exception, like set -e in Bash."
+ },
+ {
+  "m": "scripting",
+  "d": 2,
+  "q": "A YAML file sets `country: NO` and the app receives the value false. What is the right fix?",
+  "o": [
+   "Put quotes around the value",
+   "Write it in lower case",
+   "Add a tab before it",
+   "Rename the key"
+  ],
+  "ex": "Older YAML parsers read an unquoted no as a boolean. Quotes make it text."
+ },
+ {
+  "m": "cicd",
+  "d": 2,
+  "q": "A 25-minute integration test runs before a 30-second lint. Most failures are lint errors. What do you change first?",
+  "o": [
+   "Run the lint first, so most failures show up within a minute",
+   "Delete the integration test",
+   "Give the runner more memory",
+   "Run the pipeline only at night"
+  ],
+  "ex": "Order checks by cost. Cheap checks that fail often belong at the front."
+ },
+ {
+  "m": "cicd",
+  "d": 3,
+  "q": "Staging passed, but production shows a bug that staging never had. The pipeline builds a new image for each environment. What is the likely cause?",
+  "o": [
+   "The two builds pulled different dependency versions, so production runs an untested image",
+   "Production has too many replicas",
+   "The registry changed the image",
+   "Staging tests always miss bugs"
+  ],
+  "ex": "Build once and promote the same digest. A rebuild is a new, untested artifact."
+ },
+ {
+  "m": "cloud-other",
+  "d": 2,
+  "q": "Every server behind a load balancer is marked unhealthy, yet each one works when opened directly. What do you check first?",
+  "o": [
+   "The health check path and whether the firewall lets the load balancer in",
+   "The DNS time to live",
+   "The size of the servers",
+   "The colour scheme of the site"
+  ],
+  "ex": "A health check to a page that needs a login, or a blocked port, makes healthy servers look sick."
+ },
+ {
+  "m": "cloud-other",
+  "d": 2,
+  "q": "On a managed Kubernetes service in its standard mode, who is responsible for RBAC and network policies?",
+  "o": [
+   "You are",
+   "The cloud provider",
+   "Nobody, they are automatic",
+   "The Kubernetes project"
+  ],
+  "ex": "The provider runs the control plane. Access rules and workload security stay with the customer."
+ },
+ {
+  "m": "kubernetes",
+  "d": 3,
+  "q": "A team puts a KEDA ScaledObject and a separate HPA on the same Deployment. The replica count jumps up and down. Why?",
+  "o": [
+   "Two controllers are setting the same replica count",
+   "KEDA only works with StatefulSets",
+   "The metrics-server is missing",
+   "The queue is empty"
+  ],
+  "ex": "KEDA already creates an HPA. A second one on the same target gives competing orders."
+ },
+ {
+  "m": "kubernetes",
+  "d": 3,
+  "q": "After Karpenter is enabled, a single-replica service goes down for a minute several times a day. What is the best explanation?",
+  "o": [
+   "Consolidation moves its only pod to another node",
+   "Karpenter deletes Deployments it does not know",
+   "The nodes have expired certificates",
+   "The HPA has a bug"
+  ],
+  "ex": "Karpenter moves pods to pack nodes. Run more than one replica and set a PodDisruptionBudget."
+ },
+ {
+  "m": "observability",
+  "d": 2,
+  "q": "A Collector config defines a batch processor, but data still leaves one item at a time. What is missing?",
+  "o": [
+   "The processor is not listed in a pipeline under service",
+   "A second Collector",
+   "A paid licence",
+   "A Prometheus exporter"
+  ],
+  "ex": "Defining a component does not enable it. It must be named in a pipeline."
+ },
+ {
+  "m": "sre",
+  "d": 2,
+  "q": "Service A needs both B and C to answer. Each is available 99.9 percent of the time. Roughly how available is the path through both?",
+  "o": [
+   "99.8 percent",
+   "99.9 percent",
+   "99.99 percent",
+   "100 percent"
+  ],
+  "ex": "Parts that must all work multiply: 0.999 x 0.999 is about 0.998."
+ },
+ {
+  "m": "sre",
+  "d": 2,
+  "q": "The business says: we may lose five minutes of data, and we must be back within one hour. Which statement is right?",
+  "o": [
+   "RPO is 5 minutes and RTO is 1 hour",
+   "RTO is 5 minutes and RPO is 1 hour",
+   "Both are RTO",
+   "Both are RPO"
+  ],
+  "ex": "RPO is about data you can lose. RTO is about time you can be down."
+ },
+ {
+  "m": "sre",
+  "d": 3,
+  "q": "An app autoscales from 10 to 60 pods and the database starts refusing connections. What is the best fix?",
+  "o": [
+   "Put a connection pooler in front of the database and cap the maximum replicas",
+   "Raise the pods' CPU limits",
+   "Remove the load balancer",
+   "Scale the app to 120 pods"
+  ],
+  "ex": "Every pod opens its own connections. Scaling the front can overload the part behind it."
+ },
+ {
+  "m": "enterprise",
+  "d": 2,
+  "q": "Which is the best sign that cloud cost is under control while a company grows?",
+  "o": [
+   "The cost per order is falling",
+   "The total bill never changes",
+   "No team is allowed to create servers",
+   "All logs are switched off"
+  ],
+  "ex": "A growing business has a growing bill. Unit cost shows whether each order gets cheaper to serve."
+ },
+ {
+  "m": "ai-devops",
+  "d": 2,
+  "q": "An AI coding tool wants to run terraform apply on production to fix a bug quickly. What is the safest arrangement?",
+  "o": [
+   "It may write the plan, and a person reviews and applies it through the pipeline",
+   "It may apply if the plan is short",
+   "It may apply at night",
+   "It may apply if it says it is certain"
+  ],
+  "ex": "Give the tool read and draft permissions. Changes to production go through the same gates as everyone's."
+ },
+ {
+  "m": "ai-devops",
+  "d": 3,
+  "q": "An LLM service on Kubernetes scales on CPU. Users wait a long time, but no new pods start. Why?",
+  "o": [
+   "The GPU is the busy part, so CPU stays low. Scale on waiting requests",
+   "The model needs a bigger container image",
+   "Kubernetes cannot scale GPU pods",
+   "The readiness probe is too fast"
+  ],
+  "ex": "Inference keeps the GPU busy while the CPU idles. Queue length or running requests is a better signal."
+ },
+ {
+  "m": "ai-devops",
+  "d": 2,
+  "q": "Ordinary web pods keep landing on the GPU nodes. What prevents it?",
+  "o": [
+   "A taint on the GPU nodes, with a matching toleration on GPU pods",
+   "A higher CPU limit on the web pods",
+   "A second scheduler",
+   "Time-slicing the GPU"
+  ],
+  "ex": "A taint keeps away every pod that does not tolerate it."
+ },
+ {
+  "m": "interview",
+  "d": 2,
+  "q": "In a troubleshooting round you are told the site is down. What is the strongest first move?",
+  "o": [
+   "Ask who is affected, since when, and what changed",
+   "Restart the server",
+   "Name every tool you know",
+   "Say you would call a senior colleague"
+  ],
+  "ex": "Scope and recent changes narrow the problem before you touch anything, and they show your method."
  }
 ]

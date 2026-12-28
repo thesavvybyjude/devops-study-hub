@@ -1706,6 +1706,492 @@
     ],
     "hint": "What is really running."
    }
+  },
+  {
+   "concept": "AI coding tools: Claude Code, Copilot and Cursor",
+   "title": "AI coding tools",
+   "body": "",
+   "examples": [],
+   "motion": {
+    "title": "Fast hands, same gates",
+    "nodes": [
+     {
+      "id": "y",
+      "label": "You",
+      "icon": "user",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "ai",
+      "label": "Coding tool",
+      "icon": "robot",
+      "x": 2.6,
+      "y": 2
+     },
+     {
+      "id": "br",
+      "label": "Branch",
+      "icon": "branch",
+      "x": 4.8,
+      "y": 2
+     },
+     {
+      "id": "ga",
+      "label": "Tests and scans",
+      "icon": "shield",
+      "x": 6.5,
+      "y": 0.5
+     },
+     {
+      "id": "hu",
+      "label": "Human review",
+      "icon": "eye",
+      "x": 6.5,
+      "y": 3.5
+     },
+     {
+      "id": "p",
+      "label": "Production",
+      "icon": "cloud",
+      "x": 8,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "y",
+      "to": "ai"
+     },
+     {
+      "from": "ai",
+      "to": "br"
+     },
+     {
+      "from": "br",
+      "to": "ga"
+     },
+     {
+      "from": "br",
+      "to": "hu"
+     },
+     {
+      "from": "ga",
+      "to": "p"
+     },
+     {
+      "from": "hu",
+      "to": "p"
+     }
+    ],
+    "steps": [
+     {
+      "say": "You describe the job, and the rules of this repository.",
+      "flow": [
+       [
+        "y",
+        "ai"
+       ]
+      ]
+     },
+     {
+      "say": "The tool writes a draft on a branch. Never on production.",
+      "flow": [
+       [
+        "ai",
+        "br"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "br",
+        "text": "draft"
+       }
+      ]
+     },
+     {
+      "say": "The draft uses a flag that does not exist. The tests catch it.",
+      "flow": [
+       [
+        "br",
+        "ga"
+       ]
+      ],
+      "glow": [
+       "ga"
+      ],
+      "badge": [
+       {
+        "node": "ga",
+        "text": "failed"
+       }
+      ]
+     },
+     {
+      "say": "Fixed. Now a person reads it, line by line.",
+      "flow": [
+       [
+        "br",
+        "hu"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "ga",
+        "text": "passed"
+       },
+       {
+        "node": "hu",
+        "text": "explained"
+       }
+      ]
+     },
+     {
+      "say": "Only then does it ship, with your name on it.",
+      "flow": [
+       [
+        "ga",
+        "p"
+       ],
+       [
+        "hu",
+        "p"
+       ]
+      ],
+      "glow": [
+       "y"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Ask Claude Code one question from a script, without opening a chat.",
+    "code": "cat build.log | claude ___ \"Explain the root cause of this error.\"",
+    "answers": [
+     [
+      "-p",
+      "--print"
+     ]
+    ],
+    "hint": "One letter, short for print."
+   },
+   "activity": "Take a script you wrote in an earlier module. Ask any AI tool to review it. Sort its remarks into three lists: true, false, and cannot tell. Look up everything in the third list in the official docs."
+  },
+  {
+   "concept": "Running LLMs on Kubernetes",
+   "title": "Running LLMs on Kubernetes",
+   "body": "",
+   "examples": [],
+   "motion": {
+    "title": "Let the oven heat up first",
+    "nodes": [
+     {
+      "id": "u",
+      "label": "Users",
+      "icon": "users",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "g",
+      "label": "Gateway",
+      "icon": "shield",
+      "x": 2.3,
+      "y": 2
+     },
+     {
+      "id": "v",
+      "label": "vLLM pod",
+      "icon": "pod",
+      "x": 5,
+      "y": 2
+     },
+     {
+      "id": "m",
+      "label": "Model disk",
+      "icon": "disk",
+      "x": 5,
+      "y": 0.2
+     },
+     {
+      "id": "gp",
+      "label": "GPU",
+      "icon": "chart",
+      "x": 7.8,
+      "y": 2
+     },
+     {
+      "id": "k",
+      "label": "KEDA",
+      "icon": "gear",
+      "x": 5,
+      "y": 3.9
+     }
+    ],
+    "edges": [
+     {
+      "from": "u",
+      "to": "g"
+     },
+     {
+      "from": "g",
+      "to": "v"
+     },
+     {
+      "from": "m",
+      "to": "v"
+     },
+     {
+      "from": "v",
+      "to": "gp"
+     },
+     {
+      "from": "v",
+      "to": "k"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A new pod starts, and loads a huge model from the disk.",
+      "flow": [
+       [
+        "m",
+        "v"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "v",
+        "text": "loading"
+       }
+      ]
+     },
+     {
+      "say": "The startup probe waits. Without it, Kubernetes would restart the pod again and again.",
+      "glow": [
+       "v"
+      ],
+      "badge": [
+       {
+        "node": "v",
+        "text": "6 minutes"
+       }
+      ]
+     },
+     {
+      "say": "Ready. Now the gateway checks who you are, and lets requests in.",
+      "flow": [
+       [
+        "u",
+        "g"
+       ],
+       [
+        "g",
+        "v"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "v",
+        "text": "ready"
+       }
+      ]
+     },
+     {
+      "say": "The GPU is full while the CPU is almost asleep.",
+      "flow": [
+       [
+        "v",
+        "gp"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "gp",
+        "text": "98%"
+       }
+      ]
+     },
+     {
+      "say": "So we count the requests that wait, and scale on that.",
+      "flow": [
+       [
+        "v",
+        "k"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "k",
+        "text": "waiting: 40"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Give the model time to load, so Kubernetes does not restart it.",
+    "code": "___:\n  httpGet: { path: /health, port: 8000 }\n  failureThreshold: 60",
+    "answers": [
+     [
+      "startupProbe"
+     ]
+    ],
+    "hint": "It is the probe that runs only at the beginning."
+   },
+   "activity": "No GPU needed: run a small model with Ollama on your laptop, call its OpenAI-compatible address with curl, and time how long the first token takes against the whole answer. Those are the two numbers you would watch in a cluster."
+  },
+  {
+   "concept": "GPU scheduling on Kubernetes",
+   "title": "GPU scheduling basics",
+   "body": "",
+   "examples": [],
+   "motion": {
+    "title": "The most expensive seat in the cluster",
+    "nodes": [
+     {
+      "id": "w",
+      "label": "Web pod",
+      "icon": "pod",
+      "x": 0,
+      "y": 0.6
+     },
+     {
+      "id": "t",
+      "label": "Training pod",
+      "icon": "brain",
+      "x": 0,
+      "y": 3.4
+     },
+     {
+      "id": "s",
+      "label": "Scheduler",
+      "icon": "gear",
+      "x": 3,
+      "y": 2
+     },
+     {
+      "id": "c",
+      "label": "CPU node",
+      "icon": "server",
+      "x": 6,
+      "y": 0.6
+     },
+     {
+      "id": "g",
+      "label": "GPU node",
+      "icon": "chart",
+      "x": 6,
+      "y": 3.4
+     },
+     {
+      "id": "m",
+      "label": "GPU use",
+      "icon": "eye",
+      "x": 8,
+      "y": 3.4
+     }
+    ],
+    "edges": [
+     {
+      "from": "w",
+      "to": "s"
+     },
+     {
+      "from": "t",
+      "to": "s"
+     },
+     {
+      "from": "s",
+      "to": "c"
+     },
+     {
+      "from": "s",
+      "to": "g"
+     },
+     {
+      "from": "g",
+      "to": "m"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Two pods need a place. One is a small website, one trains a model.",
+      "flow": [
+       [
+        "w",
+        "s"
+       ],
+       [
+        "t",
+        "s"
+       ]
+      ]
+     },
+     {
+      "say": "The GPU node has a taint. It says, GPU work only.",
+      "glow": [
+       "g"
+      ],
+      "badge": [
+       {
+        "node": "g",
+        "text": "taint"
+       }
+      ]
+     },
+     {
+      "say": "The website has no toleration, so it goes to the ordinary node.",
+      "flow": [
+       [
+        "s",
+        "c"
+       ]
+      ]
+     },
+     {
+      "say": "The training pod asks for one GPU, and gets the whole card.",
+      "flow": [
+       [
+        "s",
+        "g"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "g",
+        "text": "1 GPU taken"
+       }
+      ]
+     },
+     {
+      "say": "Now check the real use. Booked does not mean busy.",
+      "flow": [
+       [
+        "g",
+        "m"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "m",
+        "text": "5% busy"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Ask for one NVIDIA GPU. Where does it go?",
+    "code": "resources:\n  ___:\n    nvidia.com/gpu: 1",
+    "answers": [
+     [
+      "limits"
+     ]
+    ],
+    "hint": "For GPUs this one is required, and the other must match it if you write it."
+   },
+   "activity": "On any cluster, run `kubectl describe node` and read the Allocatable section. Without a device plugin there is no GPU line, even if the machine has a card. Then add a taint to one node and see which pods can no longer land there."
   }
  ]
 }

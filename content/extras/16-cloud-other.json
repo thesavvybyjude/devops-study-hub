@@ -1459,6 +1459,322 @@
         ],
         "hint": "Nobody else shares it."
       }
+    },
+    {
+      "concept": "Cloud load balancers: layer 4 and layer 7",
+      "title": "Cloud load balancers",
+      "body": "",
+      "examples": [],
+      "motion": {
+        "title": "The health check removes a sick server",
+        "nodes": [
+          {
+            "id": "u",
+            "label": "Visitors",
+            "icon": "users",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "lb",
+            "label": "Load balancer",
+            "icon": "lb",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "id": "a",
+            "label": "Zone A",
+            "icon": "server",
+            "x": 6,
+            "y": 0.4
+          },
+          {
+            "id": "b",
+            "label": "Zone B",
+            "icon": "server",
+            "x": 6,
+            "y": 2
+          },
+          {
+            "id": "c",
+            "label": "Zone C",
+            "icon": "server",
+            "x": 6,
+            "y": 3.6
+          }
+        ],
+        "edges": [
+          {
+            "from": "u",
+            "to": "lb"
+          },
+          {
+            "from": "lb",
+            "to": "a"
+          },
+          {
+            "from": "lb",
+            "to": "b"
+          },
+          {
+            "from": "lb",
+            "to": "c"
+          }
+        ],
+        "steps": [
+          {
+            "say": "Visitors arrive at one address.",
+            "flow": [
+              [
+                "u",
+                "lb"
+              ]
+            ]
+          },
+          {
+            "say": "The load balancer shares them across servers in three zones.",
+            "flow": [
+              [
+                "lb",
+                "a"
+              ],
+              [
+                "lb",
+                "b"
+              ],
+              [
+                "lb",
+                "c"
+              ]
+            ]
+          },
+          {
+            "say": "Every few seconds it asks each server, are you well? Zone B stops answering.",
+            "glow": [
+              "b"
+            ],
+            "badge": [
+              {
+                "node": "b",
+                "text": "no answer"
+              }
+            ]
+          },
+          {
+            "say": "After a few misses, zone B is taken out of the list.",
+            "hide": [
+              "b"
+            ]
+          },
+          {
+            "say": "Visitors keep going to A and C. They never knew.",
+            "flow": [
+              [
+                "u",
+                "lb"
+              ],
+              [
+                "lb",
+                "a"
+              ],
+              [
+                "lb",
+                "c"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "a",
+                "text": "healthy"
+              },
+              {
+                "node": "c",
+                "text": "healthy"
+              }
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Send /api to its own servers. Which layer reads the path?",
+        "code": "load balancer layer: ___",
+        "answers": [
+          [
+            "7",
+            "seven"
+          ]
+        ],
+        "hint": "HTTP is an application protocol, at the top of the OSI model."
+      },
+      "activity": "In the network lesson you used `nginx` as a reverse proxy. Run two copies of a small web server on ports 8001 and 8002, put both in an nginx `upstream`, stop one, and refresh. The page still answers."
+    },
+    {
+      "concept": "Managed Kubernetes: EKS, AKS and GKE",
+      "title": "EKS, AKS and GKE",
+      "body": "",
+      "examples": [],
+      "motion": {
+        "title": "Who looks after what",
+        "nodes": [
+          {
+            "id": "y",
+            "label": "You",
+            "icon": "user",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "api",
+            "label": "API server",
+            "icon": "k8s",
+            "x": 3,
+            "y": 0.6
+          },
+          {
+            "id": "e",
+            "label": "etcd",
+            "icon": "db",
+            "x": 5.5,
+            "y": 0.6
+          },
+          {
+            "id": "no",
+            "label": "Nodes",
+            "icon": "server",
+            "x": 3,
+            "y": 3.4
+          },
+          {
+            "id": "po",
+            "label": "Your pods",
+            "icon": "pod",
+            "x": 5.5,
+            "y": 3.4
+          },
+          {
+            "id": "cl",
+            "label": "Cloud provider",
+            "icon": "cloud",
+            "x": 8,
+            "y": 1.6
+          }
+        ],
+        "edges": [
+          {
+            "from": "y",
+            "to": "api"
+          },
+          {
+            "from": "api",
+            "to": "e"
+          },
+          {
+            "from": "api",
+            "to": "no"
+          },
+          {
+            "from": "no",
+            "to": "po"
+          },
+          {
+            "from": "cl",
+            "to": "api"
+          },
+          {
+            "from": "cl",
+            "to": "e"
+          },
+          {
+            "from": "cl",
+            "to": "no"
+          }
+        ],
+        "steps": [
+          {
+            "say": "You send your manifests to the cluster, the same way on every cloud.",
+            "flow": [
+              [
+                "y",
+                "api"
+              ]
+            ]
+          },
+          {
+            "say": "The control plane is not yours to repair. The provider runs it and backs it up.",
+            "flow": [
+              [
+                "cl",
+                "api"
+              ],
+              [
+                "cl",
+                "e"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "api",
+                "text": "managed"
+              },
+              {
+                "node": "e",
+                "text": "managed"
+              }
+            ]
+          },
+          {
+            "say": "In standard mode, the nodes are your job. Patching, sizing, upgrades.",
+            "glow": [
+              "no"
+            ],
+            "badge": [
+              {
+                "node": "no",
+                "text": "yours"
+              }
+            ]
+          },
+          {
+            "say": "In the hands off mode, the provider takes the nodes too.",
+            "flow": [
+              [
+                "cl",
+                "no"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "no",
+                "text": "managed"
+              }
+            ]
+          },
+          {
+            "say": "Your pods, your permissions and your network rules stay yours. Always.",
+            "glow": [
+              "po"
+            ],
+            "badge": [
+              {
+                "node": "po",
+                "text": "yours"
+              }
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Point kubectl at an EKS cluster named demo.",
+        "code": "aws eks ___ --name demo --region eu-west-1",
+        "answers": [
+          [
+            "update-kubeconfig"
+          ]
+        ],
+        "hint": "It updates the config file that kubectl reads."
+      },
+      "activity": "Write three columns: EKS, AKS, GKE. For a team you know, fill in where their data lives, which login they already use, and which hands-off mode fits. Pick one and write the reason in a single sentence."
     }
   ]
 }

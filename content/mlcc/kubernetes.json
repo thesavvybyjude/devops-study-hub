@@ -485,5 +485,73 @@
     }
    ]
   }
+ },
+ "keda": {
+  "summary": "KEDA scales on real work such as queue length, feeds an HPA, and can take a workload to zero.",
+  "objectives": [
+   "Say when CPU is the wrong signal",
+   "Read a ScaledObject aloud",
+   "Name the cost of scaling to zero"
+  ],
+  "terms": [
+   "KEDA",
+   "scale to zero",
+   "HPA",
+   "message queue"
+  ],
+  "cyu": {
+   "q": "A worker uses 5 percent CPU while 10,000 messages wait. Why does a CPU-based HPA not help?",
+   "options": [
+    {
+     "t": "CPU is low, so the HPA sees nothing to do. The queue length is the real signal",
+     "ok": true,
+     "why": "KEDA can read that length and scale on it."
+    },
+    {
+     "t": "An HPA cannot scale workers",
+     "ok": false,
+     "why": "It can scale any Deployment. It is just watching the wrong number."
+    },
+    {
+     "t": "The HPA needs more than 10,000 messages to start",
+     "ok": false,
+     "why": "The HPA here never looks at messages at all."
+    }
+   ]
+  }
+ },
+ "karpenter-and-node-autoscaling": {
+  "summary": "Karpenter starts nodes that fit the waiting pods, then packs pods together to give nodes back.",
+  "objectives": [
+   "Separate pod scaling from node scaling",
+   "Explain consolidation",
+   "Protect an app from being moved badly"
+  ],
+  "terms": [
+   "Karpenter",
+   "Cluster Autoscaler",
+   "PodDisruptionBudget",
+   "spot instance"
+  ],
+  "cyu": {
+   "q": "What does Karpenter use to decide how big a new node should be?",
+   "options": [
+    {
+     "t": "The resource requests of the pods that are waiting",
+     "ok": true,
+     "why": "So wrong requests lead straight to the wrong machines."
+    },
+    {
+     "t": "The CPU the pods used last week",
+     "ok": false,
+     "why": "It does not look at history. Requests are what it plans with."
+    },
+    {
+     "t": "A fixed size set in a node group",
+     "ok": false,
+     "why": "That is how the Cluster Autoscaler works."
+    }
+   ]
+  }
  }
 }

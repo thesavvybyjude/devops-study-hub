@@ -487,5 +487,109 @@
     }
    ]
   }
+ },
+ "ai-coding-tools": {
+  "summary": "AI coding tools draft quickly; you keep the gates, the permissions and the responsibility.",
+  "objectives": [
+   "Pick a fitting job for an AI tool",
+   "Run one with limited permissions",
+   "Apply the same review gates to its work"
+  ],
+  "terms": [
+   "AI coding tool",
+   "prompt injection",
+   "least privilege"
+  ],
+  "cyu": {
+   "q": "An AI tool adds a package you have never heard of to requirements.txt. What do you do first?",
+   "options": [
+    {
+     "t": "Check that the package is real, known and maintained before installing it",
+     "ok": true,
+     "why": "Tools can invent names, and attackers register the invented ones."
+    },
+    {
+     "t": "Install it and see whether the tests pass",
+     "ok": false,
+     "why": "Installing can already run harmful code, so checking comes first."
+    },
+    {
+     "t": "Trust it, because the tool read the documentation",
+     "ok": false,
+     "why": "It may not have. It produces likely text, not checked facts."
+    }
+   ]
+  }
+ },
+ "running-llms-on-kubernetes": {
+  "summary": "LLM pods load slowly, live on GPUs and scale on waiting requests, so probes, cache and signals change.",
+  "objectives": [
+   "Decide between a hosted API and your own",
+   "Set probes for a slow-loading model",
+   "Choose a scaling signal for an LLM"
+  ],
+  "terms": [
+   "vLLM",
+   "KServe",
+   "startup probe",
+   "time to first token",
+   "KV cache"
+  ],
+  "cyu": {
+   "q": "A vLLM pod restarts every two minutes and never becomes ready. What is the most likely cause?",
+   "options": [
+    {
+     "t": "A probe gives up while the model is still loading",
+     "ok": true,
+     "why": "Raise the startup probe's failureThreshold so loading can finish."
+    },
+    {
+     "t": "The model is too clever for the cluster",
+     "ok": false,
+     "why": "Quality has nothing to do with restarts."
+    },
+    {
+     "t": "Kubernetes cannot run models",
+     "ok": false,
+     "why": "It can. It only needs different settings from a web app."
+    }
+   ]
+  }
+ },
+ "gpu-scheduling-basics": {
+  "summary": "A device plugin offers whole GPUs; taints keep others out, and MIG or time-slicing shares a card.",
+  "objectives": [
+   "Request a GPU correctly",
+   "Keep ordinary pods off GPU nodes",
+   "Choose between MIG and time-slicing"
+  ],
+  "terms": [
+   "device plugin",
+   "taint",
+   "toleration",
+   "MIG",
+   "time-slicing (GPU)",
+   "Dynamic Resource Allocation"
+  ],
+  "cyu": {
+   "q": "Two customers must share one GPU with separate memory. What do you use?",
+   "options": [
+    {
+     "t": "MIG, because each slice has its own memory in hardware",
+     "ok": true,
+     "why": "Time-slicing has no memory or fault separation, so it does not fit here."
+    },
+    {
+     "t": "Time-slicing, because it works on more cards",
+     "ok": false,
+     "why": "It does, but one customer's crash or memory use can hurt the other."
+    },
+    {
+     "t": "Two pods that both ask for half a GPU",
+     "ok": false,
+     "why": "Fractions are not allowed. A pod asks for whole units."
+    }
+   ]
+  }
  }
 }

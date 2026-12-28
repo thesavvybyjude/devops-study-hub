@@ -166,6 +166,49 @@ A trace is a tree of spans, one per step (HTTP handler, database call, outbound 
 <!-- simple: A trace is a family tree of one request: each step is a span with a start and duration. -->
 <!-- deep: Spans share a trace ID propagated across services. OpenTelemetry is the vendor-neutral way to produce them. -->
 
+### The OpenTelemetry Collector
+Before a letter reaches another city it goes through a sorting office. Letters come in from every street, get stamped and sorted, bad ones are thrown out, and each bag goes on the right lorry. The **OpenTelemetry Collector** is that sorting office for metrics, logs and traces. Your apps send to one place. The Collector decides what happens next.
+
+It has three kinds of parts, joined into **pipelines**:
+
+- **Receivers** take data in. OTLP is the standard one, on port 4317 for gRPC and 4318 for HTTP.
+- **Processors** change it on the way: batch it, drop noise, remove personal data, sample traces. They run in the order you list them.
+- **Exporters** send it out, to Tempo, Prometheus, Loki or a paid platform.
+
+```yaml
+# collector.yaml
+receivers:
+  otlp:
+    protocols:
+      grpc: { endpoint: "0.0.0.0:4317" }
+      http: { endpoint: "0.0.0.0:4318" }
+processors:
+  memory_limiter: { check_interval: 1s, limit_mib: 400 }
+  attributes/clean:
+    actions:
+      - { key: user.email, action: delete }    # never leaves our network
+  batch: {}
+exporters:
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls: { insecure: true }                    # lab only
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, attributes/clean, batch]
+      exporters: [otlp/tempo]
+```
+
+The classic mistake is at the bottom. **Defining a part does not switch it on.** If a processor is not named in a pipeline under `service`, it does nothing, and there may be no error.
+
+Why not send straight from the app? Because then every app holds the password of your platform, changing vendor means redeploying everything, and nobody can remove a customer's email in one place. With a Collector you change one file.
+
+On Kubernetes people usually run a small Collector on each node as an **agent**, and a few central ones as a **gateway**. Start with one.
+
+<!-- simple: It is the sorting office for your logs, metrics and traces. Everything comes to one place, gets cleaned and sorted, and goes on the right lorry. -->
+<!-- deep: Put memory_limiter first so the Collector refuses data before it runs out of memory, and batch near the end. Tail sampling keeps whole traces that are slow or failed, but every span of a trace must reach the same instance, which needs trace-aware load balancing. Many components live only in the contrib build, so check which build you run. -->
+
 ### Observability on Kubernetes
 On Kubernetes the usual stack is the `kube-prometheus-stack` Helm chart: Prometheus Operator, Prometheus, Alertmanager, Grafana, node-exporter, kube-state-metrics and prebuilt dashboards in one install. Apps are discovered with `ServiceMonitor` resources instead of hand-edited scrape configs. For logs, run an agent (Alloy, Fluent Bit) as a DaemonSet that reads container stdout from each node. `kubectl top` needs metrics-server and gives quick CPU and memory numbers, but it keeps no history.
 

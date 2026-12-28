@@ -105,6 +105,31 @@ A registry is to images what GitHub is to code: build once, pull anywhere. Docke
 <!-- simple: Build the image once, tag it with the commit so you can always tell what it is, and put it in a registry. Every environment then pulls the same image. -->
 <!-- deep: Registries such as GHCR, Docker Hub and ECR store images. Tag with the commit SHA (and a version) and never rebuild per environment. The built-in <code>GITHUB_TOKEN</code> can push to GHCR with <code>packages: write</code>. -->
 
+### Designing a pipeline: order, speed and trust
+At an airport the cheap check comes first. Somebody looks at your ticket in two seconds before you ever reach the slow X-ray. A good pipeline has the same shape: **quick checks first, slow ones later, and nothing gets checked twice.**
+
+| Stage | What runs | Aim for |
+|---|---|---|
+| 1. Fast feedback | format, lint, unit tests, secret scan | under 5 minutes |
+| 2. Build once | one image, tagged with the commit | a few minutes |
+| 3. Prove it | integration tests, image scan, SBOM | in parallel |
+| 4. Staging | deploy the same image, smoke test | automatic |
+| 5. Production | the same image again, in small steps | approval or automatic, with rollback |
+
+Six rules decide whether people trust it:
+
+1. **Fail fast.** Order by cost. A typo should never wait behind a twenty-minute test.
+2. **Build once, promote the same artifact.** If you rebuild for production, you tested something else.
+3. **Run side by side** whatever does not depend on each other.
+4. **Every gate has an owner and a reason.** A gate nobody can explain gets skipped.
+5. **A flaky test is a bug.** Once people learn to press "run again", they will do it on the day the failure is real.
+6. **The way back is part of the design.** Decide how a release is undone before you automate how it goes out.
+
+Measure two numbers every month: how long from push to answer, and how often main is red. When the first goes over ten minutes, people stop waiting and start stacking changes, and big batches are the risky ones.
+
+<!-- simple: Check the ticket before the X-ray. Quick, cheap checks go first, so most mistakes are caught in a minute. -->
+<!-- deep: Critical path beats total work: the run time is the longest chain of dependent jobs, so splitting tests across runners helps only when that chain is the bottleneck. Keep promotion decisions outside the build, pass the image digest and not the tag between stages, and use a concurrency group so two deploys never overlap. -->
+
 ### Deployment strategies: push, pull and GitOps
 Push-based CD means the pipeline reaches out (SSH, `kubectl`, Ansible) and changes the server. It is simple but couples build to deploy and requires cluster credentials inside CI. Pull-based CD (GitOps) means a controller inside the cluster, such as Argo CD or Flux, watches a Git repo of manifests and makes the cluster match it. CI's last step only updates the image tag in the manifest repo. Benefits: Git is the single source of truth, config changes are reviewed and auditable, rollback is `git revert`, and hand edits to the cluster are reverted (drift correction). Release patterns: rolling update (default in Kubernetes), blue-green (two environments, switch traffic) and canary (a small percentage first).
 

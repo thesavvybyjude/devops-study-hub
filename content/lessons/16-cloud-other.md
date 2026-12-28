@@ -83,6 +83,32 @@ The mapping is approximate: features and limits differ, so read each service pag
 <!-- simple: Learning one cloud deeply is like learning one language well: the others share most of the grammar, so you translate. -->
 <!-- deep: Rough equivalents: EC2, Azure VM, Compute Engine; S3, Blob Storage, Cloud Storage; Lambda, Azure Functions, Cloud Functions; EKS, AKS, GKE. Always check details, because behaviour and limits differ. -->
 
+### Cloud load balancers: layer 4 and layer 7
+Think of a busy bank. One guard at the gate sends people to whichever hall has space and never asks why they came. Inside, a receptionist reads your form and sends loans to one desk and cards to another. The guard is a **layer 4** load balancer. The receptionist is **layer 7**.
+
+- **Layer 4** looks only at addresses and ports. It is very fast, works for any TCP or UDP traffic, and suits databases, games and anything that is not HTTP.
+- **Layer 7** reads the HTTP request. It can route `/api` to one service and `/images` to another, end TLS, and add a web firewall.
+
+| Need | AWS | Azure | Google Cloud |
+|---|---|---|---|
+| HTTP routing | Application Load Balancer (ALB) | Application Gateway | Application Load Balancer |
+| TCP or UDP | Network Load Balancer (NLB) | Azure Load Balancer | Network Load Balancer |
+| Worldwide front door | CloudFront or Global Accelerator | Front Door | global Application Load Balancer |
+
+Whichever cloud you use, the parts are the same: a **listener** (port and certificate), **rules**, a **target group** or backend pool, and a **health check**. The health check is what makes it useful. A server that stops answering is taken out, and traffic goes to the rest.
+
+Four things bite beginners:
+
+1. The health check asks for a page that needs a login, so every server looks sick. Use a small `/healthz` page.
+2. The servers' firewall does not allow the load balancer in.
+3. All the servers are in one zone, so one zone failing takes everything.
+4. A server is removed while it still has requests. Turn on **connection draining** so it can finish them.
+
+They cost money every hour, even with no visitors. Delete them after a lab.
+
+<!-- simple: A guard at the gate just points you to a free hall. A receptionist reads your form and picks the right desk. Layer 4 is the guard, layer 7 is the receptionist. -->
+<!-- deep: Layer 7 balancers open their own connection to the server, so the app sees the balancer's address and must read X-Forwarded-For for the client. Layer 4 usually passes packets through and can keep the client address. Long-lived connections such as gRPC and websockets stick to one server at layer 4, which is why they can be badly spread there. -->
+
 ### Azure building blocks
 A VM on Azure silently creates companions: a network interface, a public IP, a virtual network and subnet, a network security group (NSG, the virtual firewall attached to the NIC or subnet) and managed disks. When you delete only the VM, some of these stay behind and keep billing, especially public IPs. Put everything in one resource group and delete the group.
 
@@ -142,6 +168,28 @@ Choose a function for short event-driven tasks with spiky traffic. Choose Cloud 
 
 <!-- simple: Pick a function for small spiky jobs, a container service when you already have a container, and a VM when you need full control. -->
 <!-- deep: Functions for short event-driven tasks, Cloud Run, Container Apps or Fargate for containerised services with scale-to-zero or easy scaling, VMs for special software or full control. -->
+
+### Managed Kubernetes: EKS, AKS and GKE
+You can build your own generator, or you can pay the power company and just plug in. Running Kubernetes yourself means looking after the control plane: etcd, certificates, upgrades, backups. A **managed** service does that part. You bring the workloads.
+
+All three run the same Kubernetes, so your manifests mostly move between them. What differs is what sits around it.
+
+| | EKS (AWS) | AKS (Azure) | GKE (Google Cloud) |
+|---|---|---|---|
+| Hands-off mode | Auto Mode | AKS Automatic | Autopilot |
+| Adding nodes | Karpenter, or Auto Mode does it | node auto-provisioning, built on Karpenter | node auto-provisioning, or Autopilot does it |
+| Pod identity, no stored keys | EKS Pod Identity or IRSA | Workload Identity | Workload Identity Federation |
+| Image registry | ECR | ACR | Artifact Registry |
+| Log in | `aws eks update-kubeconfig` | `az aks get-credentials` | `gcloud container clusters get-credentials` |
+
+**What the cloud runs:** the API server, etcd and their upgrades. **What stays yours, always:** your workloads, who may do what (RBAC), network policies, resource requests, and saying yes to version upgrades. In the standard modes the worker nodes are yours too. In the hands-off modes the cloud takes the nodes as well, and in return you accept its rules about what a pod may do.
+
+How to choose: use the cloud where your data and your team already are. The clusters are more alike than the clouds around them. Start with the hands-off mode, and take the nodes back only when you hit something it cannot do.
+
+Two warnings. Old versions cost extra or get upgraded for you, so plan an upgrade every few months. And a cluster bills every hour, plus nodes, disks and load balancers. Tear down practice clusters the same day. Learn on `kind` or `minikube` first, because they are free.
+
+<!-- simple: You can run your own generator or buy power from the company. Managed Kubernetes is buying the power. You still have to wire your own house. -->
+<!-- deep: Feature names and defaults change often, so check each provider's current docs. All three publish a support window per Kubernetes minor version. On EKS and AKS, Karpenter-style provisioning picks a machine to fit the waiting pods, while the older cluster autoscaler can only grow the groups you defined. -->
 
 ### Event routing and decoupling
 Serverless apps connect through events. Azure Event Grid routes discrete events (blob created) to handlers with retries; Event Hubs ingests high-volume streams; Service Bus provides queues and topics. AWS has SQS, SNS and EventBridge; GCP has Pub/Sub and Eventarc. Design rule: filter events narrowly. A function that writes to the same bucket that triggers it creates an infinite loop and a surprise bill; filter by prefix or container, and use separate input and output locations.

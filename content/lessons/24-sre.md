@@ -138,6 +138,95 @@ Always read Events first, then logs.
 <!-- simple: Running does not mean Ready, and Ready does not mean healthy for users. -->
 <!-- deep: CrashLoopBackOff, ImagePullBackOff, Pending and readiness failures each point to a different layer; read <code>describe</code> and events first. -->
 
+### High availability: no single point of failure
+A shop with one cashier closes when the cashier is ill. With two cashiers it stays open. **High availability** (HA) is that second cashier, decided in advance, for every part whose loss would stop the business.
+
+Find the **single points of failure** first. Draw one request from the user to the data and ask at every box: if this dies now, what happens?
+
+| Layer | One of it | Highly available |
+|---|---|---|
+| App | one pod | three replicas spread over zones |
+| Servers | one zone | nodes in at least two zones |
+| Database | one server | a standby in another zone, with automatic failover |
+| Entrance | one proxy | a managed load balancer, or two proxies sharing an address |
+| People | one person knows how | a runbook two people have tested |
+
+The numbers explain why. Parts in a **chain multiply**: two services at 99.9% that both have to work give about 99.8%. Copies **side by side** help enormously: two independent copies at 99% give about 99.99%, if they really are independent.
+
+That "if" is where most plans fail. Three replicas on the same node are one failure, not three. Tell Kubernetes to spread them:
+
+```yaml
+# inside the Deployment's pod template spec
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: topology.kubernetes.io/zone
+    whenUnsatisfiable: DoNotSchedule
+    labelSelector:
+      matchLabels: { app: web }
+```
+
+Two more things. **Leave room:** if three zones each run at 80%, losing one overloads the other two. And **test it**, because a failover nobody has tried is only a hope. Kill a pod, then a node, then practise losing a zone.
+
+HA is not a backup. If someone deletes a table, every copy deletes it too. That is the next page.
+
+<!-- simple: Two cashiers, not one. If one is ill, the shop stays open. But they should not travel in the same car. -->
+<!-- deep: Availability of a chain is the product of its parts; for n independent copies it is 1 - (1 - a)^n. Shared causes such as the same config push, certificate or DNS break independence. Systems that vote, such as etcd, need an odd number of members, and three members survive the loss of one. -->
+
+### Disaster recovery: RTO, RPO and restore drills
+High availability is the spare tyre in the boot. **Disaster recovery** (DR) is what you do when the car is stolen. Somebody deletes the production database, ransomware locks everything, or a whole region goes dark. Copies running side by side do not save you there.
+
+Two questions decide the plan, and the business answers them, not the engineers:
+
+- **RPO, recovery point objective:** how much data can we lose? "The last 15 minutes of orders" means a copy at least every 15 minutes.
+- **RTO, recovery time objective:** how long can we be down? "Two hours" means the whole restore, tested, fits inside two hours.
+
+Then pick the cheapest strategy that meets both:
+
+| Strategy | What is waiting | Speed | Cost |
+|---|---|---|---|
+| Backup and restore | only the backups | hours | lowest |
+| Pilot light | the data is live, the apps are off | tens of minutes | low |
+| Warm standby | a small working copy | minutes | medium |
+| Active in two places | everything, taking traffic | close to zero | highest |
+
+Whichever you choose, you still need backups. Live replication copies a mistake just as quickly as it copies good data.
+
+A backup is worth something only when it passes these:
+
+1. **Three copies, two kinds of storage, one far away** (the 3-2-1 rule), and one that nobody can change or delete.
+2. **Kept under a different account**, so a stolen admin login cannot erase it.
+3. **Restored on a schedule.** A backup you never restored is a guess.
+
+Run a **restore drill** every quarter: a new empty environment, a stopwatch, one person who did not write the runbook. Write down the real RTO. It is nearly always longer than the plan says, and the reasons are always small: a missing password, a DNS record, a key kept inside the system that was lost.
+
+<!-- simple: RPO is how much of your diary you can bear to lose. RTO is how long you can live without the diary. -->
+<!-- deep: Point-in-time recovery combines a full backup with the transaction log, so you can stop just before the mistake. Order matters in a restore: network and identity, secrets, data, apps, then DNS. Lower the DNS time to live before a planned move, and keep the infrastructure code and its state somewhere that survives the disaster. -->
+
+### Scaling strategies: up, out and less work
+A food stall gets popular. The owner can buy a bigger pot, open a second stall, or cook the rice before the rush. In systems those are **scale up**, **scale out** and **do less work per request**. Most people jump to the second. The third is often the cheapest.
+
+Take them in this order:
+
+1. **Measure.** Find the one thing that is full: CPU, memory, disk, connections, or a lock. Adding anything else changes nothing.
+2. **Do less.** Cache what repeats, add the missing database index, move slow work to a queue, serve images from a CDN.
+3. **Scale up.** A bigger machine needs no code changes. It has a ceiling, and often needs a restart.
+4. **Scale out.** More copies behind a load balancer. The app must be **stateless**: no sessions or files kept on one server.
+5. **Scale the data.** Read replicas first, then splitting the data (**sharding**) only when nothing else is left.
+
+| Signal that you need more | Good for |
+|---|---|
+| CPU | web servers doing calculations |
+| Requests per pod, or latency | APIs that wait on other things |
+| Queue length | background workers |
+| Clock | a rush you know about, such as salary day |
+
+Autoscaling is not instant. A new pod may take 30 seconds, a new server a few minutes. So **scale early** (at 60 to 70%, not 95%), schedule for the rushes you can predict, and have a plan for the minutes in between: **shed load** politely, with a "please wait" page, and never let everything fall over together.
+
+Watch the thing behind you too. Fifty happy app pods with ten connections each want five hundred database connections. Scaling the front can break the back.
+
+<!-- simple: Bigger pot, second stall, or cook the rice before the rush. Try the last one first, it is the cheapest. -->
+<!-- deep: Little's law helps you size it: requests in progress = arrival rate x time per request. Past about 70 to 80 percent use, waiting time climbs steeply, which is why targets stay below that. Scale down slowly to avoid flapping, and use a connection pooler in front of the database. -->
+
 ### Restart layers and graceful recovery
 A single-host Compose stack needs two layers of restart. The Docker restart policy brings back a crashed container. A systemd unit brings the whole stack back after a VM reboot. Healthchecks plus `depends_on: condition: service_healthy` stop the startup race where the API starts before the database accepts connections. A safety component such as a watchdog or kill-switch should start with `restart: always` and no dependency on the things it monitors, because its job is to notice when they are down. Prove all of it with the reboot test: reboot, touch nothing, check everything comes back.
 

@@ -415,6 +415,176 @@
         "hint": "It names the thing a checkout step needs to read: the repo's files."
       },
       "activity": "Open one of your own workflow files and check the top. If there is no `permissions:` block, add `permissions: { contents: read }`, push, and confirm the run still goes green."
-    }
+    },
+{
+ "concept": "Designing a pipeline: order, speed and trust",
+ "title": "Pipeline design",
+ "body": "",
+ "examples": [],
+ "motion": {
+  "title": "Cheap checks first, one build, promoted",
+  "nodes": [
+   {
+    "id": "c",
+    "label": "Commit",
+    "icon": "git",
+    "x": 0,
+    "y": 2
+   },
+   {
+    "id": "f",
+    "label": "Fast checks",
+    "icon": "eye",
+    "x": 2,
+    "y": 2
+   },
+   {
+    "id": "b",
+    "label": "Build once",
+    "icon": "box",
+    "x": 4,
+    "y": 2
+   },
+   {
+    "id": "t",
+    "label": "Tests",
+    "icon": "check",
+    "x": 6,
+    "y": 0.5
+   },
+   {
+    "id": "sc",
+    "label": "Scan",
+    "icon": "shield",
+    "x": 6,
+    "y": 3.5
+   },
+   {
+    "id": "p",
+    "label": "Production",
+    "icon": "cloud",
+    "x": 8,
+    "y": 2
+   }
+  ],
+  "edges": [
+   {
+    "from": "c",
+    "to": "f"
+   },
+   {
+    "from": "f",
+    "to": "b"
+   },
+   {
+    "from": "b",
+    "to": "t"
+   },
+   {
+    "from": "b",
+    "to": "sc"
+   },
+   {
+    "from": "t",
+    "to": "p"
+   },
+   {
+    "from": "sc",
+    "to": "p"
+   }
+  ],
+  "steps": [
+   {
+    "say": "A change arrives. The two minute checks go first.",
+    "flow": [
+     [
+      "c",
+      "f"
+     ]
+    ],
+    "badge": [
+     {
+      "node": "f",
+      "text": "2 min"
+     }
+    ]
+   },
+   {
+    "say": "A typo stops right here. Nobody waited for the slow tests.",
+    "glow": [
+     "f"
+    ],
+    "badge": [
+     {
+      "node": "f",
+      "text": "failed early"
+     }
+    ]
+   },
+   {
+    "say": "Fixed. Now one image is built and stamped with the commit.",
+    "flow": [
+     [
+      "f",
+      "b"
+     ]
+    ],
+    "badge": [
+     {
+      "node": "f",
+      "text": "passed"
+     },
+     {
+      "node": "b",
+      "text": "one image"
+     }
+    ]
+   },
+   {
+    "say": "Tests and scan run side by side on that same image.",
+    "flow": [
+     [
+      "b",
+      "t"
+     ],
+     [
+      "b",
+      "sc"
+     ]
+    ]
+   },
+   {
+    "say": "Both pass, and the very same image goes to production. Nothing is rebuilt.",
+    "flow": [
+     [
+      "t",
+      "p"
+     ],
+     [
+      "sc",
+      "p"
+     ]
+    ],
+    "badge": [
+     {
+      "node": "p",
+      "text": "same image"
+     }
+    ]
+   }
   ]
+ },
+ "exercise": {
+  "q": "In GitHub Actions, make the build wait for the lint job.",
+  "code": "jobs:\n  build:\n    ___: lint",
+  "answers": [
+   [
+    "needs"
+   ]
+  ],
+  "hint": "The build cannot start without it."
+ },
+ "activity": "Draw your last pipeline as boxes with minutes on each. Circle the longest chain. Move one cheap check to the front, or run two boxes side by side, and write down the new time."
+}
+]
 }

@@ -304,7 +304,7 @@
     {
       "concept": "Ingress and Gateway API",
       "title": "Ingress and Gateway",
-      "body": "A building with one front desk is better than one with a separate door and a separate guard for every office. Ingress is that front desk for your cluster. Visitors say who they want to see, and the desk sends them to the right room.\n\nGiving every app its own NodePort or cloud LoadBalancer does not scale. You get odd port numbers, no hostnames, no TLS, and a separate cloud bill for each service. **Ingress** is a set of layer 7 rules, host and path to Service, at the cluster edge. It does nothing on its own: you also need an **Ingress controller**, a pod such as NGINX that reads the rules and applies them.\n\n**Gateway API** is the newer, more expressive successor. It splits the work by role: **GatewayClass** (the platform team picks the controller), **Gateway** (the infra team defines listeners) and **HTTPRoute** (the app team writes routes). Traffic splitting is built in with `weight`, so 8 and 2 gives an 80 and 20 split.\n\n| Feature | Ingress | Gateway API |\n|---|---|---|\n| Routing rules | host and path | host, path, headers, weights |\n| Extras | annotations per controller | built-in fields |\n\nFor new work, prefer Gateway API, and check the current status of the ingress-nginx project.",
+      "body": "A building with one front desk is better than one with a separate door and a separate guard for every office. Ingress is that front desk for your cluster. Visitors say who they want to see, and the desk sends them to the right room.\n\nGiving every app its own NodePort or cloud LoadBalancer does not scale. You get odd port numbers, no hostnames, no TLS, and a separate cloud bill for each service. **Ingress** is a set of layer 7 rules, host and path to Service, at the cluster edge. It does nothing on its own: you also need an **Ingress controller**, a pod such as NGINX that reads the rules and applies them.\n\n**Gateway API** is the newer, more expressive successor. It splits the work by role: **GatewayClass** (the platform team picks the controller), **Gateway** (the infra team defines listeners) and **HTTPRoute** (the app team writes routes). Traffic splitting is built in with `weight`, so 8 and 2 gives an 80 and 20 split.\n\n| Feature | Ingress | Gateway API |\n|---|---|---|\n| Routing rules | host and path | host, path, headers, weights |\n| Extras | annotations per controller | built-in fields |\n\nFor new work, prefer Gateway API. The community ingress-nginx controller was retired in March 2026 and gets no more security fixes, so keep it for local practice only.",
       "examples": ["Ingress with the NGINX controller on minikube", "Gateway API with HTTPRoute and traffic weights"],
       "motion": {
         "title": "Routing by path, then by weight",
@@ -535,6 +535,301 @@
         "hint": "It is the name of the tool, written in lowercase."
       },
       "activity": "Run `kubectl get crd` and `kubectl api-resources | head -20`. Count how many resource kinds your API server knows. Fresh clusters usually have few CRDs, and each Helm chart you add may bring more."
-    }
+    },
+{
+ "concept": "KEDA: scaling on events, down to zero",
+ "title": "KEDA",
+ "body": "",
+ "examples": [],
+ "motion": {
+  "title": "The queue decides, not the CPU",
+  "nodes": [
+   {
+    "id": "q",
+    "label": "Queue",
+    "icon": "queue",
+    "x": 0,
+    "y": 2
+   },
+   {
+    "id": "k",
+    "label": "KEDA",
+    "icon": "gear",
+    "x": 3,
+    "y": 2
+   },
+   {
+    "id": "h",
+    "label": "HPA",
+    "icon": "chart",
+    "x": 5.5,
+    "y": 2
+   },
+   {
+    "id": "w",
+    "label": "Workers",
+    "icon": "pod",
+    "x": 8,
+    "y": 2
+   }
+  ],
+  "edges": [
+   {
+    "from": "q",
+    "to": "k"
+   },
+   {
+    "from": "k",
+    "to": "h"
+   },
+   {
+    "from": "h",
+    "to": "w"
+   }
+  ],
+  "steps": [
+   {
+    "say": "Night time. The queue is empty, so there are no workers at all.",
+    "badge": [
+     {
+      "node": "q",
+      "text": "0"
+     },
+     {
+      "node": "w",
+      "text": "0 pods"
+     }
+    ]
+   },
+   {
+    "say": "A message arrives. KEDA notices and wakes one worker.",
+    "flow": [
+     [
+      "q",
+      "k"
+     ]
+    ],
+    "badge": [
+     {
+      "node": "q",
+      "text": "1"
+     },
+     {
+      "node": "w",
+      "text": "1 pod"
+     }
+    ]
+   },
+   {
+    "say": "Now two hundred orders are waiting. CPU is still low, but the pile is high.",
+    "glow": [
+     "q"
+    ],
+    "badge": [
+     {
+      "node": "q",
+      "text": "200"
+     }
+    ]
+   },
+   {
+    "say": "KEDA passes the queue length to the HPA, which asks for twenty workers.",
+    "flow": [
+     [
+      "k",
+      "h"
+     ],
+     [
+      "h",
+      "w"
+     ]
+    ],
+    "badge": [
+     {
+      "node": "w",
+      "text": "20 pods"
+     }
+    ]
+   },
+   {
+    "say": "The queue empties. After five quiet minutes, everybody goes home.",
+    "badge": [
+     {
+      "node": "q",
+      "text": "0"
+     },
+     {
+      "node": "w",
+      "text": "0 pods"
+     }
+    ]
+   }
   ]
+ },
+ "exercise": {
+  "q": "Let the worker sleep when the queue is empty.",
+  "code": "spec:\n  ___: 0\n  maxReplicaCount: 20",
+  "answers": [
+   [
+    "minReplicaCount"
+   ]
+  ],
+  "hint": "It is the partner of maxReplicaCount."
+ },
+ "activity": "On minikube, install KEDA with its Helm chart and use the `cron` trigger to run three pods for five minutes of the next hour. Watch with `kubectl get hpa,pods -w`. No queue is needed for this one."
+},
+{
+ "concept": "Node autoscaling with Karpenter",
+ "title": "Karpenter and node autoscaling",
+ "body": "",
+ "examples": [],
+ "motion": {
+  "title": "Send the right bus, then fill it",
+  "nodes": [
+   {
+    "id": "p",
+    "label": "Pending pods",
+    "icon": "pod",
+    "x": 0,
+    "y": 2
+   },
+   {
+    "id": "k",
+    "label": "Karpenter",
+    "icon": "gear",
+    "x": 3,
+    "y": 2
+   },
+   {
+    "id": "a",
+    "label": "Node 1",
+    "icon": "server",
+    "x": 6,
+    "y": 0.4
+   },
+   {
+    "id": "b",
+    "label": "Node 2",
+    "icon": "server",
+    "x": 6,
+    "y": 2
+   },
+   {
+    "id": "c",
+    "label": "New node",
+    "icon": "server",
+    "x": 6,
+    "y": 3.6
+   },
+   {
+    "id": "d",
+    "label": "Bill",
+    "icon": "dollar",
+    "x": 8,
+    "y": 2
+   }
+  ],
+  "edges": [
+   {
+    "from": "p",
+    "to": "k"
+   },
+   {
+    "from": "k",
+    "to": "a"
+   },
+   {
+    "from": "k",
+    "to": "b"
+   },
+   {
+    "from": "k",
+    "to": "c"
+   }
+  ],
+  "steps": [
+   {
+    "say": "Three new pods are pending. Both nodes are full.",
+    "glow": [
+     "p"
+    ],
+    "badge": [
+     {
+      "node": "a",
+      "text": "full"
+     },
+     {
+      "node": "b",
+      "text": "full"
+     }
+    ]
+   },
+   {
+    "say": "Karpenter reads what the pods ask for.",
+    "flow": [
+     [
+      "p",
+      "k"
+     ]
+    ]
+   },
+   {
+    "say": "It picks a machine that fits them and starts it.",
+    "flow": [
+     [
+      "k",
+      "c"
+     ]
+    ],
+    "badge": [
+     {
+      "node": "c",
+      "text": "right size"
+     }
+    ]
+   },
+   {
+    "say": "Later the rush is over. Node one and node two are half empty.",
+    "badge": [
+     {
+      "node": "a",
+      "text": "half"
+     },
+     {
+      "node": "b",
+      "text": "half"
+     }
+    ]
+   },
+   {
+    "say": "It moves the pods together and gives one node back.",
+    "badge": [
+     {
+      "node": "a",
+      "text": "full"
+     },
+     {
+      "node": "d",
+      "text": "smaller"
+     }
+    ],
+    "hide": [
+     "b"
+    ]
+   }
+  ]
+ },
+ "exercise": {
+  "q": "Stop this pool from ever growing past 200 CPUs.",
+  "code": "spec:\n  ___:\n    cpu: \"200\"",
+  "answers": [
+   [
+    "limits"
+   ]
+  ],
+  "hint": "The same word that containers use for their maximum."
+ },
+ "activity": "Run `kubectl get pods -A --field-selector=status.phase=Pending`, then `kubectl describe pod` on one. If the event says `Insufficient cpu`, a node autoscaler would help. If it names a taint or a volume, it would not."
+}
+]
 }

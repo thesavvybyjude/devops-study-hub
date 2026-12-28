@@ -2077,6 +2077,481 @@
     ],
     "hint": "The opposite of balancing."
    }
+  },
+  {
+   "concept": "High availability: no single point of failure",
+   "title": "High availability",
+   "body": "",
+   "examples": [],
+   "motion": {
+    "title": "Losing a zone without losing the shop",
+    "nodes": [
+     {
+      "id": "u",
+      "label": "Users",
+      "icon": "users",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "lb",
+      "label": "Load balancer",
+      "icon": "lb",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "a",
+      "label": "Zone A",
+      "icon": "server",
+      "x": 5,
+      "y": 0.4
+     },
+     {
+      "id": "b",
+      "label": "Zone B",
+      "icon": "server",
+      "x": 5,
+      "y": 3.6
+     },
+     {
+      "id": "p",
+      "label": "Main database",
+      "icon": "db",
+      "x": 8,
+      "y": 0.4
+     },
+     {
+      "id": "q",
+      "label": "Standby",
+      "icon": "db",
+      "x": 8,
+      "y": 3.6
+     }
+    ],
+    "edges": [
+     {
+      "from": "u",
+      "to": "lb"
+     },
+     {
+      "from": "lb",
+      "to": "a"
+     },
+     {
+      "from": "lb",
+      "to": "b"
+     },
+     {
+      "from": "a",
+      "to": "p"
+     },
+     {
+      "from": "b",
+      "to": "p"
+     },
+     {
+      "from": "p",
+      "to": "q"
+     },
+     {
+      "from": "b",
+      "to": "q"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Users reach the app through a load balancer, in two zones.",
+      "flow": [
+       [
+        "u",
+        "lb"
+       ],
+       [
+        "lb",
+        "a"
+       ],
+       [
+        "lb",
+        "b"
+       ]
+      ]
+     },
+     {
+      "say": "The main database copies every change to a standby in the other zone.",
+      "flow": [
+       [
+        "p",
+        "q"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "q",
+        "text": "copying"
+       }
+      ]
+     },
+     {
+      "say": "Zone A loses power. The app there and the main database are gone.",
+      "hide": [
+       "a",
+       "p"
+      ]
+     },
+     {
+      "say": "The standby takes over, and becomes the main one.",
+      "glow": [
+       "q"
+      ],
+      "badge": [
+       {
+        "node": "q",
+        "text": "now main"
+       }
+      ]
+     },
+     {
+      "say": "Zone B has room to carry everybody. Orders keep coming.",
+      "flow": [
+       [
+        "u",
+        "lb"
+       ],
+       [
+        "lb",
+        "b"
+       ],
+       [
+        "b",
+        "q"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "b",
+        "text": "enough room"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Spread pods across zones, not only across nodes.",
+    "code": "topologyKey: topology.kubernetes.io/___",
+    "answers": [
+     [
+      "zone"
+     ]
+    ],
+    "hint": "A data centre building, or a group of them, inside a region."
+   },
+   "activity": "Run `kubectl get pods -o wide` for one of your apps. If all replicas show the same NODE, you have one point of failure. Add the spread constraint with `kubernetes.io/hostname` as the key and check again."
+  },
+  {
+   "concept": "Disaster recovery: RTO, RPO and restore drills",
+   "title": "Disaster recovery",
+   "body": "",
+   "examples": [],
+   "motion": {
+    "title": "How much is lost, and for how long",
+    "nodes": [
+     {
+      "id": "b",
+      "label": "Last backup",
+      "icon": "disk",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "x",
+      "label": "Disaster",
+      "icon": "fire",
+      "x": 2.8,
+      "y": 2
+     },
+     {
+      "id": "r",
+      "label": "Restore",
+      "icon": "gear",
+      "x": 5.4,
+      "y": 2
+     },
+     {
+      "id": "ok",
+      "label": "Open again",
+      "icon": "check",
+      "x": 8,
+      "y": 2
+     },
+     {
+      "id": "lo",
+      "label": "Lost data",
+      "icon": "cross",
+      "x": 1.4,
+      "y": 0.3
+     },
+     {
+      "id": "dn",
+      "label": "Downtime",
+      "icon": "clock",
+      "x": 5.4,
+      "y": 0.3
+     }
+    ],
+    "edges": [
+     {
+      "from": "b",
+      "to": "x"
+     },
+     {
+      "from": "x",
+      "to": "r"
+     },
+     {
+      "from": "r",
+      "to": "ok"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Ten o clock. The nightly work is safe in a backup.",
+      "badge": [
+       {
+        "node": "b",
+        "text": "10:00"
+       }
+      ]
+     },
+     {
+      "say": "At ten fifteen, somebody deletes the wrong database.",
+      "flow": [
+       [
+        "b",
+        "x"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "x",
+        "text": "10:15"
+       }
+      ]
+     },
+     {
+      "say": "Everything between those two moments is gone. That gap is your recovery point.",
+      "glow": [
+       "lo"
+      ],
+      "badge": [
+       {
+        "node": "lo",
+        "text": "15 min"
+       }
+      ]
+     },
+     {
+      "say": "Now you restore, and the clock runs. That is your recovery time.",
+      "flow": [
+       [
+        "x",
+        "r"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "dn",
+        "text": "2 hours"
+       }
+      ]
+     },
+     {
+      "say": "Open again. If you never practised it, two hours was only a wish.",
+      "flow": [
+       [
+        "r",
+        "ok"
+       ]
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "The business can lose at most 15 minutes of orders. Which objective is that?",
+    "code": "___ = 15 minutes",
+    "answers": [
+     [
+      "RPO",
+      "rpo"
+     ]
+    ],
+    "hint": "It is about the point in time you go back to."
+   },
+   "activity": "Back up a small database with `pg_dump`, start an empty one in Docker, restore into it, and time the whole thing with `time`. Write the number down as your real RTO."
+  },
+  {
+   "concept": "Scaling strategies: up, out and less work",
+   "title": "Scaling strategies",
+   "body": "",
+   "examples": [],
+   "motion": {
+    "title": "Find what is full before you add anything",
+    "nodes": [
+     {
+      "id": "u",
+      "label": "Visitors",
+      "icon": "users",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "a",
+      "label": "App",
+      "icon": "server",
+      "x": 3,
+      "y": 2
+     },
+     {
+      "id": "c",
+      "label": "Cache",
+      "icon": "box",
+      "x": 5.5,
+      "y": 0.4
+     },
+     {
+      "id": "d",
+      "label": "Database",
+      "icon": "db",
+      "x": 8,
+      "y": 2
+     },
+     {
+      "id": "a2",
+      "label": "More app copies",
+      "icon": "copy",
+      "x": 3,
+      "y": 3.8
+     }
+    ],
+    "edges": [
+     {
+      "from": "u",
+      "to": "a"
+     },
+     {
+      "from": "a",
+      "to": "d"
+     },
+     {
+      "from": "a",
+      "to": "c"
+     },
+     {
+      "from": "a2",
+      "to": "d"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The site is slow. The app is calm, but the database is full.",
+      "flow": [
+       [
+        "u",
+        "a"
+       ],
+       [
+        "a",
+        "d"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "a",
+        "text": "20%"
+       },
+       {
+        "node": "d",
+        "text": "98%"
+       }
+      ]
+     },
+     {
+      "say": "Somebody adds more copies of the app.",
+      "glow": [
+       "a2"
+      ],
+      "badge": [
+       {
+        "node": "a2",
+        "text": "x 5"
+       }
+      ]
+     },
+     {
+      "say": "Now five times as many are knocking on the same database. It gets worse.",
+      "flow": [
+       [
+        "a2",
+        "d"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "d",
+        "text": "down"
+       }
+      ]
+     },
+     {
+      "say": "Go back. Put a cache in front, for the answers that repeat.",
+      "flow": [
+       [
+        "a",
+        "c"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "c",
+        "text": "90% of reads"
+       }
+      ],
+      "hide": [
+       "a2"
+      ]
+     },
+     {
+      "say": "The database breathes again, and not one new server was bought.",
+      "flow": [
+       [
+        "u",
+        "a"
+       ],
+       [
+        "a",
+        "c"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "d",
+        "text": "25%"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Before you add more copies of an app, it must keep no data of its own. What do we call that?",
+    "code": "the app must be ___",
+    "answers": [
+     [
+      "stateless"
+     ]
+    ],
+    "hint": "It remembers no state."
+   },
+   "activity": "Load test a small app with `hey` or `k6` while you watch CPU, memory and database connections. Write down which one hits its limit first. Fix only that, and run it again."
   }
  ]
 }

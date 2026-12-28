@@ -90,6 +90,40 @@ Good ops prompts name the role, give the evidence, set the output shape, and say
 <!-- simple: Good ops prompts give the role, evidence and the format you want. -->
 <!-- deep: Context beats cleverness: logs, constraints and an exact output shape. -->
 
+### AI coding tools: Claude Code, Copilot and Cursor
+A new assistant in the kitchen can chop faster than you. You still decide the menu, taste the soup, and keep the sharp knives where you can see them. AI coding tools are that assistant. In 2027 many job posts expect you to know how to work with one, and that means knowing when **not** to believe it.
+
+Three well-known tools, three starting points:
+
+| Tool | Where it lives | Feels strongest for |
+|---|---|---|
+| **Claude Code** | the terminal, also editors and the web | work across many files, scripts, running commands and reading the result |
+| **GitHub Copilot** | your editor and GitHub | suggestions as you type, and turning an issue into a pull request |
+| **Cursor** | its own editor | editing with the whole project in view |
+
+They change every month and borrow from each other, so choose by trying one on your own repository for a week.
+
+**Good jobs for them in DevOps:** a first draft of a Dockerfile or pipeline, explaining a strange log, writing tests for a script, turning a runbook into code, and a first review of a Terraform plan.
+
+A safe way to use one in a script is to give it only the text it needs, and no power to change anything:
+
+```bash
+terraform plan -no-color > plan.txt
+cat plan.txt | claude -p "List every resource this plan destroys or replaces, and why. If there are none, say NONE."
+```
+
+House rules that keep you out of trouble:
+
+1. **You own the change.** If you cannot explain a line, do not merge it.
+2. **Same gates for everyone.** Tests, scans and a human review, whoever wrote the code.
+3. **Read-only first.** Let it plan. Give it write access to a branch, never to production.
+4. **No secrets in the prompt,** and check your company's rules before you paste code anywhere.
+5. **Write the rules down in the repository,** in a file such as `CLAUDE.md` or `AGENTS.md`: how to run the tests, what never to touch.
+6. **Check names.** These tools can invent a flag or a package that does not exist, and somebody may have registered that fake package with something nasty inside.
+
+<!-- simple: It is a very fast kitchen assistant. Let it chop, but you taste everything before it goes to the table. -->
+<!-- deep: Agent tools read files, run commands and loop until a goal is met, so their permissions matter more than the prompt. Text the tool reads, such as an issue, a log or a web page, can carry instructions (prompt injection), so do not combine private data, untrusted text and network access in one run. Record AI-assisted changes the same way as any other change. -->
+
 ### Embeddings and vector search
 An **embedding** turns text into a list of numbers so that similar meaning gives nearby vectors. Analogy: GPS coordinates for meaning, so "pod keeps restarting" lands near "CrashLoopBackOff". A **vector store** (Chroma, pgvector, Qdrant, FAISS) finds the nearest chunks to a question. Distance metric (cosine is common) must match what the embedding model expects. The embedding model used at index time and query time must be the same one; change it and you must re-index everything.
 
@@ -137,6 +171,105 @@ Workflow: prompt design, model selection, memory and context, deploy API, monito
 
 <!-- simple: LLMOps adds prompts, retrieval, cost and evaluation to the lifecycle. -->
 <!-- deep: Prompt versioning, retrieval quality, cost limits and evals. -->
+
+### Running LLMs on Kubernetes
+A normal web app is a snack bar: it opens in seconds and every order takes about as long. A language model is a restaurant with a huge oven. It takes minutes to heat up, one oven costs a fortune, and one guest wants a biscuit while the next wants a wedding cake. Kubernetes can run both, but the defaults suit the snack bar.
+
+First ask whether you should. A hosted API needs no servers. Run your own when data may not leave, when you use it so much that it is cheaper, or when you need a model nobody hosts.
+
+The usual engine is **vLLM**. It answers in the same format as the OpenAI API, so apps can switch by changing one address.
+
+```yaml
+# vllm.yaml (the parts that differ from a normal web app)
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: llm }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: llm } }
+  template:
+    metadata: { labels: { app: llm } }
+    spec:
+      containers:
+        - name: vllm
+          image: vllm/vllm-openai:PINNED_VERSION
+          args: ["--model", "YOUR_MODEL"]
+          ports: [{ containerPort: 8000 }]
+          resources:
+            limits: { nvidia.com/gpu: 1 }
+          startupProbe:                 # loading can take many minutes
+            httpGet: { path: /health, port: 8000 }
+            periodSeconds: 10
+            failureThreshold: 60        # wait up to 10 minutes
+          readinessProbe:
+            httpGet: { path: /health, port: 8000 }
+          volumeMounts:
+            - { name: models, mountPath: /root/.cache/huggingface }
+            - { name: shm, mountPath: /dev/shm }
+      volumes:
+        - name: models
+          persistentVolumeClaim: { claimName: model-cache }
+        - name: shm
+          emptyDir: { medium: Memory, sizeLimit: 2Gi }
+```
+
+What is different, line by line:
+
+- **A long startup probe.** Without it Kubernetes restarts the pod while the model is still loading, for ever.
+- **A model cache on a disk,** so a new pod does not download 15 GB again.
+- **Scale on waiting requests, not CPU.** The CPU is nearly idle while the GPU is full. KEDA can read the queue length that vLLM reports.
+- **Measure time to first token** and tokens per second, not only response time.
+- **Never open port 8000 to the world.** Put a gateway with login and limits in front, or strangers will spend your GPU.
+
+When one pod is not enough, a plain load balancer wastes work, because each pod remembers different conversations. **KServe** manages models as Kubernetes objects, and **llm-d** with the Gateway API Inference Extension sends each request to the pod that already has the right memory. Learn those after the simple version works.
+
+<!-- simple: It is a restaurant with one giant oven. Let it heat up before you send in guests, and count the guests waiting, not how warm the room is. -->
+<!-- deep: The KV cache holds the attention state of each running request and grows with context length, so memory, not compute, usually limits how many requests fit. Continuous batching adds new requests to a running batch. Prefix-aware routing reuses cached prompts. Prefill and decode can be split onto different pods at large scale. -->
+
+### GPU scheduling on Kubernetes
+Think of a hospital with one scanner. It is booked, it is expensive, and you do not let someone hold the room just to wait for a friend. A GPU in a cluster needs the same care.
+
+Kubernetes does not know what a GPU is. A **device plugin** from the vendor tells it, and then the GPU becomes something a pod can ask for, such as `nvidia.com/gpu`. The rules are different from CPU:
+
+- You ask in **`limits`**. If you also write `requests`, the two must be equal.
+- You get **whole GPUs**. There is no half, unless you set up sharing.
+- Two pods never share one by accident, and an idle pod keeps its GPU until it ends.
+
+```yaml
+# gpu-job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata: { name: train }
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      nodeSelector: { accelerator: a100 }     # a label you put on the node
+      tolerations:
+        - { key: nvidia.com/gpu, operator: Exists, effect: NoSchedule }
+      containers:
+        - name: train
+          image: registry.example/train:1.4.0
+          resources:
+            limits: { nvidia.com/gpu: 1 }
+```
+
+**Keep GPU nodes for GPU work.** Put a **taint** on them, so a small web pod does not take a seat on the most expensive machine in the building. GPU pods carry the matching **toleration**.
+
+**Sharing one GPU:**
+
+| Way | What you get | Use it for |
+|---|---|---|
+| Whole GPU | full speed, full separation | training, large models |
+| **MIG** | hardware slices, each with its own memory | several small models, safely apart (only on some GPUs) |
+| **Time-slicing** | taking turns, **no memory or fault separation** | notebooks and tests, never two customers |
+
+Newer clusters also have **Dynamic Resource Allocation** (DRA), stable since Kubernetes 1.34. With it a pod can ask for "a GPU with at least 40 GB" and not for a fixed name. It is good to know the idea. Most clusters you meet still use the device plugin.
+
+Then watch real use. A GPU that shows as allocated may be 5% busy. NVIDIA's DCGM exporter sends the real numbers to Prometheus. Let the GPU pool shrink to zero when nobody needs it, because an idle GPU node can cost more than the rest of the cluster.
+
+<!-- simple: One scanner, many patients. Book it, use it, leave the room. And do not let someone sit inside just to read the newspaper. -->
+<!-- deep: For work spread over many GPUs, all pods must start together or none, which the default scheduler does not promise. Kueue adds queues and quotas and admits a whole job at once. In DRA, a DeviceClass describes a type, a ResourceClaim is a request for it, and ResourceSlices list what each node has. -->
 
 ### AI guardrails and the OWASP Top 10 for LLM applications
 Guardrails are layered controls: **input** (length limits, PII and secret redaction, injection screening), **retrieval** (access control on documents, trusted sources only), **model** (system prompt, low temperature, refusal rules), **output** (schema validation, citation required, blocklists, "I don't know" fallback) and **action** (allowlists, approval, rate limits, budgets). The OWASP Top 10 for LLM applications (2025 edition) is the checklist: prompt injection, sensitive information disclosure, supply chain, data and model poisoning, improper output handling, excessive agency, system prompt leakage, vector and embedding weaknesses, misinformation, unbounded consumption. Two ideas matter most for ops agents: **prompt injection** (text in a log line or web page tells the model to do something; so treat all retrieved or tool-returned text as untrusted data) and **excessive agency** (too many tools or too much permission). The reliable defence is not a cleverer prompt but limiting what the agent can do, so that a fooled model still cannot hurt you.

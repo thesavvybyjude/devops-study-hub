@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>The OpenTelemetry Collector · Monitoring, Logging &amp; Observability · Digital Study Hub</title>
+<meta name="description" content="Before a letter reaches another city it goes through a sorting office. Letters come in from every street, get stamped and sorted, bad ones are thrown out…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/observability/opentelemetry-collector.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="The OpenTelemetry Collector · Monitoring, Logging &amp; Observability · Digital Study Hub">
+<meta property="og:description" content="Before a letter reaches another city it goes through a sorting office. Letters come in from every street, get stamped and sorted, bad ones are thrown out…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/observability/opentelemetry-collector.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The OpenTelemetry Collector · Monitoring, Logging &amp; Observability · Digital Study Hub">
+<meta name="twitter:description" content="Before a letter reaches another city it goes through a sorting office. Letters come in from every street, get stamped and sorted, bad ones are thrown out…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "The OpenTelemetry Collector", "description": "Before a letter reaches another city it goes through a sorting office. Letters come in from every street, get stamped and sorted, bad ones are thrown out…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/observability/opentelemetry-collector.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Monitoring, Logging & Observability", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/observability/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Monitoring, Logging & Observability", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/observability/"}, {"@type": "ListItem", "position": 4, "name": "OpenTelemetry Collector", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/observability/opentelemetry-collector.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Monitoring, Logging &amp; Observability</a></nav>
+<article><h1>The OpenTelemetry Collector</h1>
+<p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>The Collector receives telemetry in one place, cleans and batches it, and sends it to any backend.</p><p><b>After this page you can:</b></p><ul><li>Name receivers, processors and exporters</li><li>Switch a component on under service</li><li>Say why apps should not talk to the vendor directly</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>It is the sorting office for your logs, metrics and traces. Everything comes to one place, gets cleaned and sorted, and goes on the right lorry.</p></div>
+<div class="lead"><p>Before a letter reaches another city it goes through a sorting office. Letters come in from every street, get stamped and sorted, bad ones are thrown out, and each bag goes on the right lorry. The <strong>OpenTelemetry Collector</strong> is that sorting office for metrics, logs and traces. Your apps send to one place. The Collector decides what happens next.</p>
+<p>It has three kinds of parts, joined into <strong>pipelines</strong>:</p>
+<ul>
+<li><strong>Receivers</strong> take data in. OTLP is the standard one, on port 4317 for gRPC and 4318 for HTTP.</li>
+<li><strong>Processors</strong> change it on the way: batch it, drop noise, remove personal data, sample traces. They run in the order you list them.</li>
+<li><strong>Exporters</strong> send it out, to Tempo, Prometheus, Loki or a paid platform.</li>
+</ul>
+<pre tabindex="0"><code class="language-yaml"># collector.yaml
+receivers:
+  otlp:
+    protocols:
+      grpc: { endpoint: &quot;0.0.0.0:4317&quot; }
+      http: { endpoint: &quot;0.0.0.0:4318&quot; }
+processors:
+  memory_limiter: { check_interval: 1s, limit_mib: 400 }
+  attributes/clean:
+    actions:
+      - { key: user.email, action: delete }    # never leaves our network
+  batch: {}
+exporters:
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls: { insecure: true }                    # lab only
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, attributes/clean, batch]
+      exporters: [otlp/tempo]
+</code></pre>
+<p>The classic mistake is at the bottom. <strong>Defining a part does not switch it on.</strong> If a processor is not named in a pipeline under <code>service</code>, it does nothing, and there may be no error.</p>
+<p>Why not send straight from the app? Because then every app holds the password of your platform, changing vendor means redeploying everything, and nobody can remove a customer's email in one place. With a Collector you change one file.</p>
+<p>On Kubernetes people usually run a small Collector on each node as an <strong>agent</strong>, and a few central ones as a <strong>gateway</strong>. Start with one.</p>
+<!-- simple: It is the sorting office for your logs, metrics and traces. Everything comes to one place, gets cleaned and sorted, and goes on the right lorry. -->
+<!-- deep: Put memory_limiter first so the Collector refuses data before it runs out of memory, and batch near the end. Tail sampling keeps whole traces that are slow or failed, but every span of a trace must reach the same instance, which needs trace-aware load balancing. Many components live only in the contrib build, so check which build you run. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>Put memory_limiter first so the Collector refuses data before it runs out of memory, and batch near the end. Tail sampling keeps whole traces that are slow or failed, but every span of a trace must reach the same instance, which needs trace-aware load balancing. Many components live only in the contrib build, so check which build you run.</p></div>
+<p class="flow"><b>The animation shows:</b> Shop app → Pay app → Receiver → Processors → Exporter → Tempo → New vendor. Open the interactive page to watch it move.</p>
+<h2>Try it</h2><p>Run the Collector in Docker with the <code>debug</code> exporter in place of Tempo, send it one test span, and find it in the output. Then remove <code>batch</code> from the pipeline but leave it defined, and see that nothing complains.</p>
+<h2>Exercise</h2><p>Switch the batch processor on. Naming it under processors is not enough.</p><pre tabindex="0"><code>___:
+  pipelines:
+    traces:
+      processors: [batch]</code></pre><p class="hint">Hint: It is the last top-level section, the one that decides what runs.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>You added a processor that removes emails, but emails still reach the vendor. What is the most likely cause?</p><ul><li>The processor is defined but not listed in the pipeline under service<details><summary>Why?</summary><p>Correct. Only parts named in a pipeline run.</p></details></li><li>Processors only work on metrics<details><summary>Why?</summary><p>Not this one. They work on traces, metrics and logs.</p></details></li><li>The vendor puts the emails back<details><summary>Why?</summary><p>Not this one. The vendor only has what you send, so the emails are still leaving your side.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#opentelemetry-collector">OpenTelemetry Collector</a></li><li><a href="../glossary/#otlp">OTLP</a></li><li><a href="../glossary/#opentelemetry">OpenTelemetry</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#observability/opentelemetry-collector">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="tracing-and-otel.html">❮ Tracing and OTel · 8 min</a><a rel="next" href="on-kubernetes.html">On Kubernetes · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
+</body>
+</html>

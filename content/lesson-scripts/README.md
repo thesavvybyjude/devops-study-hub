@@ -1,6 +1,6 @@
 # Every video script
 
-978 lesson videos and 76 covers. How they work: [docs/VIDEO-SCRIPTS.md](../../docs/VIDEO-SCRIPTS.md).
+994 lesson videos and 76 covers. How they work: [docs/VIDEO-SCRIPTS.md](../../docs/VIDEO-SCRIPTS.md).
 
 | Module | Lessons | Cover | Lesson time |
 |---|---|---|---|
@@ -9,7 +9,7 @@
 | Computer Fundamentals: How the Machine Works | [10 lessons](75-computer-fundamentals.md) | [cover](../scripts/75-computer-fundamentals.md) | 7 min |
 | Linux for DevOps | [14 lessons](03-linux.md) | [cover](../scripts/03-linux.md) | 11 min |
 | Networking Essentials | [12 lessons](04-networking.md) | [cover](../scripts/04-networking.md) | 9 min |
-| Shell Scripting & Automation | [15 lessons](05-scripting.md) | [cover](../scripts/05-scripting.md) | 11 min |
+| Shell Scripting & Automation | [17 lessons](05-scripting.md) | [cover](../scripts/05-scripting.md) | 12 min |
 | Git & GitHub | [15 lessons](06-git.md) | [cover](../scripts/06-git.md) | 11 min |
 | Network Troubleshooting: ARP, DHCP and the Path of a URL | [12 lessons](07-network-troubleshooting.md) | [cover](../scripts/07-network-troubleshooting.md) | 8 min |
 | Windows Server and PowerShell | [12 lessons](76-windows-server.md) | [cover](../scripts/76-windows-server.md) | 8 min |
@@ -22,23 +22,23 @@
 | Docker & Compose | [8 lessons](08-docker.md) | [cover](../scripts/08-docker.md) | 6 min |
 | Container Security | [16 lessons](09-container-security.md) | [cover](../scripts/09-container-security.md) | 12 min |
 | Containers from Scratch: Namespaces, cgroups and Layers | [9 lessons](10-containers-scratch.md) | [cover](../scripts/10-containers-scratch.md) | 6 min |
-| CI/CD & GitHub Actions | [13 lessons](11-cicd.md) | [cover](../scripts/11-cicd.md) | 10 min |
+| CI/CD & GitHub Actions | [14 lessons](11-cicd.md) | [cover](../scripts/11-cicd.md) | 11 min |
 | Jenkins | [12 lessons](12-jenkins.md) | [cover](../scripts/12-jenkins.md) | 9 min |
 | GitLab CI & Other Pipelines | [17 lessons](13-gitlab.md) | [cover](../scripts/13-gitlab.md) | 13 min |
 | Release Strategies & GitOps | [12 lessons](14-releases-gitops.md) | [cover](../scripts/14-releases-gitops.md) | 9 min |
 | AWS for DevOps | [18 lessons](15-aws.md) | [cover](../scripts/15-aws.md) | 13 min |
-| Azure, GCP & Serverless | [14 lessons](16-cloud-other.md) | [cover](../scripts/16-cloud-other.md) | 10 min |
+| Azure, GCP & Serverless | [16 lessons](16-cloud-other.md) | [cover](../scripts/16-cloud-other.md) | 12 min |
 | Terraform & Infrastructure as Code | [15 lessons](17-terraform.md) | [cover](../scripts/17-terraform.md) | 10 min |
 | Ansible & Configuration Management | [13 lessons](18-ansible.md) | [cover](../scripts/18-ansible.md) | 9 min |
 | Project: A Cluster with Terraform and Ansible | [12 lessons](19-iac-cluster.md) | [cover](../scripts/19-iac-cluster.md) | 8 min |
-| Kubernetes | [16 lessons](20-kubernetes.md) | [cover](../scripts/20-kubernetes.md) | 12 min |
+| Kubernetes | [18 lessons](20-kubernetes.md) | [cover](../scripts/20-kubernetes.md) | 13 min |
 | Kubernetes Security | [14 lessons](21-k8s-security.md) | [cover](../scripts/21-k8s-security.md) | 11 min |
 | Kubernetes by Hand: kubeadm, etcd and Upgrades | [14 lessons](22-k8s-by-hand.md) | [cover](../scripts/22-k8s-by-hand.md) | 10 min |
-| Monitoring, Logging & Observability | [16 lessons](23-observability.md) | [cover](../scripts/23-observability.md) | 11 min |
-| SRE, Incidents & Troubleshooting | [19 lessons](24-sre.md) | [cover](../scripts/24-sre.md) | 14 min |
+| Monitoring, Logging & Observability | [17 lessons](23-observability.md) | [cover](../scripts/23-observability.md) | 12 min |
+| SRE, Incidents & Troubleshooting | [22 lessons](24-sre.md) | [cover](../scripts/24-sre.md) | 16 min |
 | Monitoring Deep Dive: PromQL, Alertmanager, LogQL and Traces | [13 lessons](25-monitoring-deep.md) | [cover](../scripts/25-monitoring-deep.md) | 9 min |
 | On-Call Shift and Final Practical | [14 lessons](26-oncall-final.md) | [cover](../scripts/26-oncall-final.md) | 10 min |
-| Enterprise DevOps, ITIL & Metrics | [13 lessons](27-enterprise.md) | [cover](../scripts/27-enterprise.md) | 10 min |
+| Enterprise DevOps, ITIL & Metrics | [14 lessons](27-enterprise.md) | [cover](../scripts/27-enterprise.md) | 11 min |
 | Microservices, APIs & Edge | [13 lessons](28-architecture.md) | [cover](../scripts/28-architecture.md) | 10 min |
 | DevSecOps Pipeline | [12 lessons](29-devsecops.md) | [cover](../scripts/29-devsecops.md) | 9 min |
 | Security Foundations (Security+) | [20 lessons](30-security-foundations.md) | [cover](../scripts/30-security-foundations.md) | 16 min |
@@ -51,11 +51,11 @@
 | Runtime Security, Detection & SOC | [12 lessons](37-runtime-soc.md) | [cover](../scripts/37-runtime-soc.md) | 8 min |
 | Incident Response & Compliance as Code | [13 lessons](38-incident-compliance.md) | [cover](../scripts/38-incident-compliance.md) | 11 min |
 | Capstone: Secure Pipeline to Kubernetes | [10 lessons](39-devsecops-capstone.md) | [cover](../scripts/39-devsecops-capstone.md) | 8 min |
-| AI, MLOps & AIOps | [16 lessons](40-ai-devops.md) | [cover](../scripts/40-ai-devops.md) | 13 min |
+| AI, MLOps & AIOps | [19 lessons](40-ai-devops.md) | [cover](../scripts/40-ai-devops.md) | 15 min |
 | LLM & AI Application Security | [12 lessons](41-llm-security.md) | [cover](../scripts/41-llm-security.md) | 9 min |
 | The AI-Native DevSecOps Engineer | [13 lessons](42-ai-native-devsecops.md) | [cover](../scripts/42-ai-native-devsecops.md) | 10 min |
 | Projects & Capstones | [11 lessons](43-projects.md) | [cover](../scripts/43-projects.md) | 8 min |
-| Interview Prep | [14 lessons](44-interview.md) | [cover](../scripts/44-interview.md) | 11 min |
+| Interview Prep | [15 lessons](44-interview.md) | [cover](../scripts/44-interview.md) | 12 min |
 | Career: Interviews, CV and the Job Hunt | [17 lessons](45-career.md) | [cover](../scripts/45-career.md) | 13 min |
 | Ten Pet Projects on Real Machines | [15 lessons](46-pet-projects.md) | [cover](../scripts/46-pet-projects.md) | 12 min |
 | System Design, Project by Project | [32 lessons](47-system-design.md) | [cover](../scripts/47-system-design.md) | 26 min |
