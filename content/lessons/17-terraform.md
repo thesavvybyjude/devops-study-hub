@@ -63,7 +63,7 @@ A provider is a plugin that translates your HCL into one platform's API calls: `
 terraform {
   required_version = ">= 1.6.0, < 2.0.0"   # fail fast on old CLIs
   required_providers {
-    docker = { source = "kreuzwerker/docker", version = "~> 3.0" }
+    docker = { source = "kreuzwerker/docker", version = "~> 4.0" }
   }
 }
 ```
@@ -255,14 +255,14 @@ A complete first config; no cloud account needed.
 terraform {
   required_version = ">= 1.6.0"
   required_providers {
-    docker = { source = "kreuzwerker/docker", version = "~> 3.0" }
+    docker = { source = "kreuzwerker/docker", version = "~> 4.0" }
   }
 }
 
 provider "docker" {}                      # uses unix:///var/run/docker.sock by default
 
 resource "docker_image" "nginx" {
-  name         = "nginx:1.27-alpine"      # pin a tag, never rely on latest
+  name         = "nginx:1.30-alpine"      # pin a tag, never rely on latest
   keep_locally = true                     # do not delete the image on destroy
 }
 
@@ -459,7 +459,7 @@ variable "port" { type = number }
 # modules/app/main.tf
 resource "docker_container" "app" {
   name  = "app-${var.env}"
-  image = "nginx:1.27-alpine"
+  image = "nginx:1.30-alpine"
   ports {
     internal = 80
     external = var.port
@@ -493,7 +493,7 @@ module "dev" {
 ### Data sources and templatefile
 Look things up and render config files.
 ```hcl
-data "docker_registry_image" "nginx" { name = "nginx:1.27-alpine" }   # read-only lookup
+data "docker_registry_image" "nginx" { name = "nginx:1.30-alpine" }   # read-only lookup
 
 # templates/inventory.tpl
 # [prod]
@@ -514,7 +514,7 @@ resource "local_file" "inventory" {
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
-data "docker_registry_image" "nginx" { name = "nginx:1.27-alpine" }
+data "docker_registry_image" "nginx" { name = "nginx:1.30-alpine" }
 image = data.docker_registry_image.nginx.___
 ```
 <details><summary>Check the blanks</summary><code>sha256_digest</code></details>
@@ -824,9 +824,9 @@ jobs:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: infra } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3        # check the marketplace for the newest major
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4        # check the marketplace for the newest major
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: arn:aws:iam::111111111111:role/gha-terraform   # least-privilege role
           aws-region: us-east-1
@@ -835,7 +835,7 @@ jobs:
       - run: terraform validate
       - run: pip install checkov && checkov -d .   # block insecure code
       - run: terraform plan -input=false -out=tfplan
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: tfplan, path: infra/tfplan }
   apply:
     needs: plan
@@ -844,13 +844,13 @@ jobs:
     environment: production                       # requires manual approval in repo settings
     defaults: { run: { working-directory: infra } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: arn:aws:iam::111111111111:role/gha-terraform
           aws-region: us-east-1
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: tfplan, path: infra }
       - run: terraform init -input=false
       - run: terraform apply -input=false tfplan  # apply exactly what was reviewed
@@ -965,7 +965,7 @@ Goal: refactor into a reusable module, test it, and scan the code.
 
 ### Lab 4: Refactor safely with moved and import
 Goal: adopt a hand-made container and rename code without destroying anything.
-1. Create a container by hand: `docker run -d --name manual-web -p 8090:80 nginx:1.27-alpine`.
+1. Create a container by hand: `docker run -d --name manual-web -p 8090:80 nginx:1.30-alpine`.
 2. Write a `docker_container.adopted` block with `name = "manual-web"`, the same image and port mapping, plus an `import` block whose `id` comes from `docker inspect -f '{{.Id}}' manual-web`.
 3. Run `terraform plan` and confirm it says `1 to import`. Adjust arguments until the plan shows no unwanted replacement, then `terraform apply`.
 4. Rename the resource to `docker_container.legacy` and add a `moved` block from the old address to the new one. Run `terraform plan`.
@@ -975,7 +975,7 @@ Goal: adopt a hand-made container and rename code without destroying anything.
 
 ### Lab 5: Project capstone: ship the Statusboard app through the whole pipeline
 Goal: take one app (Express API plus React web, from the DevOps Advanced layout `app/server`, `app/web`, `ops/`) through Terraform, scan, CI and Ansible handoff. Locally the Docker provider stands in for the VPS; later you swap in the Hostinger or AWS provider.
-1. Create `ops/terraform/dev/` containing: a `docker_network` named `statusboard`; two `docker_image` resources built from `../../../app/server` and `../../../app/web` using a `build { context = "..." }` block (or use `nginx:1.27-alpine` for both if you have not built images yet); two `docker_container` resources attached to the network; a `docker_volume` with `prevent_destroy`.
+1. Create `ops/terraform/dev/` containing: a `docker_network` named `statusboard`; two `docker_image` resources built from `../../../app/server` and `../../../app/web` using a `build { context = "..." }` block (or use `nginx:1.30-alpine` for both if you have not built images yet); two `docker_container` resources attached to the network; a `docker_volume` with `prevent_destroy`.
 2. Put ports and image tags in `variables.tf`, real values in an ignored `terraform.tfvars`, and commit a `terraform.tfvars.example`.
 3. Add `outputs.tf` exposing `web_url` and a `local_file` that writes `ops/ansible/inventory.ini` using `templatefile` (use `127.0.0.1` locally, the `vps_ip` output on a real server).
 4. Run `terraform fmt -check`, `validate`, `checkov -d .`, then `plan -out=tfplan` and `apply tfplan`.

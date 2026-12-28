@@ -492,7 +492,7 @@ Run a real Kubernetes cluster inside Docker, free and local. It is the default l
 kind create cluster --name roadmap-lab          # one control-plane node in a Docker container
 kubectl cluster-info --context kind-roadmap-lab # confirm the API server answers
 kubectl get nodes                               # expect STATUS Ready
-docker pull nginx:1.27 && kind load docker-image nginx:1.27 --name roadmap-lab  # pre-load an image for offline work
+docker pull nginx:1.30 && kind load docker-image nginx:1.30 --name roadmap-lab  # pre-load an image for offline work
 kind delete cluster --name roadmap-lab          # free the RAM when finished
 ```
 If data is expensive or the power is unreliable, pull images and download docs while on a good connection, then work offline from the local cache.
@@ -679,7 +679,7 @@ A leaked key in Git history is the most common portfolio mistake. Scan the full 
 ```bash
 # install gitleaks from its GitHub releases page or a package manager, then:
 cd ~/devops-hub/projects/statusboard
-gitleaks detect --source . --verbose          # scans commit history (older v8 syntax)
+gitleaks git . --verbose          # scans commit history (older versions: gitleaks detect --source .)
 # Newer releases prefer: gitleaks git .   (history)  and  gitleaks dir .   (current files)
 echo $?                                       # 0 means no findings, 1 means leaks were found
 # If it finds a real key: revoke it at the provider first, then clean the history.
@@ -691,13 +691,13 @@ echo $?                                       # 0 means no findings, 1 means lea
 
 **Trace it.**
 
-1. <code>gitleaks detect --source .</code> reads the commit history as well as the current files.
+1. <code>gitleaks git .</code> reads the commit history as well as the current files.
 2. <code>--verbose</code> prints each finding with its file and commit.
 3. <code>$?</code> holds the exit code, 0 for clean and 1 for leaks, which is how a pipeline can use the same command as a gate.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
-gitleaks ___ --source . --verbose          # scans commit history (older v8 syntax)
+gitleaks ___ --source . --verbose          # scans commit history (older versions: gitleaks detect --source .)
 ```
 <details><summary>Check the blanks</summary><code>detect</code></details>
 
@@ -863,7 +863,7 @@ Goal: create the tiny status-board app with a test, a Makefile, a README and an 
 2. Add a test `app/test_main.py` that imports `status` and asserts `status()["status"] == "ok"`.
 3. Add the Makefile and README from the examples. Add `docs/adr/001-local-first.md`.
 4. Add a "Roadmap" checklist to the README that lists what each future module will add: Dockerfile, image scan and signing, GitHub Actions, release strategy, Terraform, Kubernetes manifests, alerts and SLO.
-5. Run `make test`, start the app with `make run` in a second terminal, commit and push. Run `gitleaks detect --source .` before the push.
+5. Run `make test`, start the app with `make run` in a second terminal, commit and push. Run `gitleaks git .` before the push.
 
 **Verify:** `make test` ends with `OK`; `curl -s localhost:8080/health` prints `ok`; `curl -s localhost:8080/status` prints `{"service": "statusboard", "status": "ok"}`; and the repository page on GitHub shows the README with the checklist.
 
@@ -1067,7 +1067,7 @@ Goal: create the tiny status-board app with a test, a Makefile, a README and an 
 | `kind create cluster --name N` | Free local Kubernetes cluster in Docker |
 | `kind delete cluster --name N` | Remove it and free RAM |
 | `aws budgets create-budget` | Set a spending alert on an AWS account |
-| `gitleaks detect --source .` | Scan the repo history for secrets |
+| `gitleaks git .` | Scan the repo history for secrets |
 | `git tag --sort=creatordate` | List releases to count deployment frequency |
 | `jq` and `base64 -d` | Local replacements for online decoders |
 | `make test` | One-command test run for the project |

@@ -95,10 +95,10 @@ Jenkins needs to learn that code changed. **Poll SCM** (`H/5 * * * *`) asks Git 
 <!-- deep: <code>environment { }</code> sets variables, <code>parameters { }</code> adds a Build with Parameters form, and Jenkins injects <code>BUILD_NUMBER</code>, <code>GIT_COMMIT</code> and <code>BRANCH_NAME</code>. Credentials can be bound to environment variables safely. -->
 
 ### Docker agents (ephemeral build environments)
-With the **Docker Pipeline** plugin, a stage can run inside a throwaway container: `agent { docker { image 'node:22-alpine' } }`. Jenkins starts the container, runs the steps, and deletes it. There is nothing to patch, no idle VM, and upgrading Node is a one-word tag change. Use `agent none` at the top and give each stage its own agent when stages need different toolchains (Maven for the API, Node for the UI). Pin tags (`maven:3.9-eclipse-temurin-21`), never `:latest`, or builds stop being reproducible. Docker is not ideal for heavy stateful workloads such as a production database.
+With the **Docker Pipeline** plugin, a stage can run inside a throwaway container: `agent { docker { image 'node:24-alpine' } }`. Jenkins starts the container, runs the steps, and deletes it. There is nothing to patch, no idle VM, and upgrading Node is a one-word tag change. Use `agent none` at the top and give each stage its own agent when stages need different toolchains (Maven for the API, Node for the UI). Pin tags (`maven:3.9-eclipse-temurin-21`), never `:latest`, or builds stop being reproducible. Docker is not ideal for heavy stateful workloads such as a production database.
 
 <!-- simple: A Docker agent is a disposable workbench: each stage gets a fresh container with exactly the tools it needs, then it is thrown away. -->
-<!-- deep: With the Docker Pipeline plugin, <code>agent { docker { image 'node:22-alpine' } }</code> runs a stage in a throwaway container. Use <code>agent none</code> at the top and choose per stage. -->
+<!-- deep: With the Docker Pipeline plugin, <code>agent { docker { image 'node:24-alpine' } }</code> runs a stage in a throwaway container. Use <code>agent none</code> at the top and choose per stage. -->
 
 ### Credentials store
 Jenkins stores secrets encrypted, shows them as masked values in logs, and gives each one an **ID** you reference in the Jenkinsfile. Common kinds: Username with password (Docker Hub, Git over HTTPS), Secret text (Sonar token, webhook URL, API token), SSH username with private key, Secret file (kubeconfig), Certificate. Scope them to a folder or a job where possible instead of Global. The ID in the Jenkinsfile must match the ID in Jenkins exactly or the step silently fails to find the credential. Use `withCredentials([...])` so a secret exists only inside the block.
@@ -320,7 +320,7 @@ pipeline {
       steps { sh 'mvn -B -q clean package' }                      // -B = batch mode, quieter logs
     }
     stage('UI build') {
-      agent { docker { image 'node:22-alpine' } }
+      agent { docker { image 'node:24-alpine' } }
       steps {
         sh 'npm ci'                                               // exact versions from the lock file
         sh 'npm run build'
@@ -503,7 +503,7 @@ Gitleaks looks for committed secrets, Sonar finds bugs and vulnerabilities in co
 stage('Gitleaks') {
   steps {
     // exit code 1 on any finding fails the stage (v8 syntax; newer versions also offer "gitleaks git")
-    sh 'gitleaks detect --source . --exit-code 1 --redact'
+    sh 'gitleaks git . --exit-code 1 --redact'
   }
 }
 stage('SonarQube analysis') {
@@ -793,19 +793,19 @@ Goal: run Jenkins locally and see a pipeline succeed.
 ### Lab 2: Jenkinsfile from Git with a Docker agent
 Goal: keep the pipeline in a Git repo and run it in a throwaway container.
 1. Build the Docker-capable Jenkins image from "Jenkins image that can run Docker commands" above (Dockerfile.jenkins plus plugins.txt) and run it with the socket mounted. Use the new volume name `jenkins_home2` or remove the old container and volume first.
-2. Create a GitHub repo `jenkins-lab` with a `Jenkinsfile` containing a pipeline whose agent is `docker { image 'node:22-alpine' }` and whose stage runs `sh 'node --version && echo $BUILD_NUMBER'`, plus a `post { always { echo 'done' } }`.
+2. Create a GitHub repo `jenkins-lab` with a `Jenkinsfile` containing a pipeline whose agent is `docker { image 'node:24-alpine' }` and whose stage runs `sh 'node --version && echo $BUILD_NUMBER'`, plus a `post { always { echo 'done' } }`.
 3. In Jenkins create a Pipeline job: Pipeline script from SCM > Git > your repo URL > branch `*/main` > Script Path `Jenkinsfile`. Under Build Triggers tick Poll SCM with `H/2 * * * *` (a lab stand-in for a webhook).
 4. Build Now, then edit the Jenkinsfile on GitHub and wait for the poll to start build 2 by itself.
 5. After the run, list containers.
 
-**Verify:** the console shows `docker pull`/`Pulling` for `node:22-alpine` and a line like `v22.x.x`; `docker ps -a --filter ancestor=node:22-alpine` prints no containers (the agent was destroyed); build 2 appears without you clicking anything.
+**Verify:** the console shows `docker pull`/`Pulling` for `node:24-alpine` and a line like `v22.x.x`; `docker ps -a --filter ancestor=node:24-alpine` prints no containers (the agent was destroyed); build 2 appears without you clicking anything.
 
 ### Lab 3: Credentials, a local registry and a Trivy gate
 Goal: build an image, fail on a known-bad base image, then pass and push.
 1. Start the registry: `docker run -d --name registry -p 5000:5000 --restart unless-stopped registry:2`.
-2. In a repo add `app.js` (a tiny `http.createServer` answering `ok` on port 3000) and this Dockerfile: `FROM node:22-alpine`, `WORKDIR /app`, `COPY app.js .`, `USER node`, `CMD ["node","app.js"]`.
+2. In a repo add `app.js` (a tiny `http.createServer` answering `ok` on port 3000) and this Dockerfile: `FROM node:24-alpine`, `WORKDIR /app`, `COPY app.js .`, `USER node`, `CMD ["node","app.js"]`.
 3. Add the build, Trivy and push stages from "Build, scan and push an image with a local registry". Create a Secret text credential `demo-token` (any value) under Manage Jenkins > Credentials and add a stage that uses `withCredentials([string(credentialsId: 'demo-token', variable: 'T')]) { sh 'echo "token length ${#T}"' }`.
-4. Run it once with `FROM node:14-alpine` (an end-of-life image) and watch the Trivy stage fail the build. Then switch back to `node:22-alpine` and run again.
+4. Run it once with `FROM node:14-alpine` (an end-of-life image) and watch the Trivy stage fail the build. Then switch back to `node:24-alpine` and run again.
 5. Check what the registry holds.
 
 **Verify:** `curl -s http://localhost:5000/v2/myapp/tags/list` prints `{"name":"myapp","tags":["<n>"]}` for the passing build, the failed run shows `Finished: FAILURE` at the Trivy stage with HIGH/CRITICAL findings, and the console shows `token length` with the secret value itself printed as `****`, never in clear text.
@@ -823,7 +823,7 @@ Goal: add secret scanning and a quality gate, then lock the server down.
 ### Lab 5: Capstone, one app through the whole pipeline
 Goal: take the running project idea (a small web app) from `git push` to a deployed container with no manual step.
 1. Use the Node app from Lab 3 in repo A (`app.js`, `Dockerfile`, `Jenkinsfile`). Create repo B `myapp-manifests` with `k8s/deployment.yaml` (image `localhost:5000/myapp:0`) and `k8s/service.yaml`.
-2. Write one Jenkinsfile with stages: Checkout (implicit), Install and Test (`node:22-alpine` Docker agent, `npm ci && npm test` or a simple `node --check app.js`), Gitleaks, Sonar plus Quality gate, Docker build, Trivy, Push to `localhost:5000`, Update manifest (commit the new tag to repo B), and Slack `post`.
+2. Write one Jenkinsfile with stages: Checkout (implicit), Install and Test (`node:24-alpine` Docker agent, `npm ci && npm test` or a simple `node --check app.js`), Gitleaks, Sonar plus Quality gate, Docker build, Trivy, Push to `localhost:5000`, Update manifest (commit the new tag to repo B), and Slack `post`.
 3. Make it a Multibranch Pipeline on repo A; add a GitHub webhook (use `cloudflared tunnel --url http://localhost:8080` for a temporary public URL, or keep polling). Set `disableConcurrentBuilds()` and keep 10 builds.
 4. Start a local cluster with `minikube start --memory=4096` (or `kind create cluster`), install Argo CD, and create an Application pointing at repo B `k8s/` with automatic sync. For a lighter alternative skip Argo CD and instead have a final stage run `docker rm -f myapp; docker run -d --name myapp -p 3000:3000 "$IMAGE"` on the lab host (a test deployment only).
 5. Change the response text in `app.js`, commit and push. Then break something on purpose (add a hard-coded key) to see the line stop.

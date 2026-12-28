@@ -624,7 +624,7 @@ Terraform 1.x with the AWS provider. Keep it small, tag everything, and run `pla
 terraform {
   required_version = ">= 1.6"
   required_providers {
-    aws = { source = "hashicorp/aws", version = "~> 5.0" }   # lock file pins the exact version
+    aws = { source = "hashicorp/aws", version = "~> 6.0" }   # lock file pins the exact version
   }
 }
 provider "aws" { region = "us-east-1" }          # credentials come from env, profile or SSO, never in code
@@ -758,8 +758,8 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: arn:aws:iam::123456789012:role/gha-deploy   # not a secret, just an ARN
           aws-region: us-east-1

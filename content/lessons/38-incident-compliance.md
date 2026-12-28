@@ -232,7 +232,7 @@ mkdir -p ~/ir/$INC/evidence && cd ~/ir/$INC/evidence    # one ___ per incident
 Find out whether and where a secret was committed, without printing the secret itself.
 ```bash
 # Scan every commit, not just the current files
-gitleaks detect --source . --redact --report-format json --report-path /tmp/leaks.json
+gitleaks git . --redact --report-format json --report-path /tmp/leaks.json
 echo "exit code: $?"                                   # 1 means leaks were found
 # List only the facts for the timeline: rule, file, commit, date
 jq -r '.[] | [.RuleID, .File, .Commit[0:8], .Date] | @tsv' /tmp/leaks.json
@@ -408,7 +408,7 @@ aws ec2 create-snapshot --volume-id $VOL --description "INC-2026-001 evidence"  
 Practise containment safely on your own laptop with kind (Docker required).
 ```bash
 kind create cluster --name ir-drill                # a one-node cluster, about 1 GB of RAM
-kubectl create deployment web --image=nginx:1.27 --replicas=2
+kubectl create deployment web --image=nginx:1.30 --replicas=2
 kubectl expose deployment web --port=80            # a Service that selects pods with app=web
 kubectl get pods -l app=web -o wide                # note the two pod names
 kubectl get endpoints web                          # two pod IPs are behind the Service
@@ -608,7 +608,7 @@ jobs:
   collect:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Branch protection snapshot
         env:
           GH_TOKEN: ${{ secrets.AUDIT_READ_TOKEN }}   # fine-grained, read-only; the default token cannot read this
@@ -616,7 +616,7 @@ jobs:
           mkdir evidence
           gh api repos/${{ github.repository }}/branches/main/protection > evidence/branch-protection.json
       - name: Dependency and config scan reports
-        uses: aquasecurity/trivy-action@0.28.0   # pin to a release you have reviewed
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25   # v0.36.0, pinned by commit
         with:
           scan-type: fs
           format: json
@@ -626,7 +626,7 @@ jobs:
         run: |
           date -u +%FT%TZ > evidence/collected-at.txt
           sha256sum evidence/* > evidence/MANIFEST.sha256
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: evidence-${{ github.run_id }}
           path: evidence/
@@ -898,7 +898,7 @@ Goal: find a leaked secret in git history and record it as evidence, using a thr
 1. Make a test repo: `mkdir /tmp/leaklab && cd /tmp/leaklab && git init -q`.
 2. Commit a file holding a **fake** token in the usual format, made at random so the scanner treats it as real: `printf 'API_TOKEN=ghp_%s\n' "$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 36)" > deploy.env`, then `git add . && git commit -qm "add deploy config"`.
 3. Remove the file in a second commit: `git rm -q deploy.env && git commit -qm "remove token"`.
-4. Run `gitleaks detect --source . --redact --report-format json --report-path /tmp/leaks.json; echo $?` (install Gitleaks first if needed).
+4. Run `gitleaks git . --redact --report-format json --report-path /tmp/leaks.json; echo $?` (install Gitleaks first if needed).
 5. Make an evidence folder, copy `/tmp/leaks.json` into it, hash it, and write a two-line timeline: the commit time that added the token and the commit time that removed it (`git log --format='%aI %h %s'`).
 6. Write down why removing the file was not enough.
 
@@ -920,7 +920,7 @@ Goal: take one small app from commit to audit-ready, adding detection, a policy 
 1. Use your demo app repo (any Dockerfile and a `deployment.yaml`). Add `policy/k8s.rego` from the Conftest example and run `conftest test deployment.yaml -p policy/`. It should fail because the Deployment has no `owner` label.
 2. Fix the Deployment by adding `labels: {owner: you}` and run Conftest again until it passes.
 3. Add `controls.yaml` with at least three rows (change review, image scanning, secret scanning), each with SOC 2 and ISO 27001 IDs.
-4. Add the evidence workflow, plus a CI job that runs `gitleaks detect` and `trivy image --exit-code 1 --severity CRITICAL`. Push, and download the evidence artifact from the run.
+4. Add the evidence workflow, plus a CI job that runs `gitleaks git` and `trivy image --exit-code 1 --severity CRITICAL`. Push, and download the evidence artifact from the run.
 5. Run `sha256sum -c MANIFEST.sha256` inside the downloaded folder.
 6. Do a short drill: pretend the Trivy step was set to `exit-code: 0` and a critical CVE shipped. Fill the postmortem template with one gate-based action item.
 
@@ -1130,7 +1130,7 @@ Goal: take one small app from commit to audit-ready, adding detection, a policy 
 | `sha256sum file > hashes.sha256` | Record the integrity hash of evidence |
 | `sha256sum -c hashes.sha256` | Verify files still match their hashes |
 | Chain of custody | Written record of who handled evidence and when |
-| `gitleaks detect --redact` | Scan git history for secrets without printing them |
+| `gitleaks git --redact` | Scan git history for secrets without printing them |
 | `gh api -X DELETE repos/O/R/actions/artifacts/ID` | Delete a CI artifact (after saving evidence) |
 | `aws iam update-access-key --status Inactive` | Disable a leaked AWS access key immediately |
 | `aws cloudtrail lookup-events` | Read management events, for example by access key ID |

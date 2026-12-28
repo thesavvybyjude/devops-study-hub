@@ -523,7 +523,7 @@ services:
     image: traefik/whoami           # tiny test app that prints request details
     networks: [edge, backend]
   tools:
-    image: alpine:3.20              # stands in for your app; has nc and nslookup
+    image: alpine:3.24              # stands in for your app; has nc and nslookup
     command: sleep infinity
     networks: [edge, backend]
   cache:

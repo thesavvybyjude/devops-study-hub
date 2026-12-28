@@ -81,7 +81,7 @@ GitLab the server only orchestrates; runners execute. gitlab.com provides shared
 <!-- deep: gitlab.com offers shared runners with limited free minutes. Your own runner uses an executor such as docker or shell. Runners register with an authentication token (registration tokens are deprecated). -->
 
 ### Images, services and pinned versions
-`image:` names the container your script runs in, for example `node:22-alpine`. `services:` starts sidecar containers on the same network, reachable by hostname; `alias:` gives the hostname. Always pin a version tag and avoid `latest`, because unannounced upstream changes break pipelines. Prefer `-alpine` or `-slim` variants: `node` full images are hundreds of MB while alpine variants are far smaller, so jobs start faster. If a command is "not found" (for example `yarn` on a bare alpine image), you picked an image that lacks the tool.
+`image:` names the container your script runs in, for example `node:24-alpine`. `services:` starts sidecar containers on the same network, reachable by hostname; `alias:` gives the hostname. Always pin a version tag and avoid `latest`, because unannounced upstream changes break pipelines. Prefer `-alpine` or `-slim` variants: `node` full images are hundreds of MB while alpine variants are far smaller, so jobs start faster. If a command is "not found" (for example `yarn` on a bare alpine image), you picked an image that lacks the tool.
 
 <!-- simple: The image is the toolbox the job opens. Services are neighbours on the same table, like a database. -->
 <!-- deep: <code>image:</code> names the container the script runs in, <code>services:</code> starts sidecar containers on the same network. Pin versions, as <code>latest</code> changes silently. -->
@@ -203,7 +203,7 @@ variables:
 
 build laptop:
   stage: build
-  image: alpine:3.20                 # small pinned image
+  image: alpine:3.24                 # small pinned image
   script:
     - mkdir build
     - echo "Mainboard" >> build/$BUILD_FILE_NAME   # >> appends
@@ -214,7 +214,7 @@ build laptop:
 
 test laptop:
   stage: test
-  image: alpine:3.20
+  image: alpine:3.24
   script:
     - test -f build/$BUILD_FILE_NAME           # fails if the file is missing
     - grep "Mainboard" build/$BUILD_FILE_NAME  # exit 1 if text not found
@@ -277,7 +277,7 @@ deploy:
 A typical front-end CI. Node 16 in older tutorials is end-of-life; use a current LTS tag.
 ```yaml
 default:
-  image: node:22-alpine           # applies to every job
+  image: node:24-alpine           # applies to every job
   cache:
     key:
       files: [package-lock.json]  # new cache only when lockfile changes
@@ -334,7 +334,7 @@ Never run a server in the foreground: the job hangs until the 1 hour timeout.
 ```yaml
 test website:
   stage: test
-  image: node:22-alpine
+  image: node:24-alpine
   needs: [build website]
   script:
     - npm install --global serve
@@ -488,7 +488,7 @@ build image:
     - docker push --all-tags "$CI_REGISTRY_IMAGE"
 ```
 ```dockerfile
-FROM nginx:1.27-alpine
+FROM nginx:1.30-alpine
 COPY build /usr/share/nginx/html
 ```
 
@@ -586,7 +586,7 @@ gitleaks:
     name: zricethezav/gitleaks:latest   # pin a tag in real use
     entrypoint: [""]
   script:
-    - gitleaks detect --source . --redact --verbose   # exit 1 when a secret is found
+    - gitleaks git . --redact --verbose   # exit 1 when a secret is found
 ```
 
 **Predict first.** Why use Trivy and Gitleaks as plain jobs? <details><summary>Check your prediction</summary>They work on any plan, with no template needed. Not run here: needs GitLab.</details>
@@ -617,7 +617,7 @@ sudo gitlab-runner register \
   --url "https://gitlab.com" \
   --token "glrt-REPLACE_ME" \
   --executor "docker" \
-  --docker-image "alpine:3.20" \
+  --docker-image "alpine:3.24" \
   --description "ubuntu-laptop-runner"
 
 sudo gitlab-runner status           # service running?
@@ -642,7 +642,7 @@ sudo gitlab-runner register --token ___
 Declarative pipeline; the agent label picks which node runs it.
 ```groovy
 pipeline {
-  agent { docker { image 'node:22-alpine' } }     // build inside a container
+  agent { docker { image 'node:24-alpine' } }     // build inside a container
   stages {
     stage('Build') { steps { sh 'npm ci && npm run build' } }
     stage('Test')  { steps { sh 'npm test' } }
@@ -666,7 +666,7 @@ pipeline {
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
-agent { ___ { image 'node:22-alpine' } }
+agent { ___ { image 'node:24-alpine' } }
 ```
 <details><summary>Check the blanks</summary><code>docker</code></details>
 
@@ -704,11 +704,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
       - run: npm ci && npm run build && npm test
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: site, path: build }
 ```
 
@@ -887,7 +887,7 @@ Goal: take one app (your portfolio site or the bakery demo) through the whole pi
 - **No pipeline appears after pushing** — the file is not exactly `.gitlab-ci.yml` at the repo root, or all jobs were filtered out by `rules` → fix the name and run CI Lint.
 - **Pipeline stays "blocked" or "stuck" on gitlab.com** — account not verified for shared runners, or no runner matches your job tags → verify the account, or register a runner and match tags.
 - **`yaml invalid` or job runs a command `-echo`** — missing space after `-`, missing colon after the job name, or bad indentation → use an editor that shows whitespace and run CI Lint.
-- **`yarn: not found`, `npm: not found`, `curl: not found`** — the image does not contain the tool → use the official language image (`node:22-alpine`) or install it (`apk add --no-cache curl`).
+- **`yarn: not found`, `npm: not found`, `curl: not found`** — the image does not contain the tool → use the official language image (`node:24-alpine`) or install it (`apk add --no-cache curl`).
 - **File made in one job is missing in the next** — each job runs in a fresh container → declare `artifacts: paths:` and make the later job come from a later stage or use `needs`.
 - **Test and build run at the same time and the test fails** — they sit in the same stage so they run in parallel → define `stages` and put the test job in a later stage.
 - **Job hangs for an hour** — a server was started in the foreground → run it with `&` plus `sleep`, or use `services:`.
@@ -1022,7 +1022,7 @@ Goal: take one app (your portfolio site or the bakery demo) through the whole pi
 - [ ] To avoid writing `stages`
 > Isolated runners do not help if a dev pipeline can still read a production-scoped secret, so scope both.
 
-### What is the best reason to prefer `node:22-alpine` over a full `node` image in CI?
+### What is the best reason to prefer `node:24-alpine` over a full `node` image in CI?
 - [ ] Alpine images are always more secure
 - [x] Smaller image, faster pulls and quicker jobs
 - [ ] It includes Docker

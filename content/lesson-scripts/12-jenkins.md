@@ -110,15 +110,15 @@
 |---|---|---|
 | 1 | One project needs Node eighteen. Another needs twenty-two. They share a build server. | Two versions fighting over one chair |
 | 2 | Who wins? | Write the question. Hold for a breath |
-| 3 | The stage asks for the image node 22 alpine, a pinned tag. | Draw Jenkins, node:22-alpine, Agent container, Build output, docker ps -a; circle node:22-alpine; rub out Agent container |
-| 4 | Jenkins starts a fresh container from that image to act as the agent. | arrow node:22-alpine → Agent container |
+| 3 | The stage asks for the image node 22 alpine, a pinned tag. | Draw Jenkins, node:24-alpine, Agent container, Build output, docker ps -a; circle node:24-alpine; rub out Agent container |
+| 4 | Jenkins starts a fresh container from that image to act as the agent. | arrow node:24-alpine → Agent container |
 | 5 | The steps, such as npm ci and npm run build, run inside the container. | arrow Jenkins → Agent container; circle Agent container |
 | 6 | The result lands in the workspace as build output. | arrow Agent container → Build output |
 | 7 | The container is deleted. A docker ps dash a shows nothing left behind. | circle docker ps -a; write “empty” by docker ps -a; rub out Agent container |
 | 8 | Nobody has to. Each build brings its own container, and takes it away afterwards. | Back to the opening drawing, now finished |
 | 9 | Your turn. The exercise is right below. | Lesson name and Digital Study Hub |
 
-**Under the video:** Build a pipeline whose agent is `docker { image 'node:22-alpine' }` and whose step runs `node --version`. The console shows a version like v22.x.x, and `docker ps -a --filter ancestor=node:22-alpine` lists nothing afterwards.
+**Under the video:** Build a pipeline whose agent is `docker { image 'node:24-alpine' }` and whose step runs `node --version`. The console shows a version like v22.x.x, and `docker ps -a --filter ancestor=node:24-alpine` lists nothing afterwards.
 
 ## 8. Credentials
 `credentials` · about 45 seconds

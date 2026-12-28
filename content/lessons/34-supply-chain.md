@@ -122,6 +122,49 @@ Pinning stops silent change but also freezes you on old, vulnerable code, so pai
 <!-- simple: Pinning says exactly which version, and ideally which bytes, you accept. -->
 <!-- deep: Lockfiles, hashes, digests instead of tags, and reviewed updates. -->
 
+### Case study: the day the security scanner stole the secrets
+You hire a guard to check every bag at the door. One night somebody swaps the guard for a man in the same uniform. He still checks bags. He also copies every key he sees.
+
+On **19 March 2026** that happened to **Trivy**, one of the most used security scanners. It is the best argument for the pinning rule you have just read.
+
+**What happened**
+
+1. Attackers still held a working credential from an earlier break-in, because the old keys were **not all replaced at the same moment**.
+2. They moved **76 of the 77 version tags** of `aquasecurity/trivy-action` to their own code.
+3. Every pipeline that said `trivy-action@0.28.0` now ran the attackers' version. **Nobody changed a line** in those pipelines.
+4. The false code read secrets out of the runner's memory and searched for SSH keys, cloud credentials and `.env` files. **Then it ran the real scan**, so the job was still green.
+5. The tags stayed bad for about twelve hours. A false Trivy release, 0.69.4, and false Docker images came with it. It is recorded as **CVE-2026-33634**.
+
+**Who was safe?** Pipelines that pinned the action by its **full commit SHA** to a good commit. A tag is a label that can be moved. A commit SHA is calculated from the content, so different content has a different SHA.
+
+```yaml
+# a label that somebody else can move
+- uses: aquasecurity/trivy-action@0.28.0   # bad example
+
+# the content itself, with the version as a note for people and bots
+- uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25   # v0.36.0
+```
+
+Look up the SHA behind a tag yourself, and do not copy it from a blog post:
+
+```bash
+git ls-remote --tags https://github.com/aquasecurity/trivy-action v0.36.0
+```
+
+**Older versions of this hub taught `@0.28.0`.** If you copied that line, change it. If one of your pipelines ran Trivy on 19 or 20 March 2026 by tag, treat every secret it could read as stolen: replace them, check the logs, and look for a repository called `tpcp-docs` in your account.
+
+**Four habits that make the next one boring**
+
+- **Pin** actions from other people by full SHA, and let Dependabot propose updates.
+- **Give each job little:** `permissions: contents: read`, and no deploy secrets in the scan job.
+- **Use short-lived credentials** (OIDC), so that a stolen one is soon useless.
+- **Replace keys all at once** after a break-in, and cancel the old ones first.
+
+A pin is not magic. It keeps bad code just as faithfully as good code, and an action may itself download something that is not pinned. So read what you pin, and keep the job poor.
+
+<!-- simple: A name badge can be swapped. A fingerprint cannot. Pin the fingerprint, and leave no keys lying near the guard. -->
+<!-- deep: Tags in Git are movable references, and a force push replaces them silently. GitHub's immutable releases close this hole for projects that switch it on: version 0.35.0 was protected that way and was not touched. The advisory is GHSA-69fq-xp46-6x23. It also warns that some older SHA pins pulled in a second action, setup-trivy, by tag. -->
+
 ### Typosquatting and dependency confusion
 **Typosquatting**: someone publishes `reqeusts` hoping you mistype `requests`. **Dependency confusion**: your company has an internal package named `acme-billing`. An attacker publishes `acme-billing` on the public registry with a huge version number. A build tool configured to look in both places picks the higher version, and the public one wins.
 
@@ -348,8 +391,8 @@ pip install --index-url https://pypi.internal.example/simple/ -r requirements.tx
 ```ini
 # .npmrc  scope your internal packages to your private registry
 @acme:registry=https://npm.internal.example/
-# never let a scoped package fall back to the public registry
-always-auth=true
+# the token comes from the environment, never from this file
+//npm.internal.example/:_authToken=${NPM_TOKEN}
 ```
 
 **Predict first.** Your private package <code>acme-utils</code> is version 1.2. Someone publishes a public <code>acme-utils</code> 99.0. With <code>--extra-index-url</code>, which one does pip install?
@@ -433,7 +476,7 @@ DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' localhost:5000/myapp
 
 cosign generate-key-pair                    # makes cosign.key (secret) and cosign.pub
 # Sign the digest. Skip the public log because this is a practice image.
-cosign sign --yes --key cosign.key --tlog-upload=false "$DIGEST"
+cosign sign --yes --key cosign.key --use-signing-config=false --tlog-upload=false "$DIGEST"
 cosign verify --key cosign.pub --insecure-ignore-tlog=true "$DIGEST"
 ```
 
@@ -471,23 +514,23 @@ jobs:
   build-sign:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/login-action@v3
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
       - id: build
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           push: true
           tags: ghcr.io/${{ github.repository }}:${{ github.sha }}
-      - uses: sigstore/cosign-installer@v3
+      - uses: sigstore/cosign-installer@v4
       - name: Sign the image digest (keyless)
         run: cosign sign --yes ghcr.io/${{ github.repository }}@${{ steps.build.outputs.digest }}
       - name: SLSA build provenance attestation
-        uses: actions/attest-build-provenance@v2   # use the current major version
+        uses: actions/attest-build-provenance@v4   # use the current major version
         with:
           subject-name: ghcr.io/${{ github.repository }}
           subject-digest: ${{ steps.build.outputs.digest }}
@@ -697,7 +740,7 @@ Goal: see a hash-pinned install reject a tampered file and a typosquat-style nam
 ### Lab 4: Sign an image and prove who signed it
 Goal: practise sign and verify locally, including a failed verification for the wrong identity.
 1. Start the practice registry: `docker run -d -p 5000:5000 --name registry registry:2`. Push `lab:new` as `localhost:5000/lab:1` and store its digest in `DIGEST`.
-2. Run `cosign generate-key-pair` (choose a password) and sign the digest with `--key cosign.key --tlog-upload=false`.
+2. Run `cosign generate-key-pair` (choose a password) and sign the digest with `--key cosign.key --use-signing-config=false --tlog-upload=false`.
 3. Verify with `cosign verify --key cosign.pub --insecure-ignore-tlog=true "$DIGEST"`.
 4. Generate a second key pair in another folder and try to verify with that other `cosign.pub`.
 5. Push a changed image to the same tag and check what happens when you verify the old digest versus the tag.

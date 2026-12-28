@@ -642,7 +642,7 @@ metadata: { name: good }
 spec:
   containers:
     - name: app
-      image: nginxinc/nginx-unprivileged:1.27   # runs as a non-root user, listens on 8080
+      image: nginxinc/nginx-unprivileged:1.30   # runs as a non-root user, listens on 8080
       securityContext: { runAsNonRoot: true, allowPrivilegeEscalation: false }
 EOF
 kubectl apply -f good-pod.yaml                         # accepted
@@ -768,10 +768,10 @@ jobs:
   drift:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
         with: { terraform_wrapper: false }   # the wrapper hides the real exit code
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: arn:aws:iam::123456789012:role/terraform-readonly   # your read-only role
           aws-region: eu-west-1
@@ -902,14 +902,14 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Checkov on Terraform and Kubernetes
         run: pipx run checkov -d . --quiet --compact          # exit 1 on failure
       - name: Trivy config
         run: docker run --rm -v "$PWD":/work aquasec/trivy:latest config --severity HIGH,CRITICAL --exit-code 1 /work   # pin the tag or digest in real use
       - name: Expiry check for skips
         run: bash scripts/check-skips.sh
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
       - name: Plan with offline credentials and check it with Rego
         working-directory: terraform
         run: |

@@ -20,7 +20,7 @@
 <meta name="author" content="Jude Thompson">
 <link rel="icon" href="../../icons/icon-192.png">
 <link rel="stylesheet" href="../../assets/static.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Typosquatting and dependency confusion", "description": "Typosquatting: someone publishes reqeusts hoping you mistype requests. Dependency confusion: your company has an internal package named acme-billing. An…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/lookalike-packages.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Software Supply Chain Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Software Supply Chain Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/"}, {"@type": "ListItem", "position": 4, "name": "Lookalike packages", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/lookalike-packages.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Typosquatting and dependency confusion", "description": "Typosquatting: someone publishes reqeusts hoping you mistype requests. Dependency confusion: your company has an internal package named acme-billing. An…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/lookalike-packages.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-28", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Software Supply Chain Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Software Supply Chain Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/"}, {"@type": "ListItem", "position": 4, "name": "Lookalike packages", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/lookalike-packages.html"}]}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -29,7 +29,7 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Software Supply Chain Security</a></nav>
 <article><h1>Typosquatting and dependency confusion</h1>
-<p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-22</p>
+<p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-28</p>
 <section class="glance"><p><b>At a glance</b> · about 9 min</p><p>Typosquatting and dependency confusion trick you into installing the attacker&#x27;s package.</p><p><b>After this page you can:</b></p><ul><li>Spot a lookalike</li><li>Use private registries carefully</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Attackers rely on typos and name tricks.</p></div>
 <div class="lead"><p><strong>Typosquatting</strong>: someone publishes <code>reqeusts</code> hoping you mistype <code>requests</code>. <strong>Dependency confusion</strong>: your company has an internal package named <code>acme-billing</code>. An attacker publishes <code>acme-billing</code> on the public registry with a huge version number. A build tool configured to look in both places picks the higher version, and the public one wins.</p>
@@ -57,8 +57,8 @@ pip install --index-url https://pypi.internal.example/simple/ -r requirements.tx
 </code></pre>
 <pre tabindex="0"><code class="language-ini"># .npmrc  scope your internal packages to your private registry
 @acme:registry=https://npm.internal.example/
-# never let a scoped package fall back to the public registry
-always-auth=true
+# the token comes from the environment, never from this file
+//npm.internal.example/:_authToken=${NPM_TOKEN}
 </code></pre>
 <p><strong>Predict first.</strong> Your private package <code>acme-utils</code> is version 1.2. Someone publishes a public <code>acme-utils</code> 99.0. With <code>--extra-index-url</code>, which one does pip install?</p>
 <details><summary>Check your prediction</summary>99.0, the attacker's. pip looks at both places and takes the highest version. With one <code>--index-url</code> it sees only yours. Not run here: needs a live system I do not have here.</details>
@@ -121,9 +121,9 @@ openssl dgst -sha384 -binary app-helper.js | openssl base64 -A
 <section class="cyu"><h2>Check your understanding</h2><p>What is dependency confusion?</p><ul><li>A build pulls a public package with the same name as an internal one<details><summary>Why?</summary><p>Correct. The public copy can win and runs attacker code.</p></details></li><li>Two libraries conflict<details><summary>Why?</summary><p>Not this one. That is a version conflict, not an attack.</p></details></li><li>A broken lock file<details><summary>Why?</summary><p>Not this one. A lock file helps prevent it.</p></details></li></ul></section>
 <section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#typosquatting">typosquatting</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#supply-chain/lookalike-packages">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="pinning.html">❮ Pinning · 9 min</a><a rel="next" href="ai-supply-chain.html">AI supply chain · 9 min ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="the-trivy-attack.html">❮ The Trivy attack · 9 min</a><a rel="next" href="ai-supply-chain.html">AI supply chain · 9 min ❯</a></nav></article>
 </main>
-<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-28 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 <script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
 </body>
 </html>

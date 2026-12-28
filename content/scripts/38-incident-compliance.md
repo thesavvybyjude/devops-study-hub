@@ -12,7 +12,7 @@ style: drawn board, no characters
 | 2 | What do you do in the first minute? | YOUR TURN | The picture freezes and dims; a small ring counts down three seconds | pause ring: 3 2 1 | 7 |
 | 3 | Five people jump in and change things at once. The logs get overwritten. | CHAOS | Five arrows run at one server; a log file shrinks and vanishes | drawing | 6 |
 | 4 | Stop. One person leads. One person writes everything down. | ONE LEAD | The arrows freeze; one turns teal, and a notebook draws on beside it | diagram: roles | 5 |
-| 5 | First, scope it. Where is the secret, and who could see it? | CONFIRM | A magnifier sweeps a commit history and lands on one line | terminal: `gitleaks detect --source .` | 6 |
+| 5 | First, scope it. Where is the secret, and who could see it? | CONFIRM | A magnifier sweeps a commit history and lands on one line | terminal: `gitleaks git .` | 6 |
 | 6 | Next, stop the damage. Revoke the token, then delete the artifact. | CONTAIN | A key icon snaps in half, the artifact box fades out | diagram: revoke then delete | 5 |
 | 7 | Keep the evidence. A hash proves the file never changed. | EVIDENCE | A file drops into a folder and a hash string types in | terminal: `sha256sum evidence/*` | 5 |
 | 8 | The timeline is written in UTC, with a source for every line. | TIMELINE | Rows slide into a table, each with a clock icon and a source tag | UI: timeline table | 6 |

@@ -574,8 +574,8 @@ pre-commit ___
 ### Scan the whole history and wire Gitleaks into CI
 History scans catch old leaks; the CI job is the last line of defence because developers cannot skip it.
 ```bash
-gitleaks detect -v                 # scan every commit in the repo (gitleaks must be installed)
-gitleaks detect --source . --exit-code 1   # non-zero exit when leaks are found, for pipelines
+gitleaks git -v                 # scan every commit in the repo (gitleaks must be installed)
+gitleaks git . --exit-code 1   # non-zero exit when leaks are found, for pipelines
 ```
 ```yaml
 # .github/workflows/gitleaks.yml  (the folder path must be exactly this or the workflow never runs)
@@ -591,16 +591,16 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0               # full history so old commits are scanned too
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # default token, nothing to create
           # GitHub organisations may also need a GITLEAKS_LICENSE secret; personal repos do not
 ```
 
-**Predict first.** Which command makes Gitleaks return a failing exit code for a pipeline? <details><summary>Check your prediction</summary><code>gitleaks detect --source . --exit-code 1</code> returns non-zero when leaks are found. The CI job is the last line of defence because developers cannot skip it.</details>
+**Predict first.** Which command makes Gitleaks return a failing exit code for a pipeline? <details><summary>Check your prediction</summary><code>gitleaks git . --exit-code 1</code> returns non-zero when leaks are found. The CI job is the last line of defence because developers cannot skip it.</details>
 
 **Trace it.**
 1. Scan every commit.
@@ -611,7 +611,7 @@ jobs:
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
 gitleaks ___ -v
-gitleaks detect --source . --exit-code ___
+gitleaks git . --exit-code ___
 ```
 <details><summary>Check the blanks</summary><code>detect</code>, <code>1</code></details>
 
@@ -808,7 +808,7 @@ Goal: stop a fake secret at every layer, from `.gitignore` to CI.
 2. Create `config.txt` with a random fake key: `printf 'aws_access_key_id = AKIA%s\n' "$(LC_ALL=C tr -dc 'A-Z2-7' </dev/urandom | head -c 16)" > config.txt`. Scanners skip AWS's own `...EXAMPLE` keys on purpose, so make a random fake one. This file is not ignored.
 3. Install `pre-commit`, add the Gitleaks config and run `pre-commit install`. Try to commit `config.txt` and watch it fail.
 4. Bypass locally on purpose with `git commit --no-verify` on a branch called `leak-test` to prove local hooks can be skipped, then push the branch to a GitHub repo that contains the Gitleaks workflow and open a pull request.
-5. Observe the failed check, then delete the file, run `gitleaks detect -v` to see the commit still sits in history, and rewrite or recreate the branch.
+5. Observe the failed check, then delete the file, run `gitleaks git -v` to see the commit still sits in history, and rewrite or recreate the branch.
 
 **Verify:** step 3 prints a Gitleaks finding naming the file and rule and returns a non-zero code (`echo $?` prints `1`); the pull request shows a red "gitleaks" check ("leaks detected"); after cleanup a fresh PR shows the check green.
 
@@ -853,7 +853,7 @@ Goal: build the Git foundation that every later lesson (CI, Docker, Kubernetes, 
 
 ## Security notes
 - **Never commit secrets.** Treat any committed credential as compromised, even if removed in a later commit; the only real remediation is revoking and rotating it. Prevention beats cleanup.
-- **Layer your defences:** `.gitignore` for known files, a `pre-commit` hook with Gitleaks for patterns, periodic `gitleaks detect` over full history (every few months, or on a schedule across all repos), and Gitleaks in CI on every pull request. Local controls rely on each developer; CI enforcement does not.
+- **Layer your defences:** `.gitignore` for known files, a `pre-commit` hook with Gitleaks for patterns, periodic `gitleaks git` over full history (every few months, or on a schedule across all repos), and Gitleaks in CI on every pull request. Local controls rely on each developer; CI enforcement does not.
 - **Turn on GitHub secret scanning and push protection** where available (free for public repos, part of GitHub Advanced Security for private ones). Push protection blocks known token formats before they land.
 - **Commit `.env.example`, never `.env`.** The example holds keys with empty or fake values. Real values come from a secret manager or CI secrets. Remember that Vite `VITE_` variables are baked into the browser bundle and are public, not secret.
 - **Protect important branches:** require pull requests, at least one approval (two for sensitive code), resolved conversations, approval of the most recent push so new commits cannot sneak in after review, required status checks, no force pushes, no deletions. Keep the bypass list limited to admins, and think about whether admins should be exempt at all.
@@ -1065,7 +1065,7 @@ Goal: build the Git foundation that every later lesson (CI, Docker, Kubernetes, 
 | `.gitignore` | List of paths Git should not track |
 | `git rm --cached <file>` | Untrack a file but keep it on disk |
 | `pre-commit install` | Activate hooks from `.pre-commit-config.yaml` |
-| `gitleaks detect` | Scan commits and files for secrets |
+| `gitleaks git` | Scan commits and files for secrets |
 | `CODEOWNERS` | Maps paths to required reviewers |
 | Ruleset / branch protection | Enforces PRs, approvals and checks on branches |
 | `gh pr create` / `gh pr merge` | Open and merge pull requests from the terminal |

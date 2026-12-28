@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Case study: the day the security scanner stole the secrets · Software Supply Chain Security · Digital Study Hub</title>
+<meta name="description" content="You hire a guard to check every bag at the door. One night somebody swaps the guard for a man in the same uniform. He still checks bags. He also copies…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/the-trivy-attack.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Case study: the day the security scanner stole the secrets · Software Supply Chain Security · Digital Study Hub">
+<meta property="og:description" content="You hire a guard to check every bag at the door. One night somebody swaps the guard for a man in the same uniform. He still checks bags. He also copies…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/the-trivy-attack.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Case study: the day the security scanner stole the secrets · Software Supply Chain Security · Digital Study Hub">
+<meta name="twitter:description" content="You hire a guard to check every bag at the door. One night somebody swaps the guard for a man in the same uniform. He still checks bags. He also copies…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Case study: the day the security scanner stole the secrets", "description": "You hire a guard to check every bag at the door. One night somebody swaps the guard for a man in the same uniform. He still checks bags. He also copies…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/the-trivy-attack.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-28", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Software Supply Chain Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Software Supply Chain Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/"}, {"@type": "ListItem", "position": 4, "name": "The Trivy attack", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/the-trivy-attack.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Software Supply Chain Security</a></nav>
+<article><h1>Case study: the day the security scanner stole the secrets</h1>
+<p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-28</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>In March 2026 attackers moved the tags of a popular scanner; pipelines pinned by commit were safe.</p><p><b>After this page you can:</b></p><ul><li>Explain why a tag can change under you</li><li>Pin an action by commit SHA</li><li>List what to do after a pipeline leaks</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>A name badge can be swapped. A fingerprint cannot. Pin the fingerprint, and leave no keys lying near the guard.</p></div>
+<div class="lead"><p>You hire a guard to check every bag at the door. One night somebody swaps the guard for a man in the same uniform. He still checks bags. He also copies every key he sees.</p>
+<p>On <strong>19 March 2026</strong> that happened to <strong>Trivy</strong>, one of the most used security scanners. It is the best argument for the pinning rule you have just read.</p>
+<p><strong>What happened</strong></p>
+<ol>
+<li>Attackers still held a working credential from an earlier break-in, because the old keys were <strong>not all replaced at the same moment</strong>.</li>
+<li>They moved <strong>76 of the 77 version tags</strong> of <code>aquasecurity/trivy-action</code> to their own code.</li>
+<li>Every pipeline that said <code>trivy-action@0.28.0</code> now ran the attackers' version. <strong>Nobody changed a line</strong> in those pipelines.</li>
+<li>The false code read secrets out of the runner's memory and searched for SSH keys, cloud credentials and <code>.env</code> files. <strong>Then it ran the real scan</strong>, so the job was still green.</li>
+<li>The tags stayed bad for about twelve hours. A false Trivy release, 0.69.4, and false Docker images came with it. It is recorded as <strong>CVE-2026-33634</strong>.</li>
+</ol>
+<p><strong>Who was safe?</strong> Pipelines that pinned the action by its <strong>full commit SHA</strong> to a good commit. A tag is a label that can be moved. A commit SHA is calculated from the content, so different content has a different SHA.</p>
+<pre tabindex="0"><code class="language-yaml"># a label that somebody else can move
+- uses: aquasecurity/trivy-action@0.28.0   # bad example
+
+# the content itself, with the version as a note for people and bots
+- uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25   # v0.36.0
+</code></pre>
+<p>Look up the SHA behind a tag yourself, and do not copy it from a blog post:</p>
+<pre tabindex="0"><code class="language-bash">git ls-remote --tags https://github.com/aquasecurity/trivy-action v0.36.0
+</code></pre>
+<p><strong>Older versions of this hub taught <code>@0.28.0</code>.</strong> If you copied that line, change it. If one of your pipelines ran Trivy on 19 or 20 March 2026 by tag, treat every secret it could read as stolen: replace them, check the logs, and look for a repository called <code>tpcp-docs</code> in your account.</p>
+<p><strong>Four habits that make the next one boring</strong></p>
+<ul>
+<li><strong>Pin</strong> actions from other people by full SHA, and let Dependabot propose updates.</li>
+<li><strong>Give each job little:</strong> <code>permissions: contents: read</code>, and no deploy secrets in the scan job.</li>
+<li><strong>Use short-lived credentials</strong> (OIDC), so that a stolen one is soon useless.</li>
+<li><strong>Replace keys all at once</strong> after a break-in, and cancel the old ones first.</li>
+</ul>
+<p>A pin is not magic. It keeps bad code just as faithfully as good code, and an action may itself download something that is not pinned. So read what you pin, and keep the job poor.</p>
+<!-- simple: A name badge can be swapped. A fingerprint cannot. Pin the fingerprint, and leave no keys lying near the guard. -->
+<!-- deep: Tags in Git are movable references, and a force push replaces them silently. GitHub's immutable releases close this hole for projects that switch it on: version 0.35.0 was protected that way and was not touched. The advisory is GHSA-69fq-xp46-6x23. It also warns that some older SHA pins pulled in a second action, setup-trivy, by tag. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>Tags in Git are movable references, and a force push replaces them silently. GitHub's immutable releases close this hole for projects that switch it on: version 0.35.0 was protected that way and was not touched. The advisory is GHSA-69fq-xp46-6x23. It also warns that some older SHA pins pulled in a second action, setup-trivy, by tag.</p></div>
+<p class="flow"><b>The animation shows:</b> Your pipeline → Tag 0.28.0 → Good commit → Bad commit → Your secrets → Pinned by SHA. Open the interactive page to watch it move.</p>
+<h2>Try it</h2><p>Open one of your own workflows. Count the <code>uses:</code> lines that end in a tag and not in a 40 character SHA. Pin one of them today, with the version as a comment behind it.</p>
+<h2>Exercise</h2><p>Find the commit behind a tag without cloning the repository.</p><pre tabindex="0"><code>git ___ --tags https://github.com/aquasecurity/trivy-action v0.36.0</code></pre><p class="hint">Hint: It lists what is on the remote side.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>The scan job was green during the attack. Why did nobody notice at once?</p><ul><li>The false code ran the real scan after stealing the secrets<details><summary>Why?</summary><p>Correct. The job did what everybody expected, so nothing looked wrong.</p></details></li><li>The scan was switched off<details><summary>Why?</summary><p>Not this one. A missing scan would have been noticed much sooner.</p></details></li><li>Green means that no code was changed<details><summary>Why?</summary><p>Not this one. Green only means that the job ended without an error.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#commit-sha">commit SHA</a></li><li><a href="../glossary/#tag-git">tag (Git)</a></li><li><a href="../glossary/#supply-chain-attack">supply chain attack</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#supply-chain/the-trivy-attack">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="pinning.html">❮ Pinning · 9 min</a><a rel="next" href="lookalike-packages.html">Lookalike packages · 9 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-28 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
+</body>
+</html>

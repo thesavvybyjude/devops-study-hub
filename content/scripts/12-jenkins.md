@@ -14,7 +14,7 @@ style: drawn board, no characters
 | 4 | Jenkins is the teammate who repeats it perfectly, every time. | ENTER JENKINS | A stamp comes down on the checklist, line by line, on the beat | drawing | 5 |
 | 5 | Put the checklist in a file called Jenkinsfile, right beside your code. | PIPELINE AS CODE | Laptop frame, Jenkinsfile opens with pipeline, agent, stages drawing on line by line | terminal punch-in: Jenkinsfile in editor | 6 |
 | 6 | Stages run in order. Build, test, scan, push. | STAGES IN ORDER | Four boxes draw left to right, a token travels through them | diagram: stages | 4 |
-| 7 | Each stage runs in a throwaway Docker container. Pin the tag, so builds stay repeatable. | THROWAWAY AGENT | Container pops up, runs, vanishes in a puff of dots | terminal punch-in: agent { docker { image 'node:22-alpine' } } then docker ps -a empty | 7 |
+| 7 | Each stage runs in a throwaway Docker container. Pin the tag, so builds stay repeatable. | THROWAWAY AGENT | Container pops up, runs, vanishes in a puff of dots | terminal punch-in: agent { docker { image 'node:24-alpine' } } then docker ps -a empty | 7 |
 | 8 | Secrets live in the credentials store. The log only shows stars. | SECRETS STAY HIDDEN | Key flies into a vault, console line shows a masked value | terminal punch-in: console with ****, withCredentials block | 5 |
 | 9 | Gitleaks hunts for secrets. Trivy hunts for vulnerable packages. Fail, and the line stops. | SECURITY GATES | Left side green tick and pushed image, right side red cross and a barrier drops | versus split: pass vs fail | 7 |
 | 10 | A secret is in the code. At which check does it stop? | YOUR TURN | The picture freezes and dims; a small ring counts down three seconds | pause ring: 3 2 1 | 9 |

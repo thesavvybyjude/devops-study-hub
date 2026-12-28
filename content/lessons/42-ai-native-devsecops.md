@@ -153,7 +153,7 @@ Governance answers "who is accountable, and what is our evidence?" Three names t
 
 - **NIST AI Risk Management Framework** (voluntary, US): four functions, **Govern, Map, Measure, Manage**. A generative AI profile (NIST AI 600-1) adds specific risks. Map your triage tool: Govern (owner and policy), Map (what it does and its limits), Measure (golden-set accuracy), Manage (override rules, incident plan).
 - **ISO/IEC 42001** (2023): a certifiable **AI management system** standard, like ISO 27001 but for AI. Think policies, roles, risk assessment, monitoring, continual improvement.
-- **EU AI Act**: law with risk tiers (unacceptable, high, limited, minimal) and obligations for general-purpose models and high-risk uses. Dates phase in from 2025 onward; check the current timetable before quoting one. Nigeria's data protection law (NDPA 2023) still applies to personal data you feed to any model.
+- **EU AI Act**: law with risk tiers (unacceptable, high, limited, minimal) and obligations for general-purpose models and high-risk uses. Dates phase in from 2025 onward. A change adopted in July 2026 moved most high-risk duties to 2 December 2027, and those for AI inside regulated products to 2 August 2028. Check the current timetable before quoting one. Nigeria's data protection law (NDPA 2023) still applies to personal data you feed to any model.
 
 You do not need to be a lawyer. You need a one-page record per AI tool: purpose, data it sees, owner, risks and controls.
 
@@ -791,7 +791,7 @@ jobs:
   scan:
     runs-on: self-hosted    # your Ubuntu box with Ollama; do not use self-hosted runners on public repos
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker build -t app:pr .
       - run: docker save app:pr -o app.tar    # save to a file; do not mount the Docker socket into a scanner
       - run: docker run --rm -v "$PWD":/work aquasec/trivy:latest image --input /work/app.tar --format json -o /work/trivy.json

@@ -20,7 +20,7 @@
 <meta name="author" content="Jude Thompson">
 <link rel="icon" href="../../icons/icon-192.png">
 <link rel="stylesheet" href="../../assets/static.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Multi-stage builds", "description": "A Dockerfile can have several FROM lines. Early stages hold compilers, dev dependencies and source; only the last stage becomes the image, and you copy…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/multi-stage-builds.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Container Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Container Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/"}, {"@type": "ListItem", "position": 4, "name": "Multi-stage builds", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/multi-stage-builds.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Multi-stage builds", "description": "A Dockerfile can have several FROM lines. Early stages hold compilers, dev dependencies and source; only the last stage becomes the image, and you copy…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/multi-stage-builds.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-28", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Container Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Container Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/"}, {"@type": "ListItem", "position": 4, "name": "Multi-stage builds", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/multi-stage-builds.html"}]}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -29,7 +29,7 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Container Security</a></nav>
 <article><h1>Multi-stage builds</h1>
-<p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-22</p>
+<p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-28</p>
 <section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Only the last stage becomes the image, so compilers and secrets used in earlier stages are left behind.</p><p><b>After this page you can:</b></p><ul><li>Keep build tools out of the image</li><li>Say how this helps security</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>A multi-stage build is a workshop and a shop window. You build in the workshop with all the tools, then move only the finished product into the shop window.</p></div>
 <div class="lead"><p>A Dockerfile can have several <code>FROM</code> lines. Early stages hold compilers, dev dependencies and source; only the last stage becomes the image, and you copy just the artifact across with <code>COPY --from=builder</code>. Result: smaller image, no build tools in production. It is pointless if the last stage copies the whole previous stage anyway. Order instructions for layer caching: copy <code>package*.json</code> first, install, then copy source, so a code change does not redo <code>npm ci</code>.</p>
@@ -52,7 +52,7 @@
 <h3>Hardened multi-stage Dockerfile (Node, slim runtime)</h3><p>Use when you want a small image with a non-root user and reproducible install.</p>
 <pre tabindex="0"><code class="language-dockerfile"># syntax=docker/dockerfile:1
 # --- build stage: big, thrown away ---
-FROM node:22-slim AS builder
+FROM node:24-slim AS builder
 WORKDIR /build
 COPY package.json package-lock.json ./
 RUN npm ci                      # exact versions from the lockfile, deterministic
@@ -60,7 +60,7 @@ COPY . .
 RUN npm run build --if-present &amp;&amp; npm prune --omit=dev   # drop dev dependencies
 
 # --- runtime stage: only what must run ---
-FROM node:22-slim
+FROM node:24-slim
 ENV NODE_ENV=production
 WORKDIR /app
 # numeric UID/GID so Kubernetes runAsNonRoot can verify it
@@ -82,9 +82,9 @@ CMD [&quot;node&quot;, &quot;src/index.js&quot;]
 3. Copy artifacts across.
 4. Switch to a non-root user.</p>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
-<pre tabindex="0"><code class="language-text">FROM node:22-slim AS builder
+<pre tabindex="0"><code class="language-text">FROM node:24-slim AS builder
 ...
-FROM node:22-slim
+FROM node:24-slim
 COPY --___=builder /build /app
 USER ___
 </code></pre>
@@ -96,7 +96,7 @@ USER ___
 <p class="cta"><a class="btn" href="../../#container-security/multi-stage-builds">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
 <nav class="pn" aria-label="Previous and next"><a rel="prev" href="minimal-images.html">❮ Minimal images · 9 min</a><a rel="next" href="image-layers.html">Image layers · 9 min ❯</a></nav></article>
 </main>
-<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-28 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 <script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
 </body>
 </html>

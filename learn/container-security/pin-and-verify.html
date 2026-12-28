@@ -20,7 +20,7 @@
 <meta name="author" content="Jude Thompson">
 <link rel="icon" href="../../icons/icon-192.png">
 <link rel="stylesheet" href="../../assets/static.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Pin and verify what you pull", "description": "latest moves, so builds are not reproducible and a new CVE (or a malicious update) can arrive silently. Pin to a specific version tag, and for high-trust…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/pin-and-verify.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Container Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Container Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/"}, {"@type": "ListItem", "position": 4, "name": "Pin and verify", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/pin-and-verify.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Pin and verify what you pull", "description": "latest moves, so builds are not reproducible and a new CVE (or a malicious update) can arrive silently. Pin to a specific version tag, and for high-trust…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/pin-and-verify.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-28", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Container Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Container Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/"}, {"@type": "ListItem", "position": 4, "name": "Pin and verify", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/pin-and-verify.html"}]}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -29,7 +29,7 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Container Security</a></nav>
 <article><h1>Pin and verify what you pull</h1>
-<p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-22</p>
+<p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-28</p>
 <section class="glance"><p><b>At a glance</b> · about 8 min</p><p>latest moves, so builds are not reproducible. Pin versions, and for high trust pin the digest.</p><p><b>After this page you can:</b></p><ul><li>Pin a base image</li><li>Explain why digests are stronger than tags</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>'latest' is a moving target. A version tag is a name that can still be re-pointed. A digest is the fingerprint of the exact contents, which cannot change.</p></div>
 <div class="lead"><p><code>latest</code> moves, so builds are not reproducible and a new CVE (or a malicious update) can arrive silently. Pin to a specific version tag, and for high-trust builds pin to the <strong>digest</strong> (<code>image@sha256:...</code>), which cannot change. Prefer official or verified-publisher images, read the Dockerfile of anything unfamiliar, check layers with <code>dive</code> or <code>docker history</code>, and scan before you trust. Keep a small set of approved base images and rebuild them on a schedule, because new CVEs appear against old images even when you change nothing.</p>
@@ -51,7 +51,7 @@
 <td>Yes, constantly</td>
 </tr>
 <tr>
-<td><code>node:22-slim</code></td>
+<td><code>node:24-slim</code></td>
 <td>Yes, when the maintainers re-push it</td>
 </tr>
 <tr>
@@ -68,11 +68,11 @@
 <p class="flow"><b>The animation shows:</b> node:latest → node@sha256 → Registry → New content → Exact content. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Pin a base image by digest</h3><p>Use for production builds so the base cannot change under you.</p>
-<pre tabindex="0"><code class="language-bash">docker pull node:22-slim
-docker inspect --format '{{index .RepoDigests 0}}' node:22-slim   # prints node@sha256:...
-# then in the Dockerfile:  FROM node:22-slim@sha256:&lt;digest&gt;
+<pre tabindex="0"><code class="language-bash">docker pull node:24-slim
+docker inspect --format '{{index .RepoDigests 0}}' node:24-slim   # prints node@sha256:...
+# then in the Dockerfile:  FROM node:24-slim@sha256:&lt;digest&gt;
 # let Dependabot or Renovate open PRs to bump it when a new digest ships
-docker buildx imagetools inspect node:22-slim                      # shows digests per platform
+docker buildx imagetools inspect node:24-slim                      # shows digests per platform
 </code></pre>
 <p><strong>Predict first.</strong> What does pinning by digest guarantee? <details><summary>Check your prediction</summary>That the base image content cannot change under you, unlike a tag. Not run here: it needs Docker and a registry.</details></p>
 <p><strong>Trace it.</strong>
@@ -81,12 +81,12 @@ docker buildx imagetools inspect node:22-slim                      # shows diges
 3. Put it after the tag in FROM.
 4. Update with a bot.</p>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
-<pre tabindex="0"><code class="language-bash">docker inspect --format '{{index .___ 0}}' node:22-slim
+<pre tabindex="0"><code class="language-bash">docker inspect --format '{{index .___ 0}}' node:24-slim
 </code></pre>
 <details><summary>Check the blanks</summary><code>RepoDigests</code></details>
 <h3>Inspect layers and audit a third-party image</h3><p>Use before you trust an unfamiliar image.</p>
-<pre tabindex="0"><code class="language-bash">docker history --no-trunc nginx:1.27 | head -20        # every Dockerfile step, including ARG and ENV values
-dive nginx:1.27                                        # interactive layer explorer (install the binary from its releases page)
+<pre tabindex="0"><code class="language-bash">docker history --no-trunc nginx:1.30 | head -20        # every Dockerfile step, including ARG and ENV values
+dive nginx:1.30                                        # interactive layer explorer (install the binary from its releases page)
 # red flags: useradd + sudoers, curl|sh, unknown binaries, ports you did not expect, unpinned base
 </code></pre>
 <p>Prefer the installed <code>dive</code> binary over running dive as a container: the container version needs the Docker socket mounted, which this lesson tells you to avoid.</p>
@@ -97,17 +97,17 @@ dive nginx:1.27                                        # interactive layer explo
 3. Look for secrets.
 4. Decide whether to trust it.</p>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
-<pre tabindex="0"><code class="language-bash">docker history --no-___ nginx:1.27 | head -20
+<pre tabindex="0"><code class="language-bash">docker history --no-___ nginx:1.30 | head -20
 </code></pre>
 <details><summary>Check the blanks</summary><code>trunc</code></details>
-<h2>Try it</h2><p>Run <code>docker pull node:22-slim</code> and then <code>docker inspect --format '{{index .RepoDigests 0}}' node:22-slim</code>. If you see a name followed by <code>@sha256:</code> and a long hash, you have found the digest.</p>
-<h2>Exercise</h2><p>Fill in the separator that pins a Dockerfile base image to a digest.</p><pre tabindex="0"><code>FROM node:22-slim___sha256:&lt;digest&gt;</code></pre><p class="hint">Hint: It is the same symbol used in email addresses.</p>
+<h2>Try it</h2><p>Run <code>docker pull node:24-slim</code> and then <code>docker inspect --format '{{index .RepoDigests 0}}' node:24-slim</code>. If you see a name followed by <code>@sha256:</code> and a long hash, you have found the digest.</p>
+<h2>Exercise</h2><p>Fill in the separator that pins a Dockerfile base image to a digest.</p><pre tabindex="0"><code>FROM node:24-slim___sha256:&lt;digest&gt;</code></pre><p class="hint">Hint: It is the same symbol used in email addresses.</p>
 <section class="cyu"><h2>Check your understanding</h2><p>Why is pinning to a digest stronger than a tag?</p><ul><li>A tag can move to different content, but a digest names exact content<details><summary>Why?</summary><p>Correct. The hash identifies the bytes.</p></details></li><li>Digests are shorter<details><summary>Why?</summary><p>Not this one. They are longer.</p></details></li><li>Tags are encrypted<details><summary>Why?</summary><p>Not this one. Tags are plain labels. They can be re-pointed, which is why digests are safer.</p></details></li></ul></section>
 <section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#image-signing">image signing</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#container-security/pin-and-verify">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
 <nav class="pn" aria-label="Previous and next"><a rel="prev" href="image-layers.html">❮ Image layers · 9 min</a><a rel="next" href="scanning-and-gate.html">Scanning and gate · 10 min ❯</a></nav></article>
 </main>
-<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-28 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 <script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
 </body>
 </html>

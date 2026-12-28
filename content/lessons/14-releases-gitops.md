@@ -171,14 +171,14 @@ jobs:
   image:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}   # no stored password needed
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           push: true
@@ -226,7 +226,7 @@ spec:
     spec:
       containers:
         - name: web
-          image: nginx:1.26
+          image: nginx:1.29
           ports: [{containerPort: 80}]
           readinessProbe:            # traffic only reaches pods that pass this
             httpGet: {path: /, port: 80}
@@ -252,7 +252,7 @@ rollingUpdate:
 ### Update, watch, inspect history and roll back
 Use these five commands for every manual rollout and for rehearsing rollback.
 ```bash
-kubectl set image deployment/web web=nginx:1.27          # trigger a rolling update
+kubectl set image deployment/web web=nginx:1.30          # trigger a rolling update
 kubectl rollout status deployment/web --timeout=120s     # waits; exits non-zero if it stalls
 kubectl annotate deployment/web kubernetes.io/change-cause="upgrade nginx to 1.27" --overwrite
 kubectl rollout history deployment/web                   # list revisions
@@ -263,7 +263,7 @@ kubectl rollout undo deployment/web --to-revision=1      # or a specific revisio
 
 Pausing mid-rollout works as a poor man's canary: stop, test the mixed state, then continue or undo.
 ```bash
-kubectl set image deployment/web web=nginx:1.27 && kubectl rollout pause deployment/web
+kubectl set image deployment/web web=nginx:1.30 && kubectl rollout pause deployment/web
 kubectl get pods -l app=web -o wide       # some pods old, some new
 kubectl rollout resume deployment/web     # continue the rollout
 # or: kubectl rollout undo deployment/web  (resume first if you undo while paused)
@@ -651,7 +651,7 @@ Use as the bridge between CI and GitOps: the pipeline commits the new tag, and A
     needs: image                             # runs only if build and push succeeded
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: ${{ github.repository_owner }}/hello-config
           token: ${{ secrets.CONFIG_REPO_TOKEN }}   # fine-grained token: contents write on the config repo ONLY
@@ -776,7 +776,7 @@ spec:
     metadata: {labels: {app: hello}}
     spec:
       containers:
-        - {name: hello, image: "nginx:1.26", ports: [{containerPort: 80}]}
+        - {name: hello, image: "nginx:1.29", ports: [{containerPort: 80}]}
   strategy:
     canary:
       steps:
@@ -792,7 +792,7 @@ kubectl apply -n argo-rollouts -f https://github.com/argoproj/argo-rollouts/rele
 curl -LO https://github.com/argoproj/argo-rollouts/releases/latest/download/kubectl-argo-rollouts-linux-amd64
 chmod +x kubectl-argo-rollouts-linux-amd64 && sudo mv kubectl-argo-rollouts-linux-amd64 /usr/local/bin/kubectl-argo-rollouts
 kubectl apply -f rollout.yaml
-kubectl argo rollouts set image hello hello=nginx:1.27   # changing the pod template starts a new rollout
+kubectl argo rollouts set image hello hello=nginx:1.30   # changing the pod template starts a new rollout
 kubectl argo rollouts get rollout hello --watch      # live tree of steps and pods
 kubectl argo rollouts promote hello                  # skip the pause and continue
 kubectl argo rollouts abort hello                    # send traffic back to stable
@@ -849,12 +849,12 @@ Goal: watch Kubernetes keep the old version serving when a new version is broken
 1. Create the cluster: `kind create cluster --name gitops`.
 2. Save the Deployment from the "Rolling update strategy" example as `web.yaml` and run `kubectl apply -f web.yaml`. Wait with `kubectl rollout status deployment/web`.
 3. Open a second terminal and run `kubectl get pods -l app=web -w` so you can watch pods change.
-4. Do a good upgrade: `kubectl set image deployment/web web=nginx:1.27`, then `kubectl rollout status deployment/web`. Notice that pods are replaced one at a time and the count never drops below 4 ready.
+4. Do a good upgrade: `kubectl set image deployment/web web=nginx:1.30`, then `kubectl rollout status deployment/web`. Notice that pods are replaced one at a time and the count never drops below 4 ready.
 5. Do a bad upgrade with an image tag that does not exist: `kubectl set image deployment/web web=nginx:9.99.99`. In the watch window one new pod appears in `ErrImagePull` / `ImagePullBackOff`, and the old pods stay `Running`.
 6. Confirm the rollout is stuck: `kubectl rollout status deployment/web --timeout=30s` prints "Waiting for deployment ... rollout to finish" and then times out with a non-zero exit code.
 7. Roll back: `kubectl rollout undo deployment/web`, then `kubectl rollout history deployment/web`.
 
-**Verify:** run `kubectl get deploy web -o jsonpath='{.spec.template.spec.containers[0].image}'; echo` and expect `nginx:1.27`. Run `kubectl get deploy web` and expect `READY 4/4`. The stuck pod from step 5 should be gone.
+**Verify:** run `kubectl get deploy web -o jsonpath='{.spec.template.spec.containers[0].image}'; echo` and expect `nginx:1.30`. Run `kubectl get deploy web` and expect `READY 4/4`. The stuck pod from step 5 should be gone.
 
 ### Lab 2: Blue-green switch and a counted canary
 Goal: perform an instant blue-green cutover and measure a canary split with a request loop.
@@ -870,7 +870,7 @@ Goal: perform an instant blue-green cutover and measure a canary split with a re
 
 ### Lab 3: Argo CD, self-heal and drift
 Goal: install Argo CD, deploy from Git, then prove it undoes a manual change.
-1. Create a public GitHub repository `hello-config` with a folder `base/` containing a Deployment named `hello` (2 replicas, image `nginx:1.27`, label `app: hello`) and a Service named `hello` on port 80. Commit and push.
+1. Create a public GitHub repository `hello-config` with a folder `base/` containing a Deployment named `hello` (2 replicas, image `nginx:1.30`, label `app: hello`) and a Service named `hello` on port 80. Commit and push.
 2. Install Argo CD with the commands in the examples and reach the UI on `https://localhost:8080` with the admin password.
 3. Edit `apps/hello.yaml` (the Application example): set `repoURL` to your repo and `path: base`. Apply it with `kubectl apply -f apps/hello.yaml`.
 4. Watch the UI or run `kubectl -n argocd get application hello` until it shows `Synced` and `Healthy`. Check `kubectl -n hello get deploy hello` shows 2/2.
@@ -885,7 +885,7 @@ Goal: take a small web app from `git push` to a running pod via CI, GitHub Conta
 1. Create two public GitHub repos: `hello-app` and `hello-config`. Keep your kind cluster and Argo CD from Lab 3.
 2. In `hello-app` add `index.html` containing `<h1>Hello v1</h1>` and a `Dockerfile`:
    ```dockerfile
-   FROM nginx:1.27-alpine
+   FROM nginx:1.30-alpine
    COPY index.html /usr/share/nginx/html/index.html
    ```
 3. In `hello-config` create `base/` (a Deployment `hello` with `maxUnavailable: 0`, `maxSurge: 1`, a readiness probe on `/`, image `ghcr.io/YOUR_USER/hello`, and a Service on port 80) plus `overlays/dev/kustomization.yaml` from the Kustomize example, with `namespace: hello`. Use lowercase for the username in image names.

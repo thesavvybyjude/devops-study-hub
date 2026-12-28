@@ -127,7 +127,7 @@
 | 3 | A new policy starts in audit mode, so nothing is blocked while the team learns the impact. | Draw New policy, Audit mode, Policy report, Bad Pod; circle New policy, Audit mode |
 | 4 | A Pod with the latest tag arrives and is admitted, because audit never rejects. | arrow Bad Pod → Audit mode; write “latest tag” by Bad Pod |
 | 5 | The violation lands in the policy report, so the team can see exactly what would break. | arrow Audit mode → Policy report; write “1 violation” by Policy report |
-| 6 | The team fixes the workload and pins the image to a version. | write “nginx 1.27” by Bad Pod |
+| 6 | The team fixes the workload and pins the image to a version. | write “nginx 1.30” by Bad Pod |
 | 7 | On the announced date the rule switches to enforce, and bad Pods are now rejected. | circle Audit mode |
 | 8 | A new Pod with the latest tag is refused at the door, with a clear message. | write “REJECTED” by Bad Pod |
 | 9 | Watch first. Warn people. Fix it with them. Then switch it on. | Back to the opening drawing, now finished |

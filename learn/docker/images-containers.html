@@ -20,7 +20,7 @@
 <meta name="author" content="Jude Thompson">
 <link rel="icon" href="../../icons/icon-192.png">
 <link rel="stylesheet" href="../../assets/static.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Containers, images and the Docker architecture", "description": "A VM runs a full guest operating system (its own kernel) on a hypervisor, so it is gigabytes in size and takes a minute to boot. A container is just a…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/images-containers.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Docker & Compose", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Docker & Compose", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/"}, {"@type": "ListItem", "position": 4, "name": "Images & containers", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/images-containers.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Containers, images and the Docker architecture", "description": "A VM runs a full guest operating system (its own kernel) on a hypervisor, so it is gigabytes in size and takes a minute to boot. A container is just a…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/images-containers.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-28", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Docker & Compose", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Docker & Compose", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/"}, {"@type": "ListItem", "position": 4, "name": "Images & containers", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/images-containers.html"}]}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -29,19 +29,19 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Docker &amp; Compose</a></nav>
 <article><h1>Containers, images and the Docker architecture</h1>
-<p class="meta">beginner → intermediate · by Jude Thompson · updated 2026-12-22</p>
+<p class="meta">beginner → intermediate · by Jude Thompson · updated 2026-12-28</p>
 <section class="glance"><p><b>At a glance</b> · about 13 min</p><p>A container is a Linux process with limits, not a small VM. An image is the template it starts from.</p><p><b>After this page you can:</b></p><ul><li>Contrast a container with a VM</li><li>Say what an image is</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Think of an image as a frozen recipe card plus all the ingredients, and a container as one meal cooked from it. You can cook many meals from one card, and throwing a meal away never changes the card. The analogy breaks in one place: a container is not a tiny computer. It is just an ordinary program that Linux has fenced in so it only sees its own files, processes and network.</p></div>
 <div class="lead"><p>A VM runs a full guest operating system (its own kernel) on a hypervisor, so it is gigabytes in size and takes a minute to boot. A container is just a Linux process (or a few) that the kernel isolates, sharing the host's kernel, so it is megabytes and starts in about a second. Analogy: VMs are separate houses, each with its own plumbing; containers are flats in one building sharing the plumbing. The trade-off is weaker isolation, because the kernel is shared. In interviews say "a container carries only minimal system libraries and the app," never "a container has no OS." On Windows and macOS, Docker Desktop quietly runs a small Linux VM, because Linux containers need a Linux kernel.</p>
 <p>An <strong>image</strong> is a read-only template (like an ISO file). A <strong>container</strong> is a running (or stopped) instance of it; one image can start many containers. A <strong>registry</strong> (Docker Hub, GitHub Container Registry, Amazon ECR, or one you self-host) stores and distributes images. Image names follow <code>[registry/][account/]repository[:tag]</code>; a bare <code>nginx</code> really means <code>docker.io/library/nginx:latest</code>. A container lives only as long as its main process: <code>docker run ubuntu</code> exits instantly because bash has nothing to do. Containers are for tasks and services, not for "hosting an OS".</p>
 <p>The <code>docker</code> CLI is only a client. It sends REST calls to the daemon <code>dockerd</code>, which builds images and manages containers, networks and volumes. The daemon delegates lifecycle work to <code>containerd</code>, which uses <code>runc</code> to actually create the isolated process. Kubernetes skips Docker and talks to containerd or CRI-O directly, but images are the same OCI format. Real-world weak spots of this design: a single daemon is a single point of failure, it runs as root (so whoever controls it controls the host), and containers have no CPU or memory limits unless you set them. Podman and rootless mode address the first two.</p>
-<p>A tag such as <code>1.0.0</code> or <code>latest</code> is a movable label; a <strong>digest</strong> (<code>image@sha256:...</code>) identifies exact content. <code>latest</code> is just the default tag, not "newest", so pinning <code>FROM node:latest</code> makes builds unrepeatable. Use specific versions (<code>node:22-alpine</code>), tag your own images with a Git SHA or semantic version, and never rebuild and overwrite a released tag. <code>docker tag</code> only adds an alias to the same image ID; it copies nothing.</p>
+<p>A tag such as <code>1.0.0</code> or <code>latest</code> is a movable label; a <strong>digest</strong> (<code>image@sha256:...</code>) identifies exact content. <code>latest</code> is just the default tag, not "newest", so pinning <code>FROM node:latest</code> makes builds unrepeatable. Use specific versions (<code>node:24-alpine</code>), tag your own images with a Git SHA or semantic version, and never rebuild and overwrite a released tag. <code>docker tag</code> only adds an alias to the same image ID; it copies nothing.</p>
 <!-- simple: Think of an image as a frozen recipe card plus all the ingredients, and a container as one meal cooked from it. You can cook many meals from one card, and throwing a meal away never changes the card. The analogy breaks in one place: a container is not a tiny computer. It is just an ordinary program that Linux has fenced in so it only sees its own files, processes and network. -->
 <!-- deep: A container is a normal Linux process started with namespaces (private views of process IDs, mounts, network and hostname) and cgroups (limits on CPU and memory). There is no guest kernel, which is why containers start in milliseconds and also why a kernel bug affects every container on the host. The Docker CLI talks over a socket to the dockerd daemon, which asks containerd and runc to create the process. An image is a stack of read-only layers described by a manifest and identified by content digests; a running container adds one thin writable layer on top that disappears with it. --></div>
 <p>Think of an image as a cake recipe card that is frozen solid, and a container as one cake baked from it. You can bake many cakes from one card, and throwing a cake away never changes the card.</p>
 <p>An <strong>image</strong> is a read-only package holding your code, its runtime and its start command. A <strong>container</strong> is a normal Linux process that the kernel fences off so it sees only its own files, processes and network. It shares the host's kernel, which is why it starts in about a second and weighs megabytes instead of the gigabytes of a virtual machine. The price is weaker isolation than a VM.</p>
 <p>The <code>docker</code> command is only a remote control. It sends requests to the <code>dockerd</code> daemon, which hands the real work to <code>containerd</code>, which asks <code>runc</code> to create the isolated process. Images live in a <strong>registry</strong> such as Docker Hub, and a name looks like <code>account/repository:tag</code>.</p>
-<p>A tag is a movable label. <code>latest</code> is just a default name, not a promise of newest, so pin versions like <code>nginx:1.27</code> when you want builds you can repeat. A container lives only as long as its main process, so <code>docker run ubuntu</code> ends at once: bash had nothing to do.</p>
+<p>A tag is a movable label. <code>latest</code> is just a default name, not a promise of newest, so pin versions like <code>nginx:1.30</code> when you want builds you can repeat. A container lives only as long as its main process, so <code>docker run ubuntu</code> ends at once: bash had nothing to do.</p>
 <table>
 <thead>
 <tr>
@@ -102,7 +102,7 @@ docker run ___
 </code></pre>
 <details><summary>Check the blanks</summary><code>enable</code>, <code>docker</code>, <code>hello-world</code></details>
 <h3>Run, inspect and clean up containers</h3><p>The everyday lifecycle commands.</p>
-<pre tabindex="0"><code class="language-bash">docker run -d --name web -p 8080:80 nginx:1.27   # -d detached; host 8080 -&gt; container 80
+<pre tabindex="0"><code class="language-bash">docker run -d --name web -p 8080:80 nginx:1.30   # -d detached; host 8080 -&gt; container 80
 docker ps                                        # running containers
 docker ps -a                                     # include stopped ones
 docker logs -f web                               # follow logs (Ctrl+C to leave)
@@ -113,14 +113,14 @@ docker rm web                                    # remove (add -f to kill and re
 docker run --rm -it ubuntu:24.04 bash            # --rm deletes the container on exit
 docker container prune                           # remove all stopped containers
 </code></pre>
-<p><strong>Predict first.</strong> You run <code>docker run -d --name web -p 8080:80 nginx:1.27</code> and then <code>docker exec -it web sh</code>, and type <code>exit</code>. Is the web container still running? <details><summary>Check your prediction</summary>Yes. <code>exit</code> ends only the extra shell that <code>exec</code> started. The main process (nginx) is still PID 1, so <code>docker ps</code> still lists it. <code>docker stop web</code> is what ends it. Not run here.</details></p>
+<p><strong>Predict first.</strong> You run <code>docker run -d --name web -p 8080:80 nginx:1.30</code> and then <code>docker exec -it web sh</code>, and type <code>exit</code>. Is the web container still running? <details><summary>Check your prediction</summary>Yes. <code>exit</code> ends only the extra shell that <code>exec</code> started. The main process (nginx) is still PID 1, so <code>docker ps</code> still lists it. <code>docker stop web</code> is what ends it. Not run here.</details></p>
 <p><strong>Trace it.</strong>
 1. <code>run -d</code> starts nginx in the background and maps host port 8080 to container port 80.
 2. <code>ps</code> lists running containers, <code>ps -a</code> includes stopped ones.
 3. <code>exec</code> starts a second process inside the same container; leaving it does not touch the first.
 4. <code>stop</code> sends SIGTERM, then SIGKILL after 10 seconds; <code>rm</code> deletes the stopped container.</p>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
-<pre tabindex="0"><code class="language-bash">docker run ___ --name web -p 8080:80 nginx:1.27
+<pre tabindex="0"><code class="language-bash">docker run ___ --name web -p 8080:80 nginx:1.30
 docker ___ web
 docker rm web
 </code></pre>
@@ -128,7 +128,7 @@ docker rm web
 <h3>Pull, list and remove images</h3><p>Images accumulate quickly; learn to see and trim them.</p>
 <pre tabindex="0"><code class="language-bash">docker pull ubuntu:24.04          # explicit tag, never rely on latest
 docker images                     # local images with sizes
-docker history node:22-alpine     # which layer added how many MB
+docker history node:24-alpine     # which layer added how many MB
 docker rmi ubuntu:24.04           # remove (fails if a container uses it)
 docker image prune                # remove dangling images
 docker system df                  # how much disk Docker uses
@@ -142,7 +142,7 @@ docker system prune -a            # CAREFUL: removes ALL unused images, networks
 4. <code>system df</code> shows disk used; <code>system prune -a</code> removes everything unused, so read the warning first.</p>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">docker ___ ubuntu:24.04
-docker ___ node:22-alpine
+docker ___ node:24-alpine
 docker system ___
 </code></pre>
 <details><summary>Check the blanks</summary><code>pull</code>, <code>history</code>, <code>df</code></details>
@@ -169,13 +169,13 @@ docker ___ localhost:5000/myapi:1.0.0
 </code></pre>
 <details><summary>Check the blanks</summary><code>tag</code> and <code>push</code></details>
 <h2>Try it</h2><p>Run <code>docker run hello-world</code> and read the message it prints. It lists the exact steps the engine just took (client, daemon, pull, run), which matches the diagram above.</p>
-<h2>Exercise</h2><p>Start nginx in the background and name the container web.</p><pre tabindex="0"><code>docker run -d ___ web nginx:1.27</code></pre><p class="hint">Hint: It is a long flag with two dashes, and it labels the container.</p>
+<h2>Exercise</h2><p>Start nginx in the background and name the container web.</p><pre tabindex="0"><code>docker run -d ___ web nginx:1.30</code></pre><p class="hint">Hint: It is a long flag with two dashes, and it labels the container.</p>
 <section class="cyu"><h2>Check your understanding</h2><p>What is the main difference between a VM and a container?</p><ul><li>A VM runs its own kernel, while a container shares the host kernel<details><summary>Why?</summary><p>Correct. That is why containers start fast and are small.</p></details></li><li>A container always has more memory<details><summary>Why?</summary><p>Not this one. Containers are not larger.</p></details></li><li>A VM cannot run Linux<details><summary>Why?</summary><p>Not this one. VMs run many operating systems.</p></details></li></ul></section>
 <section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#container">container</a></li><li><a href="../glossary/#container-image">container image</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#docker/images-containers">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
 <nav class="pn" aria-label="Previous and next"><a rel="prev" href="../network-services-security-ops/network-security-controls-firewalls-and-troubles.html">❮ Network security controls, firewalls and troubleshooting method · 11 min</a><a rel="next" href="layers-cache.html">Layers &amp; cache · 10 min ❯</a></nav></article>
 </main>
-<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-28 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 <script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
 </body>
 </html>

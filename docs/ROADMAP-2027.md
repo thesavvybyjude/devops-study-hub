@@ -1,5 +1,7 @@
 # The 2027 DevOps skills check
 
+> **Freshness check, 28 December 2026.** GitHub Actions, Node, Go, Nginx and Alpine images, Kubernetes, Terraform provider versions and the Cosign and Gitleaks commands in the lessons were brought up to date. Run `python3 tools/check_versions.py` to see which actions have fallen behind.
+
 Checked on 28 December 2026 against a popular public "DevOps Roadmap 2027" checklist (shared by @devops_nk) of 12 areas. Every topic on it has a home in the hub. **Added** means a new lesson was written for it on that day, **updated** means an existing lesson was corrected, and **had** means it was already covered.
 
 | Topic | Where to learn it | Status |

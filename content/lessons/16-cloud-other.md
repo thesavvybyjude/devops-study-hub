@@ -620,7 +620,7 @@ A multi-cloud IaC example using the `google` provider. Keep state remote and out
 terraform {
   required_version = ">= 1.6"
   required_providers {
-    google = { source = "hashicorp/google", version = "~> 6.0" }
+    google = { source = "hashicorp/google", version = "~> 8.0" }
   }
 }
 provider "google" {
@@ -679,18 +679,18 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: google-github-actions/auth@v2
+      - uses: actions/checkout@v7
+      - uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ vars.WIF_PROVIDER }}   # projects/.../providers/github
           service_account: ${{ vars.DEPLOY_SA }}                 # deploy-only service account
-      - uses: google-github-actions/deploy-cloudrun@v2
+      - uses: google-github-actions/deploy-cloudrun@v3
         with:
           service: demo
           region: europe-west1
           source: .
 ```
-The same pattern works for Azure (`azure/login@v2` with `client-id`, `tenant-id`, `subscription-id` and a federated credential) and AWS (`aws-actions/configure-aws-credentials@v4` with `role-to-assume`).
+The same pattern works for Azure (`azure/login@v3` with `client-id`, `tenant-id`, `subscription-id` and a federated credential) and AWS (`aws-actions/configure-aws-credentials@v6` with `role-to-assume`).
 
 **Predict first.** What replaces the downloaded JSON key? <details><summary>Check your prediction</summary>Workload identity federation: a short-lived token exchange. Not run here: needs GCP and GitHub.</details>
 
@@ -809,7 +809,7 @@ Goal: take one small app through the whole pipeline: code, test, container, IaC,
 1. Put the Flask app in a GitHub repository with a pytest test for `/` and a Dockerfile.
 2. Write the Terraform for the Cloud Run service and a dedicated service account; keep state in a Cloud Storage bucket with versioning.
 3. Create a workload identity pool restricted to your repository, and a deploy-only service account.
-4. Add a GitHub Actions workflow that runs tests, scans the image with Trivy, then deploys with `google-github-actions/auth@v2` (no JSON key).
+4. Add a GitHub Actions workflow that runs tests, scans the image with Trivy, then deploys with `google-github-actions/auth@v3` (no JSON key).
 5. Push a change and watch the pipeline deploy it; read logs with `gcloud run services logs read`.
 6. Run `terraform destroy` at the end.
 

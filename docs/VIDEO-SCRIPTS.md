@@ -5,7 +5,7 @@ Two kinds of video share one look and one voice:
 | Kind | How many | Length | Where the script lives |
 |---|---|---|---|
 | Cover: sells the idea of the module | one per module, 76 | about 1.5 to 2 minutes | `content/scripts/NN-id.md` |
-| Lesson: teaches one page | one per page, 1011 | about 30 to 65 seconds | `content/lesson-scripts/id.json`, readable copy in `NN-id.md` beside it |
+| Lesson: teaches one page | one per page, 1012 | about 30 to 65 seconds | `content/lesson-scripts/id.json`, readable copy in `NN-id.md` beside it |
 
 A learner watches the lesson video, reads the page, does the exercise and the activity under it, and takes the exam at the end of the module.
 

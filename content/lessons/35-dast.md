@@ -773,7 +773,7 @@ jobs:
   zap:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Start the app under test
         run: |
           docker compose up -d --build app
@@ -784,7 +784,7 @@ jobs:
           MODE=zap-baseline.py; [ "${{ github.event_name }}" = "schedule" ] && MODE=zap-full-scan.py
           docker run --rm --network host -v "$PWD/zap-out:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
             $MODE -t http://127.0.0.1:3000 -c zap-rules.conf -I -r report.html -J report.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()                            # keep the report even when the gate fails
         with: { name: zap-report, path: zap-out/ }
 ```

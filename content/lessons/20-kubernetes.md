@@ -323,7 +323,7 @@ metadata:
 spec:
   containers:
     - name: nginx
-      image: nginx:1.27          # pin a version, never :latest
+      image: nginx:1.30          # pin a version, never :latest
       ports:
         - containerPort: 80
 ```
@@ -371,7 +371,7 @@ spec:
     spec:
       containers:
         - name: web
-          image: nginxinc/nginx-unprivileged:1.27   # runs as non-root on port 8080
+          image: nginxinc/nginx-unprivileged:1.30   # runs as non-root on port 8080
           ports:
             - containerPort: 8080
           readinessProbe:                  # join the Service only when ready
@@ -459,7 +459,7 @@ ports:
 Day-to-day delivery operations.
 ```bash
 kubectl scale deploy/web --replicas=5                 # live change only; update replicas in Git too
-kubectl set image deploy/web web=nginxinc/nginx-unprivileged:1.27.1   # container=image, triggers a rollout
+kubectl set image deploy/web web=nginxinc/nginx-unprivileged:1.30   # container=image, triggers a rollout
 kubectl rollout status deploy/web                     # waits until done or failed
 kubectl rollout history deploy/web                    # revisions
 kubectl rollout undo deploy/web                       # back to the previous revision
@@ -486,7 +486,7 @@ Separate environments and cap what a team can use.
 ```bash
 kubectl create namespace dev
 kubectl create namespace prod
-kubectl -n dev create deployment api --image=nginx:1.27
+kubectl -n dev create deployment api --image=nginx:1.30
 kubectl -n dev get all
 kubectl create quota dev-quota -n dev --hard=pods=10,requests.cpu=2,requests.memory=2Gi
 kubectl delete namespace dev            # deletes everything inside it
@@ -808,7 +808,7 @@ kubectl diff -f k8s/                             # what would change
 kubectl apply -f k8s/                            # create or update everything in the folder
 kubectl delete -f k8s/                           # remove exactly what the files define
 kubectl get deploy web -o yaml                   # live object including status
-kubectl create deployment demo --image=nginx:1.27 --dry-run=client -o yaml > demo.yaml   # generate YAML to edit
+kubectl create deployment demo --image=nginx:1.30 --dry-run=client -o yaml > demo.yaml   # generate YAML to edit
 kubectl explain deployment.spec.strategy         # built-in field documentation
 ```
 
@@ -829,7 +829,7 @@ kubectl apply -f k8s/ --dry-run=___
 ### Helm: install monitoring from a chart
 Packaged install for third-party software. Always `helm repo update` first.
 ```bash
-sudo snap install helm --classic                 # Helm 3 (no Tiller)
+sudo snap install helm --classic                 # Helm 4 is current; charts written for Helm 3 still work
 helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
 helm repo update
 helm upgrade --install monitoring prometheus-community/kube-prometheus-stack \
@@ -960,10 +960,10 @@ Goal: inject configuration without rebuilding the image, then roll out and roll 
 1. Apply `config.yaml` and add the `envFrom` and `secretKeyRef` fragment to the Deployment's container, then apply.
 2. `kubectl exec deploy/web -- env | grep -E 'LOG_LEVEL|DB_PASSWORD'`.
 3. Change `LOG_LEVEL` to `debug` in the ConfigMap and apply. Check the env again, then run `kubectl rollout restart deploy/web` and check once more.
-4. Run `kubectl set image deploy/web web=nginxinc/nginx-unprivileged:1.27.1` and `kubectl rollout status deploy/web`.
+4. Run `kubectl set image deploy/web web=nginxinc/nginx-unprivileged:1.30` and `kubectl rollout status deploy/web`.
 5. Run `kubectl rollout undo deploy/web`.
 
-**Verify:** after step 3 (before the restart) the env still shows `LOG_LEVEL=info`; after the restart it shows `debug`. `kubectl rollout history deploy/web` lists at least three revisions, and after the undo `kubectl get deploy web -o jsonpath='{.spec.template.spec.containers[0].image}'` prints `nginxinc/nginx-unprivileged:1.27`.
+**Verify:** after step 3 (before the restart) the env still shows `LOG_LEVEL=info`; after the restart it shows `debug`. `kubectl rollout history deploy/web` lists at least three revisions, and after the undo `kubectl get deploy web -o jsonpath='{.spec.template.spec.containers[0].image}'` prints `nginxinc/nginx-unprivileged:1.30`.
 
 ### Lab 4: Ingress, persistence and least-privilege RBAC
 Goal: route by path, keep data across pod deletion, and restrict a ServiceAccount.
@@ -978,7 +978,7 @@ Goal: route by path, keep data across pod deletion, and restrict a ServiceAccoun
 Goal: run your running-project app (a small API plus database) from Git commit to a Kubernetes cluster, hardened and observable.
 1. Put the app in a Git repo with a Dockerfile (multi-stage, non-root user, pinned base). Build it: `docker build -t demo-api:1.0.0 .`.
 2. Scan it before it ships: `trivy image demo-api:1.0.0` (install Trivy from its docs) and fix HIGH or CRITICAL findings you control.
-3. Load it into the cluster: `minikube image load demo-api:1.0.0`. In production this step is a push to a registry from CI (for example a GitHub Actions job using `docker/login-action@v4` and `docker/build-push-action@v6`).
+3. Load it into the cluster: `minikube image load demo-api:1.0.0`. In production this step is a push to a registry from CI (for example a GitHub Actions job using `docker/login-action@v4` and `docker/build-push-action@v7`).
 4. Write manifests in `k8s/`: `00-namespace.yaml`, a Postgres StatefulSet or Deployment with a PVC and a Secret, the API Deployment (2 replicas, probes, resources, securityContext from the example, `imagePullPolicy: IfNotPresent`), a ClusterIP Service for each, an Ingress, and the NetworkPolicy so only the API reaches the database.
 5. Label the namespace for Pod Security: `kubectl label ns demo pod-security.kubernetes.io/enforce=restricted` and fix any rejected pod.
 6. Deploy: `kubectl apply -f k8s/` then `kubectl -n demo wait --for=condition=ready pod --all --timeout=180s`.

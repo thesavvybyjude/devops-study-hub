@@ -317,7 +317,7 @@ The role has defaults you can override, a task file and a handler that restarts 
 
 ```yaml
 # roles/common/defaults/main.yml
-k8s_minor: "v1.34"
+k8s_minor: "v1.37"
 ---
 # roles/common/tasks/main.yml
 - name: Turn swap off now
@@ -520,7 +520,7 @@ cd ansible
 ansible-playbook -i inventory.py site.yml --syntax-check
 ansible-playbook -i inventory.py site.yml --check --diff
 ansible-playbook -i inventory.py site.yml
-ansible-playbook -i inventory.py site.yml -e k8s_minor=v1.35   # beats role defaults
+ansible-playbook -i inventory.py site.yml -e k8s_minor=v1.38   # beats role defaults
 ansible-playbook -i inventory.py site.yml                       # second run: mostly "ok", no "changed"
 ```
 
@@ -697,9 +697,9 @@ Goal: a working cluster from nothing.
 
 ### Lab 5: Release from Git
 Goal: change the app by committing, not by `kubectl`.
-1. Create the apps repository with a small Deployment of `nginx:1.27`.
+1. Create the apps repository with a small Deployment of `nginx:1.30`.
 2. Apply the Argo CD Application.
-3. Change the image to `nginx:1.28`, commit and push. Then revert the commit.
+3. Change the image to `nginx:1.31`, commit and push. Then revert the commit.
 
 **Verify:** Argo CD shows `Synced` and `Healthy`, the pod image changes after the push and goes back after the revert, and you never ran `kubectl apply` on the app yourself.
 

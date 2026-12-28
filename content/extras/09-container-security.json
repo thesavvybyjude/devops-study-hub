@@ -138,7 +138,7 @@
         "answers": [["scratch"]],
         "hint": "It means an empty image."
       },
-      "activity": "Run `docker pull node:22` and `docker pull node:22-slim`, then `docker images node`. Compare the SIZE column. The slim tag should be several times smaller."
+      "activity": "Run `docker pull node:24` and `docker pull node:24-slim`, then `docker images node`. Compare the SIZE column. The slim tag should be several times smaller."
     },
     {
       "concept": "Multi-stage builds",
@@ -212,7 +212,7 @@
     {
       "concept": "Pin and verify what you pull",
       "title": "Pin and verify",
-      "body": "Ordering \"the daily special\" is fun, but if you need the same meal every time, you order dish number 12 by name. The word `latest` is the daily special. It changes without warning.\n\nWhen a Dockerfile says `FROM node:latest`, two builds on two days can give two different images. A new vulnerability, or even a malicious update, can arrive without anyone noticing.\n\nHere is how pinning gets stronger:\n\n| Reference | Can it change? |\n|---|---|\n| `node:latest` | Yes, constantly |\n| `node:22-slim` | Yes, when the maintainers re-push it |\n| `node@sha256:...` | No, it is an exact fingerprint of the content |\n\nPin a **digest** for production builds, and let Dependabot or Renovate open a pull request when a new digest ships.\n\nAlso verify what you pull. Prefer official or verified publisher images. Read the Dockerfile of anything unfamiliar. Look inside with `docker history` or `dive`. Scan before you trust.\n\nFinally, keep a short approved list of base images and rebuild them on a schedule. New vulnerabilities appear against old images even when you change nothing.\n\nUse tags while learning, and digests when the image will run in production.",
+      "body": "Ordering \"the daily special\" is fun, but if you need the same meal every time, you order dish number 12 by name. The word `latest` is the daily special. It changes without warning.\n\nWhen a Dockerfile says `FROM node:latest`, two builds on two days can give two different images. A new vulnerability, or even a malicious update, can arrive without anyone noticing.\n\nHere is how pinning gets stronger:\n\n| Reference | Can it change? |\n|---|---|\n| `node:latest` | Yes, constantly |\n| `node:24-slim` | Yes, when the maintainers re-push it |\n| `node@sha256:...` | No, it is an exact fingerprint of the content |\n\nPin a **digest** for production builds, and let Dependabot or Renovate open a pull request when a new digest ships.\n\nAlso verify what you pull. Prefer official or verified publisher images. Read the Dockerfile of anything unfamiliar. Look inside with `docker history` or `dive`. Scan before you trust.\n\nFinally, keep a short approved list of base images and rebuild them on a schedule. New vulnerabilities appear against old images even when you change nothing.\n\nUse tags while learning, and digests when the image will run in production.",
       "examples": ["Pin a base image by digest", "Inspect layers and audit a third-party image"],
       "motion": {
         "title": "A tag moves, a digest does not",
@@ -239,11 +239,11 @@
       },
       "exercise": {
         "q": "Fill in the separator that pins a Dockerfile base image to a digest.",
-        "code": "FROM node:22-slim___sha256:<digest>",
+        "code": "FROM node:24-slim___sha256:<digest>",
         "answers": [["@"]],
         "hint": "It is the same symbol used in email addresses."
       },
-      "activity": "Run `docker pull node:22-slim` and then `docker inspect --format '{{index .RepoDigests 0}}' node:22-slim`. If you see a name followed by `@sha256:` and a long hash, you have found the digest."
+      "activity": "Run `docker pull node:24-slim` and then `docker inspect --format '{{index .RepoDigests 0}}' node:24-slim`. If you see a name followed by `@sha256:` and a long hash, you have found the digest."
     },
     {
       "concept": "Image scanning and the gate",
@@ -279,7 +279,7 @@
         "answers": [["1"]],
         "hint": "Zero means success, so use the next number."
       },
-      "activity": "Run `trivy image --severity HIGH,CRITICAL --ignore-unfixed node:22-slim; echo \"exit=$?\"`, then run it again with `--exit-code 1`. The first prints `exit=0` even with findings, while the second prints `exit=1` if any are found."
+      "activity": "Run `trivy image --severity HIGH,CRITICAL --ignore-unfixed node:24-slim; echo \"exit=$?\"`, then run it again with `--exit-code 1`. The first prints `exit=0` even with findings, while the second prints `exit=1` if any are found."
     },
     {
       "concept": "Capabilities, seccomp and AppArmor",
@@ -348,11 +348,11 @@
       },
       "exercise": {
         "q": "Limit a container to at most 100 processes to stop fork bombs.",
-        "code": "docker run -d ___ 100 nginx:1.27",
+        "code": "docker run -d ___ 100 nginx:1.30",
         "answers": [["--pids-limit"]],
         "hint": "The name says what is limited: process IDs."
       },
-      "activity": "Run `docker run -d --name lim --memory 128m --cpus 0.5 --pids-limit 50 nginx:1.27`, then `docker stats --no-stream lim`. The MEM USAGE / LIMIT column should show a limit of 128MiB."
+      "activity": "Run `docker run -d --name lim --memory 128m --cpus 0.5 --pids-limit 50 nginx:1.30`, then `docker stats --no-stream lim`. The MEM USAGE / LIMIT column should show a limit of 128MiB."
     },
     {
       "concept": "The Docker daemon and socket are root",
@@ -459,7 +459,7 @@
         "answers": [["true"]],
         "hint": "A yes or no value: you want it on."
       },
-      "activity": "On a kind cluster, run `kubectl create namespace shop` and label it `pod-security.kubernetes.io/enforce=restricted`. Then try `kubectl -n shop run bad --image=nginx:1.27 --restart=Never`. You should see an error mentioning PodSecurity."
+      "activity": "On a kind cluster, run `kubectl create namespace shop` and label it `pod-security.kubernetes.io/enforce=restricted`. Then try `kubectl -n shop run bad --image=nginx:1.30 --restart=Never`. You should see an error mentioning PodSecurity."
     },
     {
       "concept": "Kubernetes network and identity controls",
@@ -532,7 +532,7 @@
         "answers": [["verify"]],
         "hint": "After signing, you do the opposite check."
       },
-      "activity": "Run `syft node:22-slim -o spdx-json=sbom.spdx.json`, then `ls -lh sbom.spdx.json`. A file with a few hundred kilobytes or more means you now have a searchable inventory of every package."
+      "activity": "Run `syft node:24-slim -o spdx-json=sbom.spdx.json`, then `ls -lh sbom.spdx.json`. A file with a few hundred kilobytes or more means you now have a searchable inventory of every package."
     },
     {
       "concept": "Runtime detection and incident response",

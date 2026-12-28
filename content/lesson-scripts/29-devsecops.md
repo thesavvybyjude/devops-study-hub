@@ -133,7 +133,7 @@
 | 8 | Minutes, if you kept a list of ingredients for every image you've shipped. | Back to the opening drawing, now finished |
 | 9 | Your turn. The exercise is right below. | Lesson name and Digital Study Hub |
 
-**Under the video:** Run `trivy image --format cyclonedx -o sbom.cdx.json nginx:1.27`, then `trivy sbom sbom.cdx.json`. If the second command prints a vulnerability table from the file alone, you have scanned an SBOM.
+**Under the video:** Run `trivy image --format cyclonedx -o sbom.cdx.json nginx:1.30`, then `trivy sbom sbom.cdx.json`. If the second command prints a vulnerability table from the file alone, you have scanned an SBOM.
 
 ## 9. Harden CI/CD
 `harden-ci-cd` · about 39 seconds

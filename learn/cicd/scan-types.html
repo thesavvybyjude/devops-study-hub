@@ -20,7 +20,7 @@
 <meta name="author" content="Jude Thompson">
 <link rel="icon" href="../../icons/icon-192.png">
 <link rel="stylesheet" href="../../assets/static.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Pipeline security: scanning types and what each catches", "description": "SCA (software composition analysis) checks dependencies for known CVEs: npm audit, pip-audit, trivy fs, Dependabot. SAST reads source code for flaws…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/scan-types.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "CI/CD & GitHub Actions", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "CI/CD & GitHub Actions", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/"}, {"@type": "ListItem", "position": 4, "name": "Scan types", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/scan-types.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Pipeline security: scanning types and what each catches", "description": "SCA (software composition analysis) checks dependencies for known CVEs: npm audit, pip-audit, trivy fs, Dependabot. SAST reads source code for flaws…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/scan-types.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-28", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "CI/CD & GitHub Actions", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "CI/CD & GitHub Actions", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/"}, {"@type": "ListItem", "position": 4, "name": "Scan types", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/scan-types.html"}]}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -29,8 +29,8 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">CI/CD &amp; GitHub Actions</a></nav>
 <article><h1>Pipeline security: scanning types and what each catches</h1>
-<p class="meta">beginner → intermediate · by Jude Thompson · updated 2026-12-22</p>
-<section class="glance"><p><b>At a glance</b> · about 10 min</p><p>SCA checks dependencies, SAST reads source, and DAST attacks a running app.</p><p><b>After this page you can:</b></p><ul><li>Match scan to what it checks</li><li>Pick scans for a pipeline</li></ul></section>
+<p class="meta">beginner → intermediate · by Jude Thompson · updated 2026-12-28</p>
+<section class="glance"><p><b>At a glance</b> · about 9 min</p><p>SCA checks dependencies, SAST reads source, and DAST attacks a running app.</p><p><b>After this page you can:</b></p><ul><li>Match scan to what it checks</li><li>Pick scans for a pipeline</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Different scanners look for different problems: bad libraries, bad code, leaked secrets, bad images, and bad running apps.</p></div>
 <div class="lead"><p>SCA (software composition analysis) checks dependencies for known CVEs: <code>npm audit</code>, <code>pip-audit</code>, <code>trivy fs</code>, Dependabot. SAST reads source code for flaws: SonarQube, CodeQL. Secret scanning finds committed credentials: Gitleaks. Image scanning checks OS and library packages in the built image: Trivy. IaC scanning checks Terraform and Kubernetes YAML: Checkov. DAST attacks a running app by URL: OWASP ZAP. Ordering matters: cheap and fast first (lint, secrets, deps), image scan after the build, DAST after a deploy to a test environment. SonarQube is code analysis only; it does not scan container images.</p>
 <!-- simple: Different scanners look for different problems: bad libraries, bad code, leaked secrets, bad images, and bad running apps. -->
@@ -93,15 +93,15 @@
 <pre tabindex="0"><code class="language-yaml">  secrets-scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0           # full history, otherwise old commits are not scanned
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 </code></pre>
 <p>Locally, the same check before you commit:</p>
-<pre tabindex="0"><code class="language-bash">gitleaks detect --source . --exit-code 1   # non-zero exit if a secret is found
+<pre tabindex="0"><code class="language-bash">gitleaks git . --exit-code 1   # non-zero exit if a secret is found
 </code></pre>
 <p><strong>Predict first.</strong> Why scan the full history, not just the latest commit? <details><summary>Check your prediction</summary>An old leaked key is still in history and still usable. A finding fails the job. Not run here: needs GitHub Actions.</details></p>
 <p><strong>Trace it.</strong>
@@ -110,13 +110,13 @@
 3. Fail on findings.
 4. Rotate any leak.</p>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
-<pre tabindex="0"><code class="language-text">- uses: actions/checkout@v4
+<pre tabindex="0"><code class="language-text">- uses: actions/checkout@v7
   with:
     fetch-___: 0
 </code></pre>
 <details><summary>Check the blanks</summary><code>depth</code></details>
 <h3>Trivy image scan that really blocks</h3><p><code>exit-code: '1'</code> is what turns a report into a gate. No space after the comma in <code>severity</code>.</p>
-<pre tabindex="0"><code class="language-yaml">      - uses: aquasecurity/trivy-action@0.28.0   # pin a released version, check the repo for the latest
+<pre tabindex="0"><code class="language-yaml">      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25   # v0.36.0, pinned by commit
         with:
           image-ref: ghcr.io/${{ github.repository }}:${{ github.sha }}
           format: table
@@ -170,7 +170,7 @@ sonar.projectKey=my-app
 sonar.projectName=my-app
 sonar.sources=src
 </code></pre>
-<pre tabindex="0"><code class="language-yaml">      - uses: SonarSource/sonarqube-scan-action@v5   # check the marketplace for the current major
+<pre tabindex="0"><code class="language-yaml">      - uses: SonarSource/sonarqube-scan-action@v9   # check the marketplace for the current major
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
@@ -198,7 +198,7 @@ sonar.sources=src
 <p class="cta"><a class="btn" href="../../#cicd/scan-types">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
 <nav class="pn" aria-label="Previous and next"><a rel="prev" href="jenkins.html">❮ Jenkins · 9 min</a><a rel="next" href="pipeline-security.html">Pipeline security · 8 min ❯</a></nav></article>
 </main>
-<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-28 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 <script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
 </body>
 </html>

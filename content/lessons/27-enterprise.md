@@ -303,21 +303,21 @@ jobs:
   build-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: make test              # unit tests: any failure stops the line
   deploy-staging:
     needs: build-test
     runs-on: ubuntu-latest
     environment: staging            # no reviewers: automatic
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: ./deploy.sh staging
   deploy-prod:
     needs: deploy-staging
     runs-on: ubuntu-latest
     environment: production         # required reviewers: pauses here for approval
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: ./deploy.sh production
 ```
 Note: required reviewers on environments for private repositories need a paid plan (Team or Enterprise); on the free plan they work for public repositories.
@@ -807,7 +807,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: ./deploy.sh "${{ inputs.environment }}"
 # in an app repo:
 #   jobs:

@@ -20,7 +20,7 @@
 <meta name="author" content="Jude Thompson">
 <link rel="icon" href="../../icons/icon-192.png">
 <link rel="stylesheet" href="../../assets/static.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "The running project: Statusboard", "description": "One app, reused for every project, so you learn the pipeline instead of a new codebase each time. Statusboard has three tiers: a static web page served by…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/projects/statusboard-app.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Projects & Capstones", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/projects/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Projects & Capstones", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/projects/"}, {"@type": "ListItem", "position": 4, "name": "Statusboard app", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/projects/statusboard-app.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "The running project: Statusboard", "description": "One app, reused for every project, so you learn the pipeline instead of a new codebase each time. Statusboard has three tiers: a static web page served by…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/projects/statusboard-app.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-28", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Projects & Capstones", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/projects/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Projects & Capstones", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/projects/"}, {"@type": "ListItem", "position": 4, "name": "Statusboard app", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/projects/statusboard-app.html"}]}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -29,7 +29,7 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Projects &amp; Capstones</a></nav>
 <article><h1>The running project: Statusboard</h1>
-<p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-22</p>
+<p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-28</p>
 <section class="glance"><p><b>At a glance</b> · about 9 min</p><p>One small app reused for every project means you learn the pipeline, not new code.</p><p><b>After this page you can:</b></p><ul><li>Reuse one app</li><li>Focus on the pipeline</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>One app is reused across every project so you learn the pipeline, not new code.</p></div>
 <div class="lead"><p>One app, reused for every project, so you learn the pipeline instead of a new codebase each time. Statusboard has three tiers: a static web page served by Nginx, a small API (Node and Express, but Python or Go is fine), and Postgres or Mongo for storage. The API exposes <code>GET /api/health</code> (returns 200 and checks the database) and <code>GET/POST /api/services</code>. Keep the app tiny on purpose. A 200-line app lets you spend your time on the pipeline. The lessons in this course already use Statusboard (Terraform, Ansible) or a task-board variant (Kubernetes security); treat them as the same idea.</p>
@@ -117,7 +117,7 @@ services:
       interval: 10s
     restart: unless-stopped
   web:
-    image: nginx:1.27-alpine
+    image: nginx:1.30-alpine
     ports: [&quot;8080:80&quot;]                              # only the proxy is published
     volumes: [./nginx.conf:/etc/nginx/conf.d/default.conf:ro]
     depends_on: [api]
@@ -142,7 +142,7 @@ volumes:
 </code></pre>
 <details><summary>Check the blanks</summary><code>from</code></details>
 <h3>Multi-stage, non-root Dockerfile</h3><p>Build tools stay in the first stage; only the artifact and a non-root user ship. See lessons 07 and 08.</p>
-<pre tabindex="0"><code class="language-dockerfile">FROM node:22-alpine AS build
+<pre tabindex="0"><code class="language-dockerfile">FROM node:24-alpine AS build
 WORKDIR /app
 # copy manifests first so the dependency layer is cached
 COPY package*.json ./
@@ -150,7 +150,7 @@ RUN npm ci                         # exact versions from the lockfile
 COPY . .
 RUN npm run build --if-present
 
-FROM node:22-alpine
+FROM node:24-alpine
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build --chown=node:node /app ./
@@ -171,7 +171,7 @@ CMD [&quot;node&quot;, &quot;server.js&quot;]
 <li><code>USER node</code> makes the app run without root.</li>
 </ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
-<pre tabindex="0"><code class="language-text">FROM node:22-alpine AS ___
+<pre tabindex="0"><code class="language-text">FROM node:24-alpine AS ___
 </code></pre>
 <details><summary>Check the blanks</summary><code>build</code></details>
 <h2>Try it</h2><p>Write a tiny API with just a health route, run it with <code>node server.js</code> and open <code>http://localhost:5000/api/health</code> in your browser. You should see a JSON reply with status ok.</p>
@@ -181,7 +181,7 @@ CMD [&quot;node&quot;, &quot;server.js&quot;]
 <p class="cta"><a class="btn" href="../../#projects/statusboard-app">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
 <nav class="pn" aria-label="Previous and next"><a rel="prev" href="../ai-native-devsecops/agent-skills-how-they-work-and-how-to-vet-a-libr.html">❮ Agent skills: how they work, and how to vet a library · 9 min</a><a rel="next" href="proof-line.html">Proof line · 8 min ❯</a></nav></article>
 </main>
-<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-28 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 <script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
 </body>
 </html>

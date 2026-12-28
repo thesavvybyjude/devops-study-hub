@@ -20,7 +20,7 @@
 <meta name="author" content="Jude Thompson">
 <link rel="icon" href="../../icons/icon-192.png">
 <link rel="stylesheet" href="../../assets/static.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "DAST in CI as a gate", "description": "A gate is a check whose failure stops the pipeline. ZAP scripts return exit code 0 (nothing to report), 1 (at least one FAIL rule), 2 (at least one WARN)…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/dast-in-ci.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "DAST & API Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "DAST & API Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/"}, {"@type": "ListItem", "position": 4, "name": "DAST in CI", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/dast-in-ci.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "DAST in CI as a gate", "description": "A gate is a check whose failure stops the pipeline. ZAP scripts return exit code 0 (nothing to report), 1 (at least one FAIL rule), 2 (at least one WARN)…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/dast-in-ci.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-28", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "DAST & API Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "DAST & API Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/"}, {"@type": "ListItem", "position": 4, "name": "DAST in CI", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/dast-in-ci.html"}]}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -29,7 +29,7 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">DAST &amp; API Security</a></nav>
 <article><h1>DAST in CI as a gate</h1>
-<p class="meta">intermediate · by Jude Thompson · updated 2026-12-22</p>
+<p class="meta">intermediate · by Jude Thompson · updated 2026-12-28</p>
 <section class="glance"><p><b>At a glance</b> · about 10 min</p><p>A gate is a check whose failure stops the pipeline, and ZAP scripts return exit codes.</p><p><b>After this page you can:</b></p><ul><li>Set exit codes</li><li>Run ZAP in CI</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>In CI, a gate is a check whose failure stops the pipeline.</p></div>
 <div class="lead"><p>A gate is a check whose failure stops the pipeline. ZAP scripts return exit code 0 (nothing to report), 1 (at least one FAIL rule), 2 (at least one WARN), or 3 (the scan itself broke). By default rules WARN. A <strong>rules config file</strong> (tab-separated: rule ID, IGNORE/WARN/FAIL, name) turns chosen rules into FAIL so the build breaks only for things you decided are must-fix. Adding <code>-I</code> stops WARN alone from failing the job.</p>
@@ -143,7 +143,7 @@ jobs:
   zap:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Start the app under test
         run: |
           docker compose up -d --build app
@@ -154,7 +154,7 @@ jobs:
           MODE=zap-baseline.py; [ &quot;${{ github.event_name }}&quot; = &quot;schedule&quot; ] &amp;&amp; MODE=zap-full-scan.py
           docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot; ghcr.io/zaproxy/zaproxy:stable \
             $MODE -t http://127.0.0.1:3000 -c zap-rules.conf -I -r report.html -J report.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()                            # keep the report even when the gate fails
         with: { name: zap-report, path: zap-out/ }
 </code></pre>
@@ -173,14 +173,14 @@ jobs:
 </code></pre>
 <details><summary>Check the blanks</summary><code>least</code></details>
 <h2>Try it</h2><p>Add the workflow from the example to a repo with a tiny app and a zap-rules.conf. Open a pull request with a missing header and watch the job go red, then fix it and see it go green.</p>
-<h2>Exercise</h2><p>Keep the report even when the scan step fails.</p><pre tabindex="0"><code>- uses: actions/upload-artifact@v4
+<h2>Exercise</h2><p>Keep the report even when the scan step fails.</p><pre tabindex="0"><code>- uses: actions/upload-artifact@v7
   if: ___()</code></pre><p class="hint">Hint: A status function that is true no matter what happened.</p>
 <section class="cyu"><h2>Check your understanding</h2><p>How does a ZAP scan stop a pipeline?</p><ul><li>It returns a non-zero exit code on findings<details><summary>Why?</summary><p>Correct. The CI step fails.</p></details></li><li>It deletes the build<details><summary>Why?</summary><p>Not this one. It only reports and exits with a code.</p></details></li><li>It emails the team<details><summary>Why?</summary><p>Not this one. Notification is separate.</p></details></li></ul></section>
 <section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#quality-gate">quality gate</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#dast/dast-in-ci">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
 <nav class="pn" aria-label="Previous and next"><a rel="prev" href="fixing-findings.html">❮ Fixing findings · 9 min</a><a rel="next" href="ai-native-dast.html">AI-native DAST · 9 min ❯</a></nav></article>
 </main>
-<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-28 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 <script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
 </body>
 </html>

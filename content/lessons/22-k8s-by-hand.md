@@ -252,13 +252,13 @@ kubectl apply -f ___
 Add a repository, read what it will create, install with your own values and look at the history.
 
 ```bash
-helm repo add bitnami https://charts.bitnami.com/bitnami
+helm repo add podinfo https://stefanprodan.github.io/podinfo   # a small demo app
 helm repo update
-helm show values bitnami/nginx | head -40
-helm template web bitnami/nginx --set service.type=ClusterIP | head -60
-helm install web bitnami/nginx --set service.type=ClusterIP --namespace demo --create-namespace
+helm show values podinfo/podinfo | head -40
+helm template web podinfo/podinfo --set service.type=ClusterIP | head -60
+helm install web podinfo/podinfo --set service.type=ClusterIP --namespace demo --create-namespace
 helm list -n demo
-helm upgrade web bitnami/nginx --set replicaCount=2 --set service.type=ClusterIP -n demo
+helm upgrade web podinfo/podinfo --set replicaCount=2 --set service.type=ClusterIP -n demo
 helm history web -n demo
 helm rollback web 1 -n demo
 ```
@@ -460,7 +460,7 @@ sudo swapoff -___
 The package repository is per minor version. Set the minor version you want, install and hold the packages so an unattended upgrade cannot move them.
 
 ```bash
-K8S_MINOR=v1.34   # choose a supported minor from kubernetes.io/releases
+K8S_MINOR=v1.37   # choose a supported minor from kubernetes.io/releases
 sudo apt-get install -y apt-transport-https ca-certificates curl gpg
 sudo mkdir -p -m 755 /etc/apt/keyrings
 curl -fsSL "https://pkgs.k8s.io/core:/stable:/${K8S_MINOR}/deb/Release.key" \
@@ -650,8 +650,8 @@ etcdctl snapshot ___ /backup/etcd.db --data-dir /var/lib/etcd-new
 One minor version at a time. Replace the version numbers with the real next version shown by `kubeadm upgrade plan`.
 
 ```bash
-NEXT_MINOR=v1.35      # one minor version above your current one
-NEXT_PATCH=1.35.0     # the exact patch version shown by apt-cache madison kubeadm
+NEXT_MINOR=v1.38      # one minor version above your current one
+NEXT_PATCH=1.38.0     # the exact patch version shown by apt-cache madison kubeadm
 sudo sed -i "s#stable:/v[0-9.]*#stable:/${NEXT_MINOR}#" /etc/apt/sources.list.d/kubernetes.list
 sudo apt-get update
 sudo apt-mark unhold kubeadm
@@ -678,7 +678,7 @@ kubectl uncordon cp1
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
-sudo kubeadm upgrade ___ v1.31.x
+sudo kubeadm upgrade ___ v1.38.x
 ```
 <details><summary>Check the blanks</summary><code>apply</code></details>
 

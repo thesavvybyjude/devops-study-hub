@@ -20,7 +20,7 @@
 <meta name="author" content="Jude Thompson">
 <link rel="icon" href="../../icons/icon-192.png">
 <link rel="stylesheet" href="../../assets/static.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Testing and scanning IaC", "description": "Layered checks, cheapest first: terraform fmt -check (style), terraform validate (syntax and references), tflint (provider-aware lint), terraform test…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/terraform/testing-and-scanning.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Terraform & Infrastructure as Code", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/terraform/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Terraform & Infrastructure as Code", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/terraform/"}, {"@type": "ListItem", "position": 4, "name": "Testing and scanning", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/terraform/testing-and-scanning.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Testing and scanning IaC", "description": "Layered checks, cheapest first: terraform fmt -check (style), terraform validate (syntax and references), tflint (provider-aware lint), terraform test…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/terraform/testing-and-scanning.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-28", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Terraform & Infrastructure as Code", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/terraform/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Terraform & Infrastructure as Code", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/terraform/"}, {"@type": "ListItem", "position": 4, "name": "Testing and scanning", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/terraform/testing-and-scanning.html"}]}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -29,7 +29,7 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Terraform &amp; Infrastructure as Code</a></nav>
 <article><h1>Testing and scanning IaC</h1>
-<p class="meta">intermediate · by Jude Thompson · updated 2026-12-22</p>
+<p class="meta">intermediate · by Jude Thompson · updated 2026-12-28</p>
 <section class="glance"><p><b>At a glance</b> · about 9 min</p><p>Layer checks cheapest first: fmt, validate, tflint, a plan, then a security scan.</p><p><b>After this page you can:</b></p><ul><li>Order the checks</li><li>Add a scanner</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Check cheaply first and expensively later: format, validate, lint, test, scan, then plan.</p></div>
 <div class="lead"><p>Layered checks, cheapest first: <code>terraform fmt -check</code> (style), <code>terraform validate</code> (syntax and references), <code>tflint</code> (provider-aware lint), <code>terraform test</code> (built-in tests with <code>.tftest.hcl</code> files, 1.6+), policy scanners (Checkov, Trivy config, formerly tfsec), and finally a plan in a throwaway environment. Plan success does not mean safe: a public bucket or an SSH rule open to <code>*</code> is valid code. Put the scanner in CI so it cannot be skipped like a local pre-commit hook.</p>
@@ -151,9 +151,9 @@ jobs:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: infra } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3        # check the marketplace for the newest major
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4        # check the marketplace for the newest major
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: arn:aws:iam::111111111111:role/gha-terraform   # least-privilege role
           aws-region: us-east-1
@@ -162,7 +162,7 @@ jobs:
       - run: terraform validate
       - run: pip install checkov &amp;&amp; checkov -d .   # block insecure code
       - run: terraform plan -input=false -out=tfplan
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: tfplan, path: infra/tfplan }
   apply:
     needs: plan
@@ -171,13 +171,13 @@ jobs:
     environment: production                       # requires manual approval in repo settings
     defaults: { run: { working-directory: infra } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: arn:aws:iam::111111111111:role/gha-terraform
           aws-region: us-east-1
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: tfplan, path: infra }
       - run: terraform init -input=false
       - run: terraform apply -input=false tfplan  # apply exactly what was reviewed
@@ -199,7 +199,7 @@ jobs:
 <p class="cta"><a class="btn" href="../../#terraform/testing-and-scanning">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
 <nav class="pn" aria-label="Previous and next"><a rel="prev" href="provisioners.html">❮ Provisioners · 8 min</a><a rel="next" href="terraform-vs-others.html">Terraform vs others · 8 min ❯</a></nav></article>
 </main>
-<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-28 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 <script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
 </body>
 </html>

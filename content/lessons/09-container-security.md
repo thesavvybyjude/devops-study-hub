@@ -174,7 +174,7 @@ Use when you want a small image with a non-root user and reproducible install.
 ```dockerfile
 # syntax=docker/dockerfile:1
 # --- build stage: big, thrown away ---
-FROM node:22-slim AS builder
+FROM node:24-slim AS builder
 WORKDIR /build
 COPY package.json package-lock.json ./
 RUN npm ci                      # exact versions from the lockfile, deterministic
@@ -182,7 +182,7 @@ COPY . .
 RUN npm run build --if-present && npm prune --omit=dev   # drop dev dependencies
 
 # --- runtime stage: only what must run ---
-FROM node:22-slim
+FROM node:24-slim
 ENV NODE_ENV=production
 WORKDIR /app
 # numeric UID/GID so Kubernetes runAsNonRoot can verify it
@@ -208,9 +208,9 @@ Debian-based images use `groupadd`/`useradd`; Alpine uses `addgroup -S` / `addus
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
-FROM node:22-slim AS builder
+FROM node:24-slim AS builder
 ...
-FROM node:22-slim
+FROM node:24-slim
 COPY --___=builder /build /app
 USER ___
 ```
@@ -219,14 +219,14 @@ USER ___
 ### Distroless runtime stage
 Use when the app needs only a runtime and you want no shell at all.
 ```dockerfile
-FROM node:22-slim AS builder
+FROM node:24-slim AS builder
 WORKDIR /build
 COPY package*.json ./
 RUN npm ci --omit=dev
 COPY src ./src
 
 # :nonroot tag already runs as UID 65532; entrypoint is already node
-FROM gcr.io/distroless/nodejs22-debian12:nonroot
+FROM gcr.io/distroless/nodejs24-debian13:nonroot
 WORKDIR /app
 COPY --from=builder /build/node_modules ./node_modules
 COPY --from=builder /build/src ./src
@@ -246,14 +246,14 @@ Check the distroless README for the exact current tags before you copy the name.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
-FROM gcr.io/distroless/nodejs22-debian12:___
+FROM gcr.io/distroless/nodejs24-debian13:___
 ```
 <details><summary>Check the blanks</summary><code>nonroot</code></details>
 
 ### Static Go binary on scratch
 The smallest possible image, for compiled languages.
 ```dockerfile
-FROM golang:1.23 AS build
+FROM golang:1.27 AS build
 WORKDIR /src
 COPY . .
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /app .   # static binary, needs no libc
@@ -321,11 +321,11 @@ EOF
 ### Pin a base image by digest
 Use for production builds so the base cannot change under you.
 ```bash
-docker pull node:22-slim
-docker inspect --format '{{index .RepoDigests 0}}' node:22-slim   # prints node@sha256:...
-# then in the Dockerfile:  FROM node:22-slim@sha256:<digest>
+docker pull node:24-slim
+docker inspect --format '{{index .RepoDigests 0}}' node:24-slim   # prints node@sha256:...
+# then in the Dockerfile:  FROM node:24-slim@sha256:<digest>
 # let Dependabot or Renovate open PRs to bump it when a new digest ships
-docker buildx imagetools inspect node:22-slim                      # shows digests per platform
+docker buildx imagetools inspect node:24-slim                      # shows digests per platform
 ```
 
 **Predict first.** What does pinning by digest guarantee? <details><summary>Check your prediction</summary>That the base image content cannot change under you, unlike a tag. Not run here: it needs Docker and a registry.</details>
@@ -338,7 +338,7 @@ docker buildx imagetools inspect node:22-slim                      # shows diges
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
-docker inspect --format '{{index .___ 0}}' node:22-slim
+docker inspect --format '{{index .___ 0}}' node:24-slim
 ```
 <details><summary>Check the blanks</summary><code>RepoDigests</code></details>
 
@@ -430,7 +430,7 @@ services:
 Use when a build needs a private registry token; the secret never lands in a layer.
 ```dockerfile
 # syntax=docker/dockerfile:1
-FROM node:22-slim AS builder
+FROM node:24-slim AS builder
 WORKDIR /build
 COPY package*.json ./
 # the file exists only for this RUN and is not saved in the image
@@ -481,7 +481,7 @@ docker run --rm -i hadolint/hadolint < ___
 Install Trivy from its apt repository (see the Trivy docs for the current key and repo lines), then scan.
 ```bash
 trivy --version
-trivy image node:22-slim                                       # table of CVEs by severity
+trivy image node:24-slim                                       # table of CVEs by severity
 trivy image --severity HIGH,CRITICAL --ignore-unfixed myorg/api:1.0.0
 trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 myorg/api:1.0.0
 echo $?                                                        # 1 means the gate would fail the build
@@ -498,7 +498,7 @@ trivy image --format json -o report.json myorg/api:1.0.0       # machine-readabl
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
-trivy image --severity HIGH,CRITICAL --exit-code ___ node:22-slim
+trivy image --severity HIGH,CRITICAL --exit-code ___ node:24-slim
 ```
 <details><summary>Check the blanks</summary><code>1</code></details>
 
@@ -552,8 +552,8 @@ grype myorg/api:1.0.0 --fail-on ___
 ### Inspect layers and audit a third-party image
 Use before you trust an unfamiliar image.
 ```bash
-docker history --no-trunc nginx:1.27 | head -20        # every Dockerfile step, including ARG and ENV values
-dive nginx:1.27                                        # interactive layer explorer (install the binary from its releases page)
+docker history --no-trunc nginx:1.30 | head -20        # every Dockerfile step, including ARG and ENV values
+dive nginx:1.30                                        # interactive layer explorer (install the binary from its releases page)
 # red flags: useradd + sudoers, curl|sh, unknown binaries, ports you did not expect, unpinned base
 ```
 Prefer the installed `dive` binary over running dive as a container: the container version needs the Docker socket mounted, which this lesson tells you to avoid.
@@ -568,7 +568,7 @@ Prefer the installed `dive` binary over running dive as a container: the contain
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
-docker history --no-___ nginx:1.27 | head -20
+docker history --no-___ nginx:1.30 | head -20
 ```
 <details><summary>Check the blanks</summary><code>trunc</code></details>
 
@@ -632,7 +632,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions: { contents: read, packages: write, id-token: write }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Lint Dockerfile
         run: docker run --rm -i hadolint/hadolint < Dockerfile
       - name: Build (not pushed yet)
@@ -832,7 +832,7 @@ kubectl label namespace shop \
   pod-security.kubernetes.io/warn=restricted \
   pod-security.kubernetes.io/audit=restricted
 # test: a root pod must be rejected
-kubectl -n shop run bad --image=nginx:1.27 --restart=Never    # Error: violates PodSecurity "restricted"
+kubectl -n shop run bad --image=nginx:1.30 --restart=Never    # Error: violates PodSecurity "restricted"
 ```
 
 **Predict first.** What is the difference between enforce and warn labels? <details><summary>Check your prediction</summary>Enforce rejects violating pods, warn only shows a warning to the user. Not run here: no cluster.</details>
@@ -988,7 +988,7 @@ kubectl -n shop debug -it pod/<api-pod> --image=busybox:1.36 --___=api
 ### Lab 1: Shrink and harden a Node container
 Goal: go from a root, 1 GB-class image to a small non-root image and prove it.
 1. Make a tiny app: `mkdir hello && cd hello`, then create `package.json` (`{"name":"hello","version":"1.0.0","scripts":{"start":"node src/index.js"}}`), `src/index.js` that starts an HTTP server on 8080 and replies with `process.getuid()`, and run `npm install` to create `package-lock.json`.
-2. Write a naive `Dockerfile` (`FROM node:22`, `COPY . .`, `RUN npm install`, `CMD ["npm","start"]`) and build it as `hello:naive`.
+2. Write a naive `Dockerfile` (`FROM node:24`, `COPY . .`, `RUN npm install`, `CMD ["npm","start"]`) and build it as `hello:naive`.
 3. Run it on 8081 and `curl localhost:8081`; note that the UID is 0.
 4. Replace the Dockerfile with the hardened multi-stage version from the examples, add `.dockerignore`, and build `hello:hardened`.
 5. Compare sizes with `docker images | grep hello`, then switch the runtime stage to distroless and build `hello:distroless`.
@@ -1019,7 +1019,7 @@ Goal: run a container with least privilege and confirm each control by trying (s
 Goal: apply securityContext, Pod Security Admission, default-deny networking and RBAC, and test each.
 1. Install kind and kubectl; create a cluster: `kind create cluster --name sec`. For NetworkPolicy to be enforced, create it with a policy-capable CNI (for example disable the default CNI and install Calico per its docs), or check the kind documentation for your version; always test the policy rather than assuming.
 2. Create namespace `shop` and label it `pod-security.kubernetes.io/enforce=restricted`.
-3. Try `kubectl -n shop run bad --image=nginx:1.27`; it must be rejected. Load your image into kind (`kind load docker-image hello:hardened --name sec`) and apply the hardened Deployment from the examples with `image: hello:hardened` and `imagePullPolicy: IfNotPresent`.
+3. Try `kubectl -n shop run bad --image=nginx:1.30`; it must be rejected. Load your image into kind (`kind load docker-image hello:hardened --name sec`) and apply the hardened Deployment from the examples with `image: hello:hardened` and `imagePullPolicy: IfNotPresent`.
 4. Apply the default-deny policy, then start a `busybox` test pod and show it cannot reach the API. Add the allow rule for the frontend label and show the labeled pod can.
 5. Create the `ci-deployer` ServiceAccount, Role and RoleBinding and test with `kubectl auth can-i`.
 
@@ -1047,7 +1047,7 @@ Goal: connect the running project idea (a small three-tier app: web UI, Node API
 - **`failed to compute checksum ... not found` during multi-stage build** — the file is outside the build context or filtered by `.dockerignore` → move the Dockerfile, fix the context path, or adjust `.dockerignore`.
 - **`scratch` image dies with "no such file or directory"** — a dynamically linked binary needs libc, or the app needs a runtime (Python, Java) → build static (`CGO_ENABLED=0`) or use a language-specific distroless image.
 - **Cannot debug a distroless container** — no shell by design → use `kubectl debug` with an ephemeral container, or the `:debug` image tag in a local test; do not add a shell to production.
-- **Docker socket mounted "just for CI"** — it grants root on the host to anything in that container → use rootless or daemonless builders (Kaniko, Buildah), a dedicated disposable runner, or a restricted socket proxy.
+- **Docker socket mounted "just for CI"** — it grants root on the host to anything in that container → use rootless or daemonless builders (rootless BuildKit, Buildah; Kaniko is archived), a dedicated disposable runner, or a restricted socket proxy.
 - **`--privileged` added to make something work** — nobody found the one capability that was missing → remove it, then add specific `--cap-add` flags and, if needed, `--device`; check the app's real needs with testing.
 - **NetworkPolicy has no effect** — the CNI does not enforce policies, or labels do not match → use a CNI such as Calico or Cilium, then test with a real denied connection; remember DNS egress when you deny egress.
 - **Pod stuck `CreateContainerConfigError` with `runAsNonRoot`** — the image's user is a name, not a number, so Kubernetes cannot verify it → set a numeric `USER` or `runAsUser`.
@@ -1263,7 +1263,7 @@ Goal: connect the running project idea (a small three-tier app: web UI, Node API
 | `grype IMG --scope all-layers` | Second scanner, checks all layers |
 | `syft IMG -o spdx-json` | Generate an SBOM |
 | `cosign sign` / `cosign verify` | Sign and verify an image digest (Sigstore) |
-| `gitleaks detect` | Find secrets in Git history and files |
+| `gitleaks git` | Find secrets in Git history and files |
 | Docker Bench for Security | Check a host against the CIS Docker Benchmark |
 | `securityContext` | Pod and container security settings in Kubernetes |
 | `runAsNonRoot`, `allowPrivilegeEscalation: false` | Block root and privilege gain in a pod |

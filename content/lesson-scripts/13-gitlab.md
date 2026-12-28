@@ -83,7 +83,7 @@
 | 8 | Ask for it next to your job. It starts with you, answers by name, and disappears with you. | Back to the opening drawing, now finished |
 | 9 | Your turn. The exercise is right below. | Lesson name and Digital Study Hub |
 
-**Under the video:** Run `docker pull node:22-alpine` and then `docker pull node:22`, and compare them with `docker images node`. The alpine image should be much smaller.
+**Under the video:** Run `docker pull node:24-alpine` and then `docker pull node:24`, and compare them with `docker images node`. The alpine image should be much smaller.
 
 ## 6. Artifacts and cache
 `artifacts-and-cache` · about 42 seconds
@@ -219,7 +219,7 @@
 | 8 | You ask a helper next door. That's Docker in Docker, and it does the heavy lifting. | Back to the opening drawing, now finished |
 | 9 | Your turn. The exercise is right below. | Lesson name and Digital Study Hub |
 
-**Under the video:** Locally, create a folder with a one-line Dockerfile `FROM nginx:1.27-alpine` and run `docker build -t demo:1 .` then `docker images demo`. You should see the demo image with the tag 1.
+**Under the video:** Locally, create a folder with a one-line Dockerfile `FROM nginx:1.30-alpine` and run `docker build -t demo:1 .` then `docker images demo`. You should see the demo image with the tag 1.
 
 ## 14. Pipeline security
 `pipeline-security` · about 45 seconds

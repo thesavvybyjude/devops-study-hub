@@ -119,7 +119,7 @@
 | 8 | One label on the namespace is. It turns the dangerous ones away at the door. | Back to the opening drawing, now finished |
 | 9 | Your turn. The exercise is right below. | Lesson name and Digital Study Hub |
 
-**Under the video:** On minikube, label a new namespace with pod-security.kubernetes.io/enforce=restricted, then run kubectl -n NAME run bad --image=nginx:1.27 --privileged. It worked if you get an error that mentions violates PodSecurity.
+**Under the video:** On minikube, label a new namespace with pod-security.kubernetes.io/enforce=restricted, then run kubectl -n NAME run bad --image=nginx:1.30 --privileged. It worked if you get an error that mentions violates PodSecurity.
 
 ## 8. NetworkPolicy
 `networkpolicy` · about 45 seconds
@@ -148,7 +148,7 @@
 | 3 | A developer applies a pod that uses the image nginx colon latest. | Draw Developer, API server, Kyverno, etcd; arrow Developer → API server |
 | 4 | The API server passes the object to the Kyverno admission webhook. | arrow API server → Kyverno; circle Kyverno |
 | 5 | The policy sees the latest tag and answers no, with a clear message. | write “denied” by Kyverno; write “pin a version” by Developer |
-| 6 | The developer pins nginx 1.27 and applies again. | arrow Developer → API server; arrow API server → Kyverno |
+| 6 | The developer pins nginx 1.30 and applies again. | arrow Developer → API server; arrow API server → Kyverno |
 | 7 | This time the policy allows it, and the pod is stored. | arrow API server → etcd; circle etcd; write “allowed” by Kyverno |
 | 8 | Put it at the door. The cluster reads every request, and says no with a reason. | Back to the opening drawing, now finished |
 | 9 | Your turn. The exercise is right below. | Lesson name and Digital Study Hub |

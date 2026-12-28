@@ -473,7 +473,7 @@ kubectl label namespace shop \
 # Then enforce
 kubectl label namespace shop --overwrite pod-security.kubernetes.io/enforce=restricted
 # Test: a privileged pod must now be rejected
-kubectl -n shop run bad --image=nginx:1.27 --privileged
+kubectl -n shop run bad --image=nginx:1.30 --privileged
 # Expected: Error ... violates PodSecurity "restricted:latest"
 ```
 
@@ -584,7 +584,7 @@ spec:
 ```bash
 kubectl apply -f disallow-latest.yaml
 kubectl run bad --image=nginx:latest   # rejected with the policy message
-kubectl run ok  --image=nginx:1.27     # admitted by this policy
+kubectl run ok  --image=nginx:1.30     # admitted by this policy
 ```
 
 **Predict first.** What does the Kyverno policy reject? <details><summary>Check your prediction</summary>Images using the latest tag and containers with no limits. Not run here: needs Kyverno.</details>
@@ -634,9 +634,9 @@ jobs:
   trivy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker build -t app:${{ github.sha }} .
-      - uses: aquasecurity/trivy-action@master   # pin to a release tag or commit SHA in real use
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25   # v0.36.0, pinned by commit
         with:
           image-ref: app:${{ github.sha }}
           format: table
@@ -750,12 +750,12 @@ Goal: reproduce the "CI is cluster-admin" mistake, then fix and prove it.
 
 ### Lab 3: Default-deny networking and Pod Security
 Goal: block an unauthorised pod from reaching a backend, and make the cluster reject a privileged pod.
-1. `kubectl create ns lab3`. Run a backend: `kubectl -n lab3 run backend --image=nginx:1.27 --labels=app=myapp --port=80` and `kubectl -n lab3 expose pod backend --port=80`.
+1. `kubectl create ns lab3`. Run a backend: `kubectl -n lab3 run backend --image=nginx:1.30 --labels=app=myapp --port=80` and `kubectl -n lab3 expose pod backend --port=80`.
 2. Run two clients: `kubectl -n lab3 run frontend --image=busybox:1.36 --labels=role=frontend -- sleep 3600` and `kubectl -n lab3 run attacker --image=busybox:1.36 -- sleep 3600`.
 3. Before any policy, test both: `kubectl -n lab3 exec attacker -- wget -qO- -T 3 backend` (works).
 4. Apply a NetworkPolicy selecting `app=myapp` that allows ingress only from `role=frontend` on port 80.
 5. Test again from both clients.
-6. Label the namespace for PSA: `kubectl label ns lab3 pod-security.kubernetes.io/enforce=restricted`, then try `kubectl -n lab3 run bad --image=nginx:1.27 --privileged`.
+6. Label the namespace for PSA: `kubectl label ns lab3 pod-security.kubernetes.io/enforce=restricted`, then try `kubectl -n lab3 run bad --image=nginx:1.30 --privileged`.
 
 **Verify:** after step 4, `exec frontend -- wget -qO- -T 3 backend` prints the nginx welcome HTML while the same command from `attacker` times out (`wget: download timed out`). Step 6 prints an error containing `violates PodSecurity "restricted`.
 

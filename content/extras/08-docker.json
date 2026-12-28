@@ -3,7 +3,7 @@
     {
       "concept": "Containers, images and the Docker architecture",
       "title": "Images & containers",
-      "body": "Think of an image as a cake recipe card that is frozen solid, and a container as one cake baked from it. You can bake many cakes from one card, and throwing a cake away never changes the card.\n\nAn **image** is a read-only package holding your code, its runtime and its start command. A **container** is a normal Linux process that the kernel fences off so it sees only its own files, processes and network. It shares the host's kernel, which is why it starts in about a second and weighs megabytes instead of the gigabytes of a virtual machine. The price is weaker isolation than a VM.\n\nThe `docker` command is only a remote control. It sends requests to the `dockerd` daemon, which hands the real work to `containerd`, which asks `runc` to create the isolated process. Images live in a **registry** such as Docker Hub, and a name looks like `account/repository:tag`.\n\nA tag is a movable label. `latest` is just a default name, not a promise of newest, so pin versions like `nginx:1.27` when you want builds you can repeat. A container lives only as long as its main process, so `docker run ubuntu` ends at once: bash had nothing to do.\n\n| | Virtual machine | Container |\n|---|---|---|\n| Kernel | Its own | Shared with host |\n| Size | Gigabytes | Megabytes |\n| Start time | About a minute | About a second |",
+      "body": "Think of an image as a cake recipe card that is frozen solid, and a container as one cake baked from it. You can bake many cakes from one card, and throwing a cake away never changes the card.\n\nAn **image** is a read-only package holding your code, its runtime and its start command. A **container** is a normal Linux process that the kernel fences off so it sees only its own files, processes and network. It shares the host's kernel, which is why it starts in about a second and weighs megabytes instead of the gigabytes of a virtual machine. The price is weaker isolation than a VM.\n\nThe `docker` command is only a remote control. It sends requests to the `dockerd` daemon, which hands the real work to `containerd`, which asks `runc` to create the isolated process. Images live in a **registry** such as Docker Hub, and a name looks like `account/repository:tag`.\n\nA tag is a movable label. `latest` is just a default name, not a promise of newest, so pin versions like `nginx:1.30` when you want builds you can repeat. A container lives only as long as its main process, so `docker run ubuntu` ends at once: bash had nothing to do.\n\n| | Virtual machine | Container |\n|---|---|---|\n| Kernel | Its own | Shared with host |\n| Size | Gigabytes | Megabytes |\n| Start time | About a minute | About a second |",
       "examples": [
         "Install Docker Engine on Ubuntu (official apt repo)",
         "Run, inspect and clean up containers",
@@ -36,7 +36,7 @@
       },
       "exercise": {
         "q": "Start nginx in the background and name the container web.",
-        "code": "docker run -d ___ web nginx:1.27",
+        "code": "docker run -d ___ web nginx:1.30",
         "answers": [["--name"]],
         "hint": "It is a long flag with two dashes, and it labels the container."
       },
@@ -189,11 +189,11 @@
       },
       "exercise": {
         "q": "Publish container port 80 on host port 8080.",
-        "code": "docker run -d ___ 8080:80 nginx:1.27",
+        "code": "docker run -d ___ 8080:80 nginx:1.30",
         "answers": [["-p", "--publish"]],
         "hint": "Host number first, container number second. The flag is a single letter."
       },
-      "activity": "Run `docker run -d --name web -p 8080:80 nginx:1.27-alpine`, then `curl -s localhost:8080 | head -n 4`. You see the Nginx welcome page HTML, so the door is open. Remove it with `docker rm -f web`."
+      "activity": "Run `docker run -d --name web -p 8080:80 nginx:1.30-alpine`, then `curl -s localhost:8080 | head -n 4`. You see the Nginx welcome page HTML, so the door is open. Remove it with `docker rm -f web`."
     },
     {
       "concept": "Multi-stage builds and slim or distroless images",

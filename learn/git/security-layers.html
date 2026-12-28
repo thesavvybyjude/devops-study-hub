@@ -20,7 +20,7 @@
 <meta name="author" content="Jude Thompson">
 <link rel="icon" href="../../icons/icon-192.png">
 <link rel="stylesheet" href="../../assets/static.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Repository security layers", "description": "Defence in depth for secrets, weakest to strongest: .gitignore (known filenames like .env), pre-commit hooks (patterns inside any file, local), history…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/git/security-layers.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Git & GitHub", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/git/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Git & GitHub", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/git/"}, {"@type": "ListItem", "position": 4, "name": "Security layers", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/git/security-layers.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Repository security layers", "description": "Defence in depth for secrets, weakest to strongest: .gitignore (known filenames like .env), pre-commit hooks (patterns inside any file, local), history…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/git/security-layers.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-28", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Git & GitHub", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/git/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Git & GitHub", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/git/"}, {"@type": "ListItem", "position": 4, "name": "Security layers", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/git/security-layers.html"}]}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -29,7 +29,7 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Git &amp; GitHub</a></nav>
 <article><h1>Repository security layers</h1>
-<p class="meta">beginner → intermediate · by Jude Thompson · updated 2026-12-22</p>
+<p class="meta">beginner → intermediate · by Jude Thompson · updated 2026-12-28</p>
 <section class="glance"><p><b>At a glance</b> · about 10 min</p><p>Protect secrets in layers: .gitignore, pre-commit hooks, history scans and CI scanning that cannot be skipped.</p><p><b>After this page you can:</b></p><ul><li>Order secret defences weakest to strongest</li><li>Say why CI scanning is strongest</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>Protecting secrets works in layers, from weakest to strongest: ignore files, local hooks, history scans and CI scans. If a secret is ever committed, treat it as leaked: rotate it first, clean history second.</p></div>
 <div class="lead"><p>Defence in depth for secrets, weakest to strongest: <code>.gitignore</code> (known filenames like <code>.env</code>), pre-commit hooks (patterns inside any file, local), history scans (periodic, covers old commits), and CI scanning on every pull request (cannot be skipped). On top of that sit access control (least privilege roles), branch protection, CODEOWNERS and automated dependency updates (Dependabot). No single layer is enough; the combination is.</p>
@@ -40,7 +40,7 @@
 <ol>
 <li><strong><code>.gitignore</code></strong> skips known file names such as <code>.env</code> and <code>*.pem</code>. It cannot see a key pasted inside some other file.</li>
 <li><strong>Pre-commit hooks</strong> read the content of every staged file and match secret patterns. They run locally and can be skipped.</li>
-<li><strong>History scans</strong> with <code>gitleaks detect</code> check old commits, which catches leaks from the past.</li>
+<li><strong>History scans</strong> with <code>gitleaks git</code> check old commits, which catches leaks from the past.</li>
 <li><strong>CI scanning</strong> runs on every pull request and cannot be skipped by a developer.</li>
 </ol>
 <p>On top of these sit least-privilege access, branch protection, <code>CODEOWNERS</code> and Dependabot, which opens pull requests when a dependency has a known vulnerability.</p>
@@ -85,8 +85,8 @@ ___.env.example
 </code></pre>
 <details><summary>Check the blanks</summary><code>!</code></details>
 <h3>Scan the whole history and wire Gitleaks into CI</h3><p>History scans catch old leaks; the CI job is the last line of defence because developers cannot skip it.</p>
-<pre tabindex="0"><code class="language-bash">gitleaks detect -v                 # scan every commit in the repo (gitleaks must be installed)
-gitleaks detect --source . --exit-code 1   # non-zero exit when leaks are found, for pipelines
+<pre tabindex="0"><code class="language-bash">gitleaks git -v                 # scan every commit in the repo (gitleaks must be installed)
+gitleaks git . --exit-code 1   # non-zero exit when leaks are found, for pipelines
 </code></pre>
 <pre tabindex="0"><code class="language-yaml"># .github/workflows/gitleaks.yml  (the folder path must be exactly this or the workflow never runs)
 name: gitleaks
@@ -101,15 +101,15 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0               # full history so old commits are scanned too
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # default token, nothing to create
           # GitHub organisations may also need a GITLEAKS_LICENSE secret; personal repos do not
 </code></pre>
-<p><strong>Predict first.</strong> Which command makes Gitleaks return a failing exit code for a pipeline? <details><summary>Check your prediction</summary><code>gitleaks detect --source . --exit-code 1</code> returns non-zero when leaks are found. The CI job is the last line of defence because developers cannot skip it.</details></p>
+<p><strong>Predict first.</strong> Which command makes Gitleaks return a failing exit code for a pipeline? <details><summary>Check your prediction</summary><code>gitleaks git . --exit-code 1</code> returns non-zero when leaks are found. The CI job is the last line of defence because developers cannot skip it.</details></p>
 <p><strong>Trace it.</strong>
 1. Scan every commit.
 2. Fail the job on a finding.
@@ -117,7 +117,7 @@ jobs:
 4. Block merging when it fails.</p>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">gitleaks ___ -v
-gitleaks detect --source . --exit-code ___
+gitleaks git . --exit-code ___
 </code></pre>
 <details><summary>Check the blanks</summary><code>detect</code>, <code>1</code></details>
 <h3>CODEOWNERS and Dependabot</h3><p>Require the right reviewers and get automatic pull requests for vulnerable dependencies.</p>
@@ -180,7 +180,7 @@ pipx install git-filter-repo
 <p class="cta"><a class="btn" href="../../#git/security-layers">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
 <nav class="pn" aria-label="Previous and next"><a rel="prev" href="hooks.html">❮ Hooks · 8 min</a><a rel="next" href="other-git-hosts-bitbucket-gitlab-and-your-own.html">Other Git hosts: Bitbucket, GitLab and your own · 8 min ❯</a></nav></article>
 </main>
-<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-28 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 <script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
 </body>
 </html>

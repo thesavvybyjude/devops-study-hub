@@ -68,7 +68,7 @@
 | 8 | Who has the password. Who's allowed to decide. Better today than on the day. | Back to the opening drawing, now finished |
 | 9 | Your turn. The exercise is right below. | Lesson name and Digital Study Hub |
 
-**Under the video:** In a throwaway repo, commit a made-up token (ghp_ and 36 random letters and digits; repeated words such as FAKEFAKE are not caught), remove it in the next commit, and run gitleaks detect. It worked if Gitleaks still reports the token from history.
+**Under the video:** In a throwaway repo, commit a made-up token (ghp_ and 36 random letters and digits; repeated words such as FAKEFAKE are not caught), remove it in the next commit, and run gitleaks git. It worked if Gitleaks still reports the token from history.
 
 ## 5. Cloud containment
 `cloud-containment` · about 51 seconds

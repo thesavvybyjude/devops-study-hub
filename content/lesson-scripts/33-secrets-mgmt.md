@@ -150,7 +150,7 @@
 | 8 | You'll never know. So delete it, and let each job prove who it is. | Back to the opening drawing, now finished |
 | 9 | Your turn. The exercise is right below. | Lesson name and Digital Study Hub |
 
-**Under the video:** Add `permissions: id-token: write` to a test workflow and run `aws sts get-caller-identity` after `configure-aws-credentials@v4`, or read your cloud's OIDC guide if you have no account. You succeed when the output shows the role, not a person.
+**Under the video:** Add `permissions: id-token: write` to a test workflow and run `aws sts get-caller-identity` after `configure-aws-credentials@v6`, or read your cloud's OIDC guide if you have no account. You succeed when the output shows the role, not a person.
 
 ## 10. Rotation
 `rotation` · about 44 seconds

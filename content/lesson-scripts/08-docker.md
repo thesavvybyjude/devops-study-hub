@@ -85,7 +85,7 @@
 | 8 | By name, on a private network. Publish one door. Keep the rest inside. | Back to the opening drawing, now finished |
 | 9 | Your turn. The exercise is right below. | Lesson name and Digital Study Hub |
 
-**Under the video:** Run `docker run -d --name web -p 8080:80 nginx:1.27-alpine`, then `curl -s localhost:8080 | head -n 4`. You see the Nginx welcome page HTML, so the door is open. Remove it with `docker rm -f web`.
+**Under the video:** Run `docker run -d --name web -p 8080:80 nginx:1.30-alpine`, then `curl -s localhost:8080 | head -n 4`. You see the Nginx welcome page HTML, so the door is open. Remove it with `docker rm -f web`.
 
 ## 6. Multi-stage builds
 `multi-stage-builds` · about 49 seconds

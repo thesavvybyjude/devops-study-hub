@@ -186,17 +186,17 @@ repos:
 pre-commit install                    # writes .git/hooks/pre-commit
 printf 'aws_access_key_id = AKIA%s\n' "$(LC_ALL=C tr -dc 'A-Z2-7' </dev/urandom | head -c 16)" > secrets.env   # a random fake key; scanners skip AWS's ...EXAMPLE keys
 git add secrets.env && git commit -m "test"   # blocked: the rule and file are named
-gitleaks detect -v                    # scan the whole history, not just staged changes
+gitleaks git -v                    # scan the whole history, not just staged changes
 ```
 
-**Predict first.** You run `git commit` with a file holding a fake AWS key after `pre-commit install`. Does the commit succeed, and which command also catches secrets that were committed last month? <details><summary>Check your prediction</summary>The commit is blocked and the hook names the rule and file. `gitleaks detect -v` scans the whole history, so it also finds older commits that a staged-only hook never sees. Not run here: needs a live system I do not have here.</details>
+**Predict first.** You run `git commit` with a file holding a fake AWS key after `pre-commit install`. Does the commit succeed, and which command also catches secrets that were committed last month? <details><summary>Check your prediction</summary>The commit is blocked and the hook names the rule and file. `gitleaks git -v` scans the whole history, so it also finds older commits that a staged-only hook never sees. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
 
 1. The YAML names the hook's repository and pins <code>rev</code>, so everyone runs the same version.
 2. <code>pre-commit install</code> writes the Git hook. Without it the YAML does nothing.
 3. The test file holds a made-up key, and the commit should stop with the rule and file name.
-4. <code>gitleaks detect</code> checks the whole history, because the hook sees only new commits.
+4. <code>gitleaks git</code> checks the whole history, because the hook sees only new commits.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -216,10 +216,10 @@ jobs:
   gitleaks:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0            # full history
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # built in, nothing to create
 ```
@@ -342,7 +342,7 @@ semgrep scan --config p/owasp-top-ten --sarif -o semgrep.sarif .   # report for 
     runs-on: ubuntu-latest
     container: semgrep/semgrep           # official image
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: semgrep scan --config p/ci --error
 ```
 
@@ -373,7 +373,7 @@ trivy image --format json -o trivy.json myapp:test   # report to keep as an arti
       - name: Build image
         run: docker build -t myapp:${{ github.sha }} .
       - name: Trivy gate
-        uses: aquasecurity/trivy-action@0.28.0   # pin to a current release tag
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25   # v0.36.0, pinned by commit
         with:
           image-ref: myapp:${{ github.sha }}
           severity: 'CRITICAL,HIGH'              # no space after the comma
@@ -464,8 +464,8 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: arn:aws:iam::123456789012:role/gha-deploy   # example account id
           aws-region: us-east-1
@@ -517,14 +517,14 @@ docker run -d --name ___ -p 3000:3000 bkimminich/juice-shop   # intentionally vu
 ### Non-root, read-only container
 Dropping root and capabilities limits what a compromised process can do. Multi-stage keeps compilers out of the final image.
 ```dockerfile
-FROM node:20-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci                                  # exact versions from the lock file
 COPY . .
 RUN npm run build
 
-FROM node:20-alpine
+FROM node:24-alpine
 WORKDIR /app
 RUN addgroup -S app && adduser -S app -G app   # unprivileged user
 COPY --from=build --chown=app:app /app/dist ./dist
@@ -551,7 +551,7 @@ docker run -d --read-only --tmpfs /tmp --cap-drop ALL \
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
-FROM node:20-alpine AS ___
+FROM node:24-alpine AS ___
 ```
 <details><summary>Check the blanks</summary><code>build</code></details>
 
@@ -670,7 +670,7 @@ spec:
 ```
 ```bash
 kubectl run bad --image=nginx:latest   # rejected with the message above
-kubectl run ok  --image=nginx:1.27     # accepted
+kubectl run ok  --image=nginx:1.30     # accepted
 ```
 
 **Predict first.** A pod is submitted with `image: nginx:latest`. What happens under `Enforce`, and what would `Audit` have done? <details><summary>Check your prediction</summary>Under `Enforce` the API server rejects the pod with the policy message. `Audit` would let it run and only record a violation, which is how you preview what would break before enforcing. Not run here: needs a live system I do not have here.</details>
@@ -1040,7 +1040,7 @@ Goal: take a small web app from push to a running local deployment with every se
 | SCA | Dependency CVE checks (npm audit, pip-audit, Dependabot, OSV-Scanner) |
 | DAST | Attack a running app from outside (OWASP ZAP) |
 | `pre-commit install` | Installs the Git hook defined in `.pre-commit-config.yaml` |
-| `gitleaks detect -v` | Scans repo history for secrets |
+| `gitleaks git -v` | Scans repo history for secrets |
 | `npm audit --audit-level=high` | Fails on high or critical npm vulnerabilities |
 | `npm ci --ignore-scripts` | Exact lockfile install without install hooks |
 | `pip-audit -r requirements.txt` | Lists CVEs in Python dependencies |

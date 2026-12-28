@@ -228,10 +228,10 @@ jobs:
   gitleaks:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0     # full history, not just the last commit
-      - uses: gitleaks/gitleaks-action@v2   # organisation repos need a free licence key
+      - uses: gitleaks/gitleaks-action@v3   # organisation repos need a free licence key
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # built in, nothing to create
 # No licence? Install the gitleaks binary in a step and run: gitleaks git -v --redact
@@ -413,7 +413,7 @@ permissions:
   id-token: write            # lets the job request the OIDC token
   contents: read
 steps:
-  - uses: hashicorp/vault-action@v3
+  - uses: hashicorp/vault-action@v4
     with:
       url: https://vault.example.com:8200
       method: jwt
@@ -450,7 +450,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: arn:aws:iam::123456789012:role/gha-deploy   # no access keys anywhere
           aws-region: us-east-1
@@ -641,7 +641,7 @@ helm ___ add external-secrets https://charts.external-secrets.io
 A secret copied into an image layer stays there even if a later step deletes it. Use a BuildKit secret mount, which exists only during that one `RUN` step and is never stored in a layer.
 ```dockerfile
 # syntax=docker/dockerfile:1
-FROM node:22-alpine
+FROM node:24-alpine
 WORKDIR /app
 COPY package*.json ./
 # the token is mounted at /run/secrets/npmtoken for this step only
@@ -807,7 +807,7 @@ Goal: take the running project app (a small web app with a database) through cod
 2. Add the `secrets-scan` workflow and mark it required under Settings, Branches, branch protection.
 3. Open a pull request that adds a fake token on purpose; read the failed check; then remove the token.
 4. Write the app's database password as a Vault secret and the `ExternalSecret` that delivers it; the Deployment mounts the resulting Secret as a file at `/etc/secrets`.
-5. In your cloud free tier, or only on paper if you have no account, define an OIDC role for the deploy job whose trust is pinned to `main`, and replace any stored cloud key with `configure-aws-credentials@v4` or `vault-action@v3`.
+5. In your cloud free tier, or only on paper if you have no account, define an OIDC role for the deploy job whose trust is pinned to `main`, and replace any stored cloud key with `configure-aws-credentials@v6` or `vault-action@v3`.
 6. Write a half-page rotation runbook for this app using the playbook order: disable, replace, investigate, clean up.
 
 **Verify:** the pull request check shows `secrets-scan` failing on the fake token and passing after the fix; `grep -ri "password" k8s/` finds no real value; `gh secret list` shows no cloud access keys; and `kubectl -n app exec deploy/myapp -- cat /etc/secrets/password` prints the Vault value.

@@ -20,7 +20,7 @@
 <meta name="author" content="Jude Thompson">
 <link rel="icon" href="../../icons/icon-192.png">
 <link rel="stylesheet" href="../../assets/static.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Pod Security: securityContext and Pod Security Admission", "description": "A container is just a Linux process, and a weak pod spec can hand it the node. The securityContext tightens it: runAsNonRoot: true, a numeric runAsUser…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/pod-security.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Kubernetes Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Kubernetes Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/"}, {"@type": "ListItem", "position": 4, "name": "Pod Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/pod-security.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Pod Security: securityContext and Pod Security Admission", "description": "A container is just a Linux process, and a weak pod spec can hand it the node. The securityContext tightens it: runAsNonRoot: true, a numeric runAsUser…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/pod-security.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-28", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Kubernetes Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Kubernetes Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/"}, {"@type": "ListItem", "position": 4, "name": "Pod Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/pod-security.html"}]}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -29,7 +29,7 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Kubernetes Security</a></nav>
 <article><h1>Pod Security: securityContext and Pod Security Admission</h1>
-<p class="meta">advanced · by Jude Thompson · updated 2026-12-22</p>
+<p class="meta">advanced · by Jude Thompson · updated 2026-12-28</p>
 <section class="glance"><p><b>At a glance</b> · about 8 min</p><p>A weak pod spec can hand a container the node. Use securityContext and Pod Security Standards.</p><p><b>After this page you can:</b></p><ul><li>Set safe securityContext</li><li>Apply the restricted standard</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>A weak pod spec can hand the whole machine to an attacker. securityContext and Pod Security Admission close those doors.</p></div>
 <div class="lead"><p>A container is just a Linux process, and a weak pod spec can hand it the node. The <strong>securityContext</strong> tightens it: <code>runAsNonRoot: true</code>, a numeric <code>runAsUser</code>, <code>allowPrivilegeEscalation: false</code>, <code>readOnlyRootFilesystem: true</code>, <code>capabilities.drop: [ALL]</code> and <code>seccompProfile: RuntimeDefault</code>. Avoid <code>privileged: true</code>, <code>hostNetwork</code>, <code>hostPID</code>, and <code>hostPath</code> mounts, which break the container boundary.</p>
@@ -120,7 +120,7 @@ kubectl label namespace shop \
 # Then enforce
 kubectl label namespace shop --overwrite pod-security.kubernetes.io/enforce=restricted
 # Test: a privileged pod must now be rejected
-kubectl -n shop run bad --image=nginx:1.27 --privileged
+kubectl -n shop run bad --image=nginx:1.30 --privileged
 # Expected: Error ... violates PodSecurity &quot;restricted:latest&quot;
 </code></pre>
 <p><strong>Predict first.</strong> Why start in warn and audit mode before enforce? <details><summary>Check your prediction</summary>You see what would break without blocking anything, then enforce when clean. Not run here: no cluster.</details></p>
@@ -133,14 +133,14 @@ kubectl -n shop run bad --image=nginx:1.27 --privileged
 <pre tabindex="0"><code class="language-bash">kubectl label ns shop pod-security.kubernetes.io/___=restricted
 </code></pre>
 <details><summary>Check the blanks</summary><code>warn</code></details>
-<h2>Try it</h2><p>On minikube, label a new namespace with pod-security.kubernetes.io/enforce=restricted, then run kubectl -n NAME run bad --image=nginx:1.27 --privileged. It worked if you get an error that mentions violates PodSecurity.</p>
+<h2>Try it</h2><p>On minikube, label a new namespace with pod-security.kubernetes.io/enforce=restricted, then run kubectl -n NAME run bad --image=nginx:1.30 --privileged. It worked if you get an error that mentions violates PodSecurity.</p>
 <h2>Exercise</h2><p>Make the shop namespace reject pods that break the restricted profile.</p><pre tabindex="0"><code>kubectl label namespace shop pod-security.kubernetes.io/___=restricted</code></pre><p class="hint">Hint: It is the mode that blocks, not the ones that only log or warn.</p>
 <section class="cyu"><h2>Check your understanding</h2><p>Which setting should a normal workload never use?</p><ul><li>privileged: true<details><summary>Why?</summary><p>Correct. It gives near host-level access.</p></details></li><li>runAsNonRoot: true<details><summary>Why?</summary><p>Not this one. That reduces risk.</p></details></li><li>readOnlyRootFilesystem: true<details><summary>Why?</summary><p>Not this one. That also reduces risk.</p></details></li></ul></section>
 <section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#securitycontext">securityContext</a></li><li><a href="../glossary/#pod-security-standards">Pod Security Standards</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#k8s-security/pod-security">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
 <nav class="pn" aria-label="Previous and next"><a rel="prev" href="secrets.html">❮ Secrets · 9 min</a><a rel="next" href="networkpolicy.html">NetworkPolicy · 9 min ❯</a></nav></article>
 </main>
-<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-28 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 <script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
 </body>
 </html>

@@ -790,7 +790,7 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 } # full history so the secret scan sees old commits
       - name: Secret scan
         run: |
@@ -802,7 +802,7 @@ jobs:
       - name: Build image
         run: docker build -t app:${{ github.sha }} .
       - name: Trivy image gate
-        uses: aquasecurity/trivy-action@0.28.0   # pin to a current tag or commit SHA
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25   # v0.36.0, pinned by commit
         with:
           image-ref: app:${{ github.sha }}
           severity: HIGH,CRITICAL
@@ -870,7 +870,7 @@ permissions:
   id-token: write      # allow the job to request an OIDC token
   contents: read
 steps:
-  - uses: aws-actions/configure-aws-credentials@v4
+  - uses: aws-actions/configure-aws-credentials@v6
     with:
       role-to-assume: arn:aws:iam::123456789012:role/gha-deploy   # role trusts only this repo and branch
       aws-region: eu-west-1
@@ -1747,7 +1747,7 @@ Goal: connect the running project idea (a small three-tier app: web UI, Node API
 | CVE, NVD, CVSS | Vulnerability ID; enriched database; severity 0 to 10 |
 | CVSS bands | Low 0.1-3.9, medium 4-6.9, high 7-8.9, critical 9-10 |
 | `trivy image --exit-code 1 --severity HIGH,CRITICAL img` | Scan an image and fail the build on serious findings |
-| `gitleaks detect` | Find secrets in a repository and its history |
+| `gitleaks git` | Find secrets in a repository and its history |
 | `checkov -d .` | Scan Terraform and other IaC for misconfigurations |
 | SAST, SCA, DAST | Scan source; scan dependencies; test the running app |
 | SIEM, SOAR, EDR | Central log correlation; automated playbooks; endpoint detection and response |

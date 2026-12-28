@@ -14,7 +14,7 @@ style: drawn board, no characters
 | 4 | A Dockerfile is the recipe. Copy the package file first, install, then copy the code. | DOCKERFILE | Dockerfile lines type on one by one inside a thin device frame | terminal: Dockerfile with COPY package*.json, RUN npm ci, COPY . . | 7 |
 | 5 | Docker caches each layer, so an edit to code only rebuilds the last one. | CACHED LAYERS | Three stacked layers; the first two stamp CACHED, only the top one flashes and rebuilds | diagram: layer stack | 7 |
 | 6 | A multi-stage build ships only the output. A Go program on scratch is about two megabytes. | MULTI-STAGE | Fat bar labelled 860 MB slides left, a sliver labelled 2 MB snaps in beside it | versus split: single-stage vs scratch | 7 |
-| 7 | Now docker run starts a container from the image. | DOCKER RUN | Command types on, a container box pops out of the image box | terminal: docker run -d --name web -p 8080:80 nginx:1.27 | 5 |
+| 7 | Now docker run starts a container from the image. | DOCKER RUN | Command types on, a container box pops out of the image box | terminal: docker run -d --name web -p 8080:80 nginx:1.30 | 5 |
 | 8 | Now, back to the quiz. What is still missing? | YOUR TURN | The picture freezes and dims; a small ring counts down three seconds | pause ring: 3 2 1 | 8 |
 | 9 | That answers the quiz. Without dash p, nothing outside can reach the container. | NO -p, NO ENTRY | Browser arrow hits a closed door at the host edge; the door swings open when -p is highlighted | diagram: browser, host, container | 6 |
 | 10 | Left number is the host. Right number is the container. | HOST : CONTAINER | The digits 8080 and 80 punch in huge with a colon between, each labelled in turn | big number: 8080:80 | 5 |

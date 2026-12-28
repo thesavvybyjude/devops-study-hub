@@ -20,7 +20,7 @@ style: drawn board, no characters
 | 10 | Push and deploy both need the scan, so deploy is skipped. | DEPLOY SKIPPED | Arrow from scan to deploy snaps; deploy node fades with a "skipped" pill | diagram with needs arrows | 5 |
 | 11 | Upgrade the base to Python three point twelve slim. | NEW BASE IMAGE | Dockerfile line `FROM python:3.8` is struck, `FROM python:3.12-slim` types in | terminal: Dockerfile in editor | 5 |
 | 12 | Rebuild. Rescan. Push. Green, and this time it means something. | GREEN FOR REAL | Three quick terminal commands, then the check turns teal | terminal: `trivy image --severity CRITICAL,HIGH --exit-code 1 demo:v2` | 5 |
-| 13 | Add Gitleaks, so a leaked key stops the build too. | SECRETS GATE | Key icon drops into a funnel and a red bar appears | terminal: `gitleaks detect --source . --exit-code 1` | 5 |
+| 13 | Add Gitleaks, so a leaked key stops the build too. | SECRETS GATE | Key icon drops into a funnel and a red bar appears | terminal: `gitleaks git . --exit-code 1` | 5 |
 | 14 | Add branch protection, so nobody can skip the checks. | NO SKIPPING | Checklist ticks: pull request, required check, one reviewer | checklist: branch rule settings | 5 |
 | 15 | Every push meets the same robot, on a clean machine. | SAME ROBOT | Many small commit arrows run into one waiting machine | drawing | 5 |
 | 16 | Now you know the rule. | THE RULE | A hand-drawn gate gets pushed, and it holds | drawing | 3 |

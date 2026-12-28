@@ -1410,6 +1410,183 @@
     "hint": "Git calls a specific saved state of a repo by another name, and so does Hugging Face."
    },
    "activity": "Download a small public model pinned to a commit hash, then write a script that saves the SHA-256 of every file to a JSON file. It worked when rerunning the script gives the same hashes."
+  },
+  {
+   "concept": "Case study: the day the security scanner stole the secrets",
+   "title": "The Trivy attack",
+   "body": "",
+   "examples": [],
+   "motion": {
+    "title": "Same tag, different code",
+    "nodes": [
+     {
+      "id": "p",
+      "label": "Your pipeline",
+      "icon": "gear",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "t",
+      "label": "Tag 0.28.0",
+      "icon": "doc",
+      "x": 2.8,
+      "y": 2
+     },
+     {
+      "id": "g",
+      "label": "Good commit",
+      "icon": "check",
+      "x": 5.6,
+      "y": 0.6
+     },
+     {
+      "id": "b",
+      "label": "Bad commit",
+      "icon": "bug",
+      "x": 5.6,
+      "y": 3.4
+     },
+     {
+      "id": "k",
+      "label": "Your secrets",
+      "icon": "key",
+      "x": 8,
+      "y": 3.4
+     },
+     {
+      "id": "s",
+      "label": "Pinned by SHA",
+      "icon": "lock",
+      "x": 2.8,
+      "y": 0.2
+     }
+    ],
+    "edges": [
+     {
+      "from": "p",
+      "to": "t"
+     },
+     {
+      "from": "t",
+      "to": "g"
+     },
+     {
+      "from": "t",
+      "to": "b"
+     },
+     {
+      "from": "b",
+      "to": "k"
+     },
+     {
+      "from": "p",
+      "to": "s"
+     },
+     {
+      "from": "s",
+      "to": "g"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Your pipeline asks for a version by its name.",
+      "flow": [
+       [
+        "p",
+        "t"
+       ],
+       [
+        "t",
+        "g"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "g",
+        "text": "scan"
+       }
+      ]
+     },
+     {
+      "say": "At night, somebody moves the name to other code.",
+      "flow": [
+       [
+        "t",
+        "b"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "t",
+        "text": "moved"
+       }
+      ]
+     },
+     {
+      "say": "It copies your secrets. Then it runs the real scan, so everything looks green.",
+      "flow": [
+       [
+        "b",
+        "k"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "k",
+        "text": "copied"
+       },
+       {
+        "node": "p",
+        "text": "passed"
+       }
+      ]
+     },
+     {
+      "say": "Another pipeline asked for the exact commit, and not for a name.",
+      "flow": [
+       [
+        "p",
+        "s"
+       ],
+       [
+        "s",
+        "g"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "s",
+        "text": "ed142fd"
+       }
+      ]
+     },
+     {
+      "say": "For that one, nothing changed. The content is the address.",
+      "glow": [
+       "s",
+       "g"
+      ],
+      "badge": [
+       {
+        "node": "g",
+        "text": "same code"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Find the commit behind a tag without cloning the repository.",
+    "code": "git ___ --tags https://github.com/aquasecurity/trivy-action v0.36.0",
+    "answers": [
+     [
+      "ls-remote"
+     ]
+    ],
+    "hint": "It lists what is on the remote side."
+   },
+   "activity": "Open one of your own workflows. Count the `uses:` lines that end in a tag and not in a 40 character SHA. Pin one of them today, with the version as a comment behind it."
   }
  ]
 }

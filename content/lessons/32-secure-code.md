@@ -617,15 +617,15 @@ jobs:
     runs-on: ubuntu-latest
     container: semgrep/semgrep            # official image
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: semgrep scan --config p/ci --error
   sonarqube:
     runs-on: self-hosted                  # a runner that can reach your SonarQube server
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0                  # full history gives accurate new-code detection
-      - uses: SonarSource/sonarqube-scan-action@v4   # check the repo for the newest major
+      - uses: SonarSource/sonarqube-scan-action@v9   # check the repo for the newest major
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}

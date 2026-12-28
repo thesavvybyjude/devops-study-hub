@@ -212,7 +212,7 @@
     {
       "concept": "Docker agents (ephemeral build environments)",
       "title": "Docker agents",
-      "body": "Picture a paper cup at a water dispenser. You use it once and bin it, so you never wash up and the next person gets a clean cup. A Docker agent is a clean cup for your build.\n\nWith the **Docker Pipeline** plugin, a stage can run inside a throwaway container: `agent { docker { image 'node:22-alpine' } }`. Jenkins pulls the image, starts a container, runs your steps and deletes the container afterwards. There is nothing to patch, no idle virtual machine, and upgrading Node is a one-word change in the tag.\n\nPut `agent none` at the top of the pipeline when stages need different toolchains, then give each stage its own agent: Maven for the API and Node for the UI. Writing `agent any` at the top and a Docker agent per stage can make Jenkins behave oddly.\n\nAlways pin the tag, as in `maven:3.9-eclipse-temurin-21`. The word `latest` changes over time, and your builds stop being reproducible.\n\nDocker agents suit builds and tests. They are not ideal for heavy, stateful workloads such as a production database. Afterwards, run `docker ps -a` to confirm the build containers are gone.",
+      "body": "Picture a paper cup at a water dispenser. You use it once and bin it, so you never wash up and the next person gets a clean cup. A Docker agent is a clean cup for your build.\n\nWith the **Docker Pipeline** plugin, a stage can run inside a throwaway container: `agent { docker { image 'node:24-alpine' } }`. Jenkins pulls the image, starts a container, runs your steps and deletes the container afterwards. There is nothing to patch, no idle virtual machine, and upgrading Node is a one-word change in the tag.\n\nPut `agent none` at the top of the pipeline when stages need different toolchains, then give each stage its own agent: Maven for the API and Node for the UI. Writing `agent any` at the top and a Docker agent per stage can make Jenkins behave oddly.\n\nAlways pin the tag, as in `maven:3.9-eclipse-temurin-21`. The word `latest` changes over time, and your builds stop being reproducible.\n\nDocker agents suit builds and tests. They are not ideal for heavy, stateful workloads such as a production database. Afterwards, run `docker ps -a` to confirm the build containers are gone.",
       "examples": [
         "Docker agent per stage (agent none)",
         "Jenkins image that can run Docker commands",
@@ -222,7 +222,7 @@
         "title": "A container that lives for one stage",
         "nodes": [
           {"id": "jk", "label": "Jenkins", "icon": "server", "x": 0, "y": 2},
-          {"id": "img", "label": "node:22-alpine", "icon": "image", "x": 3, "y": 0, "sub": "pinned tag"},
+          {"id": "img", "label": "node:24-alpine", "icon": "image", "x": 3, "y": 0, "sub": "pinned tag"},
           {"id": "ctr", "label": "Agent container", "icon": "container", "x": 3, "y": 2},
           {"id": "out", "label": "Build output", "icon": "box", "x": 6.5, "y": 2},
           {"id": "log", "label": "docker ps -a", "icon": "terminal", "x": 6.5, "y": 4}
@@ -241,12 +241,12 @@
         ]
       },
       "exercise": {
-        "q": "Run this stage inside the node:22-alpine container.",
-        "code": "agent { docker { ___ 'node:22-alpine' } }",
+        "q": "Run this stage inside the node:24-alpine container.",
+        "code": "agent { docker { ___ 'node:24-alpine' } }",
         "answers": [["image"]],
         "hint": "Docker calls the packaged filesystem an ... ."
       },
-      "activity": "Build a pipeline whose agent is `docker { image 'node:22-alpine' }` and whose step runs `node --version`. The console shows a version like v22.x.x, and `docker ps -a --filter ancestor=node:22-alpine` lists nothing afterwards."
+      "activity": "Build a pipeline whose agent is `docker { image 'node:24-alpine' }` and whose step runs `node --version`. The console shows a version like v22.x.x, and `docker ps -a --filter ancestor=node:24-alpine` lists nothing afterwards."
     },
     {
       "concept": "Credentials store",

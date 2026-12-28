@@ -449,7 +449,7 @@ docker ___ -t notes-api:ci .
 <details><summary>Check the blanks</summary><code>build</code></details>
 
 ### Sign and verify with a local key pair
-Learn the flow offline. Real pipelines use keyless signing (see the workflow example). Flags differ between Cosign versions, so check `cosign sign --help`.
+Learn the flow offline. Real pipelines use keyless signing (see the workflow example). Flags differ between Cosign versions: this pair was tested with 3.1.7, and on version 2 you leave out `--use-signing-config=false`.
 ```bash
 # A throwaway local registry so there is a digest to sign
 docker run -d --name reg -p 5000:5000 registry:2
@@ -458,7 +458,7 @@ docker push localhost:5000/notes-api:ci
 # Resolve the digest the registry holds, then sign that, not the tag
 DIGEST=$(docker inspect --format '{{index .RepoDigests 0}}' localhost:5000/notes-api:ci)
 cosign generate-key-pair             # writes cosign.key (keep secret, ignored by git) and cosign.pub
-cosign sign --yes --key cosign.key --tlog-upload=false "$DIGEST"      # check the docs for flags in your version
+cosign sign --yes --key cosign.key --use-signing-config=false --tlog-upload=false "$DIGEST"      # Cosign 3 needs both flags to stay offline
 cosign verify --key cosign.pub --insecure-ignore-tlog=true "$DIGEST"  # prints JSON and exits 0
 ```
 
@@ -747,7 +747,7 @@ jobs:
   secrets:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: {fetch-depth: 0}           # full history, so old commits are scanned too
       - name: Gitleaks
         run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest git /repo --no-banner   # check the docs for your version's flags
@@ -755,8 +755,8 @@ jobs:
   code:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: {python-version: "3.12"}
       - run: pip install -r requirements.txt -r requirements-dev.txt semgrep pip-audit
       - run: pytest -q
@@ -766,7 +766,7 @@ jobs:
   policy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker run --rm -v "$PWD:/project" openpolicyagent/conftest test --parser dockerfile --policy policy Dockerfile
       - run: docker run --rm -v "$PWD:/project" openpolicyagent/conftest test --policy policy k8s/deployment.yaml
 
@@ -774,7 +774,7 @@ jobs:
     needs: [secrets, code, policy]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker build -t notes-api:ci .
       - name: SBOM and vulnerability gate
         run: |
@@ -790,7 +790,7 @@ jobs:
           sleep 5
           docker run --rm --network host -v "$PWD/evidence:/zap/wrk:rw" \
             ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://localhost:8000 -r zap.html -I
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: {name: evidence, path: evidence/}
 
@@ -803,13 +803,13 @@ jobs:
       packages: write
       id-token: write                    # lets the job request a keyless signing identity
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/login-action@v3
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
         with: {registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}"}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         id: build
         with: {context: ., push: true, tags: "ghcr.io/${{ github.repository }}:${{ github.sha }}"}
-      - uses: sigstore/cosign-installer@v3
+      - uses: sigstore/cosign-installer@v4
       - run: cosign sign --yes "ghcr.io/${{ github.repository }}@${{ steps.build.outputs.digest }}"
 ```
 

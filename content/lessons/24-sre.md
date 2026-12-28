@@ -925,7 +925,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: prod                  # secrets scoped to this environment
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Deploy
         env:
           API_TOKEN: ${{ secrets.API_TOKEN }}
@@ -1060,7 +1060,7 @@ Goal: reproduce "No space left on device" three different ways without risking y
 Goal: reproduce OOMKilled, CrashLoopBackOff and a 503 caused by an empty Service, then write a one-page runbook for each.
 1. `minikube start --driver=docker` and `kubectl get nodes`.
 2. Apply the `oom.yaml` and `crash.yaml` from the examples. Diagnose with `describe`, `logs --previous` and `get events --sort-by=.lastTimestamp`. Fix by raising the memory limit to 200Mi and by giving the crash pod a working command.
-3. Create a 503: `kubectl create deployment web --image=nginx:1.27` and `kubectl expose deployment web --port=80 --selector=app=wrong`. Run `kubectl get endpointslices` and see no endpoints. Fix with `kubectl patch svc web -p '{"spec":{"selector":{"app":"web"}}}'`.
+3. Create a 503: `kubectl create deployment web --image=nginx:1.30` and `kubectl expose deployment web --port=80 --selector=app=wrong`. Run `kubectl get endpointslices` and see no endpoints. Fix with `kubectl patch svc web -p '{"spec":{"selector":{"app":"web"}}}'`.
 4. Roll out a bad release on purpose: `kubectl set image deployment/web nginx=nginx:does-not-exist`, watch `kubectl rollout status deployment/web --timeout=60s`, then `kubectl rollout undo deployment/web`.
 5. For each of the four, write a page: likely causes, diagnostic commands, resolution, prevention.
 **Verify:** `kubectl get pods` shows all pods Running; `kubectl get endpointslices -l kubernetes.io/service-name=web` lists an address; `kubectl rollout history deployment/web` shows the revision you rolled back to; you have four runbook pages.

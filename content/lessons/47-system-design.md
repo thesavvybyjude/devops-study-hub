@@ -968,7 +968,7 @@ One command starts the load balancer, two app servers, Postgres and Redis. The a
 # compose.yaml: Savvy Links, week 1
 services:
   nginx:
-    image: nginx:1.27-alpine
+    image: nginx:1.30-alpine
     ports: ["8080:80"]
     volumes: ["./nginx.conf:/etc/nginx/nginx.conf:ro"]
     depends_on: [app1, app2]

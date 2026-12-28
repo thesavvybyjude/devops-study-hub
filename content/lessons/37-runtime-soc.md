@@ -229,7 +229,7 @@ helm ___ add falcosecurity https://falcosecurity.github.io/charts
 ### Trigger the default shell rule safely
 Open a shell in your own test pod. This is a normal admin action that the default rule is built to notice.
 ```bash
-kubectl -n lab run demo --image=nginx:1.27 --restart=Never   # a throwaway pod
+kubectl -n lab run demo --image=nginx:1.30 --restart=Never   # a throwaway pod
 kubectl -n lab wait --for=condition=Ready pod/demo --timeout=90s
 kubectl -n lab exec -it demo -- sh      # attached terminal; type exit after a second
 # In another terminal, read the alert (Falco container logs):
@@ -250,7 +250,7 @@ The output line starts with a priority (for example `Notice`), then "A shell was
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
-kubectl -n lab run ___ --image=nginx:1.27 --restart=Never   # a throwaway pod
+kubectl -n lab run ___ --image=nginx:1.30 --restart=Never   # a throwaway pod
 ```
 <details><summary>Check the blanks</summary><code>demo</code></details>
 
@@ -418,7 +418,7 @@ spec:
     spec:
       containers:
         - name: grafana
-          image: grafana/grafana:11.4.0
+          image: grafana/grafana:13.4.1
           ports: [{ containerPort: 3000 }]
           env:
             - name: GF_SECURITY_ADMIN_PASSWORD   # from a Secret, never hardcoded
@@ -526,7 +526,7 @@ Write the first line of "Query alerts in Grafana with LogQL": ___
 ### Run scanners and keep the reports
 Produce reports in the formats DefectDojo understands. Scan only your own image, code and app.
 ```bash
-trivy image --format json --output trivy.json nginx:1.27           # image CVEs
+trivy image --format json --output trivy.json nginx:1.30           # image CVEs
 semgrep scan --config p/ci --metrics=off --json --output semgrep.json .   # code issues
 docker run --rm --network host -v "$PWD:/zap/wrk:rw" \
   ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
@@ -545,7 +545,7 @@ docker run --rm --network host -v "$PWD:/zap/wrk:rw" \
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
-trivy ___ --format json --output trivy.json nginx:1.27           # image CVEs
+trivy ___ --format json --output trivy.json nginx:1.30           # image CVEs
 ```
 <details><summary>Check the blanks</summary><code>image</code></details>
 

@@ -20,7 +20,7 @@
 <meta name="author" content="Jude Thompson">
 <link rel="icon" href="../../icons/icon-192.png">
 <link rel="stylesheet" href="../../assets/static.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Portfolio and evidence: how to prove skills", "description": "Hiring managers read your repositories before they read your CV. A strong portfolio has one or two projects, each with: a README that opens with a diagram…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/roadmap/portfolio.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Roadmap & Career Path", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/roadmap/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Roadmap & Career Path", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/roadmap/"}, {"@type": "ListItem", "position": 4, "name": "Portfolio", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/roadmap/portfolio.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Portfolio and evidence: how to prove skills", "description": "Hiring managers read your repositories before they read your CV. A strong portfolio has one or two projects, each with: a README that opens with a diagram…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/roadmap/portfolio.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner", "learningResourceType": "tutorial", "dateModified": "2026-12-28", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Roadmap & Career Path", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/roadmap/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Roadmap & Career Path", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/roadmap/"}, {"@type": "ListItem", "position": 4, "name": "Portfolio", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/roadmap/portfolio.html"}]}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -29,7 +29,7 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">Roadmap &amp; Career Path</a></nav>
 <article><h1>Portfolio and evidence: how to prove skills</h1>
-<p class="meta">beginner · by Jude Thompson · updated 2026-12-22</p>
+<p class="meta">beginner · by Jude Thompson · updated 2026-12-28</p>
 <section class="glance"><p><b>At a glance</b> · about 10 min</p><p>Hiring managers read your repositories first. Show one or two projects with a README, one-command run, pipeline and infrastructure code.</p><p><b>After this page you can:</b></p><ul><li>List what a strong project repo contains</li><li>Explain why a diagram opens the README</li></ul></section>
 <div class="layer l1"><b class="t">In plain words</b><p>A hiring manager reads your repositories before your CV. Make each repository easy to understand in ten seconds: a diagram, what problem it solves, one command to run it and a pipeline that shows green checks.</p></div>
 <div class="lead"><p>Hiring managers read your repositories before they read your CV. A strong portfolio has one or two projects, each with: a README that opens with a diagram and what problem it solves; a one-command way to run it (a Makefile or script); a pipeline with visible green runs; infrastructure as code; a short ADR (architecture decision record) explaining a trade-off; and a "what I would do next" section. Quality beats quantity: one end-to-end project is worth more than ten copied tutorials. Keep the repository history honest. Never put secrets, account numbers or real customer data in a public repository.</p>
@@ -110,7 +110,7 @@ Cheap and fast iteration. Cloud-only features (load balancers, IAM roles for ser
 <h3>Scan your portfolio before making it public</h3><p>A leaked key in Git history is the most common portfolio mistake. Scan the full history, not just the latest files.</p>
 <pre tabindex="0"><code class="language-bash"># install gitleaks from its GitHub releases page or a package manager, then:
 cd ~/devops-hub/projects/statusboard
-gitleaks detect --source . --verbose          # scans commit history (older v8 syntax)
+gitleaks git . --verbose          # scans commit history (older versions: gitleaks detect --source .)
 # Newer releases prefer: gitleaks git .   (history)  and  gitleaks dir .   (current files)
 echo $?                                       # 0 means no findings, 1 means leaks were found
 # If it finds a real key: revoke it at the provider first, then clean the history.
@@ -120,22 +120,22 @@ echo $?                                       # 0 means no findings, 1 means lea
 
 <p><strong>Trace it.</strong></p>
 <ol>
-<li><code>gitleaks detect --source .</code> reads the commit history as well as the current files.</li>
+<li><code>gitleaks git .</code> reads the commit history as well as the current files.</li>
 <li><code>--verbose</code> prints each finding with its file and commit.</li>
 <li><code>$?</code> holds the exit code, 0 for clean and 1 for leaks, which is how a pipeline can use the same command as a gate.</li>
 </ol>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
-<pre tabindex="0"><code class="language-bash">gitleaks ___ --source . --verbose          # scans commit history (older v8 syntax)
+<pre tabindex="0"><code class="language-bash">gitleaks ___ --source . --verbose          # scans commit history (older versions: gitleaks detect --source .)
 </code></pre>
 <details><summary>Check the blanks</summary><code>detect</code></details>
 <h2>Try it</h2><p>Run gitleaks on your statusboard repo before you push it. It worked if echo $? prints 0, which means no findings.</p>
-<h2>Exercise</h2><p>Scan the current folder&#x27;s Git history for leaked secrets.</p><pre tabindex="0"><code>gitleaks detect --source ___</code></pre><p class="hint">Hint: A single dot stands for the folder you are in.</p>
+<h2>Exercise</h2><p>Scan the current folder&#x27;s Git history for leaked secrets.</p><pre tabindex="0"><code>gitleaks git ___</code></pre><p class="hint">Hint: A single dot stands for the folder you are in.</p>
 <section class="cyu"><h2>Check your understanding</h2><p>What should the top of a project README show?</p><ul><li>A diagram and the problem the project solves<details><summary>Why?</summary><p>Correct. It lets a reader understand the project in seconds before reading code.</p></details></li><li>A list of every tool you have heard of<details><summary>Why?</summary><p>Not this one. A tool list says little about what you built.</p></details></li><li>Your full life story<details><summary>Why?</summary><p>Not this one. The README is about the project.</p></details></li></ul></section>
 <section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#portfolio">portfolio</a></li></ul></section>
 <p class="cta"><a class="btn" href="../../#roadmap/portfolio">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
 <nav class="pn" aria-label="Previous and next"><a rel="prev" href="certifications.html">❮ Certifications · 9 min</a><a rel="next" href="cv-and-outreach.html">CV and outreach · 10 min ❯</a></nav></article>
 </main>
-<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-28 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 <script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
 </body>
 </html>

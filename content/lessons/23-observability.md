@@ -1012,7 +1012,7 @@ Goal: search your container logs in Grafana and turn errors into a number.
 ### Lab 5: Monitor one app through the whole pipeline (project lab)
 Goal: take the sample app (the Flask API from the lessons or your own, such as the status-board app) from commit to monitored production and prove you would detect a bad release.
 1. Put the app, `compose.yaml`, Prometheus, Alertmanager, Alloy and Grafana provisioning files in one Git repository under `ops/observability/`.
-2. In CI (GitHub Actions `actions/checkout@v4`), add a job that validates configs before deploy: `docker run --rm -v "$PWD/ops/observability/prometheus:/p" --entrypoint promtool prom/prometheus:latest check config /p/prometheus.yml` and `promtool check rules /p/alert_rules.yml`.
+2. In CI (GitHub Actions `actions/checkout@v7`), add a job that validates configs before deploy: `docker run --rm -v "$PWD/ops/observability/prometheus:/p" --entrypoint promtool prom/prometheus:latest check config /p/prometheus.yml` and `promtool check rules /p/alert_rules.yml`.
 3. Deploy to a local VM, a free-tier VPS or your laptop with `docker compose up -d`; put Caddy in front if you have a domain. Keep Grafana and Prometheus on localhost or behind authentication.
 4. Add the Uptime Kuma monitor for the public URL and a blackbox probe for `/health`; send alerts to a Slack or Discord test channel using a webhook secret stored in a file, not in Git.
 5. Add a post-deploy step that calls a Grafana annotation or simply posts a "deployed version X" message to the chat so you can line graphs up with releases.

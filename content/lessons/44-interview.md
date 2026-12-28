@@ -381,17 +381,17 @@ jobs:
   test-and-scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: npm                      # speeds up repeat runs
       - run: npm ci                       # reproducible install from the lockfile
       - run: npm test
       - name: Build image
         run: docker build -t status-board:${{ github.sha }} .   # tag by commit SHA, never latest
       - name: Scan image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25   # v0.36.0, pinned by commit
         with:
           image-ref: status-board:${{ github.sha }}
           severity: HIGH,CRITICAL

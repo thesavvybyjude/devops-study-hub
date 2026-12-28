@@ -365,7 +365,7 @@ spec:
     spec:
       containers:
         - name: orders
-          image: nginx:1.27             # pin a version, never latest
+          image: nginx:1.30             # pin a version, never latest
           ports: [{ containerPort: 80 }]
           readinessProbe:
             httpGet: { path: /, port: 80 }
@@ -393,7 +393,7 @@ spec:
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
-image: nginx:1.27             # pin a version, ___ latest
+image: nginx:1.30             # pin a version, ___ latest
 ```
 <details><summary>Check the blanks</summary><code>never</code></details>
 

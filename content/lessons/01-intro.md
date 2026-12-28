@@ -366,8 +366,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4       # fetch the repository
-      - uses: actions/setup-python@v5   # install Python
+      - uses: actions/checkout@v7       # fetch the repository
+      - uses: actions/setup-python@v7   # install Python
         with:
           python-version: "3.12"
       - name: Run unit tests
@@ -872,7 +872,7 @@ Goal: connect this lesson to the running project: take hello-api from idea to mo
 | `docker build -t name:tag .` | Build an image from a Dockerfile |
 | `docker run -d -p 8080:8080 img` | Run a container in the background with a port mapped |
 | `docker compose up -d` | Start the services in compose.yaml (Compose v2) |
-| `actions/checkout@v4` | GitHub Actions step that fetches your repo |
+| `actions/checkout@v7` | GitHub Actions step that fetches your repo |
 | `chmod +x script.sh` | Make a script executable |
 | `set -euo pipefail` | Make bash scripts stop on errors |
 | `curl -s -o /dev/null -w '%{http_code}'` | Print only the HTTP status code |

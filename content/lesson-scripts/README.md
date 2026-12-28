@@ -1,6 +1,6 @@
 # Every video script
 
-1011 lesson videos and 76 covers. How they work: [docs/VIDEO-SCRIPTS.md](../../docs/VIDEO-SCRIPTS.md).
+1012 lesson videos and 76 covers. How they work: [docs/VIDEO-SCRIPTS.md](../../docs/VIDEO-SCRIPTS.md).
 
 | Module | Lessons | Cover | Lesson time |
 |---|---|---|---|
@@ -45,7 +45,7 @@
 | Threat Modeling & Security Requirements | [12 lessons](31-threat-modeling.md) | [cover](../scripts/31-threat-modeling.md) | 9 min |
 | Secure Coding, SAST & SCA | [12 lessons](32-secure-code.md) | [cover](../scripts/32-secure-code.md) | 9 min |
 | Secrets Management & Zero Trust | [11 lessons](33-secrets-mgmt.md) | [cover](../scripts/33-secrets-mgmt.md) | 8 min |
-| Software Supply Chain Security | [11 lessons](34-supply-chain.md) | [cover](../scripts/34-supply-chain.md) | 8 min |
+| Software Supply Chain Security | [12 lessons](34-supply-chain.md) | [cover](../scripts/34-supply-chain.md) | 9 min |
 | DAST & API Security | [13 lessons](35-dast.md) | [cover](../scripts/35-dast.md) | 10 min |
 | IaC Security & Policy as Code | [13 lessons](36-policy-as-code.md) | [cover](../scripts/36-policy-as-code.md) | 11 min |
 | Runtime Security, Detection & SOC | [12 lessons](37-runtime-soc.md) | [cover](../scripts/37-runtime-soc.md) | 8 min |

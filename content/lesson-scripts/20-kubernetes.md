@@ -268,7 +268,7 @@
 | 9 | One new pod up, one old pod down. And undo is always one command away. | Back to the opening drawing, now finished |
 | 10 | Your turn. The exercise is right below. | Lesson name and Digital Study Hub |
 
-**Under the video:** Run `kubectl set image deploy/web web=nginxinc/nginx-unprivileged:1.27.1`, then `kubectl rollout status deploy/web`. After it finishes, run `kubectl rollout undo deploy/web` and check `kubectl rollout history deploy/web` for the revisions.
+**Under the video:** Run `kubectl set image deploy/web web=nginxinc/nginx-unprivileged:1.30`, then `kubectl rollout status deploy/web`. After it finishes, run `kubectl rollout undo deploy/web` and check `kubectl rollout history deploy/web` for the revisions.
 
 ## 17. RBAC
 `rbac` · about 45 seconds

@@ -210,7 +210,7 @@ services:
       interval: 10s
     restart: unless-stopped
   web:
-    image: nginx:1.27-alpine
+    image: nginx:1.30-alpine
     ports: ["8080:80"]                              # only the proxy is published
     volumes: [./nginx.conf:/etc/nginx/conf.d/default.conf:ro]
     depends_on: [api]
@@ -241,7 +241,7 @@ POSTGRES_PASSWORD_FILE: /run/secrets/db_pw   # secret ___ a file, not plain env
 ### Multi-stage, non-root Dockerfile
 Build tools stay in the first stage; only the artifact and a non-root user ship. See lessons 07 and 08.
 ```dockerfile
-FROM node:22-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 # copy manifests first so the dependency layer is cached
 COPY package*.json ./
@@ -249,7 +249,7 @@ RUN npm ci                         # exact versions from the lockfile
 COPY . .
 RUN npm run build --if-present
 
-FROM node:22-alpine
+FROM node:24-alpine
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build --chown=node:node /app ./
@@ -273,7 +273,7 @@ CMD ["node", "server.js"]
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
-FROM node:22-alpine AS ___
+FROM node:24-alpine AS ___
 ```
 <details><summary>Check the blanks</summary><code>build</code></details>
 
@@ -291,10 +291,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }  # full history so the secret scanner sees all commits
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: app/server/package-lock.json }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: app/server/package-lock.json }
       - run: npm ci && npm run lint && npm test
         working-directory: app/server
       - run: npm audit --audit-level=high      # fails on high or critical dependency issues
@@ -302,9 +302,9 @@ jobs:
   secrets:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
-      - uses: gitleaks/gitleaks-action@v2       # fails the job if a secret pattern is found
+      - uses: gitleaks/gitleaks-action@v3       # fails the job if a secret pattern is found
         env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
 ```
 Then make `test` and `secrets` required checks under **Settings > Branches > Branch protection** so a red PR shows "Merging is blocked".
@@ -337,20 +337,20 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
         with:
           context: app/server
           load: true                              # keep the image local so we can scan it first
           tags: ghcr.io/${{ github.repository }}/api:${{ github.sha }}
-      - uses: aquasecurity/trivy-action@0.28.0    # pin a release tag; check for the latest
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25   # v0.36.0, pinned by commit
         with:
           image-ref: ghcr.io/${{ github.repository }}/api:${{ github.sha }}
           severity: CRITICAL,HIGH
           exit-code: "1"                          # non-zero exit blocks the push below
           ignore-unfixed: true
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
       - run: docker push ghcr.io/${{ github.repository }}/api:${{ github.sha }}   # tag with the commit, never only latest
 ```
@@ -419,7 +419,7 @@ pipeline {
   stages {
     stage('Checkout') { steps { checkout scm } }
     stage('Test')     { steps { dir('app/server') { sh 'npm ci && npm test' } } }
-    stage('Secrets')  { steps { sh 'gitleaks detect --source . --exit-code 1' } }
+    stage('Secrets')  { steps { sh 'gitleaks git . --exit-code 1' } }
     stage('Image')    { steps { sh 'docker build -t statusboard-api:${BUILD_NUMBER} app/server' } }
     stage('Scan')     { steps { sh 'trivy image --exit-code 1 --severity HIGH,CRITICAL statusboard-api:${BUILD_NUMBER}' } }
   }
@@ -450,7 +450,7 @@ Practise the workflow locally before paying for a cloud (lesson 15).
 # ops/terraform/main.tf
 terraform {
   required_providers {
-    docker = { source = "kreuzwerker/docker", version = "~> 3.0" }
+    docker = { source = "kreuzwerker/docker", version = "~> 4.0" }
   }
 }
 provider "docker" {}

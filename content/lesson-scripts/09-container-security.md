@@ -68,7 +68,7 @@
 | 8 | You never shipped it. The smallest image gives you the least to patch, and gives them the least to use. | Back to the opening drawing, now finished |
 | 9 | Your turn. The exercise is right below. | Lesson name and Digital Study Hub |
 
-**Under the video:** Run `docker pull node:22` and `docker pull node:22-slim`, then `docker images node`. Compare the SIZE column. The slim tag should be several times smaller.
+**Under the video:** Run `docker pull node:24` and `docker pull node:24-slim`, then `docker images node`. Compare the SIZE column. The slim tag should be several times smaller.
 
 ## 5. Multi-stage builds
 `multi-stage-builds` · about 43 seconds
@@ -119,7 +119,7 @@
 | 8 | A tag can move. A digest can't. Pin the digest, and you know exactly what you're getting. | Back to the opening drawing, now finished |
 | 9 | Your turn. The exercise is right below. | Lesson name and Digital Study Hub |
 
-**Under the video:** Run `docker pull node:22-slim` and then `docker inspect --format '{{index .RepoDigests 0}}' node:22-slim`. If you see a name followed by `@sha256:` and a long hash, you have found the digest.
+**Under the video:** Run `docker pull node:24-slim` and then `docker inspect --format '{{index .RepoDigests 0}}' node:24-slim`. If you see a name followed by `@sha256:` and a long hash, you have found the digest.
 
 ## 8. Scanning and gate
 `scanning-and-gate` · about 45 seconds
@@ -136,7 +136,7 @@
 | 8 | A scanner, on every build. If it's serious and there's a fix, the pipeline stops before anyone gets hurt. | Back to the opening drawing, now finished |
 | 9 | Your turn. The exercise is right below. | Lesson name and Digital Study Hub |
 
-**Under the video:** Run `trivy image --severity HIGH,CRITICAL --ignore-unfixed node:22-slim; echo "exit=$?"`, then run it again with `--exit-code 1`. The first prints `exit=0` even with findings, while the second prints `exit=1` if any are found.
+**Under the video:** Run `trivy image --severity HIGH,CRITICAL --ignore-unfixed node:24-slim; echo "exit=$?"`, then run it again with `--exit-code 1`. The first prints `exit=0` even with findings, while the second prints `exit=1` if any are found.
 
 ## 9. Caps and filters
 `caps-and-filters` · about 48 seconds
@@ -170,7 +170,7 @@
 | 8 | Everybody, unless there's a limit. With one, only the leaky app gets stopped. | Back to the opening drawing, now finished |
 | 9 | Your turn. The exercise is right below. | Lesson name and Digital Study Hub |
 
-**Under the video:** Run `docker run -d --name lim --memory 128m --cpus 0.5 --pids-limit 50 nginx:1.27`, then `docker stats --no-stream lim`. The MEM USAGE / LIMIT column should show a limit of 128MiB.
+**Under the video:** Run `docker run -d --name lim --memory 128m --cpus 0.5 --pids-limit 50 nginx:1.30`, then `docker stats --no-stream lim`. The MEM USAGE / LIMIT column should show a limit of 128MiB.
 
 ## 11. Daemon and socket
 `daemon-and-socket` · about 51 seconds
@@ -221,7 +221,7 @@
 | 8 | The namespace does. One label, and Kubernetes says no before it starts. | Back to the opening drawing, now finished |
 | 9 | Your turn. The exercise is right below. | Lesson name and Digital Study Hub |
 
-**Under the video:** On a kind cluster, run `kubectl create namespace shop` and label it `pod-security.kubernetes.io/enforce=restricted`. Then try `kubectl -n shop run bad --image=nginx:1.27 --restart=Never`. You should see an error mentioning PodSecurity.
+**Under the video:** On a kind cluster, run `kubectl create namespace shop` and label it `pod-security.kubernetes.io/enforce=restricted`. Then try `kubectl -n shop run bad --image=nginx:1.30 --restart=Never`. You should see an error mentioning PodSecurity.
 
 ## 14. Network and RBAC
 `network-and-rbac` · about 47 seconds
@@ -255,7 +255,7 @@
 | 8 | A minute, if you kept the list of ingredients. And a signature proves who cooked it. | Back to the opening drawing, now finished |
 | 9 | Your turn. The exercise is right below. | Lesson name and Digital Study Hub |
 
-**Under the video:** Run `syft node:22-slim -o spdx-json=sbom.spdx.json`, then `ls -lh sbom.spdx.json`. A file with a few hundred kilobytes or more means you now have a searchable inventory of every package.
+**Under the video:** Run `syft node:24-slim -o spdx-json=sbom.spdx.json`, then `ls -lh sbom.spdx.json`. A file with a few hundred kilobytes or more means you now have a searchable inventory of every package.
 
 ## 16. Detect and respond
 `detect-and-respond` · about 48 seconds

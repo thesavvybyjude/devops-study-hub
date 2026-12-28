@@ -66,7 +66,7 @@
 | 8 | One at a time. A new one has to prove it's ready before an old one leaves. | Back to the opening drawing, now finished |
 | 9 | Your turn. The exercise is right below. | Lesson name and Digital Study Hub |
 
-**Under the video:** Create a kind cluster and apply the web Deployment, then run `kubectl set image deployment/web web=nginx:1.27` while `kubectl get pods -l app=web -w` runs in another terminal. You should see pods replaced one at a time and never fewer than 4 ready.
+**Under the video:** Create a kind cluster and apply the web Deployment, then run `kubectl set image deployment/web web=nginx:1.30` while `kubectl get pods -l app=web -w` runs in another terminal. You should see pods replaced one at a time and never fewer than 4 ready.
 
 ## 5. Blue-green
 `blue-green` · about 45 seconds

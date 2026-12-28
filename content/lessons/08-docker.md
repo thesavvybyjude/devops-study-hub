@@ -56,7 +56,7 @@ An **image** is a read-only template (like an ISO file). A **container** is a ru
 
 The `docker` CLI is only a client. It sends REST calls to the daemon `dockerd`, which builds images and manages containers, networks and volumes. The daemon delegates lifecycle work to `containerd`, which uses `runc` to actually create the isolated process. Kubernetes skips Docker and talks to containerd or CRI-O directly, but images are the same OCI format. Real-world weak spots of this design: a single daemon is a single point of failure, it runs as root (so whoever controls it controls the host), and containers have no CPU or memory limits unless you set them. Podman and rootless mode address the first two.
 
-A tag such as `1.0.0` or `latest` is a movable label; a **digest** (`image@sha256:...`) identifies exact content. `latest` is just the default tag, not "newest", so pinning `FROM node:latest` makes builds unrepeatable. Use specific versions (`node:22-alpine`), tag your own images with a Git SHA or semantic version, and never rebuild and overwrite a released tag. `docker tag` only adds an alias to the same image ID; it copies nothing.
+A tag such as `1.0.0` or `latest` is a movable label; a **digest** (`image@sha256:...`) identifies exact content. `latest` is just the default tag, not "newest", so pinning `FROM node:latest` makes builds unrepeatable. Use specific versions (`node:24-alpine`), tag your own images with a Git SHA or semantic version, and never rebuild and overwrite a released tag. `docker tag` only adds an alias to the same image ID; it copies nothing.
 
 <!-- simple: Think of an image as a frozen recipe card plus all the ingredients, and a container as one meal cooked from it. You can cook many meals from one card, and throwing a meal away never changes the card. The analogy breaks in one place: a container is not a tiny computer. It is just an ordinary program that Linux has fenced in so it only sees its own files, processes and network. -->
 <!-- deep: A container is a normal Linux process started with namespaces (private views of process IDs, mounts, network and hostname) and cgroups (limits on CPU and memory). There is no guest kernel, which is why containers start in milliseconds and also why a kernel bug affects every container on the host. The Docker CLI talks over a socket to the dockerd daemon, which asks containerd and runc to create the process. An image is a stack of read-only layers described by a manifest and identified by content digests; a running container adds one thin writable layer on top that disappears with it. -->
@@ -154,7 +154,7 @@ docker run ___
 ### Run, inspect and clean up containers
 The everyday lifecycle commands.
 ```bash
-docker run -d --name web -p 8080:80 nginx:1.27   # -d detached; host 8080 -> container 80
+docker run -d --name web -p 8080:80 nginx:1.30   # -d detached; host 8080 -> container 80
 docker ps                                        # running containers
 docker ps -a                                     # include stopped ones
 docker logs -f web                               # follow logs (Ctrl+C to leave)
@@ -166,7 +166,7 @@ docker run --rm -it ubuntu:24.04 bash            # --rm deletes the container on
 docker container prune                           # remove all stopped containers
 ```
 
-**Predict first.** You run `docker run -d --name web -p 8080:80 nginx:1.27` and then `docker exec -it web sh`, and type `exit`. Is the web container still running? <details><summary>Check your prediction</summary>Yes. <code>exit</code> ends only the extra shell that <code>exec</code> started. The main process (nginx) is still PID 1, so <code>docker ps</code> still lists it. <code>docker stop web</code> is what ends it. Not run here.</details>
+**Predict first.** You run `docker run -d --name web -p 8080:80 nginx:1.30` and then `docker exec -it web sh`, and type `exit`. Is the web container still running? <details><summary>Check your prediction</summary>Yes. <code>exit</code> ends only the extra shell that <code>exec</code> started. The main process (nginx) is still PID 1, so <code>docker ps</code> still lists it. <code>docker stop web</code> is what ends it. Not run here.</details>
 
 **Trace it.**
 1. <code>run -d</code> starts nginx in the background and maps host port 8080 to container port 80.
@@ -176,7 +176,7 @@ docker container prune                           # remove all stopped containers
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
-docker run ___ --name web -p 8080:80 nginx:1.27
+docker run ___ --name web -p 8080:80 nginx:1.30
 docker ___ web
 docker rm web
 ```
@@ -187,7 +187,7 @@ Images accumulate quickly; learn to see and trim them.
 ```bash
 docker pull ubuntu:24.04          # explicit tag, never rely on latest
 docker images                     # local images with sizes
-docker history node:22-alpine     # which layer added how many MB
+docker history node:24-alpine     # which layer added how many MB
 docker rmi ubuntu:24.04           # remove (fails if a container uses it)
 docker image prune                # remove dangling images
 docker system df                  # how much disk Docker uses
@@ -205,7 +205,7 @@ docker system prune -a            # CAREFUL: removes ALL unused images, networks
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
 docker ___ ubuntu:24.04
-docker ___ node:22-alpine
+docker ___ node:24-alpine
 docker system ___
 ```
 <details><summary>Check the blanks</summary><code>pull</code>, <code>history</code>, <code>df</code></details>
@@ -213,7 +213,7 @@ docker system ___
 ### A Dockerfile for a Node API (cached, non-root)
 When you containerise an app: copy manifests first for caching, install, copy source, drop privileges.
 ```dockerfile
-FROM node:22-alpine
+FROM node:24-alpine
 WORKDIR /app
 # manifests first: this layer is cached until deps change
 COPY package*.json ./
@@ -243,7 +243,7 @@ docker run -d --name api -p 3000:3000 myapi:1.0.0
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```dockerfile
-FROM node:22-alpine
+FROM node:24-alpine
 WORKDIR /app
 COPY ___ ./
 RUN npm ci --omit=dev
@@ -288,7 +288,7 @@ ___
 Build with Node, ship only static files on Nginx.
 ```dockerfile
 # named stage
-FROM node:22-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
@@ -299,7 +299,7 @@ ENV VITE_API_URL=$VITE_API_URL
 RUN npm run build                        # outputs to /app/dist
 
 # fresh, tiny final image
-FROM nginx:1.27-alpine
+FROM nginx:1.30-alpine
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80
 # nginx image already starts nginx in the foreground, so no CMD is needed
@@ -309,7 +309,7 @@ docker build --build-arg VITE_API_URL=/api -t shop-ui:1.0.0 .
 docker images shop-ui          # compare size with a single-stage node build
 ```
 
-**Predict first.** After this build, does the final image contain `node`, `npm` and your source code? <details><summary>Check your prediction</summary>No. The final stage starts from <code>nginx:1.27-alpine</code> and only receives <code>/app/dist</code> through <code>COPY --from=build</code>. The Node stage and its tools are discarded. Not run here.</details>
+**Predict first.** After this build, does the final image contain `node`, `npm` and your source code? <details><summary>Check your prediction</summary>No. The final stage starts from <code>nginx:1.30-alpine</code> and only receives <code>/app/dist</code> through <code>COPY --from=build</code>. The Node stage and its tools are discarded. Not run here.</details>
 
 **Trace it.**
 1. The first <code>FROM ... AS build</code> stage installs dependencies and runs <code>npm run build</code>, producing <code>/app/dist</code>.
@@ -319,12 +319,12 @@ docker images shop-ui          # compare size with a single-stage node build
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```dockerfile
-FROM node:22-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 COPY . .
 RUN npm ci && npm run build
 
-FROM nginx:1.27-alpine
+FROM nginx:1.30-alpine
 COPY --from=___ /app/dist /usr/share/nginx/html
 ```
 <details><summary>Check the blanks</summary><code>build</code></details>
@@ -332,7 +332,7 @@ COPY --from=___ /app/dist /usr/share/nginx/html
 ### Multi-stage Go on scratch (smallest possible)
 For static binaries the final image can be almost empty.
 ```dockerfile
-FROM golang:1.23 AS build
+FROM golang:1.27 AS build
 WORKDIR /src
 COPY . .
 RUN CGO_ENABLED=0 go build -o /app .     # static binary, needed for scratch
@@ -355,7 +355,7 @@ ENTRYPOINT ["/app"]
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```dockerfile
-FROM golang:1.23 AS build
+FROM golang:1.27 AS build
 WORKDIR /src
 COPY . .
 RUN CGO_ENABLED=___ go build -o /app .
@@ -369,14 +369,14 @@ ENTRYPOINT ["/app"]
 ### Distroless runtime stage
 Keep a language runtime but drop the shell and package manager.
 ```dockerfile
-FROM node:22-slim AS build
+FROM node:24-slim AS build
 WORKDIR /build
 COPY package*.json ./
 RUN npm ci --omit=dev
 COPY . .
 
 # check the distroless README for current tags
-FROM gcr.io/distroless/nodejs22-debian12:nonroot
+FROM gcr.io/distroless/nodejs24-debian13:nonroot
 WORKDIR /app
 COPY --from=build /build /app
 # entrypoint of this image is already node
@@ -389,14 +389,14 @@ docker run --rm -it --entrypoint sh myapi-distroless   # fails by design: no she
 **Predict first.** The last command tries to open a shell with `docker run --rm -it --entrypoint sh myapi-distroless`. What do you expect, and is that a bug? <details><summary>Check your prediction</summary>It fails because there is no <code>sh</code> in the image. That is by design: no shell means an attacker who gets in has far fewer tools. Not run here.</details>
 
 **Trace it.**
-1. The build stage uses <code>node:22-slim</code> and installs production dependencies.
+1. The build stage uses <code>node:24-slim</code> and installs production dependencies.
 2. The final stage is the distroless Node image, which ships a Node runtime but no shell or package manager.
 3. <code>COPY --from=build</code> brings the app in; the image's entrypoint is already <code>node</code>.
 4. <code>CMD ["server.js"]</code> is just the script name handed to that entrypoint.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```dockerfile
-FROM gcr.io/distroless/nodejs22-debian12:nonroot
+FROM gcr.io/distroless/nodejs24-debian13:nonroot
 WORKDIR /app
 COPY --from=___ /build /app
 CMD ["___"]
@@ -469,7 +469,7 @@ docker network create appnet                         # user-defined bridge
 docker run -d --name cache --network appnet redis:7-alpine
 docker run --rm --network appnet redis:7-alpine redis-cli -h cache ping   # name "cache" resolves -> PONG
 docker network create isolated
-docker run -d --name secret --network isolated nginx:1.27-alpine
+docker run -d --name secret --network isolated nginx:1.30-alpine
 docker run --rm --network appnet alpine ping -c1 -W1 secret                # fails: different network
 docker network inspect appnet                        # subnet and attached containers
 docker network ls
@@ -642,7 +642,7 @@ server {
 ```yaml
 # add to compose.yaml; remove "ports:" from api and frontend
   proxy:
-    image: nginx:1.27-alpine
+    image: nginx:1.30-alpine
     ports:
       - "80:80"
     volumes:
@@ -765,7 +765,7 @@ docker run -d --name hardened \
 Let Docker know whether the app is actually serving, and speed up repeat builds.
 ```dockerfile
 # syntax=docker/dockerfile:1
-FROM node:22-alpine
+FROM node:24-alpine
 WORKDIR /app
 COPY package*.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev   # reuse npm cache between builds
@@ -799,7 +799,7 @@ HEALTHCHECK --interval=15s --timeout=3s --___=3 \
 Never `COPY .env` or `ARG TOKEN`: both stay in image history. Use a BuildKit secret mount instead.
 ```dockerfile
 # syntax=docker/dockerfile:1
-FROM alpine:3.20
+FROM alpine:3.24
 RUN --mount=type=secret,id=npm_token \
     TOKEN=$(cat /run/secrets/npm_token) && echo "used token only during this step"
 ```
@@ -827,9 +827,9 @@ RUN --mount=type=___,id=npm_token \
 ## Try it
 ### Lab 1: First containers and port publishing
 Goal: run, reach, inspect and delete a container, and see why a published port matters.
-1. Run `docker run -d --name web nginx:1.27-alpine` (no `-p`).
+1. Run `docker run -d --name web nginx:1.30-alpine` (no `-p`).
 2. Find its IP with `docker inspect web --format '{{.NetworkSettings.IPAddress}}'` and `curl` that IP. It works from the host because the host can reach the bridge, but nobody else on your LAN can.
-3. Remove it with `docker rm -f web`, then run `docker run -d --name web -p 8080:80 nginx:1.27-alpine`.
+3. Remove it with `docker rm -f web`, then run `docker run -d --name web -p 8080:80 nginx:1.30-alpine`.
 4. Request `curl -s localhost:8080 | head -n 4`, then `docker logs web` to see your request logged.
 5. Open a shell with `docker exec -it web sh`, run `ps` and `cat /etc/os-release`, then `exit`. The container keeps running.
 6. Clean up with `docker rm -f web`.
@@ -851,7 +851,7 @@ Goal: prove a named volume outlives a container and that a user-defined network 
 ### Lab 3: Shrink an image with a multi-stage build
 Goal: measure how much smaller and safer a multi-stage, non-root image is.
 1. Make a folder with a tiny `main.go` (`package main`, a `main()` that prints `hello from go`).
-2. Write `Dockerfile.single`: `FROM golang:1.23`, `WORKDIR /src`, `COPY . .`, `RUN CGO_ENABLED=0 go build -o /app .`, `ENTRYPOINT ["/app"]`. Add a `go.mod` with `go mod init hello` first.
+2. Write `Dockerfile.single`: `FROM golang:1.27`, `WORKDIR /src`, `COPY . .`, `RUN CGO_ENABLED=0 go build -o /app .`, `ENTRYPOINT ["/app"]`. Add a `go.mod` with `go mod init hello` first.
 3. Write `Dockerfile.multi` using the Go-on-scratch example from this lesson.
 4. Build both: `docker build -f Dockerfile.single -t hello:single .` and `docker build -f Dockerfile.multi -t hello:multi .`.
 5. Compare with `docker images hello`.
@@ -866,7 +866,7 @@ Goal: take a small Node API with a Redis visit counter from source to a scanned 
    ```bash
    mkdir -p ~/labs/pipeline/api ~/labs/pipeline/nginx && cd ~/labs/pipeline/api
    echo '{"name":"visits","version":"1.0.0","main":"server.js"}' > package.json
-   docker run --rm -v "$PWD":/app -w /app node:22-alpine npm install express redis
+   docker run --rm -v "$PWD":/app -w /app node:24-alpine npm install express redis
    ```
 2. Create `api/server.js`:
    ```js
@@ -884,12 +884,12 @@ Goal: take a small Node API with a Redis visit counter from source to a scanned 
    ```
 3. Create `api/.dockerignore` (`node_modules`, `.git`, `.env`) and `api/Dockerfile`:
    ```dockerfile
-   FROM node:22-alpine AS deps
+   FROM node:24-alpine AS deps
    WORKDIR /app
    COPY package*.json ./
    RUN npm ci --omit=dev
 
-   FROM node:22-alpine
+   FROM node:24-alpine
    WORKDIR /app
    COPY --from=deps /app/node_modules ./node_modules
    COPY server.js ./
@@ -898,7 +898,7 @@ Goal: take a small Node API with a Redis visit counter from source to a scanned 
    CMD ["node", "server.js"]
    ```
 4. Create `nginx/default.conf` with a `server` block that listens on 80 and does `proxy_pass http://api:3000;` plus the `Host` and `X-Real-IP` headers (see the proxy example).
-5. In `~/labs/pipeline` create `compose.yaml` with three services: `cache` (`redis:7-alpine`), `api` (`build: ./api`, `image: pipeline-api:1.0.0`, `depends_on` cache, **no published port**) and `proxy` (`nginx:1.27-alpine`, ports `8080:80`, the conf mounted read-only, `depends_on: [api]`).
+5. In `~/labs/pipeline` create `compose.yaml` with three services: `cache` (`redis:7-alpine`), `api` (`build: ./api`, `image: pipeline-api:1.0.0`, `depends_on` cache, **no published port**) and `proxy` (`nginx:1.30-alpine`, ports `8080:80`, the conf mounted read-only, `depends_on: [api]`).
 6. Start it: `docker compose up -d --build`, then `curl -s localhost:8080` three times.
 7. Prove the API is private: `curl -s -m 2 localhost:3000` should fail, and `docker compose ps` should show `api` as `healthy`.
 8. Scan the image: `docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image --severity HIGH,CRITICAL --exit-code 1 pipeline-api:1.0.0`. If it reports findings, update the base tag or dependencies, rebuild and rescan.

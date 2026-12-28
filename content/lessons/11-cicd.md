@@ -64,7 +64,7 @@ A common flow is `main` (production), `dev` (integration) and short-lived `featu
 <!-- deep: A typical flow: short-lived feature branches, pull request, CI checks, review, merge to the integration branch, then release to main. Branch protection requires passing checks and reviews so the gate cannot be skipped. -->
 
 ### GitHub Actions anatomy
-A **workflow** is one YAML file in `.github/workflows/` (the folder name must be exact, or nothing runs). It starts on an **event** (`push`, `pull_request`, `schedule`, `workflow_dispatch`). It contains **jobs**, which run in parallel by default; `needs:` orders them. Each job runs on a **runner** and contains **steps**, run in order. A step is either `uses:` (a prebuilt action, inputs under `with:`) or `run:` (shell commands). Tiny example: `on: push` plus one job with `steps: [uses: actions/checkout@v4, run: npm test]` is a complete CI.
+A **workflow** is one YAML file in `.github/workflows/` (the folder name must be exact, or nothing runs). It starts on an **event** (`push`, `pull_request`, `schedule`, `workflow_dispatch`). It contains **jobs**, which run in parallel by default; `needs:` orders them. Each job runs on a **runner** and contains **steps**, run in order. A step is either `uses:` (a prebuilt action, inputs under `with:`) or `run:` (shell commands). Tiny example: `on: push` plus one job with `steps: [uses: actions/checkout@v7, run: npm test]` is a complete CI.
 
 <!-- simple: A workflow is a recipe card: when it starts (event), who cooks (runner), the courses (jobs) and the steps in each. The card must be filed in exactly the right drawer. -->
 <!-- deep: A workflow is a YAML file in <code>.github/workflows/</code>. It starts on an event (<code>push</code>, <code>pull_request</code>, schedule, manual) and contains jobs that run on runners, each with ordered steps that either <code>run</code> a command or <code>uses</code> an action. A wrong folder name means nothing runs. -->
@@ -88,7 +88,7 @@ Inside YAML, `${{ ... }}` evaluates an expression. Common contexts: `github.sha`
 <!-- deep: <code>needs: [build]</code> orders jobs and skips the dependent if the needed job fails. <code>if:</code> adds conditions such as running deploy only on main. Job <code>outputs</code> pass small values between jobs. -->
 
 ### Caching, matrices and artifacts
-Caching skips repeated downloads: `actions/setup-node@v4` with `cache: npm` caches by lock file. A **matrix** runs the same job over combinations (Node 20 and 22, or Python 3.11 and 3.12) in parallel, so you test what you support. **Artifacts** (`actions/upload-artifact@v4`, `download-artifact@v4`) keep outputs such as a built bundle or a test report after the runner disappears. Docker layer caching works because you copy the dependency file first, install, then copy source, so unchanged dependencies reuse the cached layer.
+Caching skips repeated downloads: `actions/setup-node@v7` with `cache: npm` caches by lock file. A **matrix** runs the same job over combinations (Node 22 and 24, or Python 3.11 and 3.12) in parallel, so you test what you support. **Artifacts** (`actions/upload-artifact@v7`, `download-artifact@v8`) keep outputs such as a built bundle or a test report after the runner disappears. Docker layer caching works because you copy the dependency file first, install, then copy source, so unchanged dependencies reuse the cached layer.
 
 <!-- simple: Caching reuses downloads, a matrix runs one job many ways at once, and artifacts carry files from one job's machine to the next. -->
 <!-- deep: <code>setup-node</code> with <code>cache: npm</code> caches by lock file. A matrix runs the same job over version or OS combinations. Artifacts are uploaded by one job and downloaded by another because each job has its own machine. -->
@@ -165,7 +165,7 @@ jobs:
   hello:
     runs-on: ubuntu-latest        # fresh GitHub-hosted VM, destroyed after the job
     steps:
-      - uses: actions/checkout@v4 # copy the repo onto the runner
+      - uses: actions/checkout@v7 # copy the repo onto the runner
       - run: echo "Commit ${{ github.sha }} on ${{ github.ref_name }}"
 ```
 
@@ -205,10 +205,10 @@ jobs:
       run:
         working-directory: server # monorepo folder for run steps
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
           cache-dependency-path: server/package-lock.json
       - run: npm ci
@@ -241,8 +241,8 @@ jobs:
       matrix:
         python-version: ["3.11", "3.12"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
@@ -302,7 +302,7 @@ jobs:
     outputs:
       tag: ${{ steps.meta.outputs.tag }}   # expose a step output as a job output
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: meta
         run: echo "tag=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"   # short commit id
   deploy:
@@ -334,9 +334,9 @@ Jobs run on different machines, so upload what the next job needs.
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: mkdir out && date > out/report.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: report
           path: out/
@@ -345,7 +345,7 @@ Jobs run on different machines, so upload what the next job needs.
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: report
       - run: cat report.txt
@@ -361,7 +361,7 @@ Jobs run on different machines, so upload what the next job needs.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
-- uses: actions/upload-___@v4
+- uses: actions/upload-___@v7
 ```
 <details><summary>Check the blanks</summary><code>artifact</code></details>
 
@@ -379,14 +379,14 @@ jobs:
   image:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}   # no stored secret needed
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           push: true
@@ -420,16 +420,16 @@ Run it early and on full history so an old leaked key is also found. A finding f
   secrets-scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0           # full history, otherwise old commits are not scanned
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 ```
 Locally, the same check before you commit:
 ```bash
-gitleaks detect --source . --exit-code 1   # non-zero exit if a secret is found
+gitleaks git . --exit-code 1   # non-zero exit if a secret is found
 ```
 
 **Predict first.** Why scan the full history, not just the latest commit? <details><summary>Check your prediction</summary>An old leaked key is still in history and still usable. A finding fails the job. Not run here: needs GitHub Actions.</details>
@@ -442,7 +442,7 @@ gitleaks detect --source . --exit-code 1   # non-zero exit if a secret is found
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
   with:
     fetch-___: 0
 ```
@@ -451,7 +451,7 @@ gitleaks detect --source . --exit-code 1   # non-zero exit if a secret is found
 ### Trivy image scan that really blocks
 `exit-code: '1'` is what turns a report into a gate. No space after the comma in `severity`.
 ```yaml
-      - uses: aquasecurity/trivy-action@0.28.0   # pin a released version, check the repo for the latest
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25   # v0.36.0, pinned by commit
         with:
           image-ref: ghcr.io/${{ github.repository }}:${{ github.sha }}
           format: table
@@ -523,7 +523,7 @@ sonar.projectName=my-app
 sonar.sources=src
 ```
 ```yaml
-      - uses: SonarSource/sonarqube-scan-action@v5   # check the marketplace for the current major
+      - uses: SonarSource/sonarqube-scan-action@v9   # check the marketplace for the current major
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
@@ -621,7 +621,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: arn:aws:iam::123456789012:role/gha-deploy   # example account id
           aws-region: us-east-1
@@ -657,8 +657,8 @@ jobs:
   ci:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: "${{ inputs.node-version }}" }
       - run: npm ci && npm test
 ```
@@ -668,10 +668,10 @@ jobs:
   call-ci:
     uses: ./.github/workflows/ci-reusable.yml
     with:
-      node-version: "22"
+      node-version: "24"
 ```
 
-**Predict first.** How does a caller pass the Node version to the reusable workflow? <details><summary>Check your prediction</summary>With <code>with: node-version: 22</code> on a job that <code>uses:</code> the workflow file. Not run here: needs GitHub Actions.</details>
+**Predict first.** How does a caller pass the Node version to the reusable workflow? <details><summary>Check your prediction</summary>With <code>with: node-version: 24</code> on a job that <code>uses:</code> the workflow file. Not run here: needs GitHub Actions.</details>
 
 **Trace it.**
 1. Declare workflow_call inputs.
@@ -758,7 +758,7 @@ pipeline {
   agent any
   tools { nodejs 'NodeJS20' }                       // name set in Manage Jenkins, Tools
   stages {
-    stage('Secrets') { steps { sh 'gitleaks detect --source . --exit-code 1' } }
+    stage('Secrets') { steps { sh 'gitleaks git . --exit-code 1' } }
     stage('Sonar')   { steps { withSonarQubeEnv('sonar') { sh 'sonar-scanner -Dsonar.projectKey=my-app' } } }
     stage('Gate')    { steps { timeout(time: 5, unit: 'MINUTES') { waitForQualityGate abortPipeline: true } } }
     stage('Push')    {
@@ -1104,8 +1104,8 @@ Goal: take a small web app from push to a running deployment with scans and appr
 | `workflow_dispatch` | Adds a manual Run workflow button and `gh workflow run` support |
 | `runs-on: ubuntu-latest` | Picks a fresh GitHub-hosted Linux runner |
 | `runs-on: [self-hosted, label]` | Sends the job to your own registered runner |
-| `uses: actions/checkout@v4` | Copies the repo onto the runner (`fetch-depth: 0` for full history) |
-| `actions/setup-node@v4` | Installs Node and can cache npm with `cache: npm` |
+| `uses: actions/checkout@v7` | Copies the repo onto the runner (`fetch-depth: 0` for full history) |
+| `actions/setup-node@v7` | Installs Node and can cache npm with `cache: npm` |
 | `run:` | Runs shell commands on the runner |
 | `needs: [job]` | Orders jobs and skips on upstream failure |
 | `if:` | Runs a job or step only when the expression is true |
@@ -1115,11 +1115,11 @@ Goal: take a small web app from push to a running deployment with scans and appr
 | `${{ secrets.NAME }}` | Reads an encrypted secret (masked in logs) |
 | `${{ vars.NAME }}` | Reads a non-sensitive configuration variable |
 | `environment:` | Applies environment secrets and protection rules such as reviewers |
-| `upload-artifact@v4` / `download-artifact@v4` | Saves and shares files between jobs or after the run |
-| `docker/build-push-action@v6` | Builds and pushes an image with layer caching |
+| `upload-artifact@v7` / `download-artifact@v8` | Saves and shares files between jobs or after the run |
+| `docker/build-push-action@v7` | Builds and pushes an image with layer caching |
 | `trivy image --exit-code 1 --severity CRITICAL,HIGH` | Fails when serious CVEs are found in an image |
 | `trivy fs .` | Scans dependencies in source (SCA) |
-| `gitleaks detect --exit-code 1` | Finds committed secrets and fails the build |
+| `gitleaks git --exit-code 1` | Finds committed secrets and fails the build |
 | `npm audit --audit-level=high` | Fails on high or critical dependency advisories |
 | `waitForQualityGate abortPipeline: true` | Jenkins step that fails on a red SonarQube gate |
 | `Jenkinsfile` | Pipeline as code in the repo (stages, steps, agent) |

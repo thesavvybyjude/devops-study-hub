@@ -151,7 +151,7 @@
 | 8 | The exit code. One stops the line. Zero waves it through. | Back to the opening drawing, now finished |
 | 9 | Your turn. The exercise is right below. | Lesson name and Digital Study Hub |
 
-**Under the video:** In a test repo, add a workflow step that runs `gitleaks detect --source . --exit-code 1`, then commit a random fake key (AKIA and 16 random capital letters; scanners skip the AWS example key). The job should fail and show the finding.
+**Under the video:** In a test repo, add a workflow step that runs `gitleaks git . --exit-code 1`, then commit a random fake key (AKIA and 16 random capital letters; scanners skip the AWS example key). The job should fail and show the finding.
 
 ## 10. Break it
 `break-it` · about 45 seconds
