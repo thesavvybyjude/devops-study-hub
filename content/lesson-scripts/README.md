@@ -1,6 +1,6 @@
 # Every video script
 
-1007 lesson videos and 76 covers. How they work: [docs/VIDEO-SCRIPTS.md](../../docs/VIDEO-SCRIPTS.md).
+1011 lesson videos and 76 covers. How they work: [docs/VIDEO-SCRIPTS.md](../../docs/VIDEO-SCRIPTS.md).
 
 | Module | Lessons | Cover | Lesson time |
 |---|---|---|---|
@@ -73,7 +73,7 @@
 | Generative AI: Diffusion, Multimodal, Speech, Evaluation and Provenance | [8 lessons](58-generative-ai.md) | [cover](../scripts/58-generative-ai.md) | 8 min |
 | RAG Systems: Chunking, Hybrid Search, ANN Indexes, Reranking and Evaluation | [16 lessons](59-rag-systems.md) | [cover](../scripts/59-rag-systems.md) | 15 min |
 | AI Agents: Tools, Loops, Memory, MCP, Guardrails and Evaluation | [24 lessons](60-ai-agents.md) | [cover](../scripts/60-ai-agents.md) | 22 min |
-| AI Frameworks and Vector Databases: Choose, Wrap, Operate and Benchmark | [11 lessons](61-ai-frameworks-vector-databases.md) | [cover](../scripts/61-ai-frameworks-vector-databases.md) | 10 min |
+| AI Frameworks and Vector Databases: Choose, Wrap, Operate and Benchmark | [15 lessons](61-ai-frameworks-vector-databases.md) | [cover](../scripts/61-ai-frameworks-vector-databases.md) | 13 min |
 | AI Backend and APIs: Streaming, Queues, Rate Limits, Caching, Cost and Security | [12 lessons](62-ai-backend-apis.md) | [cover](../scripts/62-ai-backend-apis.md) | 12 min |
 | MLOps and LLMOps: Reproducibility, Registries, Drift, Evaluation and Observability | [11 lessons](63-mlops-llmops.md) | [cover](../scripts/63-mlops-llmops.md) | 11 min |
 | AI Infrastructure: GPUs, Serving, Batching, Quantization, Distributed Training and Cost | [10 lessons](64-ai-infrastructure.md) | [cover](../scripts/64-ai-infrastructure.md) | 10 min |

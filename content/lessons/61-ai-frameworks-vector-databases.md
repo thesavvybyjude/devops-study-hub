@@ -4,7 +4,7 @@ title: "AI Frameworks and Vector Databases: Choose, Wrap, Operate and Benchmark"
 group: AI Engineering
 order: 61
 level: intermediate → advanced
-time: 18h
+time: 24h
 summary: Decide when to use an AI framework and which one, use it without lock-in, and run a vector database in production. Orchestration and data frameworks versus plain SDKs, thin adapters, version pinning and tracing, the vector database landscape, selection and capacity planning, filtered search and multi-tenancy, embedding-model migrations, backups and honest benchmarking.
 clear: true
 ---
@@ -20,6 +20,7 @@ Sources behind this module: comparisons and practitioner write-ups of LangChain,
 - Choose a vector database from numbers, filters and operations.
 - Benchmark and evaluate vendors honestly.
 - Pick agent SDKs and build stateful graphs with limits.
+- Build an agent team with a review step, and try new agent tools safely.
 
 **Before you start:** You know RAG ([RAG Systems](#rag-systems)) and LLM APIs ([Large Language Models](#large-language-models)).
 
@@ -259,6 +260,240 @@ Order matters. The first layer in your list is the outermost, so it sees the req
 
 <!-- simple: Some behaviour belongs around the agent loop. -->
 <!-- deep: Middleware for fallback, call limits and trimming. -->
+
+### Nine agent tools for 2027: what each one is for, and how to pick one
+A mechanic does not learn nine spanners by heart. He looks at the bolt first. Lists of "agent tools you must master" show you nine spanners at once, so here is the bolt for each.
+
+The nine are not nine versions of the same thing. They fall into **three groups**.
+
+**Frameworks: you write the agent, they give you the parts**
+
+| Tool | Think of it as | Choose it when |
+|---|---|---|
+| [LangGraph](https://github.com/langchain-ai/langgraph) | a flowchart that remembers where it was | you need control, saved state and a pause for approval |
+| [Pydantic AI](https://github.com/pydantic/pydantic-ai) | a form that refuses wrong answers | the output goes into other code and must have the right shape |
+| [OpenAI Agents SDK](https://github.com/openai/openai-agents-python) | a small kit: agents, handoffs, guardrails, tracing | you want few ideas and quick results |
+| [CrewAI](https://github.com/crewAIInc/crewAI) | a team with job titles | you want a role-based prototype fast; use its Flows when order matters |
+| [Microsoft Agent Framework](https://github.com/microsoft/agent-framework) | the follow-up to AutoGen and Semantic Kernel | your company lives in Azure or .NET; Python works too |
+| [Agno](https://github.com/agno-agi/agno) | agents plus the server that runs them | you want an API, schedules and roles in one package |
+
+**Ready-made agents: you give them work**
+
+| Tool | What it does | Watch out for |
+|---|---|---|
+| [OpenHands](https://github.com/OpenHands/OpenHands) | writes, runs and repairs code | without its sandbox it can reach all your files |
+| [Browser Use](https://github.com/browser-use/browser-use) | works through websites | its list of allowed sites is a guard, not a wall |
+
+**An agent with a memory**
+
+[Letta](https://github.com/letta-ai/letta-code), once called MemGPT, keeps what it learned between sessions. The project moved: the current code lives in `letta-code`, and older tutorials for its first API server describe a retired version.
+
+**How to pick, in four questions**
+
+1. **Can a normal function do it?** Then write the function. No agent.
+2. **Do you know the steps?** Use a workflow. LangGraph is a good default.
+3. **Must the answer have an exact shape?** Add Pydantic AI, or plain Pydantic.
+4. **Does your team already run one of these?** Learn that one. Being useful beats being fashionable.
+
+**A sensible order for a DevSecOps learner:** the raw loop first, then LangGraph, then Pydantic AI. Use OpenHands as a tool, inside a sandbox. For the other five, be able to say in one sentence what they are for. That is enough until a job asks for more.
+
+Size is a cost too. Installed on 28 December 2026 in empty Python environments, the Microsoft core package took about 34 MB, LangGraph and the slim Pydantic AI package about 72 MB each, and CrewAI about 615 MB. Every extra package is one more thing to scan and patch.
+
+<!-- simple: Look at the bolt before you choose the spanner. Learn one well, and know what the others are for. -->
+<!-- deep: Frameworks differ mostly in who owns control flow. In a graph, your code decides the next step; in a crew or a handoff design, a model often decides. The first is easier to test and to audit. Keep tools, prompts and evaluation sets outside the framework so that changing it costs days and not months. -->
+
+### Build an agent team in LangGraph: research, plan, work in parallel, review, approve
+A good kitchen does not have five cooks doing everything. One buys, one plans, several cook at the same time, and somebody tastes **before** the plate leaves. This page builds that kitchen for a job you will meet every morning in DevSecOps: *which security alerts need work today?*
+
+- **Research** loads the alerts.
+- **Plan** makes one task per alert.
+- **Workers** run in parallel, one for each task.
+- **Review** compares every answer with the source, and sends back only what is wrong.
+- **Approve** stops and waits for a person before anything is opened.
+
+The orchestrator is not another agent. **It is the graph itself.** You can read it, test it and draw it.
+
+Install it with `pip install langgraph`. This program ran with version 1.3.6, needs no API key, and uses plain functions where a model will go later:
+
+```python
+import operator
+from typing import Annotated, TypedDict
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command, Send, interrupt
+
+ALERTS = [  # the researcher's source: invented scanner output
+    {"id": "A1", "package": "webkit", "have": "2.1.0", "fixed": "2.1.4", "exposed": True},
+    {"id": "A2", "package": "yamlish", "have": "5.0.1", "fixed": "5.0.2", "exposed": False},
+    {"id": "A3", "package": "imagelib", "have": "9.0.0", "fixed": None, "exposed": True}]
+
+class State(TypedDict, total=False):
+    alerts: list
+    todo: list
+    notes: Annotated[list, operator.add]     # parallel workers append here
+    rounds: int
+    report: str
+
+def research(s): return {"alerts": ALERTS}
+def plan(s): return {"todo": [a["id"] for a in s["alerts"]], "rounds": 0}
+
+def fan_out(s):                              # one worker for each open alert
+    facts = {a["id"]: a for a in s["alerts"]}
+    return [Send("work", {"alert": facts[i], "round": s["rounds"]}) for i in s["todo"]]
+
+def work(job):                               # a model writes this note in the real version
+    a = job["alert"]
+    fix = a["fixed"] or ("no fix yet" if job["round"] else "9.0.1")   # first try: invented!
+    return {"notes": [{"id": a["id"], "round": job["round"], "fix": fix,
+                       "priority": "today" if a["exposed"] else "this week"}]}
+
+def latest(s): return {n["id"]: n for n in s["notes"]}               # later rounds win
+
+def review(s):                               # plain code checks every claim against the source
+    facts = {a["id"]: a["fixed"] or "no fix yet" for a in s["alerts"]}
+    return {"todo": [i for i, n in latest(s).items() if n["fix"] != facts[i]],
+            "rounds": s["rounds"] + 1}
+
+def after_review(s):
+    if s["todo"] and s["rounds"] < 3:
+        return fan_out(s)
+    return "approve"
+
+def approve(s):
+    lines = [f"{i} {n['priority']}: {n['fix']}" for i, n in sorted(latest(s).items())]
+    if s["todo"]:
+        lines.append(f"NOT VERIFIED: {s['todo']}")
+    answer = interrupt({"open these tickets?": lines})               # stops here for a person
+    return {"report": "\n".join(lines) if answer == "yes" else "cancelled"}
+
+g = StateGraph(State)
+for name, fn in [("research", research), ("plan", plan), ("work", work),
+                 ("review", review), ("approve", approve)]:
+    g.add_node(name, fn)
+g.add_edge(START, "research"); g.add_edge("research", "plan")
+g.add_conditional_edges("plan", fan_out, ["work"])
+g.add_edge("work", "review")
+g.add_conditional_edges("review", after_review, ["work", "approve"])
+g.add_edge("approve", END)
+team = g.compile(checkpointer=InMemorySaver())
+
+run = {"configurable": {"thread_id": "monday"}}
+paused = team.invoke({"notes": []}, run)
+print("waiting:", paused["__interrupt__"][0].value)
+done = team.invoke(Command(resume="yes"), run)
+print("rounds:", done["rounds"], "notes written:", len(done["notes"]))
+print(done["report"])
+```
+
+It prints the waiting question, then `rounds: 2 notes written: 4`, then the three lines of the report.
+
+**Look at alert A3.** There is no fixed version yet, and the first worker **invented one**: 9.0.1. That is exactly what a language model does when a field looks empty. The reviewer compared it with the source, sent back only that one task, and the second answer was honest. Three alerts, four notes.
+
+**Now make it yours**
+
+1. Replace `ALERTS` with real output, for example from `pip-audit -f json` or Trivy.
+2. Put a model call inside `work` only. Let it write the reason and the priority. Leave the version check in code.
+3. Swap `InMemorySaver` for a database checkpointer, so that a restart does not lose the pause.
+4. Let `approve` send the question to your chat, and open real tickets only after a yes.
+
+**Where people go wrong.** A model reviewing another model although a fact could simply be compared. No limit on rounds, so two agents argue all night. Five agents where one function with a loop is enough. Build the plain version first, and measure whether the team is better.
+
+<!-- simple: One buys, one plans, many cook, one tastes. And the boss says yes before the plate goes out. -->
+<!-- deep: Send starts one branch per item, and all branches of a step finish before the next one begins. The reducer (operator.add) is required because parallel branches write to the same key. After an interrupt the node starts again from its beginning when resumed, so keep side effects after the interrupt call or make them repeatable. -->
+
+### Pydantic AI: an agent whose answer must fit the form
+Fill in a bank form with "maybe" in the box for your date of birth, and the clerk hands it back and points at the box. **Pydantic AI** is that clerk. You describe the form as a Python class, and a wrong answer goes back to the model **with the reason**, a limited number of times.
+
+There are two kinds of check, and you need both:
+
+1. **Shape:** is the priority one of the three allowed words? The class does this alone.
+2. **Truth:** does this package exist on **our** system? Only your code can know that.
+
+Install it with `pip install pydantic-ai`. This program ran with version 2.84.0. The pretend model gives a badly shaped answer, then a well shaped but false one, then a good one:
+
+```python
+from typing import Literal
+from pydantic import BaseModel, Field
+from pydantic_ai import Agent, ModelRetry, RunContext
+from pydantic_ai.messages import ModelResponse, ToolCallPart
+from pydantic_ai.models.function import FunctionModel
+
+class Triage(BaseModel):
+    package: str
+    priority: Literal["today", "this week", "ignore"]
+    reason: str = Field(min_length=15)
+
+tries = []
+def fake_model(messages, info):              # stands in for a real model, costs nothing
+    drafts = [{"package": "webkit", "priority": "URGENT!!", "reason": "bad"},
+              {"package": "webkti", "priority": "today", "reason": "Reachable from the internet."},
+              {"package": "webkit", "priority": "today", "reason": "Reachable from the internet."}]
+    tries.append(drafts[len(tries)])
+    return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, tries[-1])])
+
+agent = Agent(FunctionModel(fake_model), deps_type=set, output_type=Triage, retries=3,
+              instructions="Triage one dependency alert.")
+
+@agent.output_validator
+def known_package(ctx: RunContext[set], out: Triage) -> Triage:
+    if out.package not in ctx.deps:
+        raise ModelRetry(f"{out.package} is not installed. Choose from {sorted(ctx.deps)}.")
+    return out
+
+result = agent.run_sync("webkit 2.1.0, fixed in 2.1.4", deps={"webkit", "yamlish"})
+print("tries:", len(tries), "|", result.output)
+```
+
+The end of the output reads `tries: 3 | package='webkit' priority='today' ...`. Version 2 also prints a banner at the start. Set `PYDANTIC_AI_NO_BANNER=1` to hide it.
+
+The second try is the interesting one. `webkti` is a perfect answer by shape and points at a package that does not exist. A typing check alone would have let it through.
+
+**Go to a real model** by replacing `FunctionModel(fake_model)` with a model name from the documentation. **Keep the pretend model for your tests.** They run in a second, cost nothing, and give the same result every time.
+
+**Where people go wrong.** Believing that valid means true. Setting many retries, although each one is a paid call. And writing "please answer in JSON" in the prompt, then cutting the text apart by hand.
+
+<!-- simple: The clerk hands the form back and points at the wrong box. After three times, he calls the manager. -->
+<!-- deep: The output class becomes a JSON schema that is sent as a tool definition, and validation errors go back as a retry message. When retries run out, an exception is raised, so handle it as a normal failure path. Dependencies are passed at run time and are not shown to the model unless you put them into a prompt or an error text. -->
+
+### Try a ready-made agent safely: OpenHands, Browser Use and Letta in a one-hour trial
+A new neighbour offers to look after your house. You might say yes. You would not hand over **every key** on the first day. A ready-made agent is that neighbour: it can write files, open websites and remember things. This page is the first visit, with one key and one hour.
+
+**What these three do**
+
+- **OpenHands** works on code: it edits files, runs commands and fixes tests.
+- **Browser Use** works through web pages like a person.
+- **Letta** remembers between sessions and builds on what it learned.
+
+**The one-hour trial**
+
+1. **Ten minutes: read.** Who makes it, which licence, when was the last release, and has the project moved? Old tutorials often describe a version that no longer exists.
+2. **Ten minutes: build the fence.** A container or a spare virtual machine, a copy of a small project, a new API key with a **low spending limit**. No real passwords, no personal browser profile.
+3. **Twenty minutes: one real task,** small and checkable, such as "make this failing test pass".
+4. **Ten minutes: look at what it did,** not at what it says it did. Read the diff, the commands and the network traffic.
+5. **Ten minutes: decide.** Adopt, watch, or drop. Write down why.
+
+**What their own pages warn you about**
+
+- OpenHands: without a sandbox, the agent has **full access to your files**. Use the Docker option and mount only one project folder.
+- Browser Use: allowed and forbidden sites are **a guard and not a sandbox**, and the same goes for hiding sensitive data. Run untrusted tasks in a container. Its default model needs an account with the company; you can bring another model.
+
+**Find out what it reports home.** Many agent tools send usage data, and tracing can include your prompts. Settings found in the packages and their pages in December 2026:
+
+| Tool | Setting |
+|---|---|
+| CrewAI | `OTEL_SDK_DISABLED=true` |
+| Agno | `AGNO_TELEMETRY=false` |
+| Browser Use | `ANONYMIZED_TELEMETRY=false` |
+| OpenAI Agents SDK | `OPENAI_AGENTS_DISABLE_TRACING=1` |
+
+Check them again when you upgrade, because names and defaults change.
+
+**A scorecard that takes two minutes.** Give 0, 1 or 2 points for each: solved the task, easy to see what it did, easy to limit, cost per task, easy to leave. **Below 7 of 10: do not adopt it yet.** The number is less important than writing it down, because in March you will not remember why you said no.
+
+This page was written from the projects' documentation. OpenHands and Letta were not run here, and Browser Use was only installed. So the hour is yours, and your notes are a good first post.
+
+<!-- simple: One key, one hour, one small job. Then count the spoons before you give the second key. -->
+<!-- deep: Treat an agent as a new employee with a service account: its own identity, least privilege, a budget and logs. Pin the exact version and hash, because an update of an agent changes what runs with your rights. A project's agent instructions file is also input: a hostile repository can carry orders in it. -->
 
 ## Commands and examples
 ### Your own VectorStore interface, two backends and one conformance test

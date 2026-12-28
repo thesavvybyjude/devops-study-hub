@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Pydantic AI: an agent whose answer must fit the form · AI Frameworks and Vector Databases: Choose, Wrap, Operate and Benchmark · Digital Study Hub</title>
+<meta name="description" content="Fill in a bank form with &quot;maybe&quot; in the box for your date of birth, and the clerk hands it back and points at the box. Pydantic AI is that clerk. You…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-frameworks-vector-databases/typed-answers-with-pydantic-ai.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Pydantic AI: an agent whose answer must fit the form · AI Frameworks and Vector Databases: Choose, Wrap, Operate and Benchmark · Digital Study Hub">
+<meta property="og:description" content="Fill in a bank form with &quot;maybe&quot; in the box for your date of birth, and the clerk hands it back and points at the box. Pydantic AI is that clerk. You…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-frameworks-vector-databases/typed-answers-with-pydantic-ai.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pydantic AI: an agent whose answer must fit the form · AI Frameworks and Vector Databases: Choose, Wrap, Operate and Benchmark · Digital Study Hub">
+<meta name="twitter:description" content="Fill in a bank form with &quot;maybe&quot; in the box for your date of birth, and the clerk hands it back and points at the box. Pydantic AI is that clerk. You…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Pydantic AI: an agent whose answer must fit the form", "description": "Fill in a bank form with \"maybe\" in the box for your date of birth, and the clerk hands it back and points at the box. Pydantic AI is that clerk. You…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-frameworks-vector-databases/typed-answers-with-pydantic-ai.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Frameworks and Vector Databases: Choose, Wrap, Operate and Benchmark", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-frameworks-vector-databases/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Frameworks and Vector Databases: Choose, Wrap, Operate and Benchmark", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-frameworks-vector-databases/"}, {"@type": "ListItem", "position": 4, "name": "Typed answers with Pydantic AI", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-frameworks-vector-databases/typed-answers-with-pydantic-ai.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">AI Frameworks and Vector Databases: Choose, Wrap, Operate and Benchmark</a></nav>
+<article><h1>Pydantic AI: an agent whose answer must fit the form</h1>
+<p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 8 min</p><p>Describe the answer as a class, check its shape and its truth, and send errors back a few times.</p><p><b>After this page you can:</b></p><ul><li>Define a typed output</li><li>Check facts that a schema cannot know</li><li>Test an agent with a pretend model</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>The clerk hands the form back and points at the wrong box. After three times, he calls the manager.</p></div>
+<div class="lead"><p>Fill in a bank form with "maybe" in the box for your date of birth, and the clerk hands it back and points at the box. <strong>Pydantic AI</strong> is that clerk. You describe the form as a Python class, and a wrong answer goes back to the model <strong>with the reason</strong>, a limited number of times.</p>
+<p>There are two kinds of check, and you need both:</p>
+<ol>
+<li><strong>Shape:</strong> is the priority one of the three allowed words? The class does this alone.</li>
+<li><strong>Truth:</strong> does this package exist on <strong>our</strong> system? Only your code can know that.</li>
+</ol>
+<p>Install it with <code>pip install pydantic-ai</code>. This program ran with version 2.84.0. The pretend model gives a badly shaped answer, then a well shaped but false one, then a good one:</p>
+<pre tabindex="0"><code class="language-python">from typing import Literal
+from pydantic import BaseModel, Field
+from pydantic_ai import Agent, ModelRetry, RunContext
+from pydantic_ai.messages import ModelResponse, ToolCallPart
+from pydantic_ai.models.function import FunctionModel
+
+class Triage(BaseModel):
+    package: str
+    priority: Literal[&quot;today&quot;, &quot;this week&quot;, &quot;ignore&quot;]
+    reason: str = Field(min_length=15)
+
+tries = []
+def fake_model(messages, info):              # stands in for a real model, costs nothing
+    drafts = [{&quot;package&quot;: &quot;webkit&quot;, &quot;priority&quot;: &quot;URGENT!!&quot;, &quot;reason&quot;: &quot;bad&quot;},
+              {&quot;package&quot;: &quot;webkti&quot;, &quot;priority&quot;: &quot;today&quot;, &quot;reason&quot;: &quot;Reachable from the internet.&quot;},
+              {&quot;package&quot;: &quot;webkit&quot;, &quot;priority&quot;: &quot;today&quot;, &quot;reason&quot;: &quot;Reachable from the internet.&quot;}]
+    tries.append(drafts[len(tries)])
+    return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, tries[-1])])
+
+agent = Agent(FunctionModel(fake_model), deps_type=set, output_type=Triage, retries=3,
+              instructions=&quot;Triage one dependency alert.&quot;)
+
+@agent.output_validator
+def known_package(ctx: RunContext[set], out: Triage) -&gt; Triage:
+    if out.package not in ctx.deps:
+        raise ModelRetry(f&quot;{out.package} is not installed. Choose from {sorted(ctx.deps)}.&quot;)
+    return out
+
+result = agent.run_sync(&quot;webkit 2.1.0, fixed in 2.1.4&quot;, deps={&quot;webkit&quot;, &quot;yamlish&quot;})
+print(&quot;tries:&quot;, len(tries), &quot;|&quot;, result.output)
+</code></pre>
+<p>The end of the output reads <code>tries: 3 | package='webkit' priority='today' ...</code>. Version 2 also prints a banner at the start. Set <code>PYDANTIC_AI_NO_BANNER=1</code> to hide it.</p>
+<p>The second try is the interesting one. <code>webkti</code> is a perfect answer by shape and points at a package that does not exist. A typing check alone would have let it through.</p>
+<p><strong>Go to a real model</strong> by replacing <code>FunctionModel(fake_model)</code> with a model name from the documentation. <strong>Keep the pretend model for your tests.</strong> They run in a second, cost nothing, and give the same result every time.</p>
+<p><strong>Where people go wrong.</strong> Believing that valid means true. Setting many retries, although each one is a paid call. And writing "please answer in JSON" in the prompt, then cutting the text apart by hand.</p>
+<!-- simple: The clerk hands the form back and points at the wrong box. After three times, he calls the manager. -->
+<!-- deep: The output class becomes a JSON schema that is sent as a tool definition, and validation errors go back as a retry message. When retries run out, an exception is raised, so handle it as a normal failure path. Dependencies are passed at run time and are not shown to the model unless you put them into a prompt or an error text. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>The output class becomes a JSON schema that is sent as a tool definition, and validation errors go back as a retry message. When retries run out, an exception is raised, so handle it as a normal failure path. Dependencies are passed at run time and are not shown to the model unless you put them into a prompt or an error text.</p></div>
+<p class="flow"><b>The animation shows:</b> Model → Shape check → Truth check → Your code → Reason. Open the interactive page to watch it move.</p>
+<h2>Try it</h2><p>Run the program. Then set <code>retries=1</code> and see what happens when the tries run out. Catch that error and print a short, friendly message.</p>
+<h2>Exercise</h2><p>Allow only three words for the priority.</p><pre tabindex="0"><code>priority: ___[&quot;today&quot;, &quot;this week&quot;, &quot;ignore&quot;]</code></pre><p class="hint">Hint: It comes from the typing module.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>An answer passes the schema but names a server that does not exist. Which check was missing?</p><ul><li>A check against your own data<details><summary>Why?</summary><p>Correct. A schema knows the shape of an answer and nothing about your servers.</p></details></li><li>A stricter type for the text field<details><summary>Why?</summary><p>Not this one. A wrong name is still valid text.</p></details></li><li>A longer prompt<details><summary>Why?</summary><p>Not this one. It may help sometimes, but it proves nothing.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#pydantic-ai">Pydantic AI</a></li><li><a href="../glossary/#structured-output">structured output</a></li><li><a href="../glossary/#output-validator">output validator</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#ai-frameworks-vector-databases/typed-answers-with-pydantic-ai">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="agent-team-in-langgraph.html">❮ Agent team in LangGraph · 10 min</a><a rel="next" href="safe-one-hour-tool-trial.html">Safe one-hour tool trial · 9 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
+</body>
+</html>

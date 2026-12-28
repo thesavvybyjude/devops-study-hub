@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>Build an agent team in LangGraph: research, plan, work in parallel, review, approve · AI Frameworks and Vector Databases: Choose, Wrap, Operate and Benchmark · Digital Study Hub</title>
+<meta name="description" content="A good kitchen does not have five cooks doing everything. One buys, one plans, several cook at the same time, and somebody tastes before the plate leaves.…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-frameworks-vector-databases/agent-team-in-langgraph.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Build an agent team in LangGraph: research, plan, work in parallel, review, approve · AI Frameworks and Vector Databases: Choose, Wrap, Operate and Benchmark · Digital Study Hub">
+<meta property="og:description" content="A good kitchen does not have five cooks doing everything. One buys, one plans, several cook at the same time, and somebody tastes before the plate leaves.…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-frameworks-vector-databases/agent-team-in-langgraph.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Build an agent team in LangGraph: research, plan, work in parallel, review, approve · AI Frameworks and Vector Databases: Choose, Wrap, Operate and Benchmark · Digital Study Hub">
+<meta name="twitter:description" content="A good kitchen does not have five cooks doing everything. One buys, one plans, several cook at the same time, and somebody tastes before the plate leaves.…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Build an agent team in LangGraph: research, plan, work in parallel, review, approve", "description": "A good kitchen does not have five cooks doing everything. One buys, one plans, several cook at the same time, and somebody tastes before the plate leaves.…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-frameworks-vector-databases/agent-team-in-langgraph.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Frameworks and Vector Databases: Choose, Wrap, Operate and Benchmark", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-frameworks-vector-databases/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Frameworks and Vector Databases: Choose, Wrap, Operate and Benchmark", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-frameworks-vector-databases/"}, {"@type": "ListItem", "position": 4, "name": "Agent team in LangGraph", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-frameworks-vector-databases/agent-team-in-langgraph.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../learn/glossary/">Glossary</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">AI Frameworks and Vector Databases: Choose, Wrap, Operate and Benchmark</a></nav>
+<article><h1>Build an agent team in LangGraph: research, plan, work in parallel, review, approve</h1>
+<p class="meta">intermediate → advanced · by Jude Thompson · updated 2026-12-22</p>
+<section class="glance"><p><b>At a glance</b> · about 10 min</p><p>Research, plan, parallel work, a review against facts and a human yes, held together by a graph.</p><p><b>After this page you can:</b></p><ul><li>Fan work out to parallel workers</li><li>Send back only what failed review</li><li>Pause a graph for approval and resume it</li></ul></section>
+<div class="layer l1"><b class="t">In plain words</b><p>One buys, one plans, many cook, one tastes. And the boss says yes before the plate goes out.</p></div>
+<div class="lead"><p>A good kitchen does not have five cooks doing everything. One buys, one plans, several cook at the same time, and somebody tastes <strong>before</strong> the plate leaves. This page builds that kitchen for a job you will meet every morning in DevSecOps: <em>which security alerts need work today?</em></p>
+<ul>
+<li><strong>Research</strong> loads the alerts.</li>
+<li><strong>Plan</strong> makes one task per alert.</li>
+<li><strong>Workers</strong> run in parallel, one for each task.</li>
+<li><strong>Review</strong> compares every answer with the source, and sends back only what is wrong.</li>
+<li><strong>Approve</strong> stops and waits for a person before anything is opened.</li>
+</ul>
+<p>The orchestrator is not another agent. <strong>It is the graph itself.</strong> You can read it, test it and draw it.</p>
+<p>Install it with <code>pip install langgraph</code>. This program ran with version 1.3.6, needs no API key, and uses plain functions where a model will go later:</p>
+<pre tabindex="0"><code class="language-python">import operator
+from typing import Annotated, TypedDict
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command, Send, interrupt
+
+ALERTS = [  # the researcher's source: invented scanner output
+    {&quot;id&quot;: &quot;A1&quot;, &quot;package&quot;: &quot;webkit&quot;, &quot;have&quot;: &quot;2.1.0&quot;, &quot;fixed&quot;: &quot;2.1.4&quot;, &quot;exposed&quot;: True},
+    {&quot;id&quot;: &quot;A2&quot;, &quot;package&quot;: &quot;yamlish&quot;, &quot;have&quot;: &quot;5.0.1&quot;, &quot;fixed&quot;: &quot;5.0.2&quot;, &quot;exposed&quot;: False},
+    {&quot;id&quot;: &quot;A3&quot;, &quot;package&quot;: &quot;imagelib&quot;, &quot;have&quot;: &quot;9.0.0&quot;, &quot;fixed&quot;: None, &quot;exposed&quot;: True}]
+
+class State(TypedDict, total=False):
+    alerts: list
+    todo: list
+    notes: Annotated[list, operator.add]     # parallel workers append here
+    rounds: int
+    report: str
+
+def research(s): return {&quot;alerts&quot;: ALERTS}
+def plan(s): return {&quot;todo&quot;: [a[&quot;id&quot;] for a in s[&quot;alerts&quot;]], &quot;rounds&quot;: 0}
+
+def fan_out(s):                              # one worker for each open alert
+    facts = {a[&quot;id&quot;]: a for a in s[&quot;alerts&quot;]}
+    return [Send(&quot;work&quot;, {&quot;alert&quot;: facts[i], &quot;round&quot;: s[&quot;rounds&quot;]}) for i in s[&quot;todo&quot;]]
+
+def work(job):                               # a model writes this note in the real version
+    a = job[&quot;alert&quot;]
+    fix = a[&quot;fixed&quot;] or (&quot;no fix yet&quot; if job[&quot;round&quot;] else &quot;9.0.1&quot;)   # first try: invented!
+    return {&quot;notes&quot;: [{&quot;id&quot;: a[&quot;id&quot;], &quot;round&quot;: job[&quot;round&quot;], &quot;fix&quot;: fix,
+                       &quot;priority&quot;: &quot;today&quot; if a[&quot;exposed&quot;] else &quot;this week&quot;}]}
+
+def latest(s): return {n[&quot;id&quot;]: n for n in s[&quot;notes&quot;]}               # later rounds win
+
+def review(s):                               # plain code checks every claim against the source
+    facts = {a[&quot;id&quot;]: a[&quot;fixed&quot;] or &quot;no fix yet&quot; for a in s[&quot;alerts&quot;]}
+    return {&quot;todo&quot;: [i for i, n in latest(s).items() if n[&quot;fix&quot;] != facts[i]],
+            &quot;rounds&quot;: s[&quot;rounds&quot;] + 1}
+
+def after_review(s):
+    if s[&quot;todo&quot;] and s[&quot;rounds&quot;] &lt; 3:
+        return fan_out(s)
+    return &quot;approve&quot;
+
+def approve(s):
+    lines = [f&quot;{i} {n['priority']}: {n['fix']}&quot; for i, n in sorted(latest(s).items())]
+    if s[&quot;todo&quot;]:
+        lines.append(f&quot;NOT VERIFIED: {s['todo']}&quot;)
+    answer = interrupt({&quot;open these tickets?&quot;: lines})               # stops here for a person
+    return {&quot;report&quot;: &quot;\n&quot;.join(lines) if answer == &quot;yes&quot; else &quot;cancelled&quot;}
+
+g = StateGraph(State)
+for name, fn in [(&quot;research&quot;, research), (&quot;plan&quot;, plan), (&quot;work&quot;, work),
+                 (&quot;review&quot;, review), (&quot;approve&quot;, approve)]:
+    g.add_node(name, fn)
+g.add_edge(START, &quot;research&quot;); g.add_edge(&quot;research&quot;, &quot;plan&quot;)
+g.add_conditional_edges(&quot;plan&quot;, fan_out, [&quot;work&quot;])
+g.add_edge(&quot;work&quot;, &quot;review&quot;)
+g.add_conditional_edges(&quot;review&quot;, after_review, [&quot;work&quot;, &quot;approve&quot;])
+g.add_edge(&quot;approve&quot;, END)
+team = g.compile(checkpointer=InMemorySaver())
+
+run = {&quot;configurable&quot;: {&quot;thread_id&quot;: &quot;monday&quot;}}
+paused = team.invoke({&quot;notes&quot;: []}, run)
+print(&quot;waiting:&quot;, paused[&quot;__interrupt__&quot;][0].value)
+done = team.invoke(Command(resume=&quot;yes&quot;), run)
+print(&quot;rounds:&quot;, done[&quot;rounds&quot;], &quot;notes written:&quot;, len(done[&quot;notes&quot;]))
+print(done[&quot;report&quot;])
+</code></pre>
+<p>It prints the waiting question, then <code>rounds: 2 notes written: 4</code>, then the three lines of the report.</p>
+<p><strong>Look at alert A3.</strong> There is no fixed version yet, and the first worker <strong>invented one</strong>: 9.0.1. That is exactly what a language model does when a field looks empty. The reviewer compared it with the source, sent back only that one task, and the second answer was honest. Three alerts, four notes.</p>
+<p><strong>Now make it yours</strong></p>
+<ol>
+<li>Replace <code>ALERTS</code> with real output, for example from <code>pip-audit -f json</code> or Trivy.</li>
+<li>Put a model call inside <code>work</code> only. Let it write the reason and the priority. Leave the version check in code.</li>
+<li>Swap <code>InMemorySaver</code> for a database checkpointer, so that a restart does not lose the pause.</li>
+<li>Let <code>approve</code> send the question to your chat, and open real tickets only after a yes.</li>
+</ol>
+<p><strong>Where people go wrong.</strong> A model reviewing another model although a fact could simply be compared. No limit on rounds, so two agents argue all night. Five agents where one function with a loop is enough. Build the plain version first, and measure whether the team is better.</p>
+<!-- simple: One buys, one plans, many cook, one tastes. And the boss says yes before the plate goes out. -->
+<!-- deep: Send starts one branch per item, and all branches of a step finish before the next one begins. The reducer (operator.add) is required because parallel branches write to the same key. After an interrupt the node starts again from its beginning when resumed, so keep side effects after the interrupt call or make them repeatable. --></div>
+<div class="layer l3"><b class="t">Under the hood</b><p>Send starts one branch per item, and all branches of a step finish before the next one begins. The reducer (operator.add) is required because parallel branches write to the same key. After an interrupt the node starts again from its beginning when resumed, so keep side effects after the interrupt call or make them repeatable.</p></div>
+<p class="flow"><b>The animation shows:</b> Research → Plan → Worker 1 → Worker 2 → Worker 3 → Review → Approve. Open the interactive page to watch it move.</p>
+<h2>Try it</h2><p>Run the program. Then change the last answer from "yes" to "no" and read the report. After that, make the worker always invent a version, and watch the third round end with NOT VERIFIED.</p>
+<h2>Exercise</h2><p>Parallel workers all add to the same list. Which rule merges their results?</p><pre tabindex="0"><code>notes: Annotated[list, operator.___]</code></pre><p class="hint">Hint: The function behind the plus sign.</p>
+<section class="cyu"><h2>Check your understanding</h2><p>Why does the reviewer in this program use plain code and not a second model?</p><ul><li>The version can be compared exactly with the source, so a guess is not needed<details><summary>Why?</summary><p>Correct. Use a model for judgement and code for facts.</p></details></li><li>Models cannot read version numbers<details><summary>Why?</summary><p>Not this one. They can, but they can also get them wrong, and a comparison cannot.</p></details></li><li>LangGraph does not allow a model there<details><summary>Why?</summary><p>Not this one. Any node may call a model. Here there is no reason to.</p></details></li></ul></section>
+<section class="terms"><h2>Key terms</h2><ul><li><a href="../glossary/#langgraph">LangGraph</a></li><li><a href="../glossary/#orchestrator">orchestrator</a></li><li><a href="../glossary/#reducer">reducer</a></li><li><a href="../glossary/#human-in-the-loop">human in the loop</a></li></ul></section>
+<p class="cta"><a class="btn" href="../../#ai-frameworks-vector-databases/agent-team-in-langgraph">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="nine-agent-tools.html">❮ Nine agent tools · 9 min</a><a rel="next" href="typed-answers-with-pydantic-ai.html">Typed answers with Pydantic AI · 8 min ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-22 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+<script src="../../assets/config.js"></script><script src="../../assets/count.js" defer></script>
+</body>
+</html>
